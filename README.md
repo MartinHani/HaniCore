@@ -15,7 +15,7 @@ other ECUs' current images are in v1.1.1.
 | Audi 2.7T ME7.1 (`27t`) | `4B0907551F` / `0261206378`, C167CR 24 MHz | `HaniCore_27T_4B0907551F_<build>` | bench (outputs, crank to 7500 rpm, Burn, OBD update); ceiling 7800 rpm |
 | Audi 4F 4.2 V8 ME7.1.1 (`4f`) | `0261208363`, C167 40 MHz | `HaniCore_4F_4F0910560_<build>` | experimental: simulator, and a tester's ECU connects |
 | VAG 1.8T ME7.5 (`18t`) | `4B0906018DC` / `0261207636`, C167CR 24 MHz | `HaniCore_18T_4B0906018DC_<build>` | **car** (1.8T AWT: starts, idles, driven, stable; its tune is the base map) and bench (outputs, crank to 7000 rpm, Burn, OBD update) |
-| Audi A4 B7 1.8T BFB ME7.5 (`bfb`) | `8E0909518AQ` / `0261208524`, C167CR **32 MHz** | `HaniCore_BFB_8E0909518AQ_<build>` (experimental) | bench (a contributor's ECU): K-line link up (signature and live data over cavity 43) and a firmware update over that line; the OBD port is untried. **Not the 18T's clock or bus timing** (32 MHz, BUSCON1/2 from its stock read); the K-line boots at 124800. Engine timing converted to the 1 MHz tick but never run; pin map still the 18T's, unproven on this loom; CAN bit timing for 32 MHz not yet seen on a bus. the maintainer's design notes |
+| Audi A4 B7 1.8T BFB ME7.5 (`bfb`) | `8E0909518AQ` / `0261208524`, C167CR **32 MHz** | `HaniCore_BFB_8E0909518AQ_<build>` (experimental) | bench (a contributor's ECU): K-line link up (signature and live data over cavity 43) and a firmware update over that line; the OBD port is untried. **Not the 18T's clock or bus timing** (32 MHz, BUSCON1/2 from its stock read); the K-line boots at 124800. Engine timing converted to the 1 MHz tick but never run; pin map still the 18T's, unproven on this loom; CAN bit timing for 32 MHz not yet seen on a bus. |
 
 ## Features
 
@@ -24,7 +24,8 @@ other ECUs' current images are in v1.1.1.
 * fuel: alpha-N × charge pressure, VE, warm-up, after-start, wall film,
   cranking, DFCO
 * ignition tables, dwell, CLT/IAT corrections
-* wideband lambda (on-board CJ120, bank 1) and closed-loop fuel trim
+* wideband lambda (on-board CJ120 bank 1; CJ110 on the 1.8T ME7.5) and
+  closed-loop fuel trim
 * electronic throttle: control, idle, AutoCal, PID autotune, friction
   characterization
 * boost control (N75, open or closed loop) and overboost fuel cut
@@ -40,6 +41,10 @@ other ECUs' current images are in v1.1.1.
 * idle, start, overrun and DFCO extras (spark integral, kicks, adaptation,
   anti-stall, cranking hold/decay, fade in/out), knock adaptation, traction
   by rpm rise, launch below a set speed
+* knock: per-cylinder detection and retard (monitor by default; the 1.8T
+  ME7.5 is monitor only in v1.2)
+* check-engine and EPC lamps, each showing what you choose (codes,
+  throttle fault, limp mode); EVAP purge valve (off by default)
 * Burn in the car, main relay and run-on, fuel pump, tacho output
 * tuning over the K-line, direct (cavity 43) or the car's diagnostic port
 * firmware update over the same K-line, ECU closed, tune kept (below)
@@ -48,24 +53,23 @@ other ECUs' current images are in v1.1.1.
 
 ## Not yet working / not proven
 
-* knock control (the monitor runs; no calibration yet)
-* VVT, launch, flat shift, anti-lag, check-engine lamp: simulator only
+* knock retard: no car calibration yet (the monitor runs in the car)
+* VVT, anti-lag: simulator only; launch and flat shift: bench only
 * CAN: simulator only - the bench ECU's controller runs, but it has not
   talked to another node on a real bus yet
-* vehicle speed, knock adaptation, limp mode, throttle safety cut:
-  simulator only
+* vehicle speed, knock adaptation, limp mode, EVAP purge: simulator only
 * outputs 5–8 and the second wideband bank: unused on a 4-cylinder
 * the K-line update on the 4F: not tried on hardware (bench-proven on the
   Porsche, the 2.7T and the 1.8T ME7.5)
 
 ## Known bugs
 
-* with the engine running, an ASIC frame checksum error every 40–60 s (no
-  reset, the next frame is good). A retry no longer stretches the 10 ms frame
-  raster, and the bad frame is now captured; the cause needs a car log
+* Porsche / 2.7T: now and then an ASIC frame checksum error with the engine
+  running (no reset, the next frame is good; about one in 18 min on the 2.7T
+  bench since the SSC fix)
 * at 9600 rpm full acceleration (simulation) a few injector openings are
-  skipped; 9600 rpm is far above an I4 1.8T's limit (fix: the hardware-compare
-  output executor, designed, not built)
+  skipped; 9600 rpm is far above an I4 1.8T's limit (the hardware-compare
+  output executor is built and simulator-proven, off by default)
 
 Fixed, car check pending: main-loop passes of 24–41 ms (the K-line wake-up
 reply held the loop; bench worst pass 44 → 11 ms).
@@ -95,7 +99,8 @@ full-image flash leaves the calibration store blank.
 
 **Update over the K-line, ECU closed.** The release images take it: the
 first one goes in by boot mode, every later one over cavity 43 or the car's
-diagnostic port, engine stopped:
+diagnostic port, engine stopped - from LibreTune (**Tools → Update ECU
+Firmware**) or:
 
 ```powershell
 py tools\flash\hc_update.py --image HaniCore_27T_4B0907551F_<build>.bin --port COM3 [--kwp]
@@ -137,11 +142,10 @@ GPL-2.0; its own source and license).
      Burn, key off and on;
    * any other engine: set the engine, trigger, injectors, ignition, sensors
      and output pins yourself, then Burn.
-3. Electronic throttle (**Advanced → Electronic throttle (ETB)**):
-   * **Electronic Throttle Body → AutoCal ETB** (endpoints and PID);
-   * **Characterization → Run ETB Characterization**, then **Save Measured
-     Bias / Feedforward**;
-   * **Tools → Calibrate pedal sensor**: grab both ends;
+3. Electronic throttle:
+   * **Throttle → Electronic Throttle Body → AutoCal ETB**: one button -
+     endpoints, friction curve, PID and a check;
+   * **Sensors → Calibrate pedal sensor**: grab both ends;
    * Burn.
 4. Check the sensors and the trigger, then start.
 
