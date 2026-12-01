@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Execute the linked NMI handler against a real C167 interrupt frame.
 
-hc_nmi_isr (hcmain_me711.c, since 2026-10-28; the V49 snapshot handler is
+hc_nmi_isr (hcmain_me711.c, since 2026-10-28; the 2026-09-11 snapshot handler is
 retired) writes trap 2 and the tick into the reset log in hcconfig.c's
 big-endian order and returns. This checks it in the linked image: the two
 fields as rst_u16() reads them, the registers and the system stack restored,

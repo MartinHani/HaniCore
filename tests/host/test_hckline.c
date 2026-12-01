@@ -313,7 +313,7 @@ static void test_private_transition(void)
     printf("  private transition: F1 03 at old baud, switch only after drain: OK\n");
 }
 
-/* V96: GOFAST 115200 (code 0x04) - TunerStudio's own fast rate. */
+/* 2026-09-28: GOFAST 115200 (code 0x04) - TunerStudio's own fast rate. */
 static void test_gofast_115200(void)
 {
     hckline_cfg_t cfg; hckline_t k; unsigned long t = 1000u; unsigned char o[48];
@@ -382,9 +382,9 @@ static void test_bad_frames(void)
     printf("  bad checksum / functional / wrong-target frames refused: OK\n");
 }
 
-/* V95: a tester that abandons the session and talks at another rate. Before
-   V95 every byte refreshed P3 and the session never ended while the host kept
-   retrying (bench, V94). Now: garbage never refreshes P3, and three separate
+/* 2026-09-28: a tester that abandons the session and talks at another rate. Before
+   2026-09-28 every byte refreshed P3 and the session never ended while the host kept
+   retrying (bench, 2026-09-28). Now: garbage never refreshes P3, and three separate
    bad bursts end the session; one corrupted frame costs nothing. */
 static void garbage_burst(hckline_t *k, unsigned long *t)
 {
@@ -551,6 +551,67 @@ static void test_fuzz(int iters)
     printf("  fuzz: %d randomised events, invariants held: OK\n", iters);
 }
 
+/* ---- the engine ECU's second address, 0x10 (2026-11-23, VCDS-Lite capture) ----
+   VCDS-Lite, after the 5-baud 01 / 55 EF 8F / 70 / FE handshake, sent
+   82 10 F1 10 89 1C (StartDiagnosticSession 0x89, target 0x10). HaniCore
+   answered only target 0x01 and stayed silent, so VCDS gave up three times.
+   The bytes below are the ones on the bench capture. */
+static void test_vcds_address(void)
+{
+    hckline_cfg_t cfg; hckline_t k; unsigned long t = 1000u;
+    unsigned char o[48]; unsigned int n;
+    static const unsigned char vcds_diag[6] = { 0x82, 0x10, 0xF1, 0x10, 0x89, 0x1C };
+    static const unsigned char vcds_tp[5]   = { 0x81, 0x10, 0xF1, 0x3E, 0xC0 };
+    static const unsigned char other[5]     = { 0x81, 0x22, 0xF1, 0x3E, 0xD2 };
+    static const unsigned char own[5]       = { 0x81, 0x01, 0xF1, 0x3E, 0xB1 };
+
+    assert(vcds_diag[5] == cksum(vcds_diag, 5u) && vcds_tp[4] == cksum(vcds_tp, 4u)
+           && other[4] == cksum(other, 4u) && own[4] == cksum(own, 4u));
+    hckline_default_cfg(&cfg); hckline_init(&k, &cfg);
+    assert(do_init(&k, &t, 0));
+    drain(&k, o, sizeof(o));
+
+    /* VCDS: StartDiagnosticSession 0x89 to 0x10 -> 82 F1 10 50 89 cs */
+    feed(&k, &t, vcds_diag, 6u); hckline_tick(&k, t);
+    n = drain(&k, o, sizeof(o));
+    assert(n == 6u && o[0] == 0x82u && o[1] == 0xF1u && o[2] == 0x10u
+           && o[3] == 0x50u && o[4] == 0x89u && o[5] == cksum(o, 5u));
+    assert(k.state == HCKLINE_ST_SESSION);
+
+    /* TesterPresent to 0x10 -> 81 F1 10 7E cs, still from 0x10 */
+    feed(&k, &t, vcds_tp, 5u); hckline_tick(&k, t);
+    n = drain(&k, o, sizeof(o));
+    assert(n == 5u && o[1] == 0xF1u && o[2] == 0x10u && o[3] == 0x7Eu);
+
+    /* our own tools keep addressing 0x01 and are answered FROM 0x01 */
+    feed(&k, &t, own, 5u); hckline_tick(&k, t);
+    n = drain(&k, o, sizeof(o));
+    assert(n == 5u && o[1] == 0xF1u && o[2] == 0x01u && o[3] == 0x7Eu);
+
+    /* a third address is still not ours: silence */
+    feed(&k, &t, other, 5u); hckline_tick(&k, t);
+    assert(drain(&k, o, sizeof(o)) == 0u);
+
+    /* alternate disabled (ecu_addr_alt 0): 0x10 is ignored again */
+    hckline_default_cfg(&cfg); cfg.ecu_addr_alt = 0u; hckline_init(&k, &cfg);
+    t = 1000u; assert(do_init(&k, &t, 0)); drain(&k, o, sizeof(o));
+    feed(&k, &t, vcds_diag, 6u); hckline_tick(&k, t);
+    assert(drain(&k, o, sizeof(o)) == 0u);
+
+    /* VCDS fast-init style: StartCommunication to 0x10 is accepted too and
+       answered from 0x10 */
+    {
+        static const unsigned char sc[5] = { 0x81, 0x10, 0xF1, 0x81, 0x03 };
+        assert(sc[4] == cksum(sc, 4u));
+        hckline_default_cfg(&cfg); hckline_init(&k, &cfg); t = 1000u;
+        hckline_on_fast_init(&k, t);
+        feed(&k, &t, sc, 5u); hckline_tick(&k, t);
+        n = drain(&k, o, sizeof(o));
+        assert(n == 7u && o[1] == 0xF1u && o[2] == 0x10u && o[3] == 0xC1u);
+    }
+    printf("  ok: VCDS address 0x10\n");
+}
+
 int main(void)
 {
     printf("hckline host tests\n");
@@ -568,6 +629,7 @@ int main(void)
     test_abandoned_session();
     test_no_unsolicited();
     test_fast_init();
+    test_vcds_address();
     test_random_init(20000);
     test_fuzz(200000);
     printf("PASS: all hckline host tests\n");

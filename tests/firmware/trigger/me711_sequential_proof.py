@@ -4,7 +4,7 @@ me711_sequential_proof.py - true sequential injection and sequential COP, with
 their fallback, on the LINKED image (c167sim), measured at the output pins.
 
     py tests\firmware\trigger\me711_sequential_proof.py            the image me711_image names
-    py tests\firmware\trigger\me711_sequential_proof.py --control  V96 frozen: must FAIL
+    py tests\firmware\trigger\me711_sequential_proof.py --control  2026-09-28 frozen: must FAIL
 
 THE ENGINE is the AWT's: 4 cylinders, 1-3-4-2 (TDC 0/540/180/360 engine), a
 60-2 crank with tooth #1 78 deg BTDC, and the Bosch quick-start cam on 86
@@ -39,19 +39,19 @@ WHAT IS CHECKED (the maintainer's design notes):
      in every whole cycle and carries the cycle's mass (+/-5 %), with the
      strategy's pulse count. Semi-sequential pulses start at the cylinder's
      own TDC - angle (or 360 later).
-  S8 (V99, the first car session: "sequential ignition does not start the
+  S8 (2026-10-02, the first car session: "sequential ignition does not start the
      engine; wasted does") the ORDER, spelled out: after the cycle is known,
      6 whole cycles of sparks in time order are exactly cylinders 1-3-4-2,
      each on ITS coil cavity (1 -> 102, 3 -> 103, 4 -> 94, 2 -> 95), at its
      own compression TDC - advance, one per cycle, none duplicated, none
      skipped.
-  S9 (V99) the SAME cam signal with camPhaseLevel INVERTED: the decoder
+  S9 (2026-10-02) the SAME cam signal with camPhaseLevel INVERTED: the decoder
      acquires just as confidently (a level check cannot tell) and EVERY
      sequential spark lands on the overlap TDC, 360 deg from compression -
      an engine that cranks, syncs and never fires. That is the car's symptom
      with the code chain proven right: the assignment, not the scheduler.
 
---control: the frozen V96 image required full sync for a sequential page
+--control: the frozen 2026-09-28 image required full sync for a sequential page
 and cancelled on its loss - it must fail S1..S3.
 --control-semiseq: the 2026-10-10 car image 323FFF9F (frozen in the raw
 evidence store, SEMISEQ_WB_FIX_20261010/control_323FFF9F) drove only the
@@ -150,7 +150,7 @@ class SeqRig(V.Rig):
                      ("eng_deadtime_us", self.dead),
                      ("eng_fuelcut", self.cut)):
             m.w16(PT.sym(n) & 0xFFFF, v)
-        # V98: the injection angle the scheduler places is the engine-control
+        # 2026-10-01: the injection angle the scheduler places is the engine-control
         # layer's (hcengctl711.c hc_ec_post: the single angle, or the
         # injection timing table) - modelled here like every eng_* output;
         # me711_engine_control_proof checks the mapping itself.
@@ -398,9 +398,12 @@ def s7():
     used_inj = sorted(b for b in range(4) if pl[b])
     used_ign = sorted(b for b in range(4) if sp[b])
     # cyl1 (bit0) serves 1/4 at 78 and 438; cyl3 (bit2) serves 3/2 at 258/618
-    ok_ign = all(adiff(((ph + ADV_X10 / 10) - TDC_C[0]) % 360, 0) < 3
+    # +-3 deg about the angle, wrapped at 360 (the modulo-720 distance made a spark 0.7 deg
+    # EARLY read as 359.3 deg: the hardware-compare coils switch at their exact tick, the
+    # software executor never earlier, and the rig reads the pins every 150 ticks)
+    ok_ign = all(adiff(((ph + ADV_X10 / 10) - TDC_C[0]) % 360, 0, 360.0) < 3
                  for ph, _ in sp[0]) and \
-        all(adiff(((ph + ADV_X10 / 10) - TDC_C[2]) % 360, 0) < 3
+        all(adiff(((ph + ADV_X10 / 10) - TDC_C[2]) % 360, 0, 360.0) < 3
             for ph, _ in sp[2])
     check("S7: wasted-paired drives the coils of cyl 1 and 3 only",
           used_ign == [0, 2], "ign bits %s" % used_ign)

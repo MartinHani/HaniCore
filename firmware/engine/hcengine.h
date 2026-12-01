@@ -17,7 +17,7 @@
  *     x_e    an ERROR FLAG for that sensor alone
  *     X_DEF  the value used WHILE that sensor is faulty
  *
- * V97: THE FAULT VALUE IS ONE NUMBER PER SENSOR, AND THE
+ * 2026-09-29: THE FAULT VALUE IS ONE NUMBER PER SENSOR, AND THE
  * DISPLAY, THE CONTROL VALUE AND EVERY CONSUMER SEE THAT SAME NUMBER:
  *     coolant and intake air  -40 C   (ENG_FAULT_TEMP_DC)
  *     manifold pressure         0 kPa (ENG_FAULT_MAP_X10)
@@ -26,7 +26,7 @@
  * iatDefault) intake air, 100 kPa atmospheric - were hidden second values
  * and are gone; tools/me711_sensor_fallback_proof.py holds it.
  *
- * V98 (ME7.1.1): THE DISPLAY RULE STAYS, AND THE CONTROL VALUE BECOMES PER
+ * 2026-10-01 (ME7.1.1): THE DISPLAY RULE STAYS, AND THE CONTROL VALUE BECOMES PER
  * CONSUMER - rusEFI's Sensor::get(..).value_or(x) at each call site. The
  * variables below still read -40 C / 0 kPa on a fault (gauges, logs, DTC);
  * each function that consumes one checks the error bit and uses its OWN
@@ -101,7 +101,7 @@ extern unsigned int  eng_ve_load_x10;  /* the fuel table's load         */
 #else
 extern unsigned int  eng_adv_x10;      /* ignition advance, 0.1 deg BTDC    */
 #endif
-extern int           eng_ign_corr_x10; /* V97 (ME7.1.1): CLT+IAT timing correction, 0.1 deg */
+extern int           eng_ign_corr_x10; /* 2026-09-29 (ME7.1.1): CLT+IAT timing correction, 0.1 deg */
 
 /* ==================================== ENDPOINT GRAB, THE COMMISSIONING ACT ==
  *
@@ -151,7 +151,7 @@ extern int           eng_ign_corr_x10; /* V97 (ME7.1.1): CLT+IAT timing correcti
 #define ENG_GRAB_RAIL         4u  /* a raw count is at a rail - open circuit */
 #define ENG_GRAB_SPAN         5u  /* the two ends are too close - check wiring */
 #define ENG_GRAB_WHAT         6u  /* no such endpoint                        */
-/* V90, ME7.1.1 '!G': PASS, both tracks written to DESIRED (the page
+/* 2026-09-27, ME7.1.1 '!G': PASS, both tracks written to DESIRED (the page
    TunerStudio reads) and the pair's correlation set SAME. */
 #define ENG_GRAB_PASS_SAME    7u
 /* 2026-11-04 (car): a THROTTLE grab while the throttle motor holds the
@@ -188,7 +188,7 @@ extern unsigned int  eng_fuelcut;
 #define ENG_CUT_OVERRUN  0x0001u   /* closed throttle, above the cut speed  */
 #define ENG_CUT_REV      0x0002u   /* the rev limiter                       */
 #define ENG_CUT_BOOST    0x0004u   /* overboost                             */
-#define ENG_CUT_LIMP     0x0008u   /* engine protection (V97, hclimp)       */
+#define ENG_CUT_LIMP     0x0008u   /* engine protection (2026-09-29, hclimp)       */
 #define ENG_CUT_LOAD     0x0010u   /* authoritative pressure/model loss    */
 #define ENG_CUT_LEAN     0x0020u   /* qualified persistent lean guard       */
 #define ENG_CUT_SAFE     0x0040u   /* fuel AND spark: throttle safety, oil

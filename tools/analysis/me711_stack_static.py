@@ -73,7 +73,11 @@ def handler_levels():
     """trap -> ILVL for every handler the firmware enables."""
     d = _defines()
     pairs = (("CC15INT", "CRANK"), ("CC8INT", "CAM"), ("CC9INT", "CAM"),
-             ("CC25INT", "DEADLINE"), ("CC16INT", "KNOCK"), ("T8INT", "TICK"),
+             ("CC25INT", "DEADLINE"), ("CC16INT", "KNOCK"), ("T8INT", "MSTICK"),
+             # 2026-11-28: the software-requested levels the tick drives -
+             # the tick body (CC28), the S5500 step (CC27), the throttle slot
+             ("SLOWTICK", "TICK"), ("ASICX", "ASICX"), ("DBWSLOT", "TICK"),
+             ("TACHO", "TACHO"),
              ("SSCRINT", "ASIC"), ("SSCTINT", "ASIC_TX"), ("PLAN", "PLAN"),
              ("S0TBINT", "SERIAL_TX"))
     if "TGT_RX_PEC" not in d:             # the CC7 drain exists only without PEC

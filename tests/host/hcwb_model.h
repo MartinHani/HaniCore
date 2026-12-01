@@ -20,7 +20,7 @@ typedef struct {
     unsigned int  temp;         /* sensor temperature, C                     */
     unsigned int  vbatt;        /* 0.1 V                                     */
     unsigned char running, key_on, en;
-    unsigned char heat_policy;  /* V100: HCWB_HEAT_* (model computes allow)  */
+    unsigned char heat_policy;  /* 2026-10-03: HCWB_HEAT_* (model computes allow)  */
     int           ip_ua;        /* the exhaust: pump current when pumping    */
     unsigned int  ur_force;     /* 0 = model, else forced raw UR             */
     unsigned char diag_force;   /* 0 = model, else the DIAG the chip reports */
@@ -36,7 +36,7 @@ typedef struct {
 
 #define UA0     307u            /* the chip's own pump zero (LA = 1)          */
 #define URC     187u            /* UR with RA = 1 (82.5 ohm): the bench value
-                                   (V96, both chips 186..188)                 */
+                                   (2026-09-28, both chips 186..188)                 */
 #define UR0      58u
 
 /* Ri of an LSU 4.2 vs temperature: rusEFI wideband sampling.cpp lsu42
@@ -165,8 +165,8 @@ static void model_init(model_t *m)
     m->sensor = 1u; m->temp = 20u; m->vbatt = 140u; m->running = 0u;
     m->key_on = 1u; m->en = 1u; m->ip_ua = 0; m->ur_force = 0u;
     m->diag_force = 0u; m->ua_shift = 0; m->amb = 20u;
-    m->heat_policy = HCWB_HEAT_RUNNING;  /* the pre-V100 rule: existing tests
-                                            keep their own meaning; the V100
+    m->heat_policy = HCWB_HEAT_RUNNING;  /* the pre-2026-10-03 rule: existing tests
+                                            keep their own meaning; the 2026-10-03
                                             tests choose a policy explicitly */
     m->physical = m->pending = m->sample_mode = HCWB_MODE_COLD;
     m->write_delay = 30u; m->ack_delay = 50u; m->adc_delay = 80u;

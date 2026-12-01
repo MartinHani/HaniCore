@@ -3,7 +3,7 @@
  * hchal.h contract.
  *
  * Everything here exists for ONE job: closing the S5500 runtime-frame analog
- * mapping from the bench, using the NORMAL V20 image, without another flash
+ * mapping from the bench, using the NORMAL 2026-08 image, without another flash
  * and without spraying 118 words down a 19200-baud K-line.
  *
  * The method: snapshot a 16-word window of the last ACCEPTED runtime frame,
@@ -64,6 +64,21 @@ void hc_hal_dbw_pwm_poll(void);
 /* The tacho output, cavity 37 / P2.13 / CC13 (hcroutes711.c, far):
    init releases the pin, the main loop sets the frequency, the 1 ms tick
    re-arms the hardware compare. */
+/* the tacho state, in external SRAM - hcroutes711.c owns it, the CC13
+   interrupt (hcmain_me711.c, TGT_TACHO_CMP) reads `half`/`on` and toggles */
+typedef struct {
+    unsigned int  half;       /* T1 ticks between toggles; 0 = released */
+    unsigned char on;         /* pin driven                             */
+    unsigned char lvl;        /* the level last written                 */
+    unsigned int  last;       /* T1 of the last toggle                  */
+    unsigned int  test_ms;    /* rev-counter test: ms left              */
+    unsigned int  test_rpm;
+    unsigned int  half_ref;   /* the main loop's reference ...          */
+    unsigned int  rpm_ref;    /* ... at this rpm (the tick follows it)  */
+    unsigned char ref_ok;     /* 0 while the main loop rewrites the pair */
+    unsigned char follow_ms;
+} hc_tacho_t;
+#define HC_TACHO (*(hc_tacho_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_TACHO))
 void far hc_tacho_init(void);
 void far hc_tacho_service(void);
 void far hc_tacho_tick(void);

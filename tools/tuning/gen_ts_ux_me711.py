@@ -144,14 +144,16 @@ def S(label, options, guard=None):
     return ("s", label, options, guard)
 
 
-def E(ts, guard=None):
+def E(ts, guard=None, only=None, labels=None):
     """Every element of an array, as the per-element scalars the page
-    declares. TunerStudio refuses `field` on an array."""
-    return ("e", ts, guard)
+    declares. TunerStudio refuses `field` on an array. `only` (1-based
+    element numbers) places a subset, `labels` names them in that order -
+    so per-cam / per-frame panels can each show their own elements."""
+    return ("e", ts, guard, only, labels)
 
 
 def BV(alias, guard=None):
-    """V98: one bit of a page word as its own switch
+    """2026-10-01: one bit of a page word as its own switch
     (gen_ts_ui_me711.BIT_VIEWS, rusEFI's `bits, U32, off, [n:n]`)."""
     return ("b", alias, guard)
 
@@ -183,7 +185,7 @@ def LG(gid, title, where, channels):
 PANELS: list[tuple] = []
 IND_PANELS: list[tuple] = []
 READ_PANELS: list[tuple] = []
-# V89 UI: a panel may lay its children out side by side. rusEFI's idiom -
+# 2026-09-26 UI: a panel may lay its children out side by side. rusEFI's idiom -
 # `dialog = triggerConfiguration, "", xAxis` then one `panel =` per column -
 # is how a 1920-wide screen stops being used as a 480-wide one. Kept apart
 # from PANELS so every (pid, title, items) consumer is untouched.
@@ -224,9 +226,9 @@ def rpanel(pid, cols, gauges):
 
 
 # ==========================================================================
-# 0. WHAT THE LINKED IMAGE DOES NOT READ.  (V89 UI, rusEFI alignment pass)
+# 0. WHAT THE LINKED IMAGE DOES NOT READ.  (2026-09-26 UI, rusEFI alignment pass)
 #
-# the project rules: "A dead knob is allowed; a silent one is not." On V89 the
+# the project rules: "A dead knob is allowed; a silent one is not." On 2026-09-26 the
 # question was asked of the WHOLE page, not only the DBW slots
 # (tests/tuning/me711_page_reader_audit.py). Every field below is named by no linked
 # module except the page definition, the validator or the default seeder -
@@ -256,7 +258,7 @@ UNUSED = {
     "lambda2AuthPct": "the closed-loop limits are per region (Fuel menu)",
     "lambda2CylMask": "closed loop trims every cylinder from its sensor",
     "pinMapSwitch": "no map switching exists",
-    # B6 (V98): pins a dialog showed with no reader and no label
+    # B6 (2026-10-01): pins a dialog showed with no reader and no label
     "pinBaro": "the ambient sensor is on the ECU board (Tools > Barometric sensor)",
     "pinFlex": "no flex fuel input exists",
     "pinGenericAin": "no generic analog input exists yet",
@@ -326,8 +328,8 @@ def _unused_class(ts):
 
 
 # ------------------------------------------------------------------ ENGINE --
-# V86: THE PRESET IS A CHOICE PLUS AN ACT, as in rusEFI's "Base Tunes"
-# (Controller / Base Tunes, engineTypeDialog). Until V86 this panel offered
+# 2026-09-26: THE PRESET IS A CHOICE PLUS AN ACT, as in rusEFI's "Base Tunes"
+# (Controller / Base Tunes, engineTypeDialog). Until 2026-09-26 this panel offered
 # the selector alone, and selecting a preset changed that one byte and
 # nothing else.
 panel("hcEnginePreset", "Engine base tune", [
@@ -355,7 +357,7 @@ panel("hcEngineFiringExt", "Cylinders 9..12", [
 ])
 
 # -------------------------------------------------------------- PROTECTION --
-# rusEFI limitsAndFallback. V93: the rev limiter is a FUEL CUT in the planner
+# rusEFI limitsAndFallback. 2026-09-28: the rev limiter is a FUEL CUT in the planner
 # (hcsched_dry.c, rusEFI rpmHardLimit + cutFuelOnHardLimit): above revLimit
 # every injector event is planned undriven, fuel returns 200 rpm below it.
 panel("hcLimitsRev", "Rev limiter", [
@@ -427,7 +429,7 @@ panel("hcProtLean", "Lean protection", [
 
 rpanel("hcReadTrigger", 2, ["rpmGauge", "syncLossCountGauge", "toothCorrectionsGauge", "cycleSyncLostGauge"])
 
-# V92: THE TOOTH PROFILE - a crank-angle reference that needs no timing
+# 2026-09-27: THE TOOTH PROFILE - a crank-angle reference that needs no timing
 # light. hcsched_dry.c sums every synchronised tooth period per 6-degree bin;
 # the vehicle logger reads the 60 bins and finds the slowest ones.
 panel("hcToothProfile", "Tooth profile / compression TDC", [
@@ -546,7 +548,7 @@ panel("hcTestCoils", "Spark test", _BENCH_NOTE + [
     P("hcPanelBenchState"),
 ])
 
-# V98r2: the fast-block channels (the timing-light check reads these), not
+# 2026-10-02: the fast-block channels (the timing-light check reads these), not
 # the raw-block duplicates and unranged scheduler internals.
 rpanel("hcReadSpark", 2, ["RPMValueGauge", "ignitionTimingGauge",
                           "ignTableTimingGauge", "ignCorrectionGauge",
@@ -649,18 +651,18 @@ panel("hcSensorMisc", "Mass air flow input", [
 # curve: settings on top, the curve in the middle, the gauges in a row under it.
 rpanel("hcReadClt", 3, ["coolantGauge", "cltCtrlDcGauge", "cltRawAsicGauge"])
 rpanel("hcReadIat", 2, ["intakeGauge", "iatRawAsicGauge"])
-rpanel("hcReadMap", 2, ["mapKpaX10Gauge", "engLoadGauge", "rlX10Gauge"])
+rpanel("hcReadMap", 3, ["mapKpaX10Gauge", "engLoadGauge", "rlX10Gauge"])
 rpanel("hcReadBaro", 2, ["ambientUsedGauge", "ambientPressureGauge"])
 
-rpanel("hcReadBattery", 2, ["battDvGauge", "batteryGauge", "adc05_UBATGauge"])
+rpanel("hcReadBattery", 3, ["battDvGauge", "batteryGauge", "adc05_UBATGauge"])
 rpanel("hcReadNvm", 2, ["nvmGenerationGauge", "nvmCommitsGauge",
                         "nvmAttemptsGauge", "ramProbeSeedGauge",
                         "ramProbeResultGauge"])
 # The wideband state beside the wideband setup (it was only in Diagnostics).
-# V97: both banks the same, left column bank 1, right column bank 2.
-rpanel("hcReadLambda", 2, ["lambda1X1000Gauge", "lambda2X1000Gauge", "heater1StateGauge", "heater2StateGauge"])
+# 2026-09-29: both banks the same, left column bank 1, right column bank 2.
+rpanel("hcReadLambda", 2, ["lambda1X1000Gauge", "lambda2X1000Gauge"])
 
-# V97: per bank, in words - why lambda is withheld, the latched fault, the
+# 2026-09-29: per bank, in words - why lambda is withheld, the latched fault, the
 # heater, and whether the CJ120 answers (rusEFI's wideband status texts).
 ipanel("hcPanelLambda", 2, [
     IND("lam1Why == 0", "{ B1: bitStringValue(hcLamWhyList, lam1Why)}",
@@ -824,18 +826,18 @@ panel("hcEtbAppCal", "Pedal position sensor", [
     F("appTolX10"),
 ])
 
-# V93: THE ONE COMMISSIONING AREA. rusEFI splits autocal (TPS) and autotune
+# 2026-09-28: THE ONE COMMISSIONING AREA. rusEFI splits autocal (TPS) and autotune
 # (ETB); for commissioning they are one act, so this dialog runs both in
 # order ('!C3': AutoCal -> validate -> PID autotune -> validate) and keeps
 # each one separately callable. Status texts are SHORT (the car test showed
 # long sentences unreadable in the indicator width); the explanations are
 # in the help topic and in tools/vehicle/me711_dbw_vehicle_test.py's output.
-# V97 (2026-09-30): ONE throttle workflow. The buttons live ONLY in the main
+# 2026-09-29 (2026-09-30): ONE throttle workflow. The buttons live ONLY in the main
 # dialog (Advanced > Electronic Throttle Body); this is its diagnostics page
 # - the run's status, phase-by-phase values and the AutoCal settings.
 panel("hcEtbCommission", "ETB AutoCal results", [
     T("#Run it from Advanced > Electronic Throttle Body (AutoCal ETB)."),
-    T("#AutoCal ETB = TPS endpoints -> PID autotune -> verify: the closed"),
+    T("#AutoCal ETB = endpoints -> curve + friction -> PID -> verify: the closed"),
     T("#loop steps 20-60-20-4-15 %; each must settle within 2 % in 350 ms,"),
     T("#overshoot < 5 %, hold within 1.5 %."),
     P("hcPanelEtbCal"),
@@ -854,14 +856,14 @@ rpanel("hcReadEtbCal", 3, ["etbCalRest1Gauge", "etbCalA1Gauge",
                            # Bounded capture diagnostics
                            "etbHold1Gauge", "etbStopDispGauge", "etbHoldMsGauge"])
 
-# V92 rusEFI's ETB autotune (relay / Astrom-Hagglund); V93 live telemetry.
+# 2026-09-27 rusEFI's ETB autotune (relay / Astrom-Hagglund); 2026-09-28 live telemetry.
 # rusEFI etbDialogRight: etbTps1Calib ("First step: calibrate TPS") and
 # etbAutotune ("Second step: calibrate PID") sit INSIDE the ETB dialog.
 # HaniCore's one button runs both and then verifies the closed loop.
 panel("hcEtbAutotune", "AutoCal ETB", [
     T("#Engine OFF, key ON, hands and feet off. DBW stays disabled."),
-    T("#AutoCal ETB: TPS endpoints -> PID autotune -> verify, in one go."),
-    T("#Results go to RAM only - review, then Burn to keep them."),
+    T("#AutoCal ETB: endpoints, curve, friction, PID, verify - about 2 min."),
+    T("#The ECU stores the results itself."),
     C("cmdEtbCommission", "AutoCal ETB"),
     C("cmdEtbAutoCal", "Calibrate TPS endpoints"),
     C("cmdEtbAutoTune", "PID Autotune"),
@@ -937,7 +939,7 @@ ipanel("hcPanelEtbCal", 1, [
 rpanel("hcReadThrottle", 2, ["dbwStateGauge", "dbwErrorX10Gauge",
                              "dbwTargetX10Gauge", "dbwActualX10Gauge",
                              "dbwDutyX10Gauge", "dbwSfLevelGauge"])
-# V97: WHY the duty is what it is - rusEFI's etb PID readouts (P/I/D terms,
+# 2026-09-29: WHY the duty is what it is - rusEFI's etb PID readouts (P/I/D terms,
 # feed-forward) plus the battery factor and the sensor-fault debounce.
 rpanel("hcReadDbwTerms", 4, ["dbwTermPGauge", "dbwIntegGauge",
                              "dbwTermDGauge", "dbwTermFfGauge",
@@ -1002,7 +1004,7 @@ panel("hcOutMisc", "Cam solenoid outputs", [
 ])
 
 # ------------------------------------------------------------- MOTORSPORT --
-# V98: rusEFI launch_control / shift_torque_reduction / antilag_system /
+# 2026-10-01: rusEFI launch_control / shift_torque_reduction / antilag_system /
 # rotational idle. Every function OFF by default; each needs its switch
 # (cavity 86/87 when no cam uses it) or, without one, its pedal condition.
 panel("hcMsLaunch", "Launch control", [
@@ -1026,9 +1028,11 @@ panel("hcMsLaunch", "Launch control", [
 panel("hcMsFlat", "Flat shift", [
     T("#Shift without lifting: switch (clutch) pressed above the rpm with"),
     T("#the pedal above the threshold -> spark cut + timing for the cut time."),
+    # the clutch switch input and its polarity are set up with or without
+    # flat shift (owner 2026-11-30: the car has the clutch switch wired)
+    F("pinFlatShift"),
+    BV("flatShiftSwitchHigh", "pinFlatShift != 255"),
     BV("flatShiftEnable"),
-    F("pinFlatShift", None, "flatShiftEnable == 1"),
-    BV("flatShiftSwitchHigh", "flatShiftEnable == 1 && pinFlatShift != 255"),
     F("flatShiftArmRpm", None, "flatShiftEnable == 1"),
     F("flatShiftTps", None, "flatShiftEnable == 1"),
     F("flatShiftCutMs", None, "flatShiftEnable == 1"),
@@ -1074,7 +1078,7 @@ rpanel("hcReadMs", 2, ["RPMValueGauge", "pedalPositionGauge",
                        "sparkCutPctGauge", "revLimitNowGauge",
                        "ignitionTimingGauge", "fuelCorrectionGauge"])
 
-# V98r2: COMMISSIONING - every switch input's raw pin level (switchRaw, bit
+# 2026-10-02: COMMISSIONING - every switch input's raw pin level (switchRaw, bit
 # order = hw_descriptors.SWITCH_INPUTS) and each function's debounced,
 # polarity-applied state (motorsportState bits 12..15). Toggle a wire and
 # watch both.
@@ -1187,7 +1191,7 @@ GREEN = "white, black, green, black"
 RED = "white, black, red, black"
 YELLOW = "white, black, yellow, black"
 
-# V98r2: the throttle-keyed table axis warnings (hc_validation.h
+# 2026-10-02: the throttle-keyed table axis warnings (hc_validation.h
 # HC_WARN_VE/IGN/LAM_AXIS in cfgWarnings) - beside the fuel strategy and in
 # the status overview. NOT inside the table editors: an indicator there
 # rendered as a full-width white banner above the grid (real TunerStudio).
@@ -1210,7 +1214,10 @@ ipanel("hcPanelOverview", 2, [
     IND("dbwFaults == 0", "THROTTLE FAULT", "Throttle OK", GREEN),
     IND("fuelCut == 0", "FUEL CUT ACTIVE", "Fuel enabled", GREEN),
     IND("outputsPermitted", "OUTPUTS INHIBITED", "Outputs permitted", GREEN),
-    IND("nvmNonVolatile", "TUNE NOT IN FLASH", "Tune stored in flash", GREEN),
+    IND("nvmNonVolatile && ((nvmState & 255) == 0 || (nvmState & 255) == 5)", "TUNE NOT IN FLASH", "Tune stored in flash", GREEN),
+    IND("nvmBurnPending", "No Burn waiting", "BURN WAITING: STOP THE ENGINE", YELLOW),
+    IND("nvmBurnFailed", "Last Burn OK", "BURN FAILED - NOT STORED", RED),
+    IND("nvmNotBurned", "No unburned edits", "EDITS NOT BURNED", YELLOW),
     IND("nvmErrorFree", "PERSISTENCE ERROR", "Storage OK", GREEN),
 ])
 
@@ -1240,7 +1247,7 @@ ipanel("hcPanelGrab", 1, [
         "{ Last grab: bitStringValue(hcGrabList, grabVerdict)}",
         "{ Last grab: bitStringValue(hcGrabList, grabVerdict)}", GREEN),
     IND("nvmNotBurned", "Page matches flash",
-        "GRABBED VALUES ARE LIVE BUT NOT BURNED", YELLOW),
+        "CHANGES NOT BURNED YET (Burn to keep them)", YELLOW),
 ])
 
 ipanel("hcPanelBaro", 1, [
@@ -1308,11 +1315,14 @@ ipanel("hcPanelThrottleState", 1, [
 ])
 
 ipanel("hcPanelNvm", 2, [
-    IND("nvmNonVolatile", "TUNE NOT IN FLASH", "Tune in flash", GREEN),
+    IND("nvmNonVolatile && ((nvmState & 255) == 0 || (nvmState & 255) == 5)", "TUNE NOT IN FLASH", "Tune in flash", GREEN),
+    IND("nvmBurnPending", "No Burn waiting", "BURN WAITING: STOP THE ENGINE", YELLOW),
+    IND("nvmBurnFailed", "Last Burn OK", "BURN FAILED - NOT STORED", RED),
+    IND("nvmNotBurned", "No unburned edits", "EDITS NOT BURNED", YELLOW),
     IND("nvmNotBurned", "Page matches flash", "EDITED SINCE LAST BURN", YELLOW),
     IND("nvmBurnPending", "No burn pending", "BURN PENDING", YELLOW),
     IND("nvmBurnFailed", "Last burn OK", "LAST BURN FAILED", RED),
-    # V98r2: WHY - the first refused setting, in words
+    # 2026-10-02: WHY - the first refused setting, in words
     IND("cfgValidation != 0 && cfgFirstBadSlot < 1024",
         "Configuration accepted",
         "{ REFUSED: bitStringValue(hcCfgFieldList, cfgFirstBadSlot)}", RED),
@@ -1365,7 +1375,7 @@ ipanel("hcPanelPlatform", 2, [
         "Relay window at word 11", YELLOW),
 ])
 
-# V84 retired the user arm: outputPins bit 3 is "the relay's automatic
+# 2026-09-25 retired the user arm: outputPins bit 3 is "the relay's automatic
 # permission is not met" (page invalid, supervision link down), not "not armed".
 ipanel("hcPanelRelay", 1, [
     IND("mainRelayBound", "RELAY CAVITY NOT DRIVABLE",
@@ -1404,8 +1414,8 @@ def dialog(did, title, items, layout=None, help_topic=None):
 # displacement, firing order, fuel strategy.
 dialog("hcSetupEngine", "Engine constants", [
     P("hcEngineWest", "West"),
-    P("hcEngineFiring", "East"),
-    P("hcEngineFiringExt", "South", "cylinders > 8"),
+    P("hcEngineFiring", "East", "firingOrder == 0"),
+    P("hcEngineFiringExt", "South", "cylinders > 8 && firingOrder == 0"),
 ], layout="border", help_topic="hcHelpFiringOrder")
 
 
@@ -1443,16 +1453,26 @@ dialog("hcSensorBatteryDlg", "Battery", [
     P("hcReadBattery", "East"),
 ], layout="border")
 
-# V97: rusEFI malfunctionDialog "Check Engine Settings": output, test button
+# 2026-09-29: rusEFI malfunctionDialog "Check Engine Settings": output, test button
 panel("hcOutCel", "Check engine lamp", [
     T("#Cavity 47 is a low-side stage: lamp from switched +12 V to the pin."),
     T("#At key-on: on for the test time, off for the gap, then it shows the"),
-    T("#trouble codes (a stored fault reads on-off-on)."),
+    T("#trouble codes (a stored fault reads on-off-on). A Burn made with the"),
+    T("#engine running blinks it twice, pause, twice... until it is in flash;"),
+    T("#a fault keeps it steadily on."),
     F("celEnable"),
     F("pinMil", None, "celEnable == 1"),
     F("celTestEnable", None, "celEnable == 1"),
     F("celTestOnMs", None, "celEnable == 1 && celTestEnable == 1"),
     F("celTestGapMs", None, "celEnable == 1 && celTestEnable == 1"),
+    # 2026-11-30 (owner): what each lamp shows - the check-engine lamp
+    # (cavity 47 + the CAN MIL bit) and the EPC lamp (018DC cavity 48 + the
+    # CAN EPC bit), each its own choices
+    T("#Check engine lamp shows"),
+    BV("celShowsCodes"), BV("celShowsEtb"), BV("celShowsLimp"),
+    T("#EPC lamp shows (018DC: wired on cavity 48; and the CAN EPC bit)"),
+    BV("epcShowsCodes"), BV("canEpcEtb"), BV("canEpcLimp"),
+    N("The key-on lamp test lights whichever lamp shows the trouble codes."),
     T("Test: three bounded pulses on cavity 47, engine stopped."),
     C("cmdTestCel", "Test Check Engine"),
     P("hcPanelCel"),
@@ -1502,8 +1522,13 @@ panel("hcVeOptions", "", [
     F("fuelModel", "Fuel algorithm"),
     P("hcVeLegacy"),
 ])
+# owner 2026-11-28: no live graphs in table / characteristics windows (the
+# 2026-11-28 "graph in every calibration window" pass is withdrawn); the VE
+# window carries only the measured and target lambda beside the table.
+panel("hcVeLambdaLive", "Lambda", [G("lambdaValueGauge"), G("targetLambdaGauge")])
 dialog("hcVeDlg", "VE table", [
     P("veTableTbl", "North"),
+    P("hcVeLambdaLive", "East"),
     P("hcVeOptions", "South"),
 ], layout="border")
 
@@ -1538,7 +1563,7 @@ dialog("hcInjTimingTblDlg", "Injection timing table", [
 
 
 
-# V97: TRANSIENT FUEL (firmware/engine/hctrans.c) - rusEFI's wall-wetting AE, on the
+# 2026-09-29: TRANSIENT FUEL (firmware/engine/hctrans.c) - rusEFI's wall-wetting AE, on the
 # fuel per cycle. Settings and the live causal chain west, the two film
 # curves east; after-start has its own curve entry in the Fuel menu too.
 panel("hcTransSettings", "Transient fuel", [
@@ -1549,6 +1574,7 @@ panel("hcTransSettings", "Transient fuel", [
     T("#and the re-entry is compensated automatically."),
     F("transEnable"),
     F("asDecayMs", None, "transEnable == 1"),
+    F("wwOutPct", None, "transEnable == 1"),
     T("Leave Acceleration enrichment (TPS shot) at gain 0 with this on."),
 ])
 
@@ -1646,7 +1672,7 @@ dialog("hcSensorLambdaDlg", "Wideband O2 sensors", [
     P("hcLambdaRight", "East"),
 ], layout="border", help_topic="hcHelpLambda")
 
-# V97 (2026-09-30): Sensors > TPS is a DIAGNOSTICS page - raw counts,
+# 2026-09-29 (2026-09-30): Sensors > TPS is a DIAGNOSTICS page - raw counts,
 # voltages, both tracks' %, validity and faults. Calibrating the throttle is
 # ONE workflow in Advanced > Electronic Throttle Body; a second place with
 # the same buttons made the tuner jump between windows.
@@ -1683,7 +1709,11 @@ panel("hcEtbCharacterizeControls", "ETB characterization", [
     T("#It changes no calibration; every exit switches the bridge off."),
     C("cmdEtbCharacterize", "Run ETB Characterization"),
     C("cmdEtbAutoCalAbort", "Abort"),
-    C("cmdEtbSaveBias", "Save Measured Bias / Feedforward", "sweepBiasState == 1 && etbCalResult == 7"),
+    # 2026-11-28 (owner): saving is the tuner's decision - also a proposal
+    # the checks refused, as long as the run produced one (its last
+    # measured position is filled) and it is not a stale / failed save
+    C("cmdEtbSaveBias", "Save Measured Bias / Feedforward",
+      "(etbCalStatus & 15) == 7 && (sweepBiasState == 1 || (sweepBiasState >= 4 && sweepBiasState != 8 && sweepBiasState != 10 && sweepBiasProposedAxis7 > 0))"),
     P("hcEtbCharacterizeDiagnosis"),
     IND("etbProcKind == 6 && etbCalResult == 1", "IDLE", "CHARACTERIZATION RUNNING"),
     IND("etbProcKind == 6 && etbCalResult == 7", "-", "CHARACTERIZATION COMPLETE"),
@@ -1705,11 +1735,13 @@ _controls[:] = [it for it in _controls if it[0] != "i"]
 # A constant-true condition freezes dynamic text at page-open values. Drive
 # repaint from the ECU clock; identical labels/colours prevent visual blinking.
 _diagnosis_text = [
+    # 2026-11-28 (owner: the Save button stayed grey after a run, no reason
+    # seen): its state first, in the button's own words
+    "{ Save Measured Bias button: bitStringValue(hcSweepBiasList, sweepBiasState)}",
     "{ Overall result: bitStringValue(hcEtbCalList, etbCalResult)}",
     "{ Likely issue: bitStringValue(hcSweepIssueList, sweepPrimary)}",
     "{ Secondary issue: bitStringValue(hcSweepIssueList, sweepSecondary)}",
     "{ Recommended next action: bitStringValue(hcSweepActionList, sweepAction)}",
-    "{ Feed-forward proposal: bitStringValue(hcSweepBiasList, sweepBiasState)}",
 ]
 ipanel("hcEtbCharacterizeDiagnosis", 1, [
     *[IND("(tickMs & 512) != 0", label, label,
@@ -1748,8 +1780,20 @@ panel("hcEtbCharacterizeTerms", "", [LG("hcEtbSweepTerms", "ETB controller contr
 # DEVELOPER window - in the forensic project only (gen_ts_ini DEV_ONLY).
 ipanel("hcEtbCharFindings", 1, _findings)
 
+# 2026-11-28 (owner): the feed-forward the run MEASURED, beside the curve in
+# use, always - also when the checks refuse it; Save is the tuner's call.
+# Columns: position | current bias | measured position | measured bias.
+rpanel("hcEtbBiasTable", 4, [g for j in range(8) for g in
+    (f"sweepBiasAxis{j}Gauge", f"sweepBiasCurrent{j}Gauge",
+     f"sweepBiasProposedAxis{j}Gauge", f"sweepBiasProposed{j}Gauge")])
+panel("hcEtbFfTable", "Feed-forward: position | in use | measured position | measured", [
+    P("hcEtbBiasTable"),
+    T("#Measured = the break-away band midpoints of this run (0 = no run yet)."),
+    T("#A refused proposal can still be saved: the checks only advise."),
+])
 dialog("hcEtbCharacterizeDlg", "ETB characterization", [
     P("hcEtbCharacterizeControls", "West"),
+    P("hcEtbFfTable", "East"),
     P("hcEtbCharacterizeMotion", "South"),
 ], layout="border")
 
@@ -1922,14 +1966,25 @@ dialog("hcKnockAdvDlg", "Knock sensor calibration (advanced)", [
 # -------------------------------------------------------------------- VVT --
 # rusEFI Advanced: "VVT outputs and PID" (vvtPidDialog: Configuration West,
 # the PIDs Center) and "VVT intake / exhaust target" (table + status).
+# 2026-11-22: one small panel per cam, side by side (LibreTune flowed the
+# alternating cam 1 / cam 2 list across two columns)
+panel("hcVvtCam1", "Cam 1", [
+    E("vvtMode", None, [1], ["Control"]),
+    F("pinCam1Sol", None, "vvtMode1 > 0"),
+    E("vvtInvert", None, [1], ["Direction"]),
+])
+panel("hcVvtCam2", "Cam 2", [
+    E("vvtMode", None, [2], ["Control"]),
+    F("pinCam2Sol", None, "vvtMode2 > 0"),
+    E("vvtInvert", None, [2], ["Direction"]),
+])
+columns("hcVvtCams", "hcVvtCam1", "hcVvtCam2")
 panel("hcVvtConfig", "Configuration", [
     T("#Closed loop needs the Pattern cam phase method on that cam input"),
     T("#(Setup > Trigger). On/off: a positive target switches the solenoid."),
     T("#A fault drops the duty to 0 (the phaser's rest position)."),
-    E("vvtMode"),
-    F("pinCam1Sol", None, "vvtMode1 > 0"),
-    F("pinCam2Sol", None, "vvtMode2 > 0"),
-    E("vvtInvert"),
+    P("hcVvtCams"),
+    T("#Both cams"),
     F("vvtFreqHz"),
     F("vvtDelayMs"),
     F("vvtMinRpm"),
@@ -1941,14 +1996,17 @@ panel("hcVvtConfig", "Configuration", [
     C("cmdTestVvt1", "Bench cavity 115"),
     C("cmdTestVvt2", "Bench cavity 120"),
 ])
-panel("hcVvtPid", "PID", [
-    E("vvtKp"),
-    E("vvtKi"),
-    E("vvtKd"),
-    E("vvtDutyMin"),
-    E("vvtDutyMax"),
-    E("vvtDutyOn"),
+panel("hcVvtPid1", "Cam 1", [
+    E("vvtKp", None, [1], ["P"]), E("vvtKi", None, [1], ["I"]), E("vvtKd", None, [1], ["D"]),
+    E("vvtDutyMin", None, [1], ["Min duty"]), E("vvtDutyMax", None, [1], ["Max duty"]),
+    E("vvtDutyOn", None, [1], ["On/off duty"]),
 ])
+panel("hcVvtPid2", "Cam 2", [
+    E("vvtKp", None, [2], ["P"]), E("vvtKi", None, [2], ["I"]), E("vvtKd", None, [2], ["D"]),
+    E("vvtDutyMin", None, [2], ["Min duty"]), E("vvtDutyMax", None, [2], ["Max duty"]),
+    E("vvtDutyOn", None, [2], ["On/off duty"]),
+])
+columns("hcVvtPid", "hcVvtPid1", "hcVvtPid2")
 ipanel("hcPanelVvt", 2, [
     IND("vvt1Closed == 1", "CAM 1 NOT CLOSED LOOP", "CAM 1 CLOSED LOOP",
         "white, black, green, black"),
@@ -1970,7 +2028,7 @@ panel("hcVvtRight", "", [
 ])
 dialog("hcVvtDlg", "VVT outputs and PID", [
     P("hcVvtConfig", "West"),
-    P("hcVvtPid", "Center"),
+    P("hcVvtPid", "West"),
     P("hcVvtRight", "East"),
 ], layout="border", help_topic="hcHelpVvt")
 
@@ -2036,7 +2094,7 @@ dialog("hcUnusedSettings", "Stored settings this firmware does not use", [
     P("hcUnusedCols"),
 ])
 
-# V98r2: the pin assignments with no runtime path, out of the live Sensors /
+# 2026-10-02: the pin assignments with no runtime path, out of the live Sensors /
 # Outputs / Motorsport dialogs (a tuner must not wire to a cavity that
 # nothing reads or drives).
 panel("hcUnusedIn", "Inputs", [
@@ -2075,9 +2133,9 @@ dialog("hcWhyFuelCut", "Why is fuel cut?", [
     P("hcReadFuel"),
 ])
 
-# V89 UI (rusEFI pass): this dialog said BENCH_SAFE was set and no coil could
-# fire. HANICORE_BENCH_SAFE has been commented out of hctarget.h since V63 and
-# V85 measured spark permitted under crank sync - the text was the opposite of
+# 2026-09-26 UI (rusEFI pass): this dialog said BENCH_SAFE was set and no coil could
+# fire. HANICORE_BENCH_SAFE has been commented out of hctarget.h since 2026-09-16 and
+# 2026-09-25 measured spark permitted under crank sync - the text was the opposite of
 # the truth, on the dialog a person opens when deciding whether a coil is live.
 columns("hcWhyNoSparkCols",
         [T("#Spark runs automatically - there is no arming switch. It needs"),
@@ -2095,8 +2153,8 @@ dialog("hcWhyNoSpark", "Why is there no spark?", [
     P("hcWhyNoSparkCols"),
 ])
 
-# V98 (real TunerStudio review, 2026-10-01): ONE DIAGNOSTIC LIST - Status |
-# Code - Description, one row per code. V97 showed an ACTIVE column and a
+# 2026-10-01 (real TunerStudio review, 2026-10-01): ONE DIAGNOSTIC LIST - Status |
+# Code - Description, one row per code. 2026-09-29 showed an ACTIVE column and a
 # STORED column, every code twice in giant boxes. hcdtc.c sets ACTIVE and
 # STORED together and a clear wipes both, so the rows are the four STORED
 # slots, each with its status (dtcS<n>St: Active + Stored in red, Stored in
@@ -2298,8 +2356,8 @@ panel("swEngineWest", "", [
 ])
 redialog("hcSetupEngine", "Engine Constants", [
     P("swEngineWest", "West"),
-    P("hcEngineFiring", "East"),
-    P("hcEngineFiringExt", "South", "cylinders > 8"),
+    P("hcEngineFiring", "East", "firingOrder == 0"),
+    P("hcEngineFiringExt", "South", "cylinders > 8 && firingOrder == 0"),
 ], layout="border", help_topic="hcHelpFiringOrder")
 
 # ---- Injector Characteristics ---------------------------------------------
@@ -2342,22 +2400,32 @@ redialog("hcFuelInjector", "Injector Characteristics", [
 
 # ---- Trigger Settings -------------------------------------------------------
 panel("swTrigger", "Trigger Settings", [
+    # 2026-11-22: two sections, crank then cam (LibreTune draws a long run in
+    # two columns, top-down: the crank filter / stall / pin sat among the cam
+    # settings)
+    T("#Crank wheel"),
+    F("pinCrank", "Crank sensor pin"),
     F("syncMode", "Trigger pattern"),
     F("syTeeth", "Primary base teeth"),
     F("syGap", "Missing teeth"),
-    F("trigAngleX10", "Trigger angle (deg)"),
-    T("This number represents the angle ATDC when"),
-    T("tooth #1 passes the primary sensor."),
-    B(),
-    F("trigMinTeeth", "Teeth before sync"),
-    T("Note: good teeth required before the injectors and"),
-    T("coils are fired"),
     F("trigEdge", "Trigger edge"),
+    F("trigAngleX10", "Trigger angle (deg)"),
+    F("trigMinTeeth", "Teeth before sync"),
+    F("trigGapRatioX10", "Trigger filter (gap ratio)"),
+    F("trigTimeoutMs", "Stall timeout"),
+    F("trigSource", "Trigger arming source"),
+    N("Trigger angle: where tooth #1 (the first tooth after the gap) is, in "
+      "degrees after cylinder 1 TDC. Teeth before sync: good teeth needed "
+      "before the injectors and coils fire."),
+    B(),
+    T("#Cam / engine phase"),
     F("camEnable", "Secondary trigger"),
+    F("pinCam1", "Cam 1 pin", "camEnable == 1"),
+    F("pinCam2", "Cam 2 pin", "camEnable == 1"),
     F("camEdge", "Secondary trigger edge", "camEnable == 1"),
+    F("camPhaseMode", "Secondary trigger type", "camEnable == 1"),
     F("camPhaseLevel", "Level for 1st phase",
       "camEnable == 1 && camPhaseMode == 1"),
-    F("camPhaseMode", "Secondary trigger type", "camEnable == 1"),
     F("camPhaseAngleX10", "Level check angle",
       "camEnable == 1 && camPhaseMode == 1"),
     F("cam1Pattern", "Cam 1 wheel", "camEnable == 1 && camPhaseMode == 2"),
@@ -2373,12 +2441,6 @@ panel("swTrigger", "Trigger Settings", [
     F("camWindowX10", "Cam acceptance window", "camEnable == 1"),
     F("camPhaseConfirm", "Phase confirmations",
       "camEnable == 1 && camPhaseMode != 0"),
-    F("trigGapRatioX10", "Trigger filter (gap ratio)"),
-    F("trigTimeoutMs", "Stall timeout"),
-    F("trigSource", "Trigger arming source"),
-    F("pinCrank", "Crank sensor pin"),
-    F("pinCam1", "Cam 1 pin", "camEnable == 1"),
-    F("pinCam2", "Cam 2 pin", "camEnable == 1"),
 ])
 redialog("hcSetupTrigger", "Trigger Settings", [
     P("swTrigger"),
@@ -2670,6 +2732,9 @@ panel("hcLoadPolicyPanel", "Fuel model", [
     F("fuelModel"),
     F("loadSource", None, "fuelModel == 0"),
     F("alphaNUseIat", None, "fuelModel == 0 && loadSource == 2"),
+    # owner 2026-11-30 asked why the box was grey: say it in the window
+    N("Legacy model: the measured intake air temperature is always used,"),
+    N("except pure alpha-N (its own box above). The other models: below."),
     B(),
     T("#Pressure sensor and air density"),
     F("pressureRole"),
@@ -2716,7 +2781,7 @@ dialog("hcLoadPolicies", "Fuel model", [
 # ==========================================================================
 panel("hcXEtbSafety", "Throttle safety", [
     F("etbDevCutPct", "Plate off target: cut above"),
-    F("etbDevCutTime", "...for longer than", "etbDevCutPct > 0"),
+    F("etbDevCutTime", "Plate off target: for longer than", "etbDevCutPct > 0"),
     F("etbPairAction", "Throttle sensor pair fault"),
     B(),
     T("#Expected sensor voltages of this throttle body"),
@@ -2813,7 +2878,7 @@ panel("hcXOverrun", "Overrun cut and closed loop", [
     T("#Lambda sensor saturated after a cut"),
     F("o2SatLambda", "Saturated above"),
     F("o2SatRecLambda", "Recovered below", "o2SatLambda > 0"),
-    F("o2SatRecTime", "...for", "o2SatLambda > 0"),
+    F("o2SatRecTime", "Recovered for", "o2SatLambda > 0"),
     F("o2SatTps", "Only below throttle", "o2SatLambda > 0"),
     B(),
     T("#Closed loop"),
@@ -2867,7 +2932,7 @@ dialog("hcXBoostDlg", "Boost limits and integrator range", [
 ], layout="border")
 
 panel("hcXLimp", "Limp mode", [
-    F("limpEnable", "Checks (1 lean, 2 pressure, 4 coolant, 8 knock)"),
+    BV("limpChkLean"), BV("limpChkMap"), BV("limpChkClt"), BV("limpChkKnock"),
     F("limpThrottle", "Throttle at most", "limpEnable > 0"),
     B(),
     F("limpLean", "Lean: target missed by", "limpEnable > 0"),
@@ -2877,7 +2942,7 @@ panel("hcXLimp", "Limp mode", [
     F("limpMapTime", "Pressure: for", "limpEnable > 0"),
     F("limpClt", "Coolant above", "limpEnable > 0"),
     F("limpKnock", "Knock retard above", "limpEnable > 0"),
-    F("limpKnockCyl", "...on cylinders", "limpEnable > 0"),
+    F("limpKnockCyl", "Knock retard: on cylinders", "limpEnable > 0"),
 ])
 panel("hcXDtcMask", "Trouble codes", [
     T("One bit per code, the trouble-code list order."),
@@ -2905,6 +2970,19 @@ dialog("hcXTractionDlg", "Traction control", [
     P("hcXTractionGraph", "South"),
 ], layout="border")
 
+panel("hcCanFrame1", "Frame 1", [
+    E("canCustomId", None, [1], ["Identifier (0 = off)"]), E("canCustomRate", None, [1], ["Period"]),
+    E("canCustomCh", None, [1, 2, 3, 4],
+      ["Value 1 (channel offset)", "Value 2", "Value 3", "Value 4"]),
+    BV("canFrame1Intel"),
+])
+panel("hcCanFrame2", "Frame 2", [
+    E("canCustomId", None, [2], ["Identifier (0 = off)"]), E("canCustomRate", None, [2], ["Period"]),
+    E("canCustomCh", None, [5, 6, 7, 8],
+      ["Value 1 (channel offset)", "Value 2", "Value 3", "Value 4"]),
+    BV("canFrame2Intel"),
+])
+columns("hcCanFrames", "hcCanFrame1", "hcCanFrame2")
 panel("hcCan", "CAN bus", [
     F("canEnable", "CAN bus"),
     F("canVag", "Engine messages", "canEnable > 0"),
@@ -2921,25 +2999,24 @@ panel("hcCan", "CAN bus", [
     F("canEngineType", "Engine type", "canVag > 0"),
     F("canTorqueNorm", "Torque normalisation", "canVag > 0"),
     F("canTorqueMax", "Maximum torque", "canVag > 0"),
-    F("canTorqueMaxRpm", "...at", "canVag > 0"),
+    F("canTorqueMaxRpm", "Maximum torque at", "canVag > 0"),
     F("canConsumptionNorm", "Normalised consumption", "canVag > 0"),
     B(),
     T("#Lamps and consumption"),
-    F("canEpcSource", "EPC lamp on (1 throttle fault, 2 limp)", "canVag > 0"),
     F("canHotClt", "Coolant lamp above", "canVag > 0"),
     F("canFuelCorr", "Fuel consumption correction", "canVag > 0"),
     B(),
     T("#Receiving"),
-    F("canRxMask", "Receive (1 ABS, 2 wheels, 4 gearbox, 8 cluster, 16 temps, 32 airbag, 64 A/C)", "canEnable > 0"),
+    BV("canRxAbs", "canEnable > 0"), BV("canRxWheels", "canEnable > 0"),
+    BV("canRxGearbox", "canEnable > 0"), BV("canRxCluster", "canEnable > 0"),
+    BV("canRxTemps", "canEnable > 0"), BV("canRxAirbag", "canEnable > 0"),
+    BV("canRxAc", "canEnable > 0"),
     F("canVssSource", "Vehicle speed from", "canRxMask > 0"),
     F("canRxTimeout", "Receive timeout", "canRxMask > 0"),
     F("canCrashCut", "Airbag crash cuts the engine", "canRxMask > 0"),
     B(),
     T("#Custom frames (dash / logger: 4 live values each)"),
-    E("canCustomId", "canEnable > 0"),
-    E("canCustomRate", "canEnable > 0"),
-    E("canCustomCh", "canEnable > 0"),
-    F("canCustomLittle", "Byte order (bit 0 frame 1, bit 1 frame 2: 1 = Intel)", "canEnable > 0"),
+    P("hcCanFrames", None, "canEnable > 0"),
     B(),
     T("#Wideband controller, OBD-II, ABS emulation"),
     F("canWbFormat", "Wideband controller on CAN", "canEnable > 0"),
@@ -2978,22 +3055,36 @@ dialog("hcVssDlg", "Vehicle speed and gears", [
     P("hcVss", "West"), P("hcVssLive", "East"),
 ], layout="border")
 
+panel("hcDiagLink", "Diagnostic link", [
+    F("diagProtocol", "K-line protocol on address 01"),
+    N("KWP2000: LibreTune, the logger, VCDS measuring blocks and fault "
+      "codes. KW1281: VCDS-Lite's Basic Settings (group 060 = throttle "
+      "adaptation) and the older VAG-COM / 1551 testers. LibreTune cannot "
+      "connect while this is KW1281."),
+])
+dialog("hcDiagLinkDlg", "Diagnostic link", [P("hcDiagLink", "West")])
+
 panel("hcHaldex", "Haldex (Gen1, car without ABS)", [
     F("haldexMode", "Haldex control"),
     N("Needs ABS emulation (CAN bus) and a vehicle speed. Refused at run time "
       "while a real ABS unit is on the bus. Not with an automatic gearbox."),
-    T("#Wanted lock"),
+    # 2026-11-22: a heading per pair of arrays - LibreTune's two columns
+    # then hold the axis left and its values right
+    T("#Wanted lock by throttle"),
     E("haldexTpsAx", "haldexMode > 0"),
     E("haldexTpsLock", "haldexMode > 0"),
+    T("#Lock limit by rpm"),
     E("haldexRpmAx", "haldexMode > 0"),
     E("haldexRpmLimit", "haldexMode > 0"),
+    T("#Lock"),
     F("haldexMax", "Lock: at most", "haldexMode > 0"),
     F("haldexBrakeOpen", "Open on the brake", "haldexMode > 0"),
     F("haldexLaunch", "Lock during launch", "haldexMode > 0"),
     B(),
-    T("#Control (modes 1 and 2)"),
+    T("#Rear axle offset (modes 1 and 2)"),
     E("haldexNoLock", "haldexMode > 0 && haldexMode < 3"),
     E("haldexFullLock", "haldexMode > 0 && haldexMode < 3"),
+    T("#Closed loop (modes 1 and 2)"),
     F("haldexKp", "Closed loop P", "haldexMode > 0 && haldexMode < 3"),
     F("haldexKi", "Closed loop I", "haldexMode > 0 && haldexMode < 3"),
     F("haldexDeadband", "Deadband", "haldexMode > 0 && haldexMode < 3"),
@@ -3013,9 +3104,23 @@ dialog("hcCanDlg", "CAN bus", [
 # ==========================================================================
 # THE TOP-LEVEL MENUS (owner, 2026-11-03: grouped by what a tuner works on,
 # like a mature VAG standalone - HaniCore's own names, order and grouping;
-# this replaces the rusEFI-structured menus of V89 UI2). Controller,
+# this replaces the rusEFI-structured menus of 2026-09-26 UI2). Controller,
 # Diagnostics and Help follow (gen_ts_ini_me711).
 # ==========================================================================
+# 2026-11-30 (owner): EVAP canister purge (hcxfn711.c purge_step)
+panel("hcPurgeDlg", "EVAP canister purge", [
+    T("#The purge valve (N80) lets the canister's fuel vapour into the"),
+    T("#intake. It opens only warm, after the start delay, with lambda closed"),
+    T("#loop active, never in a fuel cut or limp mode; it ramps in and out."),
+    F("purgeEnable"),
+    F("purgeCltMin", None, "purgeEnable == 1"),
+    F("purgeDelayS", None, "purgeEnable == 1"),
+    F("purgeRampS", None, "purgeEnable == 1"),
+    F("purgeFreqHz", None, "purgeEnable == 1"),
+    P("purgeDutyCurve"),
+    G("purgeValveDutyGauge"),
+])
+
 MENU = [
     ("&Engine", [
         ("hcSetupEngine", "Engine Constants"),
@@ -3030,6 +3135,7 @@ MENU = [
         ("hcEtbTpsCalDlg", "Calibrate TPS"),
         ("hcEtbAppCalDlg", "Calibrate pedal sensor"),
         ("hcSensorMapDlg", "Pressure sensor (MAP)"),
+        ("mapEstimateTblEdit", "Pressure estimate (sensor fault)"),
         ("hcSensorBaroDlg", "Barometric sensor (onboard)"),
         ("hcSensorCltDlg", "Coolant temperature sensor"),
         ("hcSensorIatDlg", "Intake air temperature sensor"),
@@ -3041,13 +3147,12 @@ MENU = [
         ("hcKnockAdvDlg", "Knock sensor calibration"),
     ]),
 
-    ("&Load", [
-        ("hcLoadPolicies", "Fuel model"),
-        ("hcVeDlg", "VE Table"),
-        ("mapEstimateTblEdit", "Pressure estimate (sensor fault)"),
-    ]),
-
+    # owner 2026-11-30: no separate Load menu - the VE table belongs under Fuel
+    # (like the spark table under Ignition); the pressure estimate sits with
+    # the MAP sensor it stands in for.
     ("&Fuel", [
+        ("hcVeDlg", "VE Table"),
+        ("hcLoadPolicies", "Fuel model"),
         ("hcFuelInjector", "Injector Characteristics"),
         ("hcLambdaTblDlg", "Lambda Target Table"),
         ("hcInjTimingTblDlg", "Injection timing table"),
@@ -3126,6 +3231,7 @@ MENU = [
         ("swPrgOutDlg", "Programmable outputs (shift light ...)"),
         ("hcCanDlg", "CAN bus"),
         ("hcHaldexDlg", "Haldex"),
+        ("hcPurgeDlg", "EVAP purge valve"),
         ("swPressureDlg", "Fuel/Oil pressure"),
         SEP,
         ("GROUP", "VVT", [
@@ -3139,6 +3245,8 @@ MENU = [
         ("hcMotorsportDlg", "Launch Control / Flat Shift"),
         ("hcAlsDlg", "Anti-lag / pit limiter"),
         ("hcXTractionDlg", "Traction control"),
+        SEP,
+        ("hcDiagLinkDlg", "Diagnostic link (K-line protocol)"),
     ]),
 ]
 
@@ -3172,7 +3280,7 @@ NOT_SHOWN = {
     # byte the maintainer's design records has the operator edit, Burn
     # and power-cycle, so a .ini that hides it makes P3 impossible to perform.
     "ignPad": "alignment pad - no runtime path reads it",
-    # V84: the manual output arm is RETIRED. The byte stays in
+    # 2026-09-25: the manual output arm is RETIRED. The byte stays in
     # the page for layout-id stability; showing it would be a dead knob.
     "outputsArmedCfg": "retired V84 - no firmware path reads it on ME7.1.1",
     "revlimPattern": "retired 2026-10-14 - the spark cut skips every spark",
@@ -3182,8 +3290,8 @@ NOT_SHOWN = {
     "camPhasePad": "alignment pad - no runtime path reads it",
     "camPatPad": "alignment pad - no runtime path reads it",
 
-    # SIX DBW CALIBRATIONS NO LINKED MODULE READS. V67 captioned them "NOT
-    # IMPLEMENTED" and left them settable; V74 removes the CONTROL, because a
+    # SIX DBW CALIBRATIONS NO LINKED MODULE READS. 2026-09-16 captioned them "NOT
+    # IMPLEMENTED" and left them settable; 2026-09-16 removes the CONTROL, because a
     # caption is read once and a field is used. The page bytes stay reserved,
     # so HC_CFG_LAYOUT_ID and TGT_SIGNATURE do not move and no existing .ini is
     # invalidated - only the field= lines are gone, and the panels say in words
@@ -3396,14 +3504,19 @@ def _emit_items(out, items, by_ts, indent="      "):
             out.append(line)
         elif kind == "e":
             ts, guard = it[1], it[2]
+            only = it[3] if len(it) > 3 else None
+            labels = it[4] if len(it) > 4 else None
             f = by_ts[ts]
             fmt, cyl_guard = UI.ELEMENT_FIELDS[ts]
             base = 1 if ts != "tdcCylExtDegX10" else 9
             for i in range(f.count):
                 n = base + i
+                if only and n not in only:
+                    continue
+                lab = (labels[list(only).index(n)] if labels and only
+                       else UI.element_label(fmt, n, base))
                 line = '%sfield = "%s", %s%d' % (
-                    indent, UI.element_label(fmt, n, base) + _unused_suffix(ts),
-                    ts, n)
+                    indent, lab + _unused_suffix(ts), ts, n)
                 g = guard or cyl_guard
                 if g == "cylinders":
                     line += ", { cylinders >= %d }" % n
@@ -3524,7 +3637,7 @@ def emit(by_ts, gauges, commands, dynamic):
         out.append("")
 
     # The honesty checks, run on what was ACTUALLY emitted rather than on the
-    # plan that produced it - V37's unreachable dialog is why.
+    # plan that produced it - 2026-09-05's unreachable dialog is why.
     for line in out:
         m = line.strip()
         if m.startswith("gauge = ") or m.startswith("readout = "):
@@ -3594,7 +3707,7 @@ def emit_menu(extra_tail, declared):
 #
 # THE EIGHT ARE rusEFI's EIGHT, mapped to HaniCore's channels one for one.
 # ==========================================================================
-# V98 (real TunerStudio): the FAST-BLOCK channels (ts_gauges_me711.FAST_TWINS)
+# 2026-10-01 (real TunerStudio): the FAST-BLOCK channels (ts_gauges_me711.FAST_TWINS)
 # - the old-offset twins are titled "(raw block)" and cost the fast poll.
 # 2026-10-11 round 2 (owner: Speeduino's default screen): Speeduino's eight -
 # engine speed, throttle, pulse width, duty / MAP, inlet air, coolant,
@@ -3630,7 +3743,7 @@ _OLD_FRONT_GAUGES = [
 # LOOKS for it), then unsaved changes, then what stops an engine, then what
 # merely informs. EVERY ONE IS SOMETHING A PERSON DOES SOMETHING ABOUT.
 #
-# V97: SHORT LABELS, READ AT A GLANCE. No fallback
+# 2026-09-29: SHORT LABELS, READ AT A GLANCE. No fallback
 # values, no firmware state names, no sentences - the detail is in the
 # settings dialog, Diagnostics and help. The supervisor (ASIC link) line
 # and the bench-safe bit moved to Diagnostics; noSync duplicated crankSync;
@@ -3671,7 +3784,7 @@ FRONT_INDICATORS = [
     # lights "FUEL CUT" on a healthy engine.
     ("fuelCut != 0", "FUEL OK", "FUEL CUT", YELLOW),
     ("dbwFaults != 0", "DBW OK", "DBW FAULT", YELLOW),
-    # V97: the MIL request (rusEFI's check-engine line). The DTC framework
+    # 2026-09-29: the MIL request (rusEFI's check-engine line). The DTC framework
     # owns it - a stored code alone does not light it (the maintainer's design notes).
     ("dtcMil", "CEL", "CEL", RED),
     # bank 1 lambda is a fresh measurement (lam1Why 0); the reason it is
@@ -3679,7 +3792,7 @@ FRONT_INDICATORS = [
     ("flagLambdaOk", "LAMBDA WAIT", "LAMBDA OK", GREEN),
     ("sensorsValid", "SENSOR FAULT", "SENSORS OK", GREEN),
     ("outputsPermitted", "OUTPUTS BLOCKED", "OUTPUTS OK", GREEN),
-    # V75: these two were `mainRelayMode == 2` - lit for AUTO whether or not
+    # 2026-09-16: these two were `mainRelayMode == 2` - lit for AUTO whether or not
     # anything was requested - and `fuelPumpState == 3`, which can never be
     # true once a cavity is routed, because the word also carries the request
     # in bit 8 and the cavity in bits 9..15. They now show the PIN.

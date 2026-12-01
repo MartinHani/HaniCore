@@ -13,7 +13,7 @@
 #include "hc_plan.h"
 #include "hcengine.h"
 #include "hctrigger.h"
-#include "hchal.h"          /* hc_hal_out - events reach outputs from V63 */
+#include "hchal.h"          /* hc_hal_out - events reach outputs from 2026-09-16 */
 #include "hcsched_dry.h"
 #include "hcdeadline711.h"
 #include "hcdeadline_state.h"  /* hc_dl_owner: the spark ownership test */
@@ -64,7 +64,7 @@
    always read 0 would put a counter in the logs that means nothing, which
    is the defect class the bench measurements show. */
 
-/* V93/V97: every fuel cut the injectors obey (rev limit, overrun, overboost,
+/* 2026-09-28/2026-09-29: every fuel cut the injectors obey (rev limit, overrun, overboost,
    engine protection) */
 #define DRY_FUEL_CUTS  ENG_CUT_ALL
 /* the longest time-queued injector close. The executor's due test is
@@ -105,7 +105,7 @@ void far hc_plan_count_tooth_f(unsigned int angle);
 static unsigned int skip_lfsr;
 unsigned int dry_dwell_start_angle, dry_spark_angle;
 unsigned int dry_inj_start_angle, dry_inj_end_angle;
-/* V97 sequential with fallback - see hcsched_dry.h */
+/* 2026-09-29 sequential with fallback - see hcsched_dry.h */
 unsigned char dry_seq_active;
 unsigned int dry_seq_inj_mask, dry_seq_skips, dry_seq_enters, dry_seq_leaves;
 unsigned int dry_inj_width_us, dry_inj_nofree;
@@ -151,7 +151,7 @@ static unsigned char phase_shifted;
  * The decoder does not deliver the edge that ENDS the missing-tooth interval
  * (it is only a candidate); the next edge confirms it and is delivered with
  * the whole span since the last tooth before the gap: (gap + 2) teeth, 24.0
- * degrees on a 60-2. V89 treated any step over 18.0 degrees as a decoder
+ * degrees on a 60-2. 2026-09-26 treated any step over 18.0 degrees as a decoder
  * discontinuity, so on that one tooth per revolution the window collapsed to
  * one tooth and every event due in the 12 degrees before it was neither due
  * nor caught up - the spark cursor stopped there for good while the dwell
@@ -165,11 +165,11 @@ static unsigned char phase_shifted;
  * geometry_refresh(); 0xFFFF = no gap tooth known. */
 static unsigned int g_gap_step;
 /* THE WHEEL'S TOOTH WIDTH IN TENTHS OF A DEGREE - see the note above
-   queue_event(); declared here since V92 because the epoch step limit uses it. */
+   queue_event(); declared here since 2026-09-27 because the epoch step limit uses it. */
 static unsigned int  g_tooth_x10;
 static unsigned int g_pre_gap;
 
-/* V90 overdwell watch and planner reentry guard - see hc_drysched_overdwell_service(). */
+/* 2026-09-27 overdwell watch and planner reentry guard - see hc_drysched_overdwell_service(). */
 static unsigned char rev_cut;
 #define REV_HYST_RPM 200u
 static unsigned int ovd_last;
@@ -179,16 +179,16 @@ unsigned int dry_sched_overdwell;           /* releases it had to make      */
    scheduler that keeps starting dwells with no spark would otherwise get a
    charge-release cycle - a spark at an angle nobody chose - every
    revolution. Recovery is deterministic: stop, re-sync, run.
-   V99: ONLY AFTER THREE IN A ROW. V91 latched on the FIRST overdwell, and a
+   2026-10-02: ONLY AFTER THREE IN A ROW. 2026-09-27 latched on the FIRST overdwell, and a
    running engine produces single ones legitimately: a sharp tip-in drops
    the alpha-N ignition advance by 20+ deg while coils are already charging,
    the spark angle moves later and the charge outlasts 1.5 x dwell (at
    1500 rpm 20 deg is 2.2 ms). Each such coil was then dead until the engine
    STALLED (the cancel) - the car's "dies on a sharp throttle as if the
-   ignition were cut" (2026-10-02, V98r2). rusEFI auto-fires and charges the
+   ignition were cut" (2026-10-02, 2026-10-02). rusEFI auto-fires and charges the
    next event normally ([tag:overdwell]); so does this now. A coil that
    overdwells on THREE consecutive charges with no normal spark between them
-   is the V89 defect class (events missing) and is latched exactly as
+   is the 2026-09-26 defect class (events missing) and is latched exactly as
    before. ovd_c1/ovd_c2: the coils with one / two consecutive overdwells. */
 unsigned int hc_ign_ovd_latch;
 
@@ -196,7 +196,7 @@ static unsigned char sched_busy;            /* reentry guard, see service() */
 
 /* ============================================ EVENTS REACH REAL OUTPUTS ==
  *
- * V63. Until now this module was, in its own words, "deliberately
+ * 2026-09-16. Until now this module was, in its own words, "deliberately
  * counting-only ... the timing foundation, not an output backend", and every
  * consumer of dry_spark_angle and dry_inj_start_angle was the TunerStudio
  * publisher. These two functions are the backend.
@@ -290,13 +290,13 @@ unsigned int far advance_angle_epoch(unsigned int angle)
         /* A 60-2 capture advances 6 degrees, or 24 on the tooth that confirms
            the gap (see g_gap_step). Anything past the wheel's own gap step is
            a decoder discontinuity rather than a tooth, and cancellation is
-           owned by the caller. V89 had 180 here - smaller than the gap step
+           owned by the caller. 2026-09-26 had 180 here - smaller than the gap step
            the decoder actually delivers. */
         /* + ONE TOOTH, for a reference mark accepted with a +/-1
            tooth correction (hctrig_me711.c): the confirming edge then
            re-anchors a position that was one tooth behind, and the step is
            the gap step plus that tooth. Treating it as a discontinuity
-           would stall a cursor for a whole cycle - the V89 failure mode. */
+           would stall a cursor for a whole cycle - the 2026-09-26 failure mode. */
         if (step <= (unsigned int)(g_gap_step + g_tooth_x10)) {
             angle_epoch += (unsigned long)step;
         } else {
@@ -436,7 +436,7 @@ void hc_drysched_test_advance(unsigned int angle_x10, unsigned int stamp,
     planner_generation = hc_dl_generation;
     (void)advance_angle_epoch((unsigned int)(angle_x10 % 7200u));
     /* 60 is this HOOK'S scenario - a 6.0 degree tooth - and it is the WINDOW
-       argument, which is unrelated to the V68 divisor: stage_long_horizon()
+       argument, which is unrelated to the 2026-09-16 divisor: stage_long_horizon()
        scales by g_tooth_x10, so the hook's arithmetic is unchanged. */
     stage_long_horizon(stamp, tooth_dt, 60u);
 }
@@ -639,7 +639,7 @@ static void geometry_refresh(void)
        worth more to the rest of the firmware than to a table read once per
        configuration change. */
     unsigned int g_tdc[HC_PLAN_MAX_CYL];
-    unsigned char fo = hc_cal_u8(CFG_U_FIRING_ORDER);   /* V98 */
+    unsigned char fo = hc_cal_u8(CFG_U_FIRING_ORDER);   /* 2026-10-01 */
 
     ig_n = 0u;
     in_n = 0u;
@@ -757,7 +757,7 @@ static void geometry_refresh(void)
        drives the output of its cylinder EARLIER in the firing order, as
        rusEFI's getIgnitionPinForIndex() does (1/4 on cylinder 1's output,
        3/2 on cylinder 3's). */
-    HC_KN711.geom_n = 0u;         /* V97 knock: invalid while rebuilt */
+    HC_KN711.geom_n = 0u;         /* 2026-09-29 knock: invalid while rebuilt */
     HC_KN711.geom_cycle = hc_plan_cycle;
     for (i = 0u; i < g_ign_cyls; i++) {
         unsigned int a = g_tdc[i];
@@ -1251,7 +1251,7 @@ void hc_drysched_init(void)
     cap_head = 0; cap_tail = 0; angle_epoch = 0; angle_last = 0;
     angle_valid = 0; phase_shifted = 0u;
     g_valid = 0; g_rev = 0;
-    /* No ?C_INIT on this target: the V90 gap statics are set here, and
+    /* No ?C_INIT on this target: the 2026-09-27 gap statics are set here, and
        properly by geometry_refresh() on the first tooth. */
     g_gap_step = 240u; g_pre_gap = 0xFFFFu; hc_plan_ahead = 60u;
     ovd_last = 0u; sched_busy = 0u;
@@ -1374,9 +1374,9 @@ static void planner_reset(void)
     cap_tail = cap_head;
 }
 
-/* ================================ V90: THE HARD MAXIMUM DWELL ===========
+/* ================================ 2026-09-27: THE HARD MAXIMUM DWELL ===========
  *
- * NO COIL MAY STAY CHARGED BECAUSE AN EVENT WENT MISSING. V89 on the AWT held
+ * NO COIL MAY STAY CHARGED BECAUSE AN EVENT WENT MISSING. 2026-09-26 on the AWT held
  * all four coils ON for eight seconds of cranking: the dwell events ran, the
  * spark events never did (the gap defect above), and nothing else in the
  * firmware looked at how long a coil had been on.
@@ -1390,7 +1390,7 @@ static void planner_reset(void)
  * angle nobody chose; with the scheduler right it never fires before the
  * planned spark. dry_sched_overdwell counts every release.
  *
- * WHAT "ON" IS PHYSICALLY (V90 audit, CK110 product information): the CK110
+ * WHAT "ON" IS PHYSICALLY (2026-09-27 audit, CK110 product information): the CK110
  * is INVERTING - input LOW activates the current source (cavity high: the
  * smart coil charges), input HIGH or an open input (internal pull-up) the
  * low-side switch (cavity low). ON = P2.x driven LOW; OFF = released to
@@ -1414,7 +1414,7 @@ void hc_drysched_overdwell_service(unsigned int now)
     }
     ovd_last = now;
     /* THE REV LIMITER - a FUEL CUT, rusEFI's rpmHardLimit with
-       cutFuelOnHardLimit. Until V93 revLimit was validated against revMax
+       cutFuelOnHardLimit. Until 2026-09-28 revLimit was validated against revMax
        and enforced by nothing on this board (ENG_CUT_REV was never set).
        Above revLimit plan_tooth() plans every injector event undriven; fuel
        returns 200 rpm below it, so the cut cannot chatter at the boundary.
@@ -1614,7 +1614,7 @@ void hc_drysched_service(unsigned int now, unsigned int sync_state)
     unsigned int need = TRG_SYNC_CRANK;
 
     /* THIS NOW ALSO RUNS FROM hcts_target_yield(), once a millisecond
-       inside a long serial reply - before V90 only the executor did, so a
+       inside a long serial reply - before 2026-09-27 only the executor did, so a
        45 ms output-channel reply left every captured tooth unplanned and the
        car logged schedulerMaxLatency 62700 ticks (50 ms). Nothing below
        yields, so it cannot re-enter itself, but the guard makes that a fact
@@ -1631,7 +1631,7 @@ void hc_drysched_service(unsigned int now, unsigned int sync_state)
         planner_reset();
     }
     /* A SEQUENTIAL STRATEGY RUNS ON CRANK SYNC, IN ITS FALLBACK.
-     * Until V97 the planner required TRG_SYNC_FULL for it and CANCELLED
+     * Until 2026-09-29 the planner required TRG_SYNC_FULL for it and CANCELLED
      * everything when the cycle went - a sequential engine whose cam
      * glitched stalled, and one whose cam had not yet been seen never
      * started. Now its twins (HC_SLOT_TWIN) carry it on crank position

@@ -2,7 +2,7 @@
 
 A gate nobody has ever seen fail is not evidence. These tests feed
 near_ram_hazard_proof's own parsers synthetic linker maps that reproduce the
-V29 defect and its neighbours, and assert the gate sees them.
+2026-09-02 defect and its neighbours, and assert the gate sees them.
 
 The defect being reproduced: hc_asic_state allocated at 0x00FCE2, which is
 DSTP0, so every PEC-driven SSC transfer overwrote the ASIC state machine's

@@ -85,12 +85,57 @@ static unsigned int place(hcidle_t *d, const hcidle_in_t *in, int trim, int rang
     return d->pos_x10;
 }
 
+/* the closed loop: P + I on the rpm error, placed with state st |
+   HCIDLE_S_CLOSED (st_extra = 0, or HCIDLE_S_DASH for the catch below) */
+static unsigned int closed_loop(hcidle_t *d, const hcidle_cfg_t *c,
+                                const hcidle_in_t *in, int range,
+                                unsigned char st_extra)
+{
+    int e, p, i;
+    long di;
+
+    /* closed loop: error in rpm, clamped so the products stay in range */
+    {
+        long ev = (long)in->target_rpm - (long)in->rpm;
+        e = (int)(ev > 5000L ? 5000L : (ev < -5000L ? -5000L : ev));
+    }
+    p = div100_sat((long)i16(c->kp) * e);
+    di = (long)i16(c->ki) * e;
+    /* I does not integrate while the error is already shrinking by itself
+       (a coast-down settling, a dip recovering): that is a transient, not
+       the steady-state error I exists for. Entering closed loop from a
+       coast-down at target + band, integrating it dipped the engine 150 rpm
+       under target (host test). Bosch forbids negative integration after
+       start (TVLISTU) for the same reason. */
+    if (d->have_last && ((e < 0 && in->rpm < d->last_rpm)
+                         || (e > 0 && in->rpm > d->last_rpm)))
+        di = 0L;
+    d->last_rpm = in->rpm;
+    d->have_last = 1u;
+    /* the I part alone never exceeds the authority (anti-windup) */
+    d->integ1000 += di;
+    {
+        long lim = (long)range * thousand;          /* int x int: inline MUL */
+        if (d->integ1000 > lim) d->integ1000 = lim;
+        if (d->integ1000 < -lim) d->integ1000 = -lim;
+    }
+    i = div1000_sat(d->integ1000);
+    d->p_x10 = p;
+    d->i_x10 = i;
+    {
+        int t = p + i;                              /* |p|,|i| <= 1000 */
+        unsigned char st = (unsigned char)(HCIDLE_S_CLOSED | st_extra);
+        if (t >= range) { t = range; st |= HCIDLE_S_LIMIT; }
+        if (t <= -range) { t = -range; st |= HCIDLE_S_LIMIT; }
+        return place(d, in, t, range, st);
+    }
+}
+
 unsigned int HCIDLE_FAR hcidle_step(hcidle_t *d, const hcidle_cfg_t *c,
                                    const hcidle_in_t *in, unsigned int ms)
 {
     int range = i16(c->range_x10 > 1000u ? 1000u : c->range_x10);
-    int e, p, i, held;
-    long di;
+    int held;
     unsigned char over;
 
     if (!c->enabled) {
@@ -140,8 +185,21 @@ unsigned int HCIDLE_FAR hcidle_step(hcidle_t *d, const hcidle_cfg_t *c,
     {
         unsigned int add = dash_add(d, c);
         if (add != 0u) {
-            d->p_x10 = 0;
-            (void)place(d, in, held, range, HCIDLE_S_DASH);
+            /* THE CATCH (2026-11-27, 018DC car, A4 B5 AJL): after a blip
+               the engine fell 2451 -> 290 rpm in ~2.6 s and stalled while
+               the dashpot (1.0 s hold + 1.5 s decay) held the trim with P
+               = 0 - nothing answered the falling rpm, and the idle spark
+               loop (CLOSED only) was off too. BELOW THE TARGET the closed
+               loop now runs under the dashpot (P + I, the adder on top) and
+               the state says CLOSED | DASH, so the idle spark acts at once.
+               Above the target the dashpot still holds the trim, as
+               before (it must not learn the extra air). */
+            if (in->rpm < in->target_rpm) {
+                (void)closed_loop(d, c, in, range, HCIDLE_S_DASH);
+            } else {
+                d->p_x10 = 0;
+                (void)place(d, in, held, range, HCIDLE_S_DASH);
+            }
             return with_dash(d, add);
         }
     }
@@ -149,42 +207,7 @@ unsigned int HCIDLE_FAR hcidle_step(hcidle_t *d, const hcidle_cfg_t *c,
         d->p_x10 = 0;
         return place(d, in, held, range, HCIDLE_S_COAST);
     }
-
-    /* closed loop: error in rpm, clamped so the products stay in range */
-    {
-        long ev = (long)in->target_rpm - (long)in->rpm;
-        e = (int)(ev > 5000L ? 5000L : (ev < -5000L ? -5000L : ev));
-    }
-    p = div100_sat((long)i16(c->kp) * e);
-    di = (long)i16(c->ki) * e;
-    /* I does not integrate while the error is already shrinking by itself
-       (a coast-down settling, a dip recovering): that is a transient, not
-       the steady-state error I exists for. Entering closed loop from a
-       coast-down at target + band, integrating it dipped the engine 150 rpm
-       under target (host test). Bosch forbids negative integration after
-       start (TVLISTU) for the same reason. */
-    if (d->have_last && ((e < 0 && in->rpm < d->last_rpm)
-                         || (e > 0 && in->rpm > d->last_rpm)))
-        di = 0L;
-    d->last_rpm = in->rpm;
-    d->have_last = 1u;
-    /* the I part alone never exceeds the authority (anti-windup) */
-    d->integ1000 += di;
-    {
-        long lim = (long)range * thousand;          /* int x int: inline MUL */
-        if (d->integ1000 > lim) d->integ1000 = lim;
-        if (d->integ1000 < -lim) d->integ1000 = -lim;
-    }
-    i = div1000_sat(d->integ1000);
-    d->p_x10 = p;
-    d->i_x10 = i;
-    {
-        int t = p + i;                              /* |p|,|i| <= 1000 */
-        unsigned char st = HCIDLE_S_CLOSED;
-        if (t >= range) { t = range; st |= HCIDLE_S_LIMIT; }
-        if (t <= -range) { t = -range; st |= HCIDLE_S_LIMIT; }
-        return place(d, in, t, range, st);
-    }
+    return closed_loop(d, c, in, range, 0u);
 }
 
 /* ---------------------------------------------------------------------- */
@@ -208,6 +231,11 @@ int HCIDLE_FAR hcidle_timing_step(hcidle_timing_t HCIDLE_TMEM *t,
     }
     t->closed_ms = (t->closed_ms > 65535u - ms) ? 65535u
                  : (unsigned int)(t->closed_ms + ms);
+    /* THE CATCH (closed == HCIDLE_TIM_CATCH, 2026-11-27): a falling engine
+       under the dashpot gets the whole authority now - a soft entry of
+       ~1 s is longer than the fall it has to stop */
+    if (closed == HCIDLE_TIM_CATCH && t->closed_ms < c->soft_ms)
+        t->closed_ms = c->soft_ms;
     below = (unsigned char)(rpm < target_rpm);
     e = below ? (unsigned int)(target_rpm - rpm) : (unsigned int)(rpm - target_rpm);
     if (e > 1000u) e = 1000u;

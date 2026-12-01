@@ -20,7 +20,7 @@ import me711_trigger_test as PT
 
 # THE INTERRUPT-CONTROL BYTES ARE DERIVED, NOT TYPED.
 #
-# These used to be the literals 0x0072 / 0x006A / 0x0069, and V58 moved the
+# These used to be the literals 0x0072 / 0x006A / 0x0069, and 2026-09-15 moved the
 # crank capture off the drain tick's group priority - two enabled sources may
 # not share an (ILVL, GLVL) pair, see hctarget.h - so the literal for CC15IC
 # became 0x0073 and this gate failed for the right reason on a correct change.
@@ -99,7 +99,7 @@ def scheduler_half_range_case() -> tuple[PT.Call, int, int, int]:
     write16(c, "eng_adv_x10", 10)       # fire 0 -> spark 359.0 deg
     write16(c, "eng_dwell_x100", 0)
     write16(c, "eng_ti_us", 0)
-    write16(c, "eng_ti_base_us", 0)     # V97: the scheduler's fuel input
+    write16(c, "eng_ti_base_us", 0)     # 2026-09-29: the scheduler's fuel input
     start = 3420                         # 342.0 deg, first tooth after the gap
     stamp = 1000
     dt = 15625                           # exact normal period at 80 rpm
@@ -164,9 +164,9 @@ def uoff(name: str) -> int:
 def timer_ownership_case(source: int, cam: int = 1) -> PT.Call:
     """Run the linked trigger initializer with controlled shared-timer SFRs.
 
-    `cam` is new at V55 and it is not a convenience: the cam captures are armed
+    `cam` is new at 2026-09-15 and it is not a convenience: the cam captures are armed
     SEPARATELY from the crank now, and both halves of that are checked below.
-    Before V55 asking for the crank armed CC8 and CC9 too, and a floating
+    Before 2026-09-15 asking for the crank armed CC8 and CC9 too, and a floating
     capture input with no sensor on it is the measured cause of 20000 rpm with
     syncState stuck at 1 and an ECU that stopped answering TunerStudio.
     """
@@ -177,10 +177,10 @@ def timer_ownership_case(source: int, cam: int = 1) -> PT.Call:
     c.m.w8(base + PT.off("CFG_TRIG_TIMEOUT_MS"), 200)
     c.m.w8(base + PT.off("CFG_TRIG_SOURCE"), source)
     c.m.w8(base + PT.off("CFG_CAM_ENABLE"), cam)
-    # THE ROUTING HAS TO BE SUPPLIED NOW, and it did not before V62.
+    # THE ROUTING HAS TO BE SUPPLIED NOW, and it did not before 2026-09-16.
     #
-    # Until V62 trigger_hw() armed CC15 as the crank and CC8/CC9 as the cams
-    # unconditionally, so this case never had to say WHICH cavity it meant. V62
+    # Until 2026-09-16 trigger_hw() armed CC15 as the crank and CC8/CC9 as the cams
+    # unconditionally, so this case never had to say WHICH cavity it meant. 2026-09-16
     # arms the channel the configured cavity resolves to, so a page with no
     # crank pin arms NOTHING - which is correct, and is exactly what this case
     # started reporting as a firmware failure.
@@ -291,7 +291,7 @@ def strategy_sync_case(inj: int, ign: int, sync: int, rpm: int = 3000):
         c.call("hc_drysched_tooth", (k * 60) % 7200, stamp, dt)
         stamp = (stamp + dt) & 0xFFFF
         # THE CLOCK IS T1. hc_drysched_service(now) is handed T1 by its caller,
-        # and since V92 it re-reads T1 after draining the capture ring (a
+        # and since 2026-09-27 it re-reads T1 after draining the capture ring (a
         # tooth captured after the caller's `now` fired 13 % of the AWT's
         # events up to a tooth early).
         # This rig used to pass time only as the argument with T1 standing at
@@ -351,7 +351,7 @@ def main() -> int:
         check(f"{label}: needs {'cam' if want == TRG_SYNC_FULL else 'crank only'}",
               need == want, f"dry_sched_need_sync={need}")
         if want == TRG_SYNC_FULL:
-            # V97: A SEQUENTIAL STRATEGY RUNS ITS FALLBACK ON CRANK ONLY -
+            # 2026-09-29: A SEQUENTIAL STRATEGY RUNS ITS FALLBACK ON CRANK ONLY -
             # two half pulses per cylinder and a wasted spark, both right on
             # either revolution (the maintainer's design notes). It no longer
             # schedules nothing: that stalled an engine whose cam glitched.
@@ -398,9 +398,9 @@ def main() -> int:
            f"CCM3={on.m.r16(0xFF58):04X} IC={on.m.r16(0xFF96):04X}/"
            f"{on.m.r16(0xFF88):04X}/{on.m.r16(0xFF8A):04X}"))
 
-    # V55: THE CAM IS ARMED SEPARATELY, AND THAT IS A SAFETY PROPERTY.
+    # 2026-09-15: THE CAM IS ARMED SEPARATELY, AND THAT IS A SAFETY PROPERTY.
     # With no cam sensor connected a floating CC8/CC9 generates captures; that
-    # is the measured reason CFG_TRIG_SOURCE exists at all, and until V55 it
+    # is the measured reason CFG_TRIG_SOURCE exists at all, and until 2026-09-15 it
     # protected the crank input and not the two cam inputs beside it. So
     # camEnable=0 must leave CC8IC, CC9IC and CCM2's low byte alone while the
     # crank arms normally - and camEnable=1 must still arm all three, which is

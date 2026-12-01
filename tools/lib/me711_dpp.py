@@ -12,7 +12,7 @@ did it like this:
         self.m.sfr[0xFE00 + 2 * i] = v
 
 `0x023B` is a page number - 0x023B * 0x4000 = 0x8EC000 - and it was correct for
-exactly as long as NCONST lived in SA17. V53 moved the code sector to SA7+SA8,
+exactly as long as NCONST lived in SA17. 2026-09-13 moved the code sector to SA7+SA8,
 so NCONST is at 0x85C000 and the linker now emits `?C_PAGEDPP1 = 0x0217`.
 
 THE FAILURE WAS NOT SUBTLE AND IT DID NOT LOOK LIKE A LAYOUT PROBLEM. Every

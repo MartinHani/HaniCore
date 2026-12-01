@@ -220,7 +220,7 @@ def main() -> int:
     src = SOURCE.read_text()
     for name, what, old, new in CONTROLS:
         assert src.count(old) == 1, "mutation point moved - update control " + name
-        mutant = Path(tempfile.gettempdir()) / ("hcvss_mutant_%s.c" % name)
+        mutant = H.TMP / ("hcvss_mutant_%s.c" % name)
         mutant.write_text(src.replace(old, new))
         mexe = H.TMP / ("hc_hcvss_mutant_%s.exe" % name)
         H.build(cc, env, [mutant, TEST], H.SHARED, mexe, flags=("-w",))

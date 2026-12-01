@@ -48,7 +48,7 @@ extern unsigned int hc_ssc_cs_arm_ticks;
 
 /* The live PEC counts, so a bench run can say how many words actually moved
    rather than only whether the block finished. */
-/* V51.  Non-zero while an S5500 frame is actually on the wire.  This, not a
+/* 2026-09-12.  Non-zero while an S5500 frame is actually on the wire.  This, not a
    latched SSCCON error flag, is what a flash window must stand clear of. */
 unsigned char hc_asic_frame_in_flight(void);
 

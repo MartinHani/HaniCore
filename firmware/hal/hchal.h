@@ -95,7 +95,7 @@ void          hc_hal_ain_capture(void);   /* ME7.1.1: at the S5500 reply accept 
  * board. HC_CAPCH_NONE means the board has no edge-capture resource behind
  * that cavity, whatever its capability bits say.
  *
- * WHY THIS EXISTS. Until V62 the crank capture was compiled to CC15 and the
+ * WHY THIS EXISTS. Until 2026-09-16 the crank capture was compiled to CC15 and the
  * cams to CC8/CC9, while `pinCrank`, `pinCam1` and `pinCam2` were validated
  * against the descriptor and then ignored. Setting pinCrank = 86 VALIDATED -
  * cavity 86 really does carry HALL_IN - and the firmware went on capturing
@@ -116,13 +116,13 @@ void          hc_hal_ain_capture(void);   /* ME7.1.1: at the S5500 reply accept 
  * CPU's ADC channel, and its own header said why it did not act on it: the
  * binding "can silently move a live sensor reading", so it should not be
  * inverted in the image that introduces the mechanism. It also named the
- * precondition - hc_route_check() must be clean - and V61 measured that as
+ * precondition - hc_route_check() must be clean - and 2026-09-16 measured that as
  * ZERO on the board default.
  *
  * So the router now BINDS. hc_route_service() calls this for every semantic
  * channel whenever the active configuration moves; an unrouted channel binds
  * to HC_ADC_NONE and hc_hal_ain() falls back to the target's own default,
- * which is what makes a Porsche page behave exactly as V61 did.
+ * which is what makes a Porsche page behave exactly as 2026-09-16 did.
  *
  * The HAL keeps the table, because the HAL owns the converter. */
 void          hc_hal_ain_bind(unsigned char sem, unsigned char adc_ch);
@@ -135,7 +135,7 @@ unsigned char hc_hal_capture_channel(unsigned char pin);
  * a circuit COULD do; this says what the firmware does with it - the output
  * twin of hc_hal_capture_channel(). hc_validate() refuses an assignment that
  * answers 0, so a route that would drive nothing is never accepted in
- * silence: until V95 a tacho or relay routed to a capable cavity with no HAL
+ * silence: until 2026-09-28 a tacho or relay routed to a capable cavity with no HAL
  * path (18/22, 37, 81, ...) validated and moved nothing. */
 unsigned char hc_hal_out_bindable(unsigned int field, unsigned char cav);
 
@@ -176,6 +176,9 @@ extern unsigned char hc_hal_trig_armed;
 
 /* Digital on/off. */
 void          hc_hal_out(unsigned char sem, unsigned char on);
+/* the non-engine outputs only (pump, bridge, relays): hc_hal_out() without
+   its coil/injector branch - the throttle slot's stack (2026-11-28) */
+void          hc_hal_out_cold(unsigned char sem, unsigned char on);
 
 /* A duty cycle in 0.1 %, for the PWM-driven outputs. */
 void          hc_hal_out_duty(unsigned char sem, unsigned int duty_x10);
@@ -235,7 +238,7 @@ void          hc_hal_out_group(unsigned char base, unsigned int which,
  * Platform boundary for the ECU/main-power relay. The generic state machine
  * owns OFF/ON/AUTO, grace timing and telemetry; a target owns only the
  * electrical binding. A target with no proven binding MUST report unbound
- * and implement set() as a no-op. That is the Bosch V21 starting point.
+ * and implement set() as a no-op. That is the Bosch 2026-08 starting point.
  */
 void          hc_hal_main_relay_set(unsigned char on);
 unsigned char hc_hal_main_relay_bound(void);

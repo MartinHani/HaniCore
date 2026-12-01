@@ -73,7 +73,7 @@ def check(name, ok, detail=""):
 
 def commissioned():
     b = E.Bench()
-    res, _ph, why = b.run(arg=3)
+    res, _ph, why = b.run(arg=8)
     assert res == 5, "commission failed: result %d why %d" % (res, why)
     for _ in range(40):
         b.step()

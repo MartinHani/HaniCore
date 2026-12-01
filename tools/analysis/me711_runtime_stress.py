@@ -6,7 +6,7 @@ r"""me711_runtime_stress.py - the real main loop under engine + DBW + K-line loa
 Instrument behind tests/firmware/trigger/me711_runtime_stress_proof.py
 (runtime-safety audit, 2026-10-06). Calibration: the crank ISR's own T1
 measurement (trg_isr_ticks) reads a median of 25 ticks here and 25 ticks on
-the AWT (V100 car log 2026-10-03), so the 8-instructions-per-tick model is
+the AWT (2026-10-03 car log 2026-10-03), so the 8-instructions-per-tick model is
 hardware-scaled for that path.
 
 The LINKED image boots through main() in c167sim at 8 instructions per timer
@@ -292,6 +292,11 @@ class Stress:
     def boot(self):
         # Through the instrumented loop, so the ADC model is live from the
         # first conversion (DBW latches STALE otherwise, until a key cycle).
+        # ME7.5 DC (2026-11-24): KL15 status is P4.4 (hctarget.h TGT_KL15_ON);
+        # the rig's key is on, or every output waits on HC_INHIBIT_KEYOFF.
+        import hc_board as _hb
+        if getattr(_hb, 'IS_DC', False):
+            self.mem.sfr[0xFFC8] = self.mem.sfr.get(0xFFC8, 0) | 0x0010
         ts, self.ts = self.ts, False
         self.t1_last = self.mem.r16(T1)
         self.run_us(1_200_000)
@@ -502,9 +507,16 @@ class Stress:
                             del m[3:-1]
                     else:
                         m[0] = 0
-                o = (sfr.get(DP2, 0) & 0xFF, sfr.get(DP7, 0) & 0x70, sfr.get(DP8, 0) & 0xF8)
+                # a coil is ON when its pin is an output AND its latch is low (active
+                # LOW): the hardware-compare coils (2026-11-22) set the direction
+                # ahead and toggle the latch at the tick; software sets both at once
+                o = (sfr.get(DP2, 0) & ~sfr.get(P2, 0) & 0xFF, sfr.get(DP7, 0) & 0x70, sfr.get(DP8, 0) & 0xF8)
                 if o != self.out_prev:
                     self.edges.append((self.t1_ext, o))
+                    if getattr(self, "probe", None) is not None:   # debug: compare state at each edge
+                        self.probe.append((self.t1_ext, o[0], [sfr.get(0xFE80 + 2 * k, 0) for k in range(6)],
+                                           sfr.get(0xFF52, 0), sfr.get(0xFF54, 0), sfr.get(0xFFC0, 0) & 0xFF,
+                                           sfr.get(0xFFC2, 0) & 0xFF))
                     self.out_prev = o
         except S.Trap as e:
             print("TRAP %s at step %d" % (e, cpu.steps))
@@ -548,7 +560,11 @@ class Stress:
         r, cpu = self.rig, self.cpu
         if self.req_at is None:
             if self.next_req_step is None or cpu.steps >= self.next_req_step:
-                req = envelope(b"O" + (0).to_bytes(2, "big")
+                # a queued request (page write, Burn ...) goes before the poll
+                q = getattr(self, "ts_queue", None)
+                self.req_poll = not q
+                req = envelope(q.pop(0) if q else
+                               b"O" + (0).to_bytes(2, "big")
                                + self.och_count.to_bytes(2, "big"))
                 r.rxq.extend(req)
                 self.req_at = cpu.steps
@@ -564,7 +580,10 @@ class Stress:
             payload = body[2:2 + L]
             crc = int.from_bytes(body[2 + L:6 + L], "big")
             self.replies += 1
-            if crc != (binascii.crc32(payload) & 0xFFFFFFFF) or L != self.och_count + 1:
+            if not getattr(self, "req_poll", True):
+                self.ts_answers = getattr(self, "ts_answers", []) + [payload]
+            if crc != (binascii.crc32(payload) & 0xFFFFFFFF) or (
+                    getattr(self, "req_poll", True) and L != self.och_count + 1):
                 self.reply_bad += 1
             ms = (cpu.steps - self.req_at) / STEPS_PER_MS
             self.reply_ms_max = max(self.reply_ms_max, ms)
@@ -790,6 +809,11 @@ DLW = dict(planned_dw=0, planned_sp=1, planned_op=2, planned_cl=3, ex_dw=4, ex_s
 
 def snap(s):
     out = {n: s.r16(n) for n in COUNTERS}
+    for n in ("hc_hw_armed", "hc_hw_lost", "hc_hw_late"):   # hardware-compare coils (2.7T)
+        try:
+            out[n] = s.r16(n)
+        except KeyError:
+            pass
     for k, i in DLW.items(): out["DL_" + k] = s.mem.r16(0x387500 + 2*i)
     return out
 

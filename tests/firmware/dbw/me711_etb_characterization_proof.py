@@ -21,7 +21,7 @@ def rig():
     r=D.Rig();r.baseline()
     r.set8('CAL_DBW_ENABLE',0)
     r.set16('CAL_DBW_SF_MODE',D.hdr_int(D.GEN_H,'HC_DBW_SF_LOW_IS_FAULT'))
-    r.mem.sfr[0xffc4]|=0x8000
+    D.sf_level(r.mem,True)
     r.set16('CFG_U_DBW_DEADBAND_X10',0)
     r.set16('CAL_DBW_DEV_MS',5000)
     r.plate(100)
@@ -54,7 +54,7 @@ for case in (args.cases or ([args.case] if args.case else cases)):
             elif case=='stale':r.stale.update((D.ADC_TPS1,D.ADC_TPS2))
             elif case=='pair':r.set_adc(D.ADC_TPS2,900)
             elif case=='range':r.set_adc(D.ADC_TPS1,1023)
-            elif case=='bridge':r.mem.sfr[0xffc4]&=~0x8000
+            elif case=='bridge':D.sf_level(r.mem,False)
             elif case=='key':r.mem.sfr[0xffcc]&=~4
             elif case=='output':r.mem.w8(D.sym('hc_dbw_allowed')&65535,0)
             elif case=='crank':r.mem.w8(D.sym('trg_state')&65535,1)

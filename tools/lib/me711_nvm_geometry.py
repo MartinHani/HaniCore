@@ -9,7 +9,7 @@ tests/firmware/persistence/me711_nvm_proof.py opened with
     CELL0, PAGE, CELLS, OFF, BODY, ... = 0x40000, 0x2000, 16, 2, 0x1ffc, ...
 
 and a private addr() that knew there were two sectors eight cells apart. None
-of that came from the firmware; it was a hand-kept copy of hctarget.h. When V53
+of that came from the firmware; it was a hand-kept copy of hctarget.h. When 2026-09-13
 moved the store to SA9..SA18 and gave it eighty cells, the gate went on
 checking the OLD geometry against the NEW image and reported 39 failures that
 were all its own - and had the change been subtler it would instead have gone

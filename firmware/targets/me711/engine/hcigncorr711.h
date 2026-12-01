@@ -1,4 +1,4 @@
-/* hcigncorr711.h - ignition timing corrections (coolant, intake air). V97. */
+/* hcigncorr711.h - ignition timing corrections (coolant, intake air). 2026-09-29. */
 #ifndef HCIGNCORR711_H
 #define HCIGNCORR711_H
 

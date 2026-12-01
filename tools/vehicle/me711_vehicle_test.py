@@ -45,7 +45,7 @@ me711_vehicle_test.py - THE HaniCore vehicle diagnostic / flight recorder.
 
 Close TunerStudio first: one program per COM port.
 
-WHY (the first V98r2 car session, 2026-10-02): the OBD K-line did not connect
+WHY (the first 2026-10-02 car session, 2026-10-02): the OBD K-line did not connect
 (the KKL had to go on the ECU's own K-line), AutoCal failed "NOT A STOP A",
 the engine died on a sharp throttle "as if the ignition were cut", lambda read
 ~1.04 whatever the fuel - and no log said why. This tool records what the
@@ -61,13 +61,13 @@ firmware DECIDED, with timestamps, in one session folder:
                         policy, DBW calibration, VE/ignition axes)
         summary.txt     per phase PASS / FAIL / WARNING and the reasons
         kline.csv       every exchange: path, stage, baud, latency, error
-        fast.csv        the FAST group (the V100 channel list), every cycle
+        fast.csv        the FAST group (the 2026-10-03 channel list), every cycle
         medium.csv      the MEDIUM group (default every 0.5 s)
         slow.csv        the WHOLE output-channel block (default every 2.0 s)
         onchange.csv    one row per CHANGE of a rare state/config channel
         snapshots.csv   the whole block at session start, at every reconnect
                         and after every ECU reboot, with the reason
-        autocal.csv     phase 2's own sample stream (V100: it used to share
+        autocal.csv     phase 2's own sample stream (2026-10-03: it used to share
                         fast.csv, and a later --full runtime phase then wrote
                         its own rows against phase 2's header)
         events.csv      the firmware's EVENT RING (hcevlog711.c), decoded
@@ -79,15 +79,15 @@ firmware DECIDED, with timestamps, in one session folder:
     Only the files a mode produces are written; everything is flushed as it
     is written, so a later phase failing (or Ctrl+C) loses nothing.
 
-MAXIMUM OBSERVABILITY, NOT MAXIMUM BUS TRAFFIC (V100). The V99 recorder read
+MAXIMUM OBSERVABILITY, NOT MAXIMUM BUS TRAFFIC (2026-10-03). The 2026-10-02 recorder read
 three hand-typed windows (160 B) as fast as the link allowed plus the whole
 block twice a second. The rate was never the problem; the SELECTION was.
 After the first car night half of what the diagnosis needed had never been on
 a fast row, and the channels that settled a question sat in the 0.5 s stream.
-V100 declares each group by CHANNEL NAME and derives its byte windows from
+2026-10-03 declares each group by CHANNEL NAME and derives its byte windows from
 the .ini (`windows()`), coalescing windows less than GROUP_GAP bytes apart
 because at 115200 one extra EXCHANGE costs about as much as 40 extra bytes
-(V93 link timing: 4.5 ms + 0.12 ms/byte):
+(2026-09-28 link timing: 4.5 ms + 0.12 ms/byte):
 
     FAST    GROUPS["fast"]   every cycle. Everything needed to reconstruct
                              dynamic behaviour: trigger/sync/cam/phase and
@@ -143,8 +143,9 @@ THE PHASES (--full runs 1 -> 2 -> 3):
              "Calibrate TPS endpoints" ('!C1'), "PID Autotune" ('!C2') and
              "AutoCal ETB" ('!C3'), each logged at ~30 rows/s with the
              decision numbers (hold/push/limit/moved). It WRITES endpoints and
-             gains to the RAM page exactly as the TunerStudio buttons do -
-             nothing is burned. No pedal test: the pedal is qualified.
+             gains to the RAM page exactly as the TunerStudio buttons do, and
+             the ECU STORES a PASS itself 0.5 s later (since 2026-11-03) - the
+             whole page. No pedal test: the pedal is qualified.
   3 RUNTIME  key-on -> crank -> sync -> run -> stop, until ENTER/Ctrl+C or
              --duration: fast + slow + the event ring (sync, phase, cuts and
              their reasons, overdwell, limiter, ETB, lambda state/dynamics,
@@ -325,7 +326,7 @@ def kline_forensics(ecu, sess) -> dict:
     out["accounts"] = kline_accounts(ecu, sess, "session start")
     return out
 
-# ======================================================= V100: the groups ==
+# ======================================================= 2026-10-03: the groups ==
 # Declared by CHANNEL NAME; `windows()` derives the byte windows from the
 # .ini, so no offset is ever typed here and a channel that moves in a later
 # layout follows its name. A name the .ini does not declare is recorded in
@@ -432,10 +433,24 @@ ON_CHANGE = """
 # same in both profiles on purpose (see the docstring).
 PROFILES = {
     "max": {"fast": 0.0, "medium": 0.5, "slow": 2.0, "ring": 0.2},
-    # about a quarter of the polled rate measured in the V99 car sessions
+    # about a quarter of the polled rate measured in the 2026-10-02 car sessions
     # (9.4 Hz fast, 1.8 Hz slow) with the ring untouched - the D3 contrast.
     "reduced": {"fast": 0.4, "medium": 2.0, "slow": 8.0, "ring": 0.2},
+    # 2026-11-27 (018DC car): "max" made ~1 fast row/s at 57600 - its fast
+    # group is 125 channels in 5 exchanges (502 B). "car" reads the firmware's
+    # contiguous FAST BLOCK (OCH 1136..1223: rpm, MAP, TPS, pedal, lambda and
+    # target, pulse, VE, timing, dwell, ETB target/actual, idle target, cut
+    # flags) in ONE exchange every row and the rest seldom, for tip-in /
+    # release / idle transients. Use it at 124800.
+    "car": {"fast": 0.0, "medium": 2.0, "slow": 10.0, "ring": 0.5},
 }
+FAST_BLOCK = (1136, 1224)   # gen_ts_ini_me711.py: the 2026-10-01 fast block
+
+
+def fast_block_names(ini):
+    """The channels inside the fast block (FAST_BLOCK), for the car profile."""
+    a, b = FAST_BLOCK
+    return [n for n, s in ini.scalars.items() if a <= s[1] < b]
 
 
 def windows(ini, names, block, gap=GROUP_GAP):
@@ -468,9 +483,9 @@ EV_NAMES = {1: "BOOT", 2: "SYNC", 3: "SYNC_LOSS", 4: "CYCLE", 5: "PHASE_CORR",
             6: "ENGINE", 7: "FLAGS", 8: "FUELCUT", 9: "OVERDWELL",
             10: "SPARK_SKIP", 11: "SCHED_MISSED", 12: "SEQ", 13: "ETB",
             14: "DBW", 15: "LAMBDA", 16: "LIMP", 17: "LAMDYN", 18: "KLINE"}
-# V100: the ring split by SUBJECT, so a question has one file to open. `etb`
+# 2026-10-03: the ring split by SUBJECT, so a question has one file to open. `etb`
 # is spelled `etb_ring` because `etb_events.csv` is phase 2's own procedure
-# log; `faults` is the one file without the `_events` suffix (V99 name kept).
+# log; `faults` is the one file without the `_events` suffix (2026-10-02 name kept).
 EV_FILE = {"SYNC": "trigger", "SYNC_LOSS": "trigger", "CYCLE": "trigger",
            "PHASE_CORR": "trigger", "ENGINE": "trigger",
            "SEQ": "injection",
@@ -539,7 +554,9 @@ class SerialPort:
     def __init__(self, name: str, baud: int):
         import serial
         self.name = name
-        self.ser = serial.Serial(name, baud, timeout=0.002, write_timeout=2.0)
+        # timeout 0 = non-blocking (2026-11-28: a 2 ms ReadFile hung 35-55 s
+        # with the bench crank signal running; read() keeps its own clock)
+        self.ser = serial.Serial(name, baud, timeout=0, write_timeout=2.0)
 
     @property
     def baud(self):
@@ -554,10 +571,16 @@ class SerialPort:
     def read(self, n: int, timeout: float) -> bytes:
         got = bytearray()
         end = time.perf_counter() + timeout
+        # 2026-11-28 (bench, rig crank running): a ReadFile on an EMPTY port
+        # (read(1) with the 2 ms timeout) stayed in the driver for 35-55 s
+        # while the rig's crank signal ran - the whole recorder stood still
+        # and no exchange was logged. Read only what is already waiting.
         while len(got) < n and time.perf_counter() < end:
-            part = self.ser.read(max(1, min(self.ser.in_waiting, n - len(got))))
-            if part:
-                got.extend(part)
+            w = self.ser.in_waiting
+            if w:
+                got.extend(self.ser.read(min(w, n - len(got))))
+            else:
+                time.sleep(0.0005)
         return bytes(got)
 
     def reset_input(self):
@@ -645,7 +668,7 @@ class Session:
             self._f[name], self._w[name] = f, w
             self._hdr[name] = list(header)
         elif self._hdr.get(name) != list(header):
-            # V100: two producers wrote fast.csv with DIFFERENT headers (phase
+            # 2026-10-03: two producers wrote fast.csv with DIFFERENT headers (phase
             # 2 opened it, phase 3 then wrote its own values against phase 2's
             # columns), so a --full session's fast.csv was silently shifted.
             # The producers are separate files now; this says so if it recurs.
@@ -846,9 +869,9 @@ class Link:
 class Kline:
     """Phase 1. -> (link or None, result dict)."""
 
-    # V100: THE PHYSICAL CONNECTION IS NOT THE SOFTWARE PATH.
+    # 2026-10-03: THE PHYSICAL CONNECTION IS NOT THE SOFTWARE PATH.
     #
-    # V99 set first_path from the --direct FLAG alone. During the 2026-10-02
+    # 2026-10-02 set first_path from the --direct FLAG alone. During the 2026-10-02
     # car session the OBD attempt failed, the operator physically moved the
     # KKL to ECU cavity 43 as the script asked, and never moved it back - so
     # every LATER session, run without --direct, probed over a cable that was
@@ -961,7 +984,7 @@ class Kline:
             if not sync:
                 return "NO INIT RESPONSE", "no sync byte after the 5-baud " \
                                            "address 0x01", r
-            if sync != b"\x55\xEF\x8F":
+            if sync not in (b"\x55\xEF\x8F", b"\x55\x01\x8A"):   # KWP-only ECU, or the AUTO setting
                 return "BAD KEYBYTES", "sync/keybytes %s (want 55ef8f)" \
                     % sync.hex(), r
             link.stage = "kwp keybyte complement"
@@ -1305,7 +1328,7 @@ class Kline:
                 if self.ask("Connect the KKL directly to the ECU K-line "
                             "(cavity 43), then press Enter to continue",
                             allow_skip=True):
-                    # V100: the cable physically moved - record it, and
+                    # 2026-10-03: the cable physically moved - record it, and
                     # REMEMBER it, so the next session does not silently
                     # call this same wiring "OBD" again.
                     self.transitions.append(
@@ -1321,7 +1344,7 @@ class Kline:
             self.s.say("KLINE: %s path %s%s" % (
                 path, st, "" if st == "PASS" else " - stage %s: %s"
                 % (r["stage"], r.get("detail", ""))))
-        # V100: what the CABLE was, beside what the software attempted
+        # 2026-10-03: what the CABLE was, beside what the software attempted
         out["physical"] = {"mode": self.phys, "source": self.phys_src,
                            "transitions": self.transitions}
         self.s.say("KLINE: physical path %s (%s)%s"
@@ -1336,7 +1359,7 @@ class Kline:
 
 
 # ============================================================ helpers ====
-# V100: THE SESSION MUST CARRY THE CONFIGURATION IT RAN WITH, so that nothing
+# 2026-10-03: THE SESSION MUST CARRY THE CONFIGURATION IT RAN WITH, so that nothing
 # afterwards depends on a TunerStudio screenshot or on what the operator
 # remembers. Every field listed here is decoded from page.bin through the
 # .ini's own [Constants] and lands in metadata.json "engine_config"; a `bits`
@@ -1424,6 +1447,19 @@ class Ecu:
         w = [(body[i] << 8) | body[i + 1] for i in range(0, 64, 2)]
         d = dict(zip(WT_FIELDS, w[:len(WT_FIELDS)]))
         return d if d.get("magic") == 0x5257 else None
+
+    def mon_trace(self):
+        """2026-11-29: the 018DC 68HC05 monitor trace (hcrtmon711.c hc_mt_*,
+        ext offset 0, 268 B; words 24..39/109..112/118..122 = the boot
+        BEFORE a reset). Raw words or None (another board / older image)."""
+        try:
+            body, _err, _ = self.link.och(self.block, 268)
+        except Exception:
+            return None
+        if body is None or len(body) != 268:
+            return None
+        w = [(body[i] << 8) | body[i + 1] for i in range(0, 268, 2)]
+        return w if w[0] == 0x4D54 else None
 
     def pass_profile(self):
         """The main-loop pass profile (issue 03) or None (an older image)."""
@@ -1822,7 +1858,8 @@ ETB_TESTS = (
     (5, "DIRECTION B", 15.0),
     (1, "CALIBRATE TPS ENDPOINTS", 20.0),
     (2, "PID AUTOTUNE", 25.0),
-    (3, "AUTOCAL ETB (full)", 45.0),
+    # since 2026-11-28 the whole calibration: ~2 min, retries up to 3x a step
+    (3, "AUTOCAL ETB (full)", 400.0),
 )
 
 
@@ -1851,6 +1888,10 @@ class Autocal:
             self.s.verdict("AUTOCAL", "FAIL", "%s refused here: the engine is "
                            "turning (rpm %s)" % (label, r0.get("rpm")))
             return {"label": label, "result": "ENGINE TURNING"}
+        # the status BEFORE the command: a result still showing from the
+        # previous procedure is not this one's refusal (2026-11-28: a PID
+        # Autotune held behind the ECU's own store read as "PASS")
+        st0 = int(r0.get("etbCalStatus", 0)) if r0 else None
         self.s.say("ETB: %s - start" % label)
         if not e.link.command(b"!C" + bytes([sub])):
             return {"label": label, "result": "COMMAND NOT ACCEPTED"}
@@ -1869,7 +1910,7 @@ class Autocal:
             r, ph, why = st & 0xF, (st >> 4) & 0xF, (st >> 8) & 0xFF
             if hdr is None:
                 hdr = ["t", "test"] + sorted(row)
-            # V100: autocal.csv, NOT fast.csv - under --full the runtime phase
+            # 2026-10-03: autocal.csv, NOT fast.csv - under --full the runtime phase
             # then wrote its own rows against this header (columns shifted).
             self.s.row("autocal", hdr,
                        [self.s.t(), label] + [row.get(k) for k in hdr[2:]])
@@ -1892,7 +1933,8 @@ class Autocal:
             if seen_run and r not in (0, 1) and ph == 0:
                 res = (r, why, row)
                 break
-            if not seen_run and r not in (0, 1) and ph == 0 and rows > 3:
+            if (not seen_run and st != st0 and r not in (0, 1) and ph == 0
+                    and rows > 3):
                 res = (r, why, row)       # refused at once (e.g. DBW enabled)
                 break
             if self.ring:
@@ -1944,8 +1986,9 @@ class Autocal:
         for sub, label, lim in ETB_TESTS:
             out.append(self.one(sub, label, lim))
             time.sleep(1.0)
-        self.s.say("ETB: endpoints / gains a PASS wrote are in the RAM page - "
-                   "Burn in TunerStudio to keep them")
+        self.s.say("ETB: endpoints / gains a PASS wrote were STORED by the ECU "
+                   "itself (the whole page) - on a bench body, write the car "
+                   "page back and Burn")
         return {"tests": out}
 
 
@@ -1953,7 +1996,7 @@ class Autocal:
 class Group:
     """One named channel group: its windows, its period and its own CSV.
 
-    V100. The group is declared by channel NAME (GROUPS above); the windows
+    2026-10-03. The group is declared by channel NAME (GROUPS above); the windows
     are derived from the .ini here, once, at connect. `names=None` means the
     WHOLE output-channel block - which is what the SLOW group is, so that no
     channel the firmware publishes goes unrecorded."""
@@ -2013,7 +2056,7 @@ class Group:
 
 
 class Watch:
-    """V100: the rare state/config channels, reported on CHANGE.
+    """2026-10-03: the rare state/config channels, reported on CHANGE.
 
     A value that moves once an hour should not pay for a fast-poll slot; it
     should be caught the moment it moves. Fed from the SLOW row, which is the
@@ -2054,7 +2097,10 @@ class Runtime:
         r = dict(PROFILES[profile])
         r.update(rates or {})
         self.rates = r
-        self.g = {n: Group(ecu, sess, n, GROUPS.get(n), r[n])
+        self.g = {n: Group(ecu, sess, n,
+                           (fast_block_names(ecu.ini)
+                            if (n == "fast" and profile == "car") else GROUPS.get(n)),
+                           r[n])
                   for n in ("fast", "medium", "slow")}
         self.watch = Watch(sess)
         # 2026-10-10 GUIDED SESSION: one recorder for every phase. Each row
@@ -2089,7 +2135,7 @@ class Runtime:
     def snapshot(self, reason):
         """The whole block (and the page, if it changed) with its reason.
 
-        V100 §3: at session start, at every reconnect and after every ECU
+        2026-10-03 §3: at session start, at every reconnect and after every ECU
         reboot, so a session can always be read back against the exact
         configuration and state it was taken under."""
         import hashlib
@@ -2103,6 +2149,14 @@ class Runtime:
         self.s.row("snapshots", hdr, [t, reason] + [row.get(k)
                                                     for k in hdr[2:]])
         self.watch.feed(row, t)
+        if reason == "session start" and (int(row.get("nvmError") or 0) & 0xFF):
+            # INFO only: the boot scan latches low byte 3 for any broken cell
+            # still in the store (an old cut Burn) until a reclaim erases it,
+            # even after good Burns (bench 2026-11-28: 0x0203 at gen 37). A
+            # failure DURING the session is the loud warning (note_changes).
+            self.s.say("NOTE: the store holds an older unfinished record "
+                       "(nvmError 0x%04X); the tune in use is generation %s."
+                       % (int(row.get("nvmError")), row.get("nvmGeneration")))
         entry = {"t": t, "utc": utc(), "reason": reason,
                  "boot_count": row.get("rstBootCount"),
                  "ecu_ms": row.get("ecuMs"),
@@ -2175,12 +2229,19 @@ class Runtime:
         return True
 
     def note_changes(self, row, t=None):
-        """V100 on-change: fed from EVERY group, so a state that is in the
+        """2026-10-03 on-change: fed from EVERY group, so a state that is in the
         fast group is caught on the next fast row rather than waiting for the
         slow one, while a channel only the whole-block read carries is still
         covered. Watch.feed() ignores a name the row does not hold."""
         for n, a, b in self.watch.feed(row, t):
             self.s.say("STATE: %s %s -> %s" % (n, a, b))
+            # 2026-11-27 (018DC car): two Burns were cut by a key-off and the
+            # error sat in this channel unseen - say it where the tuner looks
+            if n == "nvmError" and b:
+                self.s.say("!!! BURN NOT SAVED (nvmError 0x%04X). Keep the key "
+                           "ON, stop the engine, Burn again and wait for this "
+                           "line to say nvmError -> 0 or for the next nvmCommits"
+                           % int(b))
         self.stats["onchange"] = self.watch.n
 
     def engine_state(self, row):
@@ -2396,7 +2457,7 @@ class Runtime:
                            [self.s.t(), link.path, "runtime dropout",
                             link.p.baud, "-", 1, "down %.2f s" % d, d * 1000,
                             0, 1])
-                # V100 §3: a reconnect may be an ECU power cycle, so the
+                # 2026-10-03 §3: a reconnect may be an ECU power cycle, so the
                 # configuration and the counters are re-read, not assumed.
                 self.keyoff_link_back(self.snapshot("reconnect"))
                 try:
@@ -2517,6 +2578,14 @@ class Runtime:
                         self.snapshot("reboot")
                     self.boot = b if b is not None else self.boot
                 wl = e.witness_live() if hasattr(e, "witness_live") else None
+                try:
+                    mt = e.mon_trace() if hasattr(e, "mon_trace") else None
+                    if mt:
+                        with open(s.dir / "mon_trace.jsonl", "a") as f:
+                            f.write(json.dumps({"t": s.t(), "utc": utc(),
+                                                "w": mt}) + "\n")
+                except Exception:
+                    pass
                 if wl:
                     s.row("witness", ["t"] + list(WT_FIELDS),
                           [s.t()] + [wl.get(k) for k in WT_FIELDS])
@@ -4044,9 +4113,9 @@ def stdin_pump():
 
 
 def make_confirm_physical(no_prompt, sess, stdin_q):
-    """V100: ask the operator what the KKL is PHYSICALLY plugged into.
+    """2026-10-03: ask the operator what the KKL is PHYSICALLY plugged into.
 
-    The software path and the cable are different facts. V99 inferred the
+    The software path and the cable are different facts. 2026-10-02 inferred the
     cable from a command-line flag, so a session run after the operator had
     moved the KKL to ECU cavity 43 - and left it there - recorded "OBD path
     PASS" over wiring that had never carried OBD at all
@@ -4100,9 +4169,9 @@ def run(a, open_port=None, stdin_q=None) -> int:
         kl = Kline(sess, open_port, a.baud, ask, direct=a.direct,
                    confirm=make_confirm_physical(a.no_prompt, sess, stdin_q),
                    state_dir=sess.dir.parent)
-        # V100 §4: the CABLE is confirmed in EVERY session, not only when
+        # 2026-10-03 §4: the CABLE is confirmed in EVERY session, not only when
         # phase 1 runs. A --runtime-only session used to inherit whatever the
-        # software path happened to be called, which is how V99 came to label
+        # software path happened to be called, which is how 2026-10-02 came to label
         # ECU-cavity-43 wiring "OBD".
         kl.confirm_physical()
         phase = getattr(a, "phase", None)
@@ -4159,7 +4228,7 @@ def run(a, open_port=None, stdin_q=None) -> int:
             sess.meta["phases"]["kline"] = res
             if link is None:
                 sess.verdict("KLINE", "FAIL", "no connection: %s" % res)
-        # V100 §4: the physical mode is a session-level fact, kept separate
+        # 2026-10-03 §4: the physical mode is a session-level fact, kept separate
         # from the software path that was attempted, and never inferred from
         # an init/test command succeeding.
         sess.meta["kline_physical"] = {

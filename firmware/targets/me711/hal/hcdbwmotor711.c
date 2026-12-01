@@ -14,7 +14,7 @@ sbit DBW_IN1 = P7 ^ TGT_DBW_PWM_PORT_BIT;
 sbit DBW_IN2 = P7 ^ TGT_DBW_DIR_PORT_BIT;
 void hc_hal_dbw_motor(unsigned char on, unsigned char dir, unsigned int duty)
 {
-    hc_hal_out(HC_OUT_THR_EN, 0u);
+    hc_hal_out_cold(HC_OUT_THR_EN, 0u);
     PWMCON1 &= (unsigned int)~0x0004u;
     PWMCON0 &= (unsigned int)~0x0004u;
     if (!on || !hc_hal_out_class_live(HC_OUT_THR_EN)) {
@@ -36,6 +36,6 @@ void hc_hal_dbw_motor(unsigned char on, unsigned char dir, unsigned int duty)
     PWMCON0 &= (unsigned int)~0x0040u;
     PT2 = 0u;
     hc_hal_out_duty(HC_OUT_THR_PWM, duty);
-    hc_hal_out(HC_OUT_THR_EN, 1u);
+    hc_hal_out_cold(HC_OUT_THR_EN, 1u);
 }
 

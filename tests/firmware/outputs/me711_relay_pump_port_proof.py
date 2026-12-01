@@ -5,16 +5,16 @@ CONFIGURATION says, at the CPU PORT, in the linked image.
 
     py tests\firmware\outputs\me711_relay_pump_port_proof.py
 
-WHAT V75 CHANGED, AND WHAT THIS HOLDS:
+WHAT 2026-09-16 CHANGED, AND WHAT THIS HOLDS:
 
-1. THE BOOT-TIME FAULT LATCH. Until V75 hcmain_me711.c handed both lifecycles
+1. THE BOOT-TIME FAULT LATCH. Until 2026-09-16 hcmain_me711.c handed both lifecycles
    `hc_safety_inhibits != 0` as their LATCHING fault input. That word carries
    NO_CRANK and NO_CYCLE - set whenever the engine is not synchronised - and
    hc_safety_init() seeds it to 0x3F. So on the first main-loop pass after
    every boot, the pump and the relay latched FAULT and nothing short of a
    reset could clear it: no prime, no pump while cranking, no AUTO relay.
    PART A runs the REAL main loop and reads the lifecycle states back. Against
-   V74 (HANICORE_ME711_STEM=HaniCore_ME711_v74_bench_candidate) it FAILS.
+   2026-09-16 (HANICORE_ME711_STEM=HaniCore_ME711_v74_bench_candidate) it FAILS.
 
 2. CONFIGURED BEHAVIOUR, NOT ONE COMPILED POLICY. The prime is timed from
    CAL_FUELPUMP_PRIME_MS at several values and both boundaries; the relay's
@@ -82,7 +82,7 @@ class Ecu(AOR.Rig):
         super().__init__(img)
         self.ekp = 1 << tgt_int("TGT_EKP_PORT_BIT")
         # THE STAGE'S ACTIVE LEVEL, from the header the firmware compiles.
-        # V76 MEASURED it LOW (logic analyzer on cavity 65); an image from
+        # 2026-09-25 MEASURED it LOW (logic analyzer on cavity 65); an image from
         # before that has no constant and is judged by its own claim, HIGH.
         try:
             self.ekp_act = bool(tgt_int("TGT_EKP_ACTIVE_HIGH"))
@@ -105,7 +105,7 @@ class Ecu(AOR.Rig):
         """The P2.12 LATCH holds the stage's INACTIVE level. The HAL writes
         the latch and THEN drops the direction, so if the latch is at the
         ACTIVE level the release itself energises the stage - measured on
-        V75: cavity 65 sank for 13-14 us on every release."""
+        2026-09-16: cavity 65 sank for 13-14 us on every release."""
         return self.pin65()[1] != self.ekp_act
 
     def release65_externally(self):

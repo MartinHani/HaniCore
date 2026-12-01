@@ -50,7 +50,7 @@ def burn(f,payload,gen,cut=None):
 def safe(t): return all(op=="PROGRAM" and (a&0x1fff) not in (0,0x1ffe) for op,a in t)
 def main():
  base=bytearray(IMG.read_bytes())
- # V53 SCOPED THIS. It used to assert no erase command appeared ANYWHERE in
+ # 2026-09-13 SCOPED THIS. It used to assert no erase command appeared ANYWHERE in
  # hcnvm.c, which was right while the store was never erased and is wrong now
  # that it is reclaimed. The property that still matters is that the WRITER -
  # the routine that programs a record - contains none, and that is asked of the

@@ -1,4 +1,4 @@
-"""Focused linked-C167 DBW regressions; use --source-root for a V101 snapshot.
+"""Focused linked-C167 DBW regressions; use --source-root for a 2026-10-04 snapshot.
 
 The physical plant reads GPIO direction/latches and PWM registers. Software
 results do not qualify real motor current, spring return or reset transients.
@@ -134,7 +134,8 @@ b.r('hc_hal_main_sample',1,0,0,b.ms); command(b,'G',1)
 check('Grab rejects stale TPS without modifying page',
       E.AP.och(b.r,450)&255==3 and snapshot==bytes(b.r.desired(i) for i in range(E.T.PAGE)))
 b.tps(); b.r('hc_dbw_drive',0,300); command(b,'G',1)
-check('Grab refuses while motor is energized',E.AP.och(b.r,450)&255==2 and snapshot==bytes(b.r.desired(i) for i in range(E.T.PAGE)))
+# 2026-11-04: its own verdict ENG_GRAB_MOTOR (8), no longer ENG_GRAB_RPM (2)
+check('Grab refuses while motor is energized',E.AP.och(b.r,450)&255==8 and snapshot==bytes(b.r.desired(i) for i in range(E.T.PAGE)))
 b.r('hc_dbw_shutdown',0)
 
 # Fresh ADC scans during a delayed control raster must not extend a hold.
@@ -180,7 +181,7 @@ if not args.quick:
             if started[0] is not None and ((b.ms-started[0])&65535)<delay and M.state(b.r.m)[1]!='L':
                 b.pos=pos; b.vel=0; b.tps()
         b.plant=plant
-        result=b.run(arg=3,max_ms=18000)
+        result=b.run(arg=8,max_ms=18000)
         check('full AutoCal settles and completes private PID verification',
               result==(5,0,0) and b.released() and {9,10,11}.issubset(phases),(reverse,delay,result,sorted(phases)))
         check('pedal latches survive calibration and restore normal refusal',

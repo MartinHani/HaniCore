@@ -20,21 +20,21 @@ hcevlog711.c) closely enough to drive every code path of the tool:
   R1  --runtime: fast rows, monotonic timestamps, medium + slow rows, ring
       events decoded with their reason text, a ring overflow REPORTED (lost
       count), a torn record skipped, a K-line dropout recovered and recorded
-  M1  V100 multi-rate: fast > medium > slow in rate, every group's channels /
+  M1  2026-10-03 multi-rate: fast > medium > slow in rate, every group's channels /
       windows / measured rate in metadata, medium.csv and slow.csv written
-  M2  V100 profiles: --profile reduced polls about a quarter as often and
+  M2  2026-10-03 profiles: --profile reduced polls about a quarter as often and
       leaves the EVENT RING period alone; the profile is in metadata
-  M3  V100 metadata: the whole engine configuration is reconstructable from
+  M3  2026-10-03 metadata: the whole engine configuration is reconstructable from
       the session alone (strategies, trigger, cam, lambda + heater policy,
       DBW calibration, VE/ignition axes)
-  M4  V100 snapshots: one at session start; an ecuMs WRAP is not a reboot; a
+  M4  2026-10-03 snapshots: one at session start; an ecuMs WRAP is not a reboot; a
       real rstBootCount change IS, and snapshots both sides
-  M5  V100 on-change: a rare state channel that moves lands in onchange.csv
-  M6  V100 a channel this .ini does not declare is reported as unavailable,
+  M5  2026-10-03 on-change: a rare state channel that moves lands in onchange.csv
+  M6  2026-10-03 a channel this .ini does not declare is reported as unavailable,
       not silently dropped
-  M7  V100 --full: phase 2 and phase 3 no longer share fast.csv, so no CSV
+  M7  2026-10-03 --full: phase 2 and phase 3 no longer share fast.csv, so no CSV
       is written against a second header
-  M8  V100 the K-line PHYSICAL mode is confirmed and recorded in EVERY
+  M8  2026-10-03 the K-line PHYSICAL mode is confirmed and recorded in EVERY
       session, including a --runtime-only one
   G1..G4 (2026-10-10) THE GUIDED SESSION against a CarEcu (a FakeEcu with a
       page, an engine, a pedal, a throttle, a wideband) and a scripted
@@ -65,7 +65,7 @@ import me711_vehicle_capture as VC     # noqa: E402
 import me711_vehicle_test as VT        # noqa: E402
 
 # THE .ini OF THE IMAGE UNDER TEST, from the one place that names an image
-# (tools/lib/me711_image.py). It was hardcoded to the V99 name, so a version
+# (tools/lib/me711_image.py). It was hardcoded to the 2026-10-02 name, so a version
 # bump left this suite testing the channel map of a stale .ini.
 import me711_image as IMG                # noqa: E402
 INI = IMG.INI  # both boards: <stem>.ini (hanicore_me711_dev / hanicore_me71_27t_dev)
@@ -862,7 +862,7 @@ def main() -> int:
         print("K2 OBD path dead, then the direct ECU path")
         ecu = FakeEcu("dead")
 
-        # V100: the cable is moved when the operator answers the "connect the
+        # 2026-10-03: the cable is moved when the operator answers the "connect the
         # KKL" prompt - NOT when they answer the physical-connection question
         # that now precedes it. The fixture fires on_get for every prompt, so
         # the first one must not already connect the ECU or the OBD attempt
@@ -878,10 +878,10 @@ def main() -> int:
                 ecu.mode = "ok"
         out = tmp / "k2"
         a = Args(out, kline=True, no_prompt=False)
-        # V100: the FIRST answer is the physical-connection confirmation
+        # 2026-10-03: the FIRST answer is the physical-connection confirmation
         # ("" = keep OBD); only the SECOND one is the "I moved the KKL"
         # Enter, which is what may make the direct path answer. The tool asks
-        # about the cable because V99 inferred it from a flag and then
+        # about the cable because 2026-10-02 inferred it from a flag and then
         # recorded "OBD path PASS" over wiring that had never carried OBD
         #.
         rc = VT.run(a, open_port=lambda b: ecu,
@@ -898,7 +898,7 @@ def main() -> int:
         check("K2 OBD FAIL (stage NO INIT RESPONSE) and DIRECT ECU PASS, one "
               "session", "OBD path: stage NO INIT RESPONSE" in summ
               and "DIRECT ECU path:" in summ and rc == 0, summ.splitlines()[-4:])
-        # V100: and the move is RECORDED, with the physical mode it ended in
+        # 2026-10-03: and the move is RECORDED, with the physical mode it ended in
         import json as _j
         md = _j.loads((out / "metadata.json").read_text())
         ph = md["phases"]["kline"]["physical"]
@@ -1116,10 +1116,10 @@ def main() -> int:
             time.sleep(0.3)
             for _ in range(120):                     # overflow the ring
                 ecu.event(10, 0, 4000, 7)
-            # V100: eight dropped replies - a fast read gives up after two
+            # 2026-10-03: eight dropped replies - a fast read gives up after two
             # attempts on its FIRST window and the recorder reconnects after
             # three consecutive failures, so six is the minimum and eight has
-            # margin. V99 used twelve, which spent ~5 s in request timeouts
+            # margin. 2026-10-02 used twelve, which spent ~5 s in request timeouts
             # and made the rest of the case depend on when they landed.
             ecu.drop = 8
             ecu.set("cfgWarnings", 0x0040)           # an ON_CHANGE channel

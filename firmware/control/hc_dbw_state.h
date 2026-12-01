@@ -70,6 +70,18 @@ typedef struct {
        dbwEnable as last seen (hc_dbw.c dbw_step(), the tuner's way out). */
     unsigned int  flt_rev;
     unsigned char en_last;
+    /* THE BREAK-AWAY TERM (hcetbcal.c hc_etbcal_breakaway(), Bosch ADVE
+       I-Kleinanteil): signed term (0.1 % duty), the last break-away size per
+       direction ([0] closing, [1] opening), the plate at the previous fresh
+       TPS pair and that pair's time, the active direction (-1/0/+1) and
+       flags (bit 0 moved, bit 1 sign of the waiting error, bits 4..7 fresh
+       pairs the error has kept its sign). */
+    int           bk;
+    unsigned int  bk_learn[2];
+    unsigned int  bk_last;
+    unsigned int  bk_ms;
+    signed char   bk_dir;
+    unsigned char bk_flags;
 } hc_dbw_state_t;
 /* The linked runtime rig observes this counter independently of tick time. */
 typedef char hc_dbw_steps_layout[(offsetof(hc_dbw_state_t,steps)==44u)?1:-1];

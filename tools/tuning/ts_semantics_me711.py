@@ -32,7 +32,7 @@ TWO SHAPES, AND THEY ARE NOT INTERCHANGEABLE.
     indexes; a mask of 0x0005 is not "state 5". Masks get one indicator per
     bit, which is better UX anyway because two faults can be true at once.
 
-NOTHING HERE CHANGES FIRMWARE. Every value is the encoding the flashed V37
+NOTHING HERE CHANGES FIRMWARE. Every value is the encoding the flashed 2026-09-05
 binary already produces.
 """
 from __future__ import annotations
@@ -96,8 +96,8 @@ INDEX_FAMILIES = [
         8: "REFUSED: the throttle motor is on - turn electronic throttle off",
     }, ("IDLE", "PASS", "RPM", "NOCHANNEL", "RAIL", "SPAN", "WHAT",
         "PASS_SAME", "MOTOR")),
-    # V90: the automatic ETB endpoint calibration ('!C1') and V92 autotune
-    # ('!C2'); V93: hcetbcal.c, commission '!C3', SHORT primary texts (the
+    # 2026-09-27: the automatic ETB endpoint calibration ('!C1') and 2026-09-27 autotune
+    # ('!C2'); 2026-09-28: hcetbcal.c, commission '!C3', SHORT primary texts (the
     # car showed sentence-long indicator strings unreadable). The long
     # explanations: tools/vehicle/me711_dbw_vehicle_test.py WHY_DETAIL and the help.
     ("hcEtbCalList", HCP.find("hcetbcal.h"), "ETB_RES_", {
@@ -112,9 +112,10 @@ INDEX_FAMILIES = [
         7: "AUTOCAL: STOP CHECK A", 8: "AUTOCAL: STOP CHECK B",
         9: "PID TUNE: APPROACH", 10: "AUTOCAL: VERIFY",
         11: "PID TUNE: MOTOR OFF / SETTLING",
-        12: "CHARACTERIZATION: BOUNDED PROFILE", 13: "CHARACTERIZATION: PEDAL SLAMS",
+        12: "CHARACTERIZATION: BOUNDED PROFILE", 13: "CHARACTERIZATION: PEDAL SLAMS", 14: "CHARACTERIZATION: BREAK-AWAY (friction)",
     }, ("IDLE", "REST", "DRIVE_A", "BACK_A", "DRIVE_B", "BACK_B", "TUNE",
-        "PUSH_A", "PUSH_B", "APPROACH", "VERIFY", "TUNE_REST", "SWEEP", "SLAM")),
+        "PUSH_A", "PUSH_B", "APPROACH", "VERIFY", "TUNE_REST", "SWEEP", "SLAM",
+        "FRICTION")),
     ("hcEtbWhyList", HCP.find("hcetbcal.h"), "ETB_WHY_", {
         0: "-", 1: "RPM > 0", 2: "OUTPUTS OFF", 3: "BRIDGE (SF)",
         4: "TPS RAIL", 5: "NO MOVE DIR A", 6: "NO MOVE DIR B",
@@ -140,7 +141,7 @@ INDEX_FAMILIES = [
         4: "DIRECTION A", 5: "DIRECTION B",
         6: "CHARACTERIZATION",
     }, ("NONE", "AUTOCAL", "AUTOTUNE", "COMMISSION", "DIR_A", "DIR_B", "SWEEP")),
-    # V86: the engine preset apply ('!E'), constants in hcmain_me711.c.
+    # 2026-09-26: the engine preset apply ('!E'), constants in hcmain_me711.c.
     ("hcPresetList", HCP.find("hcdiag711.c"), "PRESET_V_", {
         0: "never asked",
         1: "APPLIED - fields populated, NOT burned",
@@ -158,7 +159,7 @@ INDEX_FAMILIES = [
         4: "Full sync from both cams",
     }, ("NONE", "CRANK_ONLY", "CAM1_CYCLE", "CAM2_CYCLE", "DUAL_CAM")),
 
-    # V85: THE CHANNEL syncState IS trg_state (hcmain put16(162, trg_state)),
+    # 2026-09-25: THE CHANNEL syncState IS trg_state (hcmain put16(162, trg_state)),
     # NOT the syncMode configuration enum above. Decoding it with
     # hcSyncStateList showed a crank-only sync (TRG_SYNC_CRANK = 3) as "Full
     # sync from cam 2" - seen on the bench with no cam wired, 2026-09-26.
@@ -179,7 +180,7 @@ INDEX_FAMILIES = [
         "EXTRA_EDGE", "CAM_WINDOW", "CAM_MISSING", "CAM_PATTERN",
         "CAM_PHASE")),
 
-    # V92: the tooth-profile test ('!K'), constants in hcsched_dry.h.
+    # 2026-09-27: the tooth-profile test ('!K'), constants in hcsched_dry.h.
     ("hcToothLogList", HCP.find("hcsched_dry.h"), "HC_TL_", {
         0: "idle", 1: "ARMED - crank now (spark and fuel held off)",
         2: "recording", 3: "DONE - profile published",
@@ -242,7 +243,7 @@ INDEX_FAMILIES = [
         0: "None", 1: "Programming", 2: "Committing",
     }, ("NONE", "PROGRAM", "COMMIT")),
 
-    # V97: the wideband (firmware/sensors/hcwb.h) - why lambda is withheld, the
+    # 2026-09-29: the wideband (firmware/sensors/hcwb.h) - why lambda is withheld, the
     # latched fault, the heater state. Short: they are indicator texts.
     ("hcLamWhyList", HCP.find("hcwb.h"), "HCWB_WHY_", {
         0: "VALID", 1: "OFF", 2: "FAULT (latched)", 3: "CONTROLLER NOT VERIFIED",
@@ -268,12 +269,12 @@ INDEX_FAMILIES = [
         0: "OFF", 1: "WAIT", 2: "PREHEAT", 3: "RAMP", 4: "CLOSED LOOP",
         5: "READY", 6: "FAULT",
     }, ("OFF", "WAIT", "PREHEAT", "RAMP", "CLOSED", "READY", "FAULT")),
-    # V97: VVT (hcvvt711.h) - the latched fault per cam
+    # 2026-09-29: VVT (hcvvt711.h) - the latched fault per cam
     ("hcVvtFaultList", HCP.find("hcvvt711.h"), "VVT_F_", {
         0: "NO FAULT", 1: "NO CAM POSITION", 2: "STUCK / SLOW",
         3: "OUT OF AUTHORITY", 4: "NO STAGE ROUTED",
     }, ("NONE", "NOFB", "SLOW", "RANGE", "ROUTE")),
-    # V97: knock (hcknock711.h) - why the last window was not taken
+    # 2026-09-29: knock (hcknock711.h) - why the last window was not taken
     ("hcKnockWhyList", HCP.find("hcknock711.h"), "KN_WHY_", {
         0: "MEASURING", 1: "OFF", 2: "NO SYNC", 3: "BELOW MIN RPM",
         4: "WINDOW MISSED", 5: "BUSY", 6: "KI ADC FAIL", 7: "WINDOW ABORTED",

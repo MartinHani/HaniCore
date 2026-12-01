@@ -388,7 +388,7 @@ CONN_SRC = ("tools/config_source/data/me71_connector_121.csv <- Bosch "
             "'Steckerb. ME7.1.XLS' + 'pin_kuerzel_tC_ME7.xls'")
 
 
-# V97: WHAT A TUNER READS IN A PIN DROPDOWN - the
+# 2026-09-29: WHAT A TUNER READS IN A PIN DROPDOWN - the
 # cavity number and the OEM FUNCTION of that cavity on this ECU, in words.
 # The Bosch mnemonic (TMOT, TANS, IP1_S ...) and the CPU/ASIC resource stay
 # in the descriptor (oem_name / meaning / hal_resource) for evidence and
@@ -396,7 +396,7 @@ CONN_SRC = ("tools/config_source/data/me71_connector_121.csv <- Bosch "
 # "APP". generate_config refuses to offer a cavity that has no entry here.
 # Every name follows the descriptor meaning of the same cavity.
 FRIENDLY_CAVITY_NAMES = {
-    # V98: the OEM switch inputs, read through the S5500 (SWITCH_INPUTS)
+    # 2026-10-01: the OEM switch inputs, read through the S5500 (SWITCH_INPUTS)
     38: "Cruise main switch", 39: "Clutch switch", 40: "A/C request",
     55: "Brake test switch", 56: "Brake light switch", 57: "Cruise set",
     75: "Cruise resume", 76: "Cruise off",
@@ -516,7 +516,7 @@ def build_me711() -> HwDescriptor:
 # CPU PINS AN ON-BOARD FUNCTION OWNS - NO CONNECTOR ROUTE MAY NAME ONE
 # ==========================================================================
 #
-# V95 (found 2026-09-28 in the V93 Tier 2 review): the sheet layer offered
+# 2026-09-28 (found 2026-09-28 in the 2026-09-28 Tier 2 review): the sheet layer offered
 # cavities 18 and 22 as RELAY_OUT | LOW_SIDE on P8.2 / P8.1, and on THIS board
 # those two pins are the CJ120 chip selects. A relay or tacho routed there
 # VALIDATED (the HAL had no drive case, so nothing moved - a silent dead
@@ -593,7 +593,7 @@ def _refuse_reserved_resources(d: "HwDescriptor") -> None:
                          + "; ".join("cavity %d names %s = %s" % b for b in bad))
 
 
-# V79: OUTPUTS THE MAIN CPU REACHES THROUGH THE S5500 FRAME'S PORT IMAGE.
+# 2026-09-25: OUTPUTS THE MAIN CPU REACHES THROUGH THE S5500 FRAME'S PORT IMAGE.
 # The family workbook marks them NOT_ON_MAIN_CPU, which is true of the PIN
 # and false of the REACH: [BIN 0x8BE2B6] sends the ASIC's P7/P8 image in
 # runtime word 58 and the OEM's actuator test switches LDR by FDE8.2
@@ -604,7 +604,7 @@ _ASIC_FRAME_OUTPUTS = {
           PinCap.LOW_SIDE | PinCap.PWM_OUT, "ASIC P7.2 LDR via frame word 58",
           "family workbook 104 = SRU1_S|LDR_S; port map ASIC P7.2 = LDR "
           "(B-Muster); OEM actuator test [BIN 0x88F766] toggles FDE8.2"),
-    # V97: the check-engine lamp stage - ASIC P7.0 through a CJ920 low side
+    # 2026-09-29: the check-engine lamp stage - ASIC P7.0 through a CJ920 low side
     47: ("MIL - check-engine lamp, ASIC P7.0",
          PinCap.LOW_SIDE, "ASIC P7.0 via frame word 58",
          "me711.pdf W12 sheet LUES2_PX70 -> S6500 -> 47 A_S_LUES2/"
@@ -614,7 +614,7 @@ _ASIC_FRAME_OUTPUTS = {
 
 
 # ==========================================================================
-# THE DIGITAL SWITCH INPUTS (V98) - ONE TABLE, THE ONLY SOURCE OF TRUTH
+# THE DIGITAL SWITCH INPUTS (2026-10-01) - ONE TABLE, THE ONLY SOURCE OF TRUTH
 # ==========================================================================
 #
 # cavity -> how firmware reads it -> how a switch is wired -> evidence.
@@ -678,7 +678,7 @@ SWITCH_INPUTS = {
          "Cruise off input", "E_S_AUS -> AUS_PX37; 0x88F62C FDF0.7"),
 }
 # the ASIC ones as firmware reads them: cavity -> (reply word, bit), parsed
-# from the read path above (V98r2: was a second hand-typed table) and
+# from the read path above (2026-10-02: was a second hand-typed table) and
 # emitted into hc_config_generated.h (HC_SWITCH_ASIC_*) for hc_hal_din().
 SWITCH_INPUT_ASIC_BITS = {
     n: tuple(int(x) for x in re.search(r"reply word (\d+) bit (\d+)",
@@ -874,7 +874,7 @@ def _apply_porsche_truth(d: "HwDescriptor") -> None:
 #
 # (cavity, what it is, capabilities, HAL resource, why)
 _ME711_SHEET = {
-    # ---- V85: THE WIDEBAND LAMBDA BLOCK, from the LOWER HALF of the ME7.1.1 schematic
+    # ---- 2026-09-25: THE WIDEBAND LAMBDA BLOCK, from the LOWER HALF of the ME7.1.1 schematic
     # page 1. The PDF's crop box is 842 x 595 of an 842 x 1191 page, so every
     # earlier render stopped half way down the I/O sheet; set_cropbox(mediabox)
     # shows two CJ120s (S1071 bank 1, S1051 bank 2; the CJ110s beside them are
@@ -919,7 +919,7 @@ _ME711_SHEET = {
          PinCap.SPECIAL_LOCKED, "ASIC P7.4 LSH2VK via frame word 58",
          "me711.pdf: A_S_LSH2VK at 4, gate LSH2VK_PX74. NOT P5.4/AN4: that "
          "is the CJ120 UA line LS2VK_PA54, internal, no cavity"),
-    # V95: 18 AND 22 ARE LOCKED. The sheet draws A_S_ZAS2 / A_S_ZAS1 (CJ420
+    # 2026-09-28: 18 AND 22 ARE LOCKED. The sheet draws A_S_ZAS2 / A_S_ZAS1 (CJ420
     # stages) on them, and on the W12 drawing the stages' inputs are P8.2 /
     # P8.1. On THIS board those two CPU pins are the CJ120 chip selects
     # (RESERVED_CPU_PINS: the OEM binary toggles them around every CJ120
@@ -928,7 +928,7 @@ _ME711_SHEET = {
     # Porsche is the variant WITHOUT cylinder shut-off and WITH two wideband
     # ICs, which is what the port map's "C-Muster CS_CJ120/ZAS1" column says.
     # No CPU pin drives whatever stage sits behind these cavities (population
-    # unmeasured), so they are offered to nothing. Until V95 they were
+    # unmeasured), so they are offered to nothing. Until 2026-09-28 they were
     # RELAY_OUT | LOW_SIDE: a relay or tacho routed here validated and drove
     # nothing - one HAL case away from a wideband chip select.
     18: ("ZAS2 on the W12 sheet - NOT DRIVABLE on this board: its CPU pin "
@@ -958,10 +958,10 @@ _ME711_SHEET = {
          "BOTH ME7.1.1 columns agree"),
 
     # ---- and two analog cavities the family workbook resolved WRONGLY ------
-    # V86: "ASIC Pn.m/ANk" IS A RESOURCE. The generator encodes it as
+    # 2026-09-26: "ASIC Pn.m/ANk" IS A RESOURCE. The generator encodes it as
     # HC_ADC_ASIC(k) (0xE0 + k), hc_route binds it, and the ME7.1.1 HAL reads
     # that ASIC channel out of the S5500 window - only when the ADC's own
-    # channel tag matches. Before V86 these two cavities had resource "" and
+    # channel tag matches. Before 2026-09-26 these two cavities had resource "" and
     # were UNROUTABLE, so the validator refused pinClt = 93 / pinIat = 26
     # while the HAL read exactly those cavities anyway.
     26: ("TANS - Ansauglufttemperatur, on the PERIPHERAL ASIC",
@@ -995,7 +995,7 @@ _ME711_SHEET = {
           "settles it as DSS, a PRESSURE input. WHICH pressure - manifold or "
           "post-intercooler - is NOT settled, and the exact-target A2L says "
           "SY_TURBO = 1, so the distinction matters to a speed-density model"),
-    # V97: the cam solenoid stages the V82 bench test already drives - the
+    # 2026-09-29: the cam solenoid stages the 2026-09-25 bench test already drives - the
     # MAIN CPU's own PWM pins through CJ920 low sides with freewheel diodes.
     115: ("KNWS1 - cam timing valve 1 (VAG 1.8T N205 lands here)",
           PinCap.LOW_SIDE | PinCap.PWM_OUT, "P7.0/POUT0",
@@ -1168,7 +1168,7 @@ def build_me75() -> HwDescriptor:
 #              the OEM code (pump P4.4, PWM periods, ASIC frame)
 # Every route is PROBABLE: SAME-GENERATION BOSCH data, no measurement on a
 # 2.7T ECU yet. A cavity the firmware has no drive or read path for is
-# described but offered to nothing - the V95 "silent dead route" rule.
+# described but offered to nothing - the 2026-09-28 "silent dead route" rule.
 C4_CONN_CSV = ROOT / "tools/config_source/data/me71_c4_connector.csv"
 C4_SRC = ("Vari_ME75X.xls SSB col 140 (ME7.1 V6 2,7l 5V T, 345;02) + "
           "me7_port.xls 'ME7.1 (VW) C3/C4' / 'ME7.1 C4' columns")

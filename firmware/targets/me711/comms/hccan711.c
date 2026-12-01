@@ -36,6 +36,7 @@
 #include "hcfarbridge.h"
 #include <reg167.h>
 #include "hctarget.h"
+#include "hccalfast.h"   /* page reads in place */
 #include "hcconfig.h"
 #include "hc_config_generated.h"
 #include "hcfarinline.h"
@@ -195,7 +196,7 @@ static unsigned char och_rd(unsigned int at)
     return 0u;
 }
 
-static unsigned int u8v(unsigned int off) { return hc_cal_u8v(off); }
+static unsigned int u8v(unsigned int off) { return HCF_U8(off); }
 
 /* the multiplex / consumption state lives in battery-backed SRAM (huge);
    the encoders take a near pointer - copy in, copy out */
@@ -600,7 +601,17 @@ static void eng_state(hccan_eng_t *e)
     if (err & ENG_ERR_IAT)                                   f |= HCCAN_F_IAT_BAD;
     if (trg_rpm == 0u)                                       f |= HCCAN_F_STOPPED;
     else if (trg_rpm > hc_cal_u16(CFG_CRANK_RPM_MAX))        f |= HCCAN_F_RUNNING;
-    if (hc_dtc.mil)                                          f |= HCCAN_F_MIL;
+    /* the check-engine request on the MIL bit, the EPC bit or both
+       (2026-11-28: some clusters have only an EPC lamp; canEpcSource bits
+       2 and 3) */
+    {   /* + the Burn-waiting double blink (hcdtc711.c) */
+        unsigned char mil = hc_cel_lamp_req((unsigned char)(hc_dtc.mil != 0u));
+        if (mil && !(epc & 8u))                              f |= HCCAN_F_MIL;
+        /* 2026-11-30: the MIL also on a throttle fault (bit 4) / limp (bit 5) */
+        if (((epc & 0x10u) && dbw && hc_dbw_faults() != 0u)
+            || ((epc & 0x20u) && hc_x_limp_why() != 0u))     f |= HCCAN_F_MIL;
+        if (mil && (epc & 4u))                               f |= HCCAN_F_EPC;
+    }
     if (hc_dtc.n_stored != 0u)                               f |= HCCAN_F_DTC_STORED;
     if (((epc & 1u) && dbw && hc_dbw_faults() != 0u)
         || ((epc & 2u) && hc_x_limp_why() != 0u))            f |= HCCAN_F_EPC;

@@ -2,12 +2,12 @@
 r"""
 me711_output_binding_proof.py - an OUTPUT route is accepted only where this
 build actually drives it, and no connector route names a CPU pin an on-board
-function owns (V95).
+function owns (2026-09-28).
 
     py tests\firmware\outputs\me711_output_binding_proof.py            the image me711_image names
-    py tests\firmware\outputs\me711_output_binding_proof.py --control  frozen V93 r2: must FAIL
+    py tests\firmware\outputs\me711_output_binding_proof.py --control  frozen 2026-09-28 r2: must FAIL
 
-WHY. Until V95 the descriptor offered cavities 18 and 22 as RELAY_OUT |
+WHY. Until 2026-09-28 the descriptor offered cavities 18 and 22 as RELAY_OUT |
 LOW_SIDE on P8.2 / P8.1 - on this board the CJ120 chip selects - and
 hc_validate() accepted any output route to a CAPABLE cavity: a tacho or relay
 on 18/22, a boost valve on 37 or 81, a cam solenoid anywhere VALIDATED and
@@ -17,17 +17,17 @@ pump on 46 validated with no HAL path behind them.
 
 WHAT IT CHECKS
   1 descriptor: 18/22 are SPECIAL_LOCKED with no resource; no routable cavity
-    names a RESERVED_CPU_PINS pin; the rule catches the V93 descriptor
+    names a RESERVED_CPU_PINS pin; the rule catches the 2026-09-28 descriptor
     (a mutation puts 18 back and must be refused)
   2 the generated C pin table: 18/22 offer nothing; every NOT_ON_MAIN_CPU
     cavity is routable = 0
   3 EXECUTED: hc_hal_out_bindable(field, cavity) in the linked image, for the
     six output fields x cavities 1..121, equals generate_config's
     _OUT_BIND_CAVITIES (the table the dropdowns are built from)
-  4 EXECUTED: hc_validate() refuses the routes V93 accepted in silence and
+  4 EXECUTED: hc_validate() refuses the routes 2026-09-28 accepted in silence and
     still accepts the car's own (pump 65, boost 104, main relay 23, IAT 26)
   5 the generated .ini offers exactly the bindable cavities for those fields
-The control (V93 r2, its own map) has no hc_hal_out_bindable and accepts the
+The control (2026-09-28 r2, its own map) has no hc_hal_out_bindable and accepts the
 bad routes: it must fail 3 and 4.
 """
 from __future__ import annotations
@@ -104,7 +104,7 @@ def static_checks():
            "%s %r" % (HW.cap_names(p.capabilities), p.hal_resource))
     ck("descriptor: no routable cavity names a reserved CPU pin",
        not HW.reserved_collisions(d), "%s" % (HW.reserved_collisions(d) or "none"))
-    # the rule itself must catch the V93 state
+    # the rule itself must catch the 2026-09-28 state
     p = d.pin(18)
     d.pins[17] = HW.PhysicalPin(18, p.oem_name, "V93 mutation",
                                 (HW.PinProperty(PinCap.RELAY_OUT | PinCap.LOW_SIDE,

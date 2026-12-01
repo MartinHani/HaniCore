@@ -271,8 +271,8 @@ sbit EKP  = P2 ^ TGT_EKP_PORT_BIT;   sbit EKPD = DP2 ^ TGT_EKP_PORT_BIT;
 #else
 sbit EKP  = P4 ^ TGT_EKP_PORT_BIT;   sbit EKPD = DP4 ^ TGT_EKP_PORT_BIT;
 #endif
-/* THE STAGE IS ACTIVE-LOW (V76, measured - hctarget.h TGT_EKP_ACTIVE_HIGH).
-   Until V76 this file wrote `EKP = on`, so a bench pulse left cavity 65 open
+/* THE STAGE IS ACTIVE-LOW (2026-09-25, measured - hctarget.h TGT_EKP_ACTIVE_HIGH).
+   Until 2026-09-25 this file wrote `EKP = on`, so a bench pulse left cavity 65 open
    and release()'s "pin low, then input" was the only thing that sank it. */
 #define EKP_LEVEL(on) ((unsigned char)(((on) != 0u) ? TGT_EKP_ACTIVE_HIGH \
                                                      : !TGT_EKP_ACTIVE_HIGH))
@@ -414,7 +414,7 @@ static unsigned char tps_pair_bad(void)
     /* THE TRACKS ARE COMPARED AS THE CONTROLLER COMPARES THEM - each
      * through its OWN calibration, then under the configured correlation.
      *
-     * V91 compared RAW counts. A Grab (or the ETB calibration) sets the pair
+     * 2026-09-27 compared RAW counts. A Grab (or the ETB calibration) sets the pair
      * to SAME - correct for NORMALISED tracks - and a VAG body's raw tracks
      * run opposite (the AWT at rest: 157 and 864). So every throttle bridge
      * test on the car was refused TPSPAIR, whatever the plate did
@@ -462,7 +462,7 @@ static unsigned char tps_pair_bad(void)
  * for the run; release() puts it back to INPUT, which is the state every one
  * of these pins is in for the whole life of the image otherwise. A reset also
  * leaves them as inputs, so the failure direction is a tri-stated pin. */
-/* ------------------------------------------ V82: the cam solenoid stages --
+/* ------------------------------------------ 2026-09-25: the cam solenoid stages --
  *
  * [SHEET the ME7.1.1 schematic p1] MAIN P7.0/POUT0 net KNWS1_P70 -> S6600 (CJ920, 2.2 A,
  * 70 V) OUT 6/7 -> cavity 115, BYG22D freewheel D6600; P7.1/POUT1 KNWS2_P71
@@ -470,7 +470,7 @@ static unsigned char tps_pair_bad(void)
  * [BIN 0x8C0D78] the OEM's key-on PWM init: PP0 = PP1 = 0x09C3, PW0 = PW1 =
  * 0, PWMCON0 = 0x00BF (PTI0/PTI1 = fCPU/64), PWMCON1 = 0x000F, with the P7
  * latch 0x00F4 (P7.0/P7.1 = 0): 40 MHz / 64 / 2500 = 250 Hz, and PW = 0 is
- * the OEM's OFF. The CJ920 inverts (EKP measured, V76): pin LOW = stage ON,
+ * the OEM's OFF. The CJ920 inverts (EKP measured, 2026-09-25): pin LOW = stage ON,
  * so with the latch 0 the stage is ON while PT < PW - ON duty = PW / 2500.
  * Here: a fixed 50 % at the OEM 250 Hz for each bounded burst, so a logic
  * analyzer on 115/120 answers frequency, polarity and duty in one capture.
@@ -549,7 +549,7 @@ static void drive(unsigned char mode, unsigned char ch, unsigned char on)
 
 /* The bridge enable and legs, for the whole run rather than per pulse.
  *
- * V83, FROM THE CJ220 TRUTH TABLE (the Bosch CJ220 datasheet), because V38..V82 had
+ * 2026-09-25, FROM THE CJ220 TRUTH TABLE (the Bosch CJ220 datasheet), because 2026-09-06..2026-09-25 had
  * three things backwards and only the first one kept the motor still:
  *
  *   1. EGENFR (P2.11 -> DI) IS ACTIVE LOW. `DBW_EN = 1` was DISABLE.
@@ -711,7 +711,7 @@ static unsigned int why_not(unsigned char mode, unsigned char ch)
     case HC_TEST_BOOST:
         /* N75 on the ASIC's LDR stage - three bounded ms pulses timed by
            hcio711.c, and only where the page routes boost to cavity 104.
-           V93: THE HEATER-DRIVE EXPERIMENT, the same bounded pulses (three
+           2026-09-28: THE HEATER-DRIVE EXPERIMENT, the same bounded pulses (three
            of <= 1 s, 1 s apart, engine stopped, key-off aborts): channel 2 =
            the port-image bit of ASIC P8.7 (bank 1, cavity 5 per the W12
            sheet), 3 = ASIC P7.4 (bank 2, cavity 4), 4..7 = the S5500's own
@@ -720,7 +720,7 @@ static unsigned int why_not(unsigned char mode, unsigned char ch)
            (tools/me711_v93_bench_session.py). Fixed stages, no route. */
         /* 8..13 hold BOTH CJ120s in one INIT_REG1 for the test
            value's ms (200..5000): 8 0xC8 cold, 9 RA, 10 LA, 11 pump (0x88),
-           12 the calibration 0x9C, 13 the V79..V95 0x90 - the experiment
+           12 the calibration 0x9C, 13 the 2026-09-25..2026-09-28 0x90 - the experiment
            that proves the register's bits on this board (UR with RA,
            UA with LA, DIAG with PA). Heater off, lambda withheld. */
         /* 14 = the check-engine lamp stage, cavity 47 (ASIC P7.0) -
@@ -756,7 +756,7 @@ static unsigned int why_not(unsigned char mode, unsigned char ch)
             r |= HCB_R_TPSPAIR;
         }
         /* the ETB already owns the bridge - closed loop RUN or INIT, an
-           endpoint calibration or the autotune (V93 status phase bits 4..7). */
+           endpoint calibration or the autotune (2026-09-28 status phase bits 4..7). */
         if (hc_dbw_state() == DBW_RUN || hc_dbw_state() == DBW_INIT
             || (hc_etbcal_status() & 0x00F0u) != 0u) {
             r |= HCB_R_ETB;
@@ -1032,7 +1032,7 @@ static void pulse_end(unsigned int tick_ms)
 
 /* A DUE PULSE ENDS EVEN WHILE THE MAIN LOOP IS INSIDE A TUNERSTUDIO REPLY.
  *
- * MEASURED ON V76 WITH A LOGIC ANALYZER on cavity 65: a 3 x 500 ms bench pump
+ * MEASURED ON 2026-09-25 WITH A LOGIC ANALYZER on cavity 65: a 3 x 500 ms bench pump
  * run gave 499.5 / 605.3 / 499.8 ms. The end of a pulse was only ever checked
  * by hcbench_service() in the main loop, and while hcts_tx() sends a long
  * reply (an OCH block is ~130 ms of K-line at 57600) the loop is not there.

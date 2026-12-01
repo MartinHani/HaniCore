@@ -45,6 +45,9 @@
 #ifndef TGT_BOARD_VAG_ME71_C4
 #define TGT_BOARD_VAG_ME71_C4 0
 #endif
+#ifndef TGT_BOARD_VAG_ME75_DC   /* used before the DC block (2026-12-01) */
+#define TGT_BOARD_VAG_ME75_DC 0
+#endif
 
 #if !TGT_BOARD_VAG_ME71_C4
 #define TGT_ID                0x0711      /* ME7.1.1, 0261207696 / 1037371766              */
@@ -62,8 +65,8 @@
    but calibration 0x81A706 bit 0 switches that off on this ECU: PR = 0,
    reference air, LSU 4.2 - what the Porsche path does (4F plan 2b). */
 
-/* THE OUTPUTS ARE BUILT (V63) and there is no compile-time output veto
- * (HANICORE_BENCH_SAFE, retired 2026-10-28). hchal_me711.c carries a real output back end from V63, resolving
+/* THE OUTPUTS ARE BUILT (2026-09-16) and there is no compile-time output veto
+ * (HANICORE_BENCH_SAFE, retired 2026-10-28). hchal_me711.c carries a real output back end from 2026-09-16, resolving
  * a configured cavity to a port bit for every injector, coil, the fuel pump
  * and the throttle bridge.
  *
@@ -98,28 +101,28 @@
 
 
 #if !TGT_BOARD_VAG_ME71_C4
-#define TGT_SIGNATURE         "HaniCore ME711 BBDC7743"
+#define TGT_SIGNATURE         "HaniCore ME711 0E4D4AA0"
 #else
 /* A different board's .ini must refuse this ECU and vice versa: the pin
    dropdowns, the descriptor and the defaults differ even where the page
    layout is shared. The signature names the BOARD, not the engine or the
    ECU family (owner, 2026-10-25: some 2.7T cars carry an ME7.1.1). */
-#define TGT_SIGNATURE         "HaniCore ME71C4 BBDC7743"
+#define TGT_SIGNATURE         "HaniCore ME71C4 0E4D4AA0"
 #endif
-/* THE SIGNATURE CARRIES THE PAGE LAYOUT, AND UNTIL V60 IT DID NOT.
+/* THE SIGNATURE CARRIES THE PAGE LAYOUT, AND UNTIL 2026-09-16 IT DID NOT.
 
-   It read "rusEFI Hanicore v1" from V21 to V59 - a frozen literal
+   It read "rusEFI Hanicore v1" from 2026-08 to 2026-09-15 - a frozen literal
    across thirty-eight releases, five of which MOVED THE CALIBRATION
    PAGE. TunerStudio has exactly one mechanism for refusing an .ini
    that does not describe the controller in front of it, and that
    mechanism is the signature. A constant one disables it.
 
-   WHAT THAT COST, MEASURED ON THIS ECU 2026-09-16. V55 inserted eight
-   bytes at offset 2540 - trigAngleX10 (V96: trigOffsetX10), camRefs, camPad, camRefX10,
-   camWindowX10 - so every field above it moved. The V48 .ini and the
-   V59 .ini declare the SAME signature and disagree about every one of
-   them: V48 puts pinCrank at 2540, this firmware reads it at 2548. The
-   operator ran the V48 .ini against V59 firmware, TunerStudio accepted
+   WHAT THAT COST, MEASURED ON THIS ECU 2026-09-16. 2026-09-15 inserted eight
+   bytes at offset 2540 - trigAngleX10 (2026-09-28: trigOffsetX10), camRefs, camPad, camRefX10,
+   camWindowX10 - so every field above it moved. The 2026-09-06 .ini and the
+   2026-09-15 .ini declare the SAME signature and disagree about every one of
+   them: 2026-09-06 puts pinCrank at 2540, this firmware reads it at 2548. The
+   operator ran the 2026-09-06 .ini against 2026-09-15 firmware, TunerStudio accepted
    it without a word, and the Trigger dialog showed a crank pin that
    was assigned while the byte the firmware validates read 0xFF. The
    Burn was refused - correctly - for a fault the tuner could not see
@@ -145,9 +148,9 @@
    accept the old form, so an ECU on an older image can be updated. */
 /* WHAT THE ECU CALLS ITSELF, and it must name the build in the filename.
 
-   ON THE BENCH, 2026-09-02, the frozen V29 image identified itself as
-   "HaniCore V28 TRIGGER COMM". This literal was last edited for V28 and
-   nothing bumped it for V29 or V30, so a hardware log recorded the wrong
+   ON THE BENCH, 2026-09-02, the frozen 2026-09-02 image identified itself as
+   "HaniCore 2026-09-01 TRIGGER COMM". This literal was last edited for 2026-09-01 and
+   nothing bumped it for 2026-09-02 or 2026-09-02, so a hardware log recorded the wrong
    build against a real physical result - which is exactly what made six
    gates auditable against a stale binary before tools/me711_image.py, one
    layer up. An artefact that misreports its own identity turns every log
@@ -157,9 +160,9 @@
    version string does not contain the version in its own output stem, so
    this cannot silently lag a build again. */
 #if !TGT_BOARD_VAG_ME71_C4
-#define TGT_VERSIONTXT        "HaniCore V1.1.1 / Bosch ME7.1.1"
+#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.1.1"
 #else
-#define TGT_VERSIONTXT        "HaniCore V1.1.1 / Bosch ME7.1 C4"
+#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.1 C4"
 #endif
 #ifdef TGT_BOARD_AUDI_4F
 /* the Audi 4F 4.2 V8 (Porsche code on the 4F's own boot region, every
@@ -167,7 +170,7 @@
    the 64-byte 'V' reply (hcts.c send_text): "(outputs inert)" did not, and
    the build id arrived cut to 5 characters. */
 #undef TGT_VERSIONTXT
-#define TGT_VERSIONTXT        "HaniCore V1.1.1 / Bosch ME7.1.1 4F"
+#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.1.1 4F"
 #endif
 /* + " build XXXXXXXX" (TGT_BUILD_SUFFIX): the source hash of THIS image,
    written by tools/build/build_hanicore_me711.py before every compile, so
@@ -190,7 +193,7 @@
 #define HC_PIN_MEM huge
 /* Deliberate release identity, not a claim about a Git commit. The release
    manifest separately records the source-build and packaging commits. */
-#define TGT_RELEASE_ID        0x0101u    /* major << 8 | minor of TGT_VERSIONTXT */
+#define TGT_RELEASE_ID        0x0102u    /* major << 8 | minor of TGT_VERSIONTXT */
 /* THE ENGINE RUNTIME: hcsched_dry.c's planner and hc_dbw.c's controller.
    The shared code keeps the switch (host builds compile it out). */
 #define TGT_ENGINE_RUNTIME 1
@@ -199,16 +202,16 @@
    pin, no port and no sbit, so compiling it cannot move a throttle plate -
    only hcbench.c can reach the bridge, under its own invariants.
  *
- * AND IT IS OFF AGAIN AT V56, DELIBERATELY. It costs 2632 bytes of NCODE, and
+ * AND IT IS OFF AGAIN AT 2026-09-15, DELIBERATELY. It costs 2632 bytes of NCODE, and
  * NCODE is one CGROUP with a hard 0x84FFFF ceiling (the maintainer's design notes).
- * After the V56 cam-fault fix there were 36 bytes left - not enough to ship,
+ * After the 2026-09-15 cam-fault fix there were 36 bytes left - not enough to ship,
  * let alone to edit again.
  *
  * Nothing is lost by dropping it now. `dbwEnable` is 0, `armed` is 0, the HAL
  * is unbound, `hc_hal_out()` contains no port write, and only hcbench.c's
  * bounded nudge can reach the bridge - so the controller could not be
  * physically exercised in this release under any configuration. It was
- * restored in V55 speculatively, alongside the scheduler, because one symbol
+ * restored in 2026-09-15 speculatively, alongside the scheduler, because one symbol
  * gated both; it is not on the path to the engine running.
  *
  * It comes back with the FCODE work, which is what actually buys the room.
@@ -290,7 +293,7 @@ void hc_rt_wdt_mark(void);
 /* 96 bytes of named diagnostics + 16 raw ADC counts = exactly 128. At 57600
    baud the whole block is one 24 ms reply, in ONE request - the shared core
    streams, so there is no reply-size ceiling to work around. */
-/* 96 bytes of platform diagnostics + 16 raw ADC counts + the V20 runtime
+/* 96 bytes of platform diagnostics + 16 raw ADC counts + the 2026-08 runtime
    block (engine values, position, the HAL validity mask, the output census
    and the 16-word S5500 correlation window) = 208.
    THE SIZE HAS A COST AND IT IS NOT FREE: at 57600 baud a full read of this
@@ -306,14 +309,14 @@ void hc_rt_wdt_mark(void);
    rather than assuming: the yield hook services the raster DURING the reply,
    so the worst gap is bounded by the yield period and not by the reply
    length. TGT_RAM_OCH_LIMIT is 1024, so the region has ample room. */
-#define TGT_OCH_SIZE          1696    /* must match ochBlockSize in the .ini; 2026-11-04 +32 (1664..1695: vehicle speed / gear, CAN wideband, Haldex, OBD, ABS emulation - TGT_RAM_OCH3); +4 (1660 auxStatus, 1662 oilPressKpa - hcaux711.c, 2026-10-14); +8 (1652..1659 trouble-code masks: stored, active - every code, not four slots); +16 (1636..1651 proposed bias axis); +36 (1600..1635 ETB friction band: midpoint, width, spread per position); +2 (1598 dbwPwmAppliedHz: the frequency the bridge is really switching at); V99 +24 (vehicle-test telemetry 1224..1247: ETB stop decision, lambda dynamics, spark skips, event ring head); V98 +92 (1132..1135 unused, the FAST BLOCK 1136..1199, engine control 1200..1223); V97 +20 (VVT 1112..1131); V97 +96 (knock 1024..1111, OCH2 region; 1016..1023 unused); V97 +6 (wideband reason / CJ120 link 1010..1015); V97 +2 (idle timing 1008); V97 +2 (ignition correction 1006); V97 +2 (check-engine lamp 1004); V97 +12 (transient fuel 992..1003); V97 +18 (sequential state, injection width, fuel per cycle, dead time 974..991); V97 +24 (DBW terms / battery factor / pending faults / commissioning verify 950..973); V97 +78 (lam1IpUa / lam2IpUa 872..875, cam PATTERN 876..891, boost 892..905, idle 906..913, DTC 914..945, limp 946..949); V96 +8 (wideband 850..870, with V95 linkDiag 848); V79 +30 (hcio711); V86 +12 (engine preset apply, 764..775); V90 +4 (ETB calibration 776, overdwell 778); V91 +4 (control CLT 780, 782 overdwell latch); V92 +40 (tooth profile, corrections, cycle, cam 784..804; ETB cal/autotune 806..820; 822 reserved); V93 +40 (ETB procedure telemetry 822..838, wideband/boot/load 840..862) */
-/* V53 grew it by 16 bytes - eight channels - for the reclaim. The store is
+#define TGT_OCH_SIZE          1696    /* must match ochBlockSize in the .ini; 2026-11-04 +32 (1664..1695: vehicle speed / gear, CAN wideband, Haldex, OBD, ABS emulation - TGT_RAM_OCH3); +4 (1660 auxStatus, 1662 oilPressKpa - hcaux711.c, 2026-10-14); +8 (1652..1659 trouble-code masks: stored, active - every code, not four slots); +16 (1636..1651 proposed bias axis); +36 (1600..1635 ETB friction band: midpoint, width, spread per position); +2 (1598 dbwPwmAppliedHz: the frequency the bridge is really switching at); 2026-10-02 +24 (vehicle-test telemetry 1224..1247: ETB stop decision, lambda dynamics, spark skips, event ring head); 2026-10-01 +92 (1132..1135 unused, the FAST BLOCK 1136..1199, engine control 1200..1223); 2026-09-29 +20 (VVT 1112..1131); 2026-09-29 +96 (knock 1024..1111, OCH2 region; 1016..1023 unused); 2026-09-29 +6 (wideband reason / CJ120 link 1010..1015); 2026-09-29 +2 (idle timing 1008); 2026-09-29 +2 (ignition correction 1006); 2026-09-29 +2 (check-engine lamp 1004); 2026-09-29 +12 (transient fuel 992..1003); 2026-09-29 +18 (sequential state, injection width, fuel per cycle, dead time 974..991); 2026-09-29 +24 (DBW terms / battery factor / pending faults / commissioning verify 950..973); 2026-09-29 +78 (lam1IpUa / lam2IpUa 872..875, cam PATTERN 876..891, boost 892..905, idle 906..913, DTC 914..945, limp 946..949); 2026-09-28 +8 (wideband 850..870, with 2026-09-28 linkDiag 848); 2026-09-25 +30 (hcio711); 2026-09-26 +12 (engine preset apply, 764..775); 2026-09-27 +4 (ETB calibration 776, overdwell 778); 2026-09-27 +4 (control CLT 780, 782 overdwell latch); 2026-09-27 +40 (tooth profile, corrections, cycle, cam 784..804; ETB cal/autotune 806..820; 822 reserved); 2026-09-28 +40 (ETB procedure telemetry 822..838, wideband/boot/load 840..862) */
+/* 2026-09-13 grew it by 16 bytes - eight channels - for the reclaim. The store is
    erased at runtime now, and that has never happened on this ECU; a bench
    that cannot see the slice count has no way to tell a slow erase from one
    that will never converge. TGT_RAM_OCH_LIMIT is 1024, so there is room. */
 /* THE EXTENDED OUTPUT-CHANNEL WINDOW. The offset/count output command
    serves everything at or above TGT_OCH_SIZE from hc_och_ext_byte(). Its
-   first 344 bytes were the V49 live-Burn record (retired 2026-10-28) and now
+   first 344 bytes were the 2026-09-11 live-Burn record (retired 2026-10-28) and now
    read 0: kept so every offset the vehicle tools read stays where it is. */
 /* AND THE TOOTH PROFILE AFTER IT. 60 u16 per-mille tooth periods
    (hcsched_dry.c, the '!K' test) are served from the same window, right
@@ -338,7 +341,7 @@ void hc_rt_wdt_mark(void);
 unsigned char HC_COLD hc_och_ext_byte(unsigned int offset);
 #define HCTS_TARGET_OCH_EXT_READ(offset) hc_och_ext_byte(offset)
 
-/* V48 live-burn admission constants.  The final AM29F800B data sheet gives
+/* 2026-09-06 live-burn admission constants.  The final AM29F800B data sheet gives
    tWHWH1(max)=500 us, while the RAM writer deliberately permits a full 1000 us
    before declaring a timeout.  Protect the code's REAL maximum path, not only
    a compliant part's programming time: 1100 us covers that timed poll plus
@@ -346,22 +349,22 @@ unsigned char HC_COLD hc_och_ext_byte(unsigned int offset);
    IC restoration.  PEC terminal interrupts may only remain enabled when the
    remaining transfer time is beyond this complete guard. */
 #define TGT_LIVE_WORD_GUARD_US      1100u
-/* V49 intentionally preserves V48's admission decision for a diagnostic A/B
+/* 2026-09-11 intentionally preserves 2026-09-06's admission decision for a diagnostic A/B
    replay.  This 32-us value is NOT justified by the configured target clock:
-   40 MHz / (2*(0x13+1)) is 1 MHz, or 16 us per 16-bit word.  The V49 gate
+   40 MHz / (2*(0x13+1)) is 1 MHz, or 16 us per 16-bit word.  The 2026-09-11 gate
    proves that discrepancy and the retained PEC/IR snapshots distinguish a
    terminal collision; changing the threshold in the same build would change
    the experiment whose failure mechanism is being measured. */
 #define TGT_LIVE_PEC_WORD_FLOOR_US    32u
 /* PECCn's count can have the current word in the SSC shift path already.
-   V48 derived 36 from the invalid 32-us premise above.  Retained unchanged in
-   V49 solely so this forensic build can identify whether it mattered. */
+   2026-09-06 derived 36 from the invalid 32-us premise above.  Retained unchanged in
+   2026-09-11 solely so this forensic build can identify whether it mattered. */
 #define TGT_LIVE_PEC_MIN_WORDS \
     ((TGT_LIVE_WORD_GUARD_US / TGT_LIVE_PEC_WORD_FLOOR_US) + 2u)
 /* 3900 -> 6000 ms, AND THE REASON IS A MEASUREMENT, NOT A PREFERENCE.
  *
  * 3900 was sized when every Burn this project had ever performed ran with the
- * engine STOPPED, because no crank signal had reached this ECU until V55. At
+ * engine STOPPED, because no crank signal had reached this ECU until 2026-09-15. At
  * rpm 0 live_admit()'s horizon is 0xFFFF - unbounded - every window is
  * admitted and the 2060-word record commits in 2.9 s with a second to spare.
  *
@@ -400,7 +403,7 @@ unsigned char HC_COLD hc_och_ext_byte(unsigned int offset);
 #define TGT_LIVE_HORIZON_ACCEL_DIV      5u
 /* 450/452 are the endpoint-grab verdict and its counter. THE .ini AND THIS
    CONSTANT ARE THE PAIR THAT ONCE DISAGREED BY FOUR BYTES ON REAL HARDWARE
-   - V29, a frozen binary against a regenerated .ini, 368 against 372. That
+   - 2026-09-02, a frozen binary against a regenerated .ini, 368 against 372. That
    is what me711_och_contract_proof exists for: it reads the put16() calls
    out of hcmain_me711.c and refuses a .ini that does not match them. */
 
@@ -572,7 +575,7 @@ unsigned char HC_COLD hc_och_ext_byte(unsigned int offset);
 #endif
 #define TGT_BAUD              57600
 /* reply bytes go out back to back and the K-line echo is dropped by
-   count (hcts.c, "PIPELINED ECHO ACCOUNTING"). Measured V93 r2: 238.7 us per
+   count (hcts.c, "PIPELINED ECHO ACCOUNTING"). Measured 2026-09-28 r2: 238.7 us per
    byte at 57600 with the per-byte echo wait, 173.6 us of wire time. */
 #define TGT_TX_PIPELINE       1
 /* the ECU also answers at 115200 nominal (0x0A = 113,454 baud, -1.52 %,
@@ -890,6 +893,20 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_TRAP_SLOWTICK     0x3C    /* CC28INT, software-requested         */
 #define TGT_SLOWTICK_IC       CC28IC
 #define TGT_SLOWTICK_IR       CC28IR
+/* THE THROTTLE SLOT (2026-11-28, the 018DC car: pedal delay). The DBW
+   control step ran from the main loop, so its 5 ms raster stretched to the
+   pass - 30 ms at idle, 90..180 ms at high rpm on the car. Now the 1 ms tick
+   requests CC29 (software, pinless like CC28: CC29IO is P7.5 / EV2, the
+   request never touches the pin; mode 0) and the step runs there whenever it
+   is due, at the tick body's level 8 (group 3; the tick 0, serial TX 1, speed
+   2) and in its bank - so no level joins the nest: a level-8 source never
+   preempts another. The main loop keeps only the key edge and the faults
+   (hc_dbw.c DBW_LOCK). The Bosch way: the DLR runs in a fixed raster. */
+#define TGT_DBW_SLOT          1
+#define TGT_TRAP_DBWSLOT      0x44    /* CC29INT, software-requested         */
+#define TGT_DBWSLOT_IC        CC29IC
+#define TGT_DBWSLOT_IR        CC29IR
+#define TGT_GLVL_DBWSLOT      3
 #define TGT_ILVL_ENGINE_MAX   12      /* ceiling for anything added later    */
 #define TGT_ILVL_CRANK        12
 #define TGT_ILVL_ANGLE        11
@@ -907,17 +924,17 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_ILVL_KNOCK        11
 #define TGT_GLVL_KNOCK         0
 
-/* V83. THE CONFIGURATION APPLY'S CRITICAL SECTION RAISES THE CPU TO THIS LEVEL
+/* 2026-09-25. THE CONFIGURATION APPLY'S CRITICAL SECTION RAISES THE CPU TO THIS LEVEL
  * INSTEAD OF CLEARING IEN.
  *
  * IEN = 0 "globally enables or disables PEC operation" [C167CR UM V3.1 5.x],
  * and the S5500 frame is moved by PEC0/PEC4 at 16 us per 16-bit word. The
  * apply copied each field with IEN = 0 through far thunks: 430 instructions
- * (~43 us) for the 12-byte injector/coil pin maps, measured in c167sim on V82.
+ * (~43 us) for the 12-byte injector/coil pin maps, measured in c167sim on 2026-09-25.
  * Any IEN = 0 window longer than one word time while a frame is on the wire
  * lets a second word land on an unread SSCRB - a Receive Error, "the old data
  * ... is unretrievably lost" [UM 12.x] - so PEC4 never reaches zero and the
- * frame times out. That is V81/V82's residual ~0.3 asicTimeouts per routing
+ * frame times out. That is 2026-09-25/2026-09-25's residual ~0.3 asicTimeouts per routing
  * write, and why c167sim (whose S5500 completes inside the kicking write)
  * never reproduced it.
  *
@@ -934,7 +951,7 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
  * deterministically" - and the ME7.1.1 port lost the distinction: the drain
  * tick was CC7IC = 12/2 and the crank capture was CC15IC = 12/2.
  *
- * MEASURED ON THE ECU, 2026-09-16, V57, with NO Burn running at all - the
+ * MEASURED ON THE ECU, 2026-09-16, 2026-09-15, with NO Burn running at all - the
  * drain tick's own rate, taken over a window short enough that the 16-bit
  * rx_ticks counter cannot lap:
  *
@@ -957,9 +974,9 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_GLVL_SERIAL        2      /* CC7 drain tick / ASC0 receive       */
 #define TGT_GLVL_CRANK         3      /* CC15 capture - distinct from it     */
 
-/* THE GROUP LEVEL FOLLOWS THE CAPTURE ROLE, NOT THE CHANNEL - V62.
+/* THE GROUP LEVEL FOLLOWS THE CAPTURE ROLE, NOT THE CHANNEL - 2026-09-16.
  *
- * Until V62 the crank was always CC15 and the cams always CC8/CC9, so a group
+ * Until 2026-09-16 the crank was always CC15 and the cams always CC8/CC9, so a group
  * level per CHANNEL and per ROLE were the same thing. They are not any more:
  * the page decides which channel carries which role, so the (ILVL, GLVL) pair
  * has to travel with the ROLE or two channels can end up sharing one.
@@ -972,7 +989,7 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
  *     cam 2   TGT_ILVL_CAM   12 / TGT_GLVL_CAM2  1
  *
  * THE CRANK SHARES ILVL 12 WITH THE SERIAL DRAIN, so its GLVL must differ
- * from TGT_GLVL_SERIAL. That is the V57 defect - measured as eighteen per cent
+ * from TGT_GLVL_SERIAL. That is the 2026-09-15 defect - measured as eighteen per cent
  * of the K-line's 40 us drain slots lost whenever the crank turned - and
  * me711_irq_priority_proof reproduces it by forcing these two equal. */
 #define TGT_GLVL_CAM1          2      /* cam 1 capture, whichever channel    */
@@ -1063,6 +1080,23 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_ASICBAD_EXPORT    268u          /* window bytes of the capture
                                                (16 + 118 words); the pass
                                                profile follows at 268 */
+/* THE 68HC05 MONITOR TRACE (ME7.5 DC, 2026-11-29: the car's random 0x1C
+   resets). The DC has no S5500, so the bad-reply block above is free there
+   and its exported window carries this instead: the monitor service's
+   worst interval, late answer edges, the monitor's own counters - this boot
+   and the boot before (copied at the top of boot; a reset keeps the
+   battery SRAM) - and a ring of the last 16 anomalies. Records only: no
+   timing changes. Layout in asic/hcasicstart_dc.inc (MT_*). */
+#if TGT_BOARD_VAG_ME75_DC
+#define HC_MT_W(i) (((unsigned int volatile far *)(TGT_EXTRAM_BASE + TGT_RAM_ASICBAD))[i])
+/* flash windows: hcnvm.c's own writer-entry count (NVM_LIVE L_WRITER_ENT,
+   big-endian at TGT_RAM_NVM + 112 + 12), read by the trace */
+#define HC_MT_FLASHW() (*(unsigned char volatile far *)(TGT_EXTRAM_BASE + TGT_RAM_NVM + 112uL + 13uL))
+#define HC_MT_CFGN     3u     /* config field copies under the crit level  */
+#define HC_MT_CFG_DONE()    (HC_MT_W(HC_MT_CFGN)++)
+#else
+#define HC_MT_CFG_DONE()    /* nothing: Keil warns C138 on ((void)0) */
+#endif
 /* FREE (2026-10-28); 2026-11-03: the CAN bus runtime state (comms/hccan711.c:
    transmit state, the receive mirrors and their ages), cleared at boot. */
 #define TGT_RAM_SPARE_C       0x2660uL
@@ -1077,8 +1111,25 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
    OCH_BYTE): written by hcvss711.c / hccan711.c, served as read */
 #define TGT_RAM_OCH3             (TGT_RAM_SPARE_C + 0x0160uL)
 #define TGT_RAM_OCH3_LIMIT       0x0020uL
-#if (0x0160uL + 0x0020uL) > TGT_RAM_SPARE_C_LIMIT
-#error "CAN + VSS + OCH3 overflow SPARE_C"
+/* 2026-11-22: THE PAGE VERDICT THE OUTPUTS OBEY, latched at standstill
+   (hcmain_me711.c): hc_cfg_faults() | 0x8000 when hc_validate() refused the
+   desired page. Recomputed every pass while rpm is 0, HELD while the engine
+   turns - a refused or unrunnable page stops a START, never a running
+   engine (bench 2.7T: a live revLimit above revMax stopped every output). */
+#define TGT_RAM_CFGGATE          (TGT_RAM_SPARE_C + 0x0180uL)
+/* the 018DC's wired EPC lamp request (cavity 48, CC650 0x3A.2), one byte:
+   hcdtc711.c decides, hcasicstart_dc.inc drives (2026-11-28) */
+#define HC_DC_EPC (*(unsigned char volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0184uL))
+/* the table-axis search's last cell per axis (hcconfig.c cal_bracket,
+   2026-11-28): 8 axis offsets at +0x188, their cell at +0x198. Battery RAM,
+   never trusted - a hint is used only when the axis values confirm it. */
+#define HC_BRK_AX(i)  (((unsigned int volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0188uL))[i])
+#define HC_BRK_IX(i)  (((unsigned char volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0198uL))[i])
+#define HC_BRK_N      8u
+#define HC_CFG_GATE (*(unsigned int volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_CFGGATE))
+#define HC_CFG_GATE_REFUSED      0x8000u
+#if (0x0180uL + 0x0002uL) > TGT_RAM_SPARE_C_LIMIT
+#error "CAN + VSS + OCH3 + CFGGATE overflow SPARE_C"
 #endif
 #define TGT_RAM_FLASHBUF      0x3000uL
 #define TGT_RAM_FLASHBUF_LIMIT 0x1200uL    /* 0x1400 until 2026-11-03: the record is
@@ -1137,8 +1188,8 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_AB_NLEN           1u
 
 #if !TGT_BOARD_VAG_ME71_C4
-/* FREE (2026-10-28): the old frozen-ASIC-reply block (hcasicdump.c, V6..V62,
-   compiled into no image since V63). The 2.7T keeps its far data here. */
+/* FREE (2026-10-28): the old frozen-ASIC-reply block (hcasicdump.c, V6..2026-09-16,
+   compiled into no image since 2026-09-16). The 2.7T keeps its far data here. */
 #define TGT_RAM_SPARE_A       0x2A00uL
 #define TGT_RAM_SPARE_A_LIMIT 0x0600uL
 #define HC_C4FAR
@@ -1155,7 +1206,7 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define HC_C4FAR              far
 #endif
 
-/* THE K-LINE CAPTURE (2026-10-15, hckwp_me711.c). The V49 NMI snapshot
+/* THE K-LINE CAPTURE (2026-10-15, hckwp_me711.c). The 2026-09-11 NMI snapshot
    that owned this block is retired. Armed at
    every boot; the first line held low 3 ms that is not our own echo - a
    tester's 5-baud start bit or fast-init wake-up - records the RXD0 pin
@@ -1189,7 +1240,7 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 
 /* THE RESOLVED I/O ROUTE TABLE - the configured cavity, turned into hardware.
  *
- * V62 inverts the binding hc_route.h deliberately left alone: hc_hal_ain() now
+ * 2026-09-16 inverts the binding hc_route.h deliberately left alone: hc_hal_ain() now
  * reads the ADC channel the CONFIGURED CAVITY resolves to, and the crank/cam
  * captures are armed on the channel their configured cavity resolves to,
  * instead of on a compile-time table. That needs somewhere to keep the
@@ -1218,7 +1269,7 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_ASIC_FRESH_MS       50u
 #define TGT_RAM_CJ_ACQ        (TGT_RAM_ROUTE + 0x80uL)
 
-/* The angle scheduler's EVENT QUEUE, out of near RAM. V63.
+/* The angle scheduler's EVENT QUEUE, out of near RAM. 2026-09-16.
  *
  * 160 bytes: ev_deadline/ev_origin/ev_angle/ev_period as u16[16] and
  * ev_type/ev_slot as u8[16]. It is the single largest movable block in the
@@ -1295,7 +1346,7 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
    HALCENSUS starts at 0x7000. One place, once - see
    feedback_one_place_for_shared_layout. */
 /* the engine-preset transaction's undo log (hc_config_manager.c,
-   hc_cfg_mgr_txn_*): three bytes per staged byte. V89: 0x0A00 = 853 entries,
+   hc_cfg_mgr_txn_*): three bytes per staged byte. 2026-09-26: 0x0A00 = 853 entries,
    to the top of the SRAM - the 1.8T preset stages ~630 bytes once it carries
    its VE table. Nothing else lives above 0x7600. */
 /* 0x0C00 at 0x4400, the unused top of TGT_RAM_FLASHBUF. The u16 VE
@@ -1311,7 +1362,7 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #endif
 /* the TunerStudio tooth / composite logger buffer, 200 records x 8
    bytes (rusEFI composite_logger_s, big-endian on the wire). It shared the
-   undo log's region until V98r2; it has 0x7600.. to itself now. */
+   undo log's region until 2026-10-02; it has 0x7600.. to itself now. */
 #define TGT_RAM_TLOG             0x7600uL
 #define TGT_RAM_TLOG_LIMIT       0x0640uL    /* 200 x 8; 0x0A00 until
                                                2026-11-03 - the unused tail
@@ -1345,7 +1396,7 @@ unsigned char hc_tlog_byte(unsigned int i);
 #endif
 #define TGT_RAM_NVM           0x6800uL
 #define TGT_RAM_NVM_LIMIT     0x0100uL
-/* FREE (2026-10-28): the V49 live-Burn forensic record's 344 bytes. */
+/* FREE (2026-10-28): the 2026-09-11 live-Burn forensic record's 344 bytes. */
 #define TGT_RAM_SPARE_B       0x6900uL
 #define TGT_RAM_SPARE_B_LIMIT 0x0158uL
 /* THE K-LINE RECEIVE ACCOUNTS (2026-11-06, OBD on the 018DC: in the car the
@@ -1357,6 +1408,17 @@ unsigned char hc_tlog_byte(unsigned int i);
      3 echo debts the tick forgave         4 longest transmit job, ms
      5 fast-init windows opened            6 (the running job's ms)
    Above the updater's control block (hcupd711.h, SPARE_B + 0x10..). */
+/* SPARKS HELD BEFORE THEIR COIL'S BACKSTOP (2026-11-28, hcdeadline_plan711.c
+   spark_before_backstop): one word, zeroed at boot by hc_deadline_init. */
+#define TGT_RAM_SPARKHELD     (TGT_RAM_SPARE_B + 0x0130uL)
+#define HC_DL_SPARK_HELD (*(unsigned int volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARKHELD))
+/* the K-line receive count and the tick ms it last moved (hcmain_me711.c:
+   live data is published only while a tool talks) */
+#define HC_PUB_RXN  (((unsigned int volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARKHELD))[1])
+#define HC_PUB_RXMS (((unsigned int volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARKHELD))[2])
+/* the injector-flow pressure factor, cached by its inputs (hcengine.c):
+   words 3..7 = rated flow, dp, reference, result, 0x464C valid */
+#define HC_FLOWC(i) (((unsigned int volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARKHELD))[3u + (i)])
 #define TGT_RAM_KLSTAT        (TGT_RAM_SPARE_B + 0x0140uL)
 #define TGT_KLSTAT_EXPORT     12u
 #define HC_KLSTAT(i)  (((unsigned int volatile huge *)                                                 (TGT_EXTRAM_BASE + TGT_RAM_KLSTAT))[i])
@@ -1445,12 +1507,40 @@ unsigned char hc_tlog_byte(unsigned int i);
    rusEFI hellen121vag (the VAG 121-pin harness): cavity 37 = "Tach Out",
    low side (SOFTWARE REFERENCE). Polarity ACTIVE LOW by INFERENCE: the same
    CJ920 drives the fuel pump from P2.12, MEASURED active LOW on this ECU
-   (V76). A square wave's frequency does not depend on it; the RESTING state
+   (2026-09-25). A square wave's frequency does not depend on it; the RESTING state
    does, and resting is a released pin (stage off, line at UBR). NOT
    physically qualified: a logic analyser on cavity 37 is the bench test. */
 #define TGT_TACHO_CAV               37u
 #define TGT_TACHO_BIT               13u
 #define TGT_TACHO_ACTIVE_HIGH       0
+/* THE TACHO EDGES TIMED BY A COMPARE INTERRUPT (2026-11-28, 018DC car: the
+   needle jumped above 3000 rpm and never passed 4000). The software toggle
+   ran on the 1 ms tick: at 4000 rpm (a half-period of 3.75 ms) the edges
+   came 3 or 4 ms apart. The stock 4B0906018DC image (EXACT TARGET BINARY,
+   the maintainer's records, seg82:4A40..4AC2)
+   times them with a compare interrupt that writes P2.13 with one bit
+   instruction and adds the next interval - CC13 in compare mode 0.
+   NOT CC13 HERE: on this mask-ROM board the CC13 vector is not forwarded to
+   HaniCore's table - with CC13's interrupt enabled the ECU reset (long
+   hardware reset) ~210 ms after every boot with the engine turning, 116..129
+   times in 30 s on the bench, even with a one-line handler; interrupt
+   disabled: 0 (2026-11-28, the maintainer's records).
+   2026-11-29 CORRECTION (INFERENCE, not bench-tested): the vector IS
+   forwarded - the 05.12 mask ROM's table (an ME7 boot-sector read) and this image's
+   own table send trap 0x1D through seg82 -> seg83 exactly like CC25..CC30.
+   The likelier cause: CC13 is CC5's double-register partner, and CC5 times
+   the 68HC05 monitor answer on P2.5 in compare mode 1 - a CC13 compare match
+   toggles P2.5 too, corrupting answers once the tacho runs. Since 2026-11-29
+   CC13 IS that partner on purpose (the answer's rising edge). CC30
+   (trap 0x45, measured forwarded on the ME7.5 board - see the trap table
+   above) in compare mode 0 on T7 (fCPU/32 like T1, so the same tick), pin
+   untouched by hardware; ILVL 11 group 2 (CC25 11/1, knock 11/0). */
+#if TGT_BOARD_VAG_ME75_DC
+#define TGT_TACHO_CMP               1
+#define TGT_TRAP_TACHO              0x45    /* CC30INT                      */
+#define TGT_ILVL_TACHO              11
+#define TGT_GLVL_TACHO              2
+#endif
 #if ((TGT_RAM_IGNIDLE + TGT_RAM_IGNIDLE_LIMIT) > TGT_RAM_HALCENSUS)
 #error "idle-timing and HAL-census SRAM regions overlap"
 #endif
@@ -1470,7 +1560,7 @@ unsigned char hc_tlog_byte(unsigned int i);
 #if ((TGT_RAM_NVM + TGT_RAM_NVM_LIMIT) > TGT_RAM_SPARE_B)
 #error "NVM and spare SRAM regions overlap"
 #endif
-/* V47 has no retained V45 Burn diary alias in this region.  Architecture-D
+/* 2026-09-06 has no retained 2026-09-06 Burn diary alias in this region.  Architecture-D
    live telemetry is transient at NVM_LIVE and reset/NMI diagnostics retain
    their independently bounded regions; leaving a dead sub-region declaration
    here would make the SRAM-map proof certify an object with no owner. */
@@ -1528,7 +1618,7 @@ unsigned char hc_tlog_byte(unsigned int i);
  * RETRACTED, 2026-09-06, BY THE ECU ITSELF. The text that stood here said:
  *
  *     "THE BOOTROM DOES NOT CHECKSUM THESE SECTORS, and that is not an
- *      assumption: both are 0xFF in V26 and in V29, and both of those images
+ *      assumption: both are 0xFF in 2026-09-01 and in 2026-09-02, and both of those images
  *      have booted on real hardware. A checksum record over a blank sector
  *      would have stopped them."
  *
@@ -1585,12 +1675,12 @@ unsigned char hc_tlog_byte(unsigned int i);
  * with read-back - the failed dump's SA7 differs from the known-good image in
  * exactly those 4120 bytes and nowhere else.
  */
-/* ===================== THE STORE, AND WHY IT MOVED AT V53 ==============
+/* ===================== THE STORE, AND WHY IT MOVED AT 2026-09-13 ==============
  *
  * SA9..SA18, ten whole erase sectors, eighty 8 KiB cells - and, crucially,
  * ENTIRELY OUTSIDE THE BOOTROM'S PROGRAM-PAGE RECORD.
  *
- * Until V53 the store was SA7/SA8 and it was INSIDE that record, which is why
+ * Until 2026-09-13 the store was SA7/SA8 and it was INSIDE that record, which is why
  * it was append-only, never erased, and hard-capped at sixteen Burns. That cap
  * was not a design preference. Three facts made reclaiming it dangerous:
  *
@@ -1667,7 +1757,7 @@ unsigned char hc_tlog_byte(unsigned int i);
 #define TGT_FLASH_CELLS       (TGT_FLASH_SECTORS * TGT_FLASH_CELL_PAGES)
 
 /* The offset of a cell body inside its page, and the most it may occupy.
-   Retained from the pre-V53 geometry: the cost is four bytes a cell and it
+   Retained from the pre-2026-09-13 geometry: the cost is four bytes a cell and it
    keeps every record clear of a page boundary. */
 #define TGT_FLASH_CELL_OFF    2uL
 #define TGT_FLASH_CELL_BODY   0x1FFCuL
@@ -1683,14 +1773,14 @@ unsigned char hc_tlog_byte(unsigned int i);
    growth and is also inside the record, so code may spill one sector without
    the record boundary - and therefore the store - having to move again. */
 #define TGT_CODE_BASE         0x840000uL
-/* SA7 AND SA8. V53 started with code in SA7 alone and SA8 reserved beside it;
+/* SA7 AND SA8. 2026-09-13 started with code in SA7 alone and SA8 reserved beside it;
    the reclaim needed about 1.8 KiB more than SA7 had left, so the reservation
    was spent - which is what it was for. Both sectors are inside the bootrom
    page record, so this changed nothing about the record's boundary and nothing
    about the store above it. It does mean an application update erases TWO
    sectors rather than one. linker_me711.lnp records the move.
    2026-10-15: AND SA9 (far code; the store starts at SA10). SA6 below
-   TGT_CODE_BASE is far code too since V97. */
+   TGT_CODE_BASE is far code too since 2026-09-29. */
 #define TGT_CODE_SIZE         0x30000uL
 
 /* ======================================================= the ASIC link ====
@@ -1780,7 +1870,7 @@ unsigned char hc_tlog_byte(unsigned int i);
 /* THE UMKOM GRACE: how many validated runtime frames go out with words 1..3
    echoed before hc_umkom_service() owns them - it aligns HaniCore's 4-frame
    question/answer cycle with the S5500's (hcasicstart.c). Porsche: 2, from
-   the OEM's 0x8BE8F4 two-frame handler and V14 hardware. 2.7T: MEASURED on
+   the OEM's 0x8BE8F4 two-frame handler and 2026-08 hardware. 2.7T: MEASURED on
    the bench (2026-10-27): with 2 the real C4 S5500 counted a monitoring
    mismatch at every process tick and reset MAIN after ~300 ms. */
 #if !TGT_BOARD_VAG_ME71_C4
@@ -1806,7 +1896,7 @@ unsigned char hc_tlog_byte(unsigned int i);
    here. 8 ms was generous against the overstated figure and is more generous
    against the real one, so the budget stands unchanged; only the arithmetic
    that justified it is corrected. The ACTUAL measured duration is published as
-   hc_asic_last_xfer_ms and in the V49 forensic slots, so the bench replaces
+   hc_asic_last_xfer_ms and in the 2026-09-11 forensic slots, so the bench replaces
    this estimate with a fact rather than inheriting either number. */
 #define TGT_ASIC_XFER_TIMEOUT_MS  8u
 
@@ -1865,7 +1955,7 @@ unsigned char hc_tlog_byte(unsigned int i);
  *     Measured: removing +12 V from 21 takes the ECU offline.
  *   - CJ910 pin 16 is the main-relay stage MR and drives cavity 23
  *     (A_S_HR) - see the 2026-09-25 block below; it is not unconnected.
- *   - run-on WORKS and is pre-armed: since V80 NLEN_FR (P3.12) is held
+ *   - run-on WORKS and is pre-armed: since 2026-09-25 NLEN_FR (P3.12) is held
  *     LOW for the whole key-on while MAIN_RELAY is on the native stage and
  *     released when the store is idle and mainRelayHoldMs has passed
  *     (measured on the bench). The "permanent veto" below describes
@@ -2000,18 +2090,18 @@ extern unsigned int adc_raw[];
  *
  * THE PREDICTION WAS WRONG, AND A LOGIC ANALYZER SETTLED IT (2026-09-25).
  * The CJ920 is drawn with a NON-INVERTING buffer symbol, so a HIGH on P2.12
- * was expected to turn the stage on. Measured on the bench ECU running V75,
+ * was expected to turn the stage on. Measured on the bench ECU running 2026-09-16,
  * cavity 65 pulled up to 3.3 V into logic analyzer D0:
  *
  *   P2.12 an INPUT (reset, released)    cavity 65 OPEN     (D0 high)
- *   P2.12 driven HIGH (V75's "ON")      cavity 65 OPEN     (D0 high)
- *   P2.12 driven LOW  (V75's 13-14 us   cavity 65 SINKING  (D0 low)
+ *   P2.12 driven HIGH (2026-09-16's "ON")      cavity 65 OPEN     (D0 high)
+ *   P2.12 driven LOW  (2026-09-16's 13-14 us   cavity 65 SINKING  (D0 low)
  *     release window, "!act" written
  *     before the direction dropped)
  *
  * So THE EKP STAGE IS ACTIVE-LOW AT THE CPU PIN: a LOW sinks cavity 65, and a
  * released pin leaves it open - the safe resting state 12M/1 chose a
- * direction for. V75 never energised anything while "ON" and pulsed the
+ * direction for. 2026-09-16 never energised anything while "ON" and pulsed the
  * stage for ~13 us on every release.
  *
  * This is a fact about THIS BOARD's driver stage, not a tuner choice, which
@@ -2065,9 +2155,9 @@ extern unsigned int adc_raw[];
  * startup's section 2 has latched these pins HIGH as "off" on the same OEM
  * evidence for many releases.
  *
- * Until V77 the HAL used ONE compile-time OUT_ACTIVE_HIGH = 1 for both, so
+ * Until 2026-09-25 the HAL used ONE compile-time OUT_ACTIVE_HIGH = 1 for both, so
  * an armed engine would have driven HIGH (off) for every ON and written LOW
- * (on) for microseconds before each release - V75's EKP signature on sixteen
+ * (on) for microseconds before each release - 2026-09-16's EKP signature on sixteen
  * outputs. Nothing was connected or armed, so nothing was driven.
  *
  * A BOARD FACT PER CLASS, NOT A PAGE FIELD (12Z). STILL NOT PHYSICALLY
@@ -2114,7 +2204,7 @@ extern unsigned int adc_raw[];
 #define TGT_DBW_SF_PORT_BIT   15        /* P3.15 <- S8100 SF  */
 #define TGT_DBW_SF_PORT_NO     3        /* SF is on P3 (the DC overrides) */
 
-/* V83. EGENFR IS ACTIVE LOW. THE BRIDGE IS PERMITTED ONLY WHILE P2.11 IS LOW.
+/* 2026-09-25. EGENFR IS ACTIVE LOW. THE BRIDGE IS PERMITTED ONLY WHILE P2.11 IS LOW.
  *
  *   EGENFR_P211 -> S8100 pin 18 "DI1"      SAME-GENERATION BOSCH SCHEMATIC,
  *                                          the ME7.1.1 schematic p1 read at 700 dpi 2026-09-25
@@ -2126,9 +2216,9 @@ extern unsigned int adc_raw[];
  *   OEM: P2 = 0xC7FF with DP2.11 set at key-on -> P2.11 driven LOW [BIN
  *        seg8C:0DCC]; runtime `JB FD56.5 -> BSET P2.11 else BCLR P2.11`
  *        [BIN 0x88EE2E], the same shape as its EKP write two lines earlier
- *        (P2.12 HIGH = pump OFF, MEASURED V76)
+ *        (P2.12 HIGH = pump OFF, MEASURED 2026-09-25)
  *
- * UNTIL V83 hc_hal_out(THR_EN, 1) DROVE P2.11 HIGH - DISABLE - so the bridge
+ * UNTIL 2026-09-25 hc_hal_out(THR_EN, 1) DROVE P2.11 HIGH - DISABLE - so the bridge
  * could never have conducted, and SF would have read LOW (the CJ220 reports a
  * disabled bridge as a flag) which the controller latched as DBW_F_SF. Released
  * (input) stays the safe rest: the datasheet's "DI disconnected" row is
@@ -2142,7 +2232,7 @@ extern unsigned int adc_raw[];
 /* The PWM period for the throttle bridge, in f_CPU counts: 20000 = 2.000 kHz,
    THE OEM's OWN FREQUENCY FOR THIS BRIDGE.
 
-   V63..V92 used 2000 (20 kHz) on the belief that it was "far below the
+   2026-09-16..2026-09-27 used 2000 (20 kHz) on the belief that it was "far below the
    S8100's switching limit". It is not: the CJ220 datasheet's timing table
    (the Bosch CJ220 datasheet, EXACT COMPONENT
    DATASHEET) rates the PWM frequency by supply - 5 kHz at 6-7 V, 10 kHz at
@@ -2156,7 +2246,7 @@ extern unsigned int adc_raw[];
    PP2 = 19999 -> 40 MHz / 20000 = 2 kHz. (Same routine: channels 0/1 at
    f_CPU/64 with PP 2499 = the known 250 Hz on cavities 115/120, which
    checks the decoding.)
-   PHYSICAL SYMPTOM (AWT, 2026-09-27, V92): Auto Calibrate at 50 % duty
+   PHYSICAL SYMPTOM (AWT, 2026-09-27, 2026-09-27): Auto Calibrate at 50 % duty
    produced "two very small twitches"; rusEFI drives this same Bosch body to
    both stops with 50 %.
    20000 still divides a 0.1 % duty step into an integer count (20). */
@@ -2199,7 +2289,7 @@ extern unsigned int adc_raw[];
  *
  * THIS WAS 170 AND IT WAS AN ME7.5 GUESS. The comment said so - "[ME75, INF]",
  * the ME7.5 divider ratio "until a bench reading says otherwise". The bench
- * reading came: on V29 the ECU reported about 12.1 V while a multimeter on the
+ * reading came: on 2026-09-02 the ECU reported about 12.1 V while a multimeter on the
  * same terminals read about 12.9 V. That is a 6 % under-read, in the direction
  * a too-small full scale produces, and it is now traced rather than trimmed.
  *
@@ -2275,7 +2365,7 @@ extern unsigned int adc_raw[];
 /* ======================================================= the status word ==
  * One 16-bit summary for the TunerStudio front page. Counters answer "how
  * many"; this answers "what is it doing right now". */
-#define HC_ST_ARMED           0x0001u  /* retired (V84), never set           */
+#define HC_ST_ARMED           0x0001u  /* retired (2026-09-25), never set           */
 #define HC_ST_BENCHSAFE       0x0002u  /* retired (2026-10-28), never set    */
 #define HC_ST_TICK            0x0004u  /* the 1 ms tick is running           */
 #define HC_ST_RXTICK          0x0008u  /* the serial drain tick is running   */
@@ -2353,9 +2443,9 @@ extern volatile unsigned char hc_probe_sink;
 #undef  TGT_ID
 #define TGT_ID                0x0750      /* ME7.5 DC, 4B0906018DC / 0261207636 */
 #undef  TGT_SIGNATURE
-#define TGT_SIGNATURE         "HaniCore ME75DC BBDC7743"
+#define TGT_SIGNATURE         "HaniCore ME75DC 0E4D4AA0"
 #undef  TGT_VERSIONTXT
-#define TGT_VERSIONTXT        "HaniCore V1.1.1 / Bosch ME7.5 DC"
+#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.5 DC"
 /* the analog CJ110 wideband controller (30345): UA on AN6, LA through the
    CC650 (reg 0x46 bit 0) - hccj110.c; no SPI chip, no Ri */
 #define TGT_HAS_CJ110         1
@@ -2380,6 +2470,10 @@ extern volatile unsigned char hc_probe_sink;
    the BFB: 0x064D, see its section at the end of this file) */
 #define TGT_CC650_BASE        0x480000uL
 #define TGT_CC650_WRITES_PER_MS 2u      /* bus writes per 1 ms service      */
+/* ...but ONE once running (2026-11-28): a changed shadow still goes out the
+   next millisecond and all 8 are rewritten every 8 ms - the stock rewrites
+   them once per 10 ms pass. Boot and setup keep 2 a millisecond. */
+#define TGT_CC650_RUN_WRITES_PER_MS 1u
 #define TGT_CC650_ANA_MS      10u       /* analog read + output raster      */
 #define TGT_CC650_SETUP_3E    0x01u     /* stock: 0x8195C3 == 0xF0 ? F1 : 01;
                                            the DC holds 0x00 there          */
@@ -2485,9 +2579,9 @@ extern volatile unsigned char hc_probe_sink;
 #undef  TGT_ID
 #define TGT_ID                0x0751      /* ME7.5 BFB, 8E0909518AQ / 0261208524 */
 #undef  TGT_SIGNATURE
-#define TGT_SIGNATURE         "HaniCore ME75BFB BBDC7743"
+#define TGT_SIGNATURE         "HaniCore ME75BFB 0E4D4AA0"
 #undef  TGT_VERSIONTXT
-#define TGT_VERSIONTXT        "HaniCore V1.1.1 / Bosch ME7.5 BFB"
+#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.5 BFB"
 
 /* THIS ECU RUNS AT 32 MHz, NOT THE 18T's 24 MHz (found on the bench
  * 2026-11-02). Evidence: the stock BFB read writes S0BG = 0x5F beside
@@ -2539,6 +2633,65 @@ extern volatile unsigned char hc_probe_sink;
 #define TGT_ASIC_CS_ARM_TICKS 63u           /* the same 63 us */
 #undef  TGT_DBW_PWM_PERIOD
 #define TGT_DBW_PWM_PERIOD    16000         /* 2 kHz at 32 MHz (12000 at 24) */
+#endif
+
+/* HARDWARE-COMPARE COILS (2026-11-22, the 2.7T only; ME71_HW_COMPARE_
+   EXECUTOR.md). CC25 wakes HC_DL_HW_LEAD before a coil edge, runs the same
+   checks as ever and loads the coil's CAPCOM1 register (CCn = P2.n, T1, compare
+   mode 1 = toggle): the pin switches at its exact tick whatever the CPU is
+   doing. An edge closer than HC_DL_HW_MIN when CC25 gets to it, coil 8 (CC7 is
+   the serial drain) and every release outside the executor stay software.
+   The ME7.5 DC may use it on P2.0..P2.3 (HC_HWCMP_DC below). */
+/* 2.7T OFF (2026-11-22): on the bench 2.7T at 5900 rpm the software executor
+   already holds sparks within +-25 us and hardware compare gained nothing
+   measurable for ~2 % CPU (the maintainer's records). Proven in
+   simulation (me711_hwcmp_proof); switch on to use it - after the DC's
+   analyser findings below have been looked for on that board too.
+   DC (2026-11-27, the maintainer's records): the first run
+   on real hardware found what the simulator cannot see - a coil left
+   charged 8..13.8 ms (18 times in 3 ramps), 4 dwells of 0.2 ms - and three
+   defects, all in the executor: (1) `hw_now` stayed set after a refused arm
+   and armed the NEXT edge, already due, behind T1; (2) the ~100 us between
+   "40 us ahead" and the CCn write put the compare behind T1 (the match then
+   comes 52 ms later): hc_hal_ign_arm() re-reads T1 and takes an edge < 8 us
+   ahead in software at once (hc_hw_late); (3) a coil ON reached 126..207
+   ticks late was REFUSED (the software bound) - 1..11 % of the dwells at 4000
+   rpm: hardware-capable nodes now start up to HC_DL_HW_LATE (375 us) late;
+   plus the 2 ms supervisor corrects a lane whose OFF did not toggle. After:
+   3 ramps 250..6000 = 8910 sparks, no dwell > 5 ms or < 1.5 ms, steady
+   1000..7000 rpm 1.00 spark/rev, 32/32 random crank cuts released. */
+/* One knob per board. The ME7.5 DC (2026-11-26): coils P2.0..P2.3 = CC0..CC3
+   only (TGT_IGN_P2_MASK 0x000F): P2.5, the 68HC05 monitor line, is never a
+   compare lane - hc_hal_ign_arm() masks every request with the board's coil
+   mask AND TGT_HWCMP_IGN_LANES, and hw_disarm() only touches lanes it armed. */
+/* DC OFF again (2026-11-27 evening, owner): the car (A4 B5 AJL, 27D0569D)
+   showed 7 overdwells at 3300..5274 rpm with two coils latched, no sync
+   loss / overflow / missed event - the bench analyser had seen none. The
+   software executor (13B49125) goes to the car until hardware compare can
+   be debugged with the analyser on the bench. */
+#define HC_HWCMP_27T          0
+#define HC_HWCMP_DC           0
+#if ((HC_HWCMP_27T && TGT_BOARD_VAG_ME71_C4 && !TGT_BOARD_VAG_ME75_DC)      || (HC_HWCMP_DC && TGT_BOARD_VAG_ME75_DC))
+#define TGT_HWCMP_IGN         1
+#else
+#define TGT_HWCMP_IGN         0
+#endif
+#if TGT_BOARD_VAG_ME75_DC
+#define TGT_HWCMP_IGN_LANES   0x000Fu       /* CC0..CC3 = P2.0..P2.3        */
+#else
+#define TGT_HWCMP_IGN_LANES   0x007Fu       /* CC0..CC6 = P2.0..P2.6        */
+#endif
+
+/* THE THROTTLE'S RASTER INSIDE THE ENGINE CALCULATION (2026-11-22). The
+   DBW step is polled at every main-loop service boundary, so its interval
+   was the longest single service: eng_calculate, up to ~40 ms on the real
+   2.7T at 5900 rpm (pass profile), against a 20 ms budget. hcengine.c calls
+   this between its sections; hcmain_me711.c: the same due-check as between
+   services (one compare when not due). */
+void hc_eng_yield(void);
+#define TGT_ENG_YIELD()       hc_eng_yield()
+#if TGT_HWCMP_IGN && TGT_IGN_ACTIVE_HIGH
+#error "hardware-compare coils assume an active-LOW coil stage"
 #endif
 
 #endif /* HCTARGET_H */

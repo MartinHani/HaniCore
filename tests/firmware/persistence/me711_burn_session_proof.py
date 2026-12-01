@@ -14,14 +14,14 @@ its request, and that is the whole of the problem:
     K-line echo. The wire is a single bidirectional line, so the echo is
     guaranteed; the accounting is exact ONLY while the ring holds nothing
     else.
-  * Until V57, hcts_poll() returned without parsing anything while a reply
+  * Until 2026-09-15, hcts_poll() returned without parsing anything while a reply
     was deferred. Anything the host sent in that window therefore sat in the
     ring AHEAD of the echo.
   * When the Burn finally answered, its seven reply bytes ate the first seven
     bytes of the host's request, and the reply's OWN echo was left in the ring
     to be parsed back out as a command.
 
-MEASURED ON THE PORSCHE ME7.1.1, 2026-09-16, V56: one 11-byte output-channel
+MEASURED ON THE PORSCHE ME7.1.1, 2026-09-16, 2026-09-15: one 11-byte output-channel
 request sent 0.5 s into a 2.9 s Burn produced, 35 ms after the Burn's TS_OK,
 an unsolicited `00 01 83 A6 B3 3D 17` - a length-1 frame carrying TS_BAD_CMD,
 which is TS_RESPONSE_UNRECOGNIZED_COMMAND in TunerStudio's own protocol.
@@ -34,9 +34,9 @@ does not loop transmit back into receive, so `echo_seen` self-calibrates to 0
 on the first reply and the echo-drop path - the one that fails - never
 executes at all. This gate runs the SAME transaction with `echo=True`.
 
-THE CONTROL IS THE FROZEN V56 BINARY, and it is not optional: an experiment
+THE CONTROL IS THE FROZEN 2026-09-15 BINARY, and it is not optional: an experiment
 that cannot reproduce the defect cannot claim to have measured its absence.
-V56 must emit the spurious TS_BAD_CMD; the current image must not.
+2026-09-15 must emit the spurious TS_BAD_CMD; the current image must not.
 """
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ def frames(stream):
         # on the wire and perfectly formed.
         #
         # It never bit, because the two gates that used it looked only for a
-        # 1-byte Burn reply and a 17-byte probe. V60 asked it for the 435-byte
+        # 1-byte Burn reply and a 17-byte probe. 2026-09-16 asked it for the 435-byte
         # channel block that carries the Burn's VERDICT and got silence - a
         # blind instrument reading as a firmware failure, which is the fifth
         # time this project has been caught by that shape.
@@ -242,10 +242,10 @@ def main():
     check("and the ECU emits NO unrecognised-command frame at all",
           TS_BAD_CMD not in codes,
           "codes " + " ".join("0x%02X" % c for c in codes))
-    # THE GENERAL RULE, ADDED AT V60. TunerStudio ends the session on EVERY
+    # THE GENERAL RULE, ADDED AT 2026-09-16. TunerStudio ends the session on EVERY
     # response code with bit 7 set, not only on 0x83 - read out of
     # TunerStudioMS.jar, class J/f. A gate that names one code leaves the next
-    # person free to pick another, which is exactly what happened when V60's
+    # person free to pick another, which is exactly what happened when 2026-09-16's
     # first fix reached for TS_OUT_OF_RANGE.
     check("and no bit-7 response code at all - the whole session-fatal class",
           not [c for c in codes if c & 0x80],

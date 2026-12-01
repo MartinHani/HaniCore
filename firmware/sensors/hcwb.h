@@ -22,7 +22,7 @@
    307) for minutes in 0xC8; the moment the core fell back to 0x88 the same
    hot sensor in free air read UA 556 (Ip ~ +2.4 mA = air) and decayed as it
    cooled. SOFTWARE REFERENCE: rusEFI cj125.h "PA - Pump Current Control -
-   Set to 0 to be active", normal mode 0x88. V96..V102 had it inverted:
+   Set to 0 to be active", normal mode 0x88. 2026-09-28..2026-10-04 had it inverted:
    lambda was never a measurement (lambda ~ 1.01 = Ip 0). */
 #define HCWB_PA            0x40u
 #define HCWB_RA            0x10u
@@ -84,7 +84,7 @@
                                    current saturated / line fault           */
 #define HCWB_WHY_UR       13u   /* Ri signal (UR) not tagged by the ASIC ADC */
 #define HCWB_WHY_HOLD     14u   /* a bench mode hold owns the chip           */
-#define HCWB_WHY_STUCK    15u   /* V99 (ME7.1.1 hcevlog711.c): READY, but the
+#define HCWB_WHY_STUCK    15u   /* 2026-10-02 (ME7.1.1 hcevlog711.c): READY, but the
                                    pump-current signal has not moved for 30 s
                                    of running - withdrawn, not a measurement */
 #define HCWB_WHY_HELD     16u   /* 2026-10-10: lambda is the LAST measurement,
@@ -98,13 +98,13 @@
    rusEFI heater_control.cpp has NO engine-running term: GetNextState() takes
    a HeaterAllow (Unknown / Allowed / NotAllowed) plus the supply voltage, and
    HeaterAllow::Unknown PERMITS heating - a wideband warms as soon as it has
-   power. V96..V99 required `trg_rpm != 0 && trg_state >= TRG_SYNC_CRANK`,
+   power. 2026-09-28..2026-10-02 required `trg_rpm != 0 && trg_state >= TRG_SYNC_CRANK`,
    which is both unlike the reference and useless for tuning: the sensor can
    only become READY ~40 s into a run that never lasted that long on the car.
    IGNITION is therefore the default and the recommended workflow. */
 #define HCWB_HEAT_OFF      0u   /* never heat (a narrowband / no sensor)     */
 #define HCWB_HEAT_IGNITION 1u   /* key on - warm before the start (default)  */
-#define HCWB_HEAT_RUNNING  2u   /* only while the engine turns (V99's rule,
+#define HCWB_HEAT_RUNNING  2u   /* only while the engine turns (2026-10-02's rule,
                                    kept for an unheated-exhaust install; the
                                    afterrun stops a stall discarding it)    */
 
@@ -173,7 +173,7 @@ typedef struct {
     unsigned char ran;         /* in->running at the last state-machine step
                                   (the pad byte before diag_mark)           */
     unsigned int  diag_mark;   /* a DIAG failure has persisted since (was the
-                                  unused V100 run_mark: same size, XRAM full) */
+                                  unused 2026-10-03 run_mark: same size, XRAM full) */
     unsigned char ur_live;     /* qualified UR has left its rail this warm-up */
     unsigned char permission;  /* 0 expired/never granted, 1 allowed, 2 tail */
     unsigned int tail_ms, cal_seq, cal_ua_seq;
@@ -208,7 +208,7 @@ unsigned int hcwb_pair_step(hcwb_t w[2], const hcwb_pair_in_t *in);
 
 /* Ip (uA) -> lambda x1000, LSU 4.2, clamped 0.700..2.000 */
 unsigned int hcwb_lambda_ip(int ip_ua);
-/* the V79..V95 fixed-zero conversion (1.5 V = Ip 0), kept for the gates */
+/* the 2026-09-25..2026-09-28 fixed-zero conversion (1.5 V = Ip 0), kept for the gates */
 unsigned int hcwb_lambda_raw(unsigned int ua_raw);
 /* Ri (0.1 ohm) from UR against the reference measurement */
 unsigned int hcwb_ri_x10(unsigned int ur, unsigned int urc);

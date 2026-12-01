@@ -385,7 +385,11 @@ def add(M) -> None:
          note="Motor_5 overheat lamp bit above this coolant temperature. "
               "0 (shown as -100 C) = the lamp is never lit.")
     f("CAN_EPC_SRC", "u8", 1, "canEpcSource", "EPC lamp on", C,
-      note="Bit 0: a throttle (DBW) fault. Bit 1: limp mode. 0 = never.")
+      note="The EPC lamp - the wired one (018DC cavity 48) and the CAN "
+           "EPC bit. Bit 0: a throttle (DBW) fault. Bit 1: limp mode. Bit 2: "
+           "a check-engine (MIL) request also lights EPC. Bit 3: the "
+           "check-engine request does NOT light the MIL lamp (a cluster with "
+           "only an EPC lamp). 0 = never.")
     # ---- receiving (2026-11-03, VAG_PQ_MESSAGES.md section 3) ----
     vss_src = CE("CanVssSource", [
         (0, "CAN_VSS_NONE", "None"),
@@ -555,6 +559,64 @@ def add(M) -> None:
       note="Launch control acts only while the vehicle speed is at or below "
            "this (so a launch switch held while driving does nothing). 0 = no "
            "speed condition. Without a speed source the condition is met.")
+
+    # ---- the diagnostic link (2026-11-24) ----
+    DL = "Diagnostic link"
+    diag_proto = CE("DiagProtocol", [
+        (0, "DIAG_KWP2000", "KWP2000 (LibreTune, the logger, VCDS measuring blocks)"),
+        (1, "DIAG_KW1281", "KW1281 only (VCDS-Lite: Basic Settings, adaptation)"),
+        (2, "DIAG_AUTO", "Automatic (KW1281 or KWP2000, by the tester)"),
+    ], "Which protocol answers the 5-baud init on address 01")
+    M.ALL_ENUMS.append(diag_proto)
+    f("DIAG_PROTO", "u8", 1, "diagProtocol", "K-line protocol on address 01", DL,
+      hi=2, enum=diag_proto,
+      note="What the ECU answers when a tester starts with the 5-baud address "
+           "01. KWP2000 (default): LibreTune, the HaniCore logger and VCDS "
+           "(measuring blocks, fault codes) - key bytes EF 8F. KW1281: the "
+           "older VAG block protocol that VCDS-Lite, VAG-COM and the 1551/1552 "
+           "use - key bytes 01 8A - needed for VCDS-Lite's Basic Settings "
+           "(group 60 = throttle adaptation). Automatic: the ECU answers with "
+           "the KW1281 key bytes and then follows the tester - LibreTune and "
+           "the HaniCore tools (they answer 0x70) get KWP2000, VCDS-Lite "
+           "(0x75) gets KW1281; needs a LibreTune / tools version that "
+           "accepts both key bytes. Takes effect at the next 5-baud init."),
+
+    # ---- transient fuel: the tip-out share (2026-11-27, 018DC car) ----
+    f("WW_OUT_PCT", "u8", 1, "wwOutPct", "Wall film: fuel taken out on release",
+      "Fuel", units="%", hi=100,
+      note="On a throttle release the wall-film model gives the cylinder the "
+           "fuel that is on the port wall and injects less. This is how much "
+           "of that reduction is used: 100 % = the whole model (as before), "
+           "50 % = half of it, so the injector never drops as far. The A4 B5 "
+           "1.8T car (2026-11-27) went to 0.8 ms (once 0 ms) on a release, "
+           "lambda 2.6, and stalled. Tip-in fuel is not changed. 0 = 100 %.")
+
+    # ---- EVAP canister purge (2026-11-30, owner: every ECU drives it) ----
+    EV = "EVAP purge"
+    temp("PURGE_CLT", 1, "purgeCltMin", "Purge: coolant above", EV,
+         note="The purge valve opens only above this coolant temperature.")
+    f("PURGE_EN", "u8", 1, "purgeEnable", "EVAP purge valve", EV, hi=1,
+      enum=onoff,
+      note="Opens the canister purge valve (N80) so the fuel vapour from the "
+           "charcoal canister is burned. Only with the engine warm, after the "
+           "start delay, with lambda closed loop ACTIVE (the trim corrects "
+           "the vapour's extra fuel), never in a fuel cut or limp mode. The "
+           "018DC drives cavity 64 (main CPU POUT3, CJ920 low side). Off = "
+           "the valve stays closed.")
+    f("PURGE_HZ", "u8", 1, "purgeFreqHz", "Purge: valve frequency", EV,
+      units="Hz", hi=50, note="PWM frequency of the valve. 0 = 15 Hz.")
+    f("PURGE_DELAY", "u8", 1, "purgeDelayS", "Purge: after start", EV,
+      units="s", note="Seconds of running before the valve may open.")
+    f("PURGE_RAMP", "u8", 1, "purgeRampS", "Purge: ramp time", EV, units="s",
+      hi=30, note="The duty moves from 0 to 100 % in this time (in and out), "
+                  "so lambda never sees a step. 0 = no ramp.")
+    f("PURGE_LOAD_AX", "u8", 4, "purgeLoadAx", "Purge: fuel load", EV,
+      note="The VE table's load (MAP kPa with speed density, throttle % with "
+           "alpha-N), rising.")
+    f("PURGE_DUTY", "u8", 4, "purgeDuty", "Purge: valve duty", EV,
+      units="%", hi=100,
+      note="Valve duty at that load: most at light load (manifold vacuum "
+           "pulls the vapour), none under boost.")
 
     # LAYOUT: the 16-bit fields first (even offsets without pads), then the
     # bytes; the order inside each kind is the order above.

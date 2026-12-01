@@ -11,6 +11,7 @@
 #include <reg167.h>
 #include "hctarget.h"
 #include "hcconfig.h"
+#include "hccalfast.h"   /* page reads in place */
 #include "hc_config_manager.h"
 #include "hc_presets.h"
 #include "hcts.h"   /* hcts_target_yield() */
@@ -224,7 +225,7 @@ static void seed_universal_defaults(void)
     hc_cal_set_u8(CFG_U_PIN_MAPSWITCH, HC_PIN_NONE);
     hc_cal_set_u8(CFG_U_PIN_VSS, HC_PIN_NONE);
     hc_cal_set_u8(CFG_U_TEST_PIN, HC_PIN_NONE);
-    /* V97's lamp pin was never added here: it stayed 0 - a cavity no ECU has
+    /* 2026-09-29's lamp pin was never added here: it stayed 0 - a cavity no ECU has
        - and only the Porsche/2.7T board presets (47) hid it. The ME7.5 DC has
        no board preset, so its fresh page was REFUSED (0x1020) and could never
        arm an output (2026-10-29). */
@@ -385,7 +386,7 @@ static void seed_universal_defaults(void)
             hc_cal_set_u8((unsigned int)(CFG_U_STFT_REMOVE + i), 10u);
             hc_cal_set_u8((unsigned int)(CFG_U_STFT_TAU + i), 10u);   /* 1 s */
         }
-        hc_cal_set_u8(CFG_U_REVLIM_HYST, 20u);      /* 200 rpm, as V93 */
+        hc_cal_set_u8(CFG_U_REVLIM_HYST, 20u);      /* 200 rpm, as 2026-09-28 */
         hc_cal_set_u8(CFG_U_REVLIM_SOFT_RETARD, 0u);
         hc_cal_set_u8(CFG_U_REVLIM_SOFT_FUEL, 0u);
         hc_cal_set_u8(CFG_U_INJ_PHASE_MODE, 0u);
@@ -446,7 +447,7 @@ static void seed_universal_defaults(void)
     hc_cal_set_u16(CFG_U_MAGIC, HC_UNIVERSAL_MAGIC);
 }
 
-/* V101 migration changes only newly owned bytes and schema identity. */
+/* 2026-10-04 migration changes only newly owned bytes and schema identity. */
 void hc_cfg_append_defaults(void)
 {
     unsigned int i;
@@ -457,7 +458,7 @@ void hc_cfg_append_defaults(void)
     /* Installation fact only; Legacy still uses CAL_LOAD_SOURCE unchanged. */
     hc_cal_set_u8(CFG_U_PRESSURE_ROLE,2u);
 #endif
-    /* The two throttle words appended after the fuel-model block. A V101
+    /* The two throttle words appended after the fuel-model block. A 2026-10-04
        page has zero there, and a 0 Hz bridge frequency is refused by
        hc_validate(), so a migrated page fell back to the board default.
        2000 Hz is the board default's own value; friction 0 = off. */
@@ -469,11 +470,19 @@ void hc_cfg_append_defaults(void)
 /* hcfarinline.h's variable-offset reads: the macro, behind one call */
 unsigned char far hc_cal_u8v(unsigned int off)
 {
+    /* in place (2026-11-28, hccalfast.h): no second call on the hot path */
+    if (off >= HC_CFG_CORE && off < HC_CFG_MAIN) return HCF_MAIN[off];
+    if (off >= HC_CFG_MAIN && off < HC_CFG_SIZE) return HCF_EXT[off - HC_CFG_MAIN];
     return hc_cal_u8(off);
 }
 
 unsigned int far hc_cal_u16v(unsigned int off)
 {
+    if (off >= HC_CFG_CORE && off < HC_CFG_MAIN - 1u)
+        return (unsigned int)(((unsigned int)HCF_MAIN[off] << 8) | HCF_MAIN[off + 1u]);
+    if (off >= HC_CFG_MAIN && off < HC_CFG_SIZE - 1u)
+        return (unsigned int)(((unsigned int)HCF_EXT[off - HC_CFG_MAIN] << 8)
+                              | HCF_EXT[off - HC_CFG_MAIN + 1u]);
     return hc_cal_u16(off);
 }
 
@@ -529,7 +538,7 @@ unsigned char hc_cfg_migrate_v101(void)
 {
     if(hc_cal_u16(CFG_U_MAGIC)!=HC_UNIVERSAL_MAGIC || hc_cal_u16(CFG_U_SCHEMA)!=HC_V101_SCHEMA) return 0u;
     hc_cfg_append_defaults();
-    /* V101 never persisted physical sensor role. Migration cannot infer an
+    /* 2026-10-04 never persisted physical sensor role. Migration cannot infer an
        installation from its cavity number. Legacy arithmetic is unchanged;
        commission an explicit role before selecting a new pressure model. */
     hc_cal_set_u8(CFG_U_PRESSURE_ROLE,0u);
@@ -596,7 +605,7 @@ static unsigned char seed_done;
    byte is a huge-pointer read out of external SRAM and a huge-pointer write
    back, and a 256-byte span costs about 3 ms - measured: with this loop
    running blind, me711_ts_gap_proof reported a 7 ms worst service gap where
-   V26 and V27A both report 4 ms, against a 10 ms S5500 raster.
+   2026-09-01 and V27A both report 4 ms, against a 10 ms S5500 raster.
 
    So it yields, the same way every bounded wait in hcts.c does. The hook
    services the ASIC exchange, which is the only thing in this system that
@@ -662,7 +671,7 @@ void hc_cfg_mgr_init(void)
      * tests - magic, version, size and checksum - and hc_nvm_boot() accepts a
      * flash record on its own magic, layout id, length and two CRC16s. Every
      * one of those asks "are these bytes intact". NONE of them asks "does this
-     * configuration describe something that can run", and until V64 nothing
+     * configuration describe something that can run", and until 2026-09-16 nothing
      * did until a host tried to apply an edit.
      *
      * So an ECU could come up on a STRUCTURALLY PERFECT page that hc_validate()
@@ -671,11 +680,11 @@ void hc_cfg_mgr_init(void)
      * and say nothing at all. It would simply never run, and the reason was
      * one apply away from being visible.
      *
-     * The floor beneath it is safe because V61 made it so: the board default
+     * The floor beneath it is safe because 2026-09-16 made it so: the board default
      * is a RUNNABLE configuration rather than an inert one, so falling back to
      * it leaves an ECU that answers, syncs and can be re-tuned.
      *
-     * WHAT THIS IS NOT, and the rest is recorded in the V64 evidence: it does
+     * WHAT THIS IS NOT, and the rest is recorded in the 2026-09-16 evidence: it does
      * NOT yet walk back through older stored generations looking for the
      * newest one that validates. The append-only store already keeps eighty
      * of them and nvm_scan() already falls to the next-newest on a CRC
@@ -683,7 +692,7 @@ void hc_cfg_mgr_init(void)
      * needs code space this image does not have.
      *
      * COST: one hc_validate() pass in the boot path. Measured elsewhere at
-     * about 5 ms - the V57 refused-apply measurement puts a full 4096-byte
+     * about 5 ms - the 2026-09-15 refused-apply measurement puts a full 4096-byte
      * validation at roughly that - against the ~310 ms the supervisor allows a
      * quiet CPU. It is behind the same tick-gated yield every other long boot
      * operation uses. */
@@ -778,7 +787,7 @@ void hc_cfg_mgr_write_u8(unsigned int off, unsigned char v)
     }
 
     /* ANY NEW BYTE CAN CHANGE THE ANSWER, so any write unblocks a refused
-       transaction - not only an RPM_ZERO one. V79 measured the hole on the
+       transaction - not only an RPM_ZERO one. 2026-09-25 measured the hole on the
        ECU: pinMainRelay = 23 written with the mode still OFF was refused
        (PIN_CAP at offset 73, the mode), and writing mode AUTO - a LIVE field
        - fixed DESIRED but left it BLOCKED for ever. Still at most one
@@ -869,9 +878,9 @@ unsigned int hc_cfg_mgr_apply_now(unsigned int rpm)
     }
 
     for (i = 0u; i < HC_CFG_SLOT_COUNT; i++) {
-        /* V82. THE APPLY WAS ~6 ms WITHOUT A YIELD. Measured in c167sim
+        /* 2026-09-25. THE APPLY WAS ~6 ms WITHOUT A YIELD. Measured in c167sim
            (tools/me711_pinwrite_gap_proof.py): one injector-routing write
-           left a 6.0 ms gap between S5500 services on V80 and V82 alike, and
+           left a 6.0 ms gap between S5500 services on 2026-09-25 and 2026-09-25 alike, and
            when the apply shares a main-loop pass with a frame build the gap
            reached 8.1-8.3 ms of the 10 ms budget; the real ECU logged ~4
            asicTimeouts per 12 such writes. Tick-gated, between fields only -
@@ -897,6 +906,7 @@ unsigned int hc_cfg_mgr_apply_now(unsigned int rpm)
             hc_cal_set_u8(s->offset + b, hc_cfg_mgr_peek_u8(s->offset + b));
         }
         HC_IRQ_RESTORE(ien);
+        HC_MT_CFG_DONE();
     }
 
     hc_cfg_dirty_groups = 0u;
@@ -939,7 +949,7 @@ unsigned int hc_cfg_mgr_validate(void)
 
 /* THE BURN PERSISTS WHAT TUNERSTUDIO SHOWS.
  *
- * MEASURED on V89 (c167sim, then the AWT's own page): APPLY preset 3 put
+ * MEASURED on 2026-09-26 (c167sim, then the AWT's own page): APPLY preset 3 put
  * displacementCc 1781 in DESIRED - RESTART_REQUIRED, so correctly not in
  * ACTIVE - and the Burn validated DESIRED but persisted ACTIVE
  * (hc_cfg_commit() mirrors hc_cfg; hcnvm's staging copies hc_cal_u8). After
@@ -991,6 +1001,7 @@ unsigned int hc_cfg_mgr_commit_burn(unsigned char stopped)
                 }
             }
             HC_IRQ_RESTORE(ien);
+            HC_MT_CFG_DONE();
         }
         if (moved) {
             hc_cfg_active_rev++;
@@ -1006,12 +1017,14 @@ unsigned int hc_cfg_mgr_commit_burn(unsigned char stopped)
    when the key went off is still owed - and still started - at the next
    stopped engine. */
 typedef struct {
-    unsigned char wait;             /* 1 = a flash Burn is owed             */
+    unsigned char wait;             /* 1 = a flash Burn is owed, 2 = it is
+                                       being written (BURN_IN_FLIGHT)       */
     unsigned char seen;             /* the stop has been seen once          */
     unsigned int  stop_ms;          /* when                                 */
     unsigned int  magic;            /* BURN_OWED_MAGIC with wait == 1: SRAM */
 } hc_burn_defer_t;                  /* after a battery loss is random       */
 #define BURN_OWED_MAGIC 0xB0D1u
+#define BURN_IN_FLIGHT  2u
 #if defined(TGT_RAM_BURNDEFER)
 #define BD (*(hc_burn_defer_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_BURNDEFER))
 typedef char hc_burn_defer_fits[(sizeof(hc_burn_defer_t)
@@ -1024,7 +1037,27 @@ static hc_burn_defer_t bd_ram;
 #define burn_stop_seen BD.seen
 #define burn_stop_ms   BD.stop_ms
 #define burn_magic     BD.magic
-#define burn_owed()    (burn_wait == 1u && burn_magic == BURN_OWED_MAGIC)
+#define burn_owed()    ((burn_wait == 1u || burn_wait == BURN_IN_FLIGHT) \
+                        && burn_magic == BURN_OWED_MAGIC)
+
+/* A BURN CUT BY A KEY-OFF IS OWED AGAIN (2026-11-27, 018DC car, A4 B5 AJL).
+   The store held two gen-35 records cut at byte 970 and 4274 of 4480 - the
+   owner's DBW-off Burn - and the boot history showed that power never
+   stayed on after a key-off on that car (run-on never reached HOLD). Until
+   now the owed flag was cleared when the write STARTED, so a key-off during
+   the ~5 s write lost the Burn for good (the old record stays valid, by
+   design, and nvmError 0x0503 was latched where nobody saw it). Now the
+   flag says IN FLIGHT until the store is idle again in the same boot; a
+   boot that finds it in flight (a reset or power loss inside the write)
+   owes it again, and the next stopped engine writes the standby page - the
+   page the ECU booted on - once more. */
+void hc_cfg_mgr_burn_boot(void)
+{
+    if (burn_wait == BURN_IN_FLIGHT && burn_magic == BURN_OWED_MAGIC) {
+        burn_wait = 1u;
+        burn_stop_seen = 0u;
+    }
+}
 
 unsigned int hc_cfg_mgr_burn_defer(void)
 {
@@ -1037,11 +1070,21 @@ unsigned int hc_cfg_mgr_burn_defer(void)
     return faults;
 }
 
-unsigned char hc_cfg_mgr_burn_due(unsigned int now_ms, unsigned char stopped)
+unsigned char hc_cfg_mgr_burn_due(unsigned int now_ms, unsigned char stopped,
+                                  unsigned char nvm_busy)
 {
     if (!burn_owed()) {
         burn_wait = 0u;             /* no ?C_INIT: anything else is "none" */
         burn_magic = 0u;
+        return 0u;
+    }
+    if (burn_wait == BURN_IN_FLIGHT) {
+        /* the write started in THIS boot: finished (DONE or an error the
+           store publishes) once the store is idle again */
+        if (!nvm_busy) {
+            burn_wait = 0u;
+            burn_magic = 0u;
+        }
         return 0u;
     }
     if (!stopped) {
@@ -1056,9 +1099,17 @@ unsigned char hc_cfg_mgr_burn_due(unsigned int now_ms, unsigned char stopped)
     if ((unsigned int)(now_ms - burn_stop_ms) < HC_BURN_STOP_MS) {
         return 0u;
     }
-    burn_wait = 0u;
-    burn_magic = 0u;
+    burn_wait = BURN_IN_FLIGHT;     /* cleared when the store is idle again */
     return 1u;
+}
+
+/* The standby page re-sealed after a settled edit burst (hcmain_me711.c,
+   2026-11-29): see the note there. Far code: NCODE is at its floor. */
+void hc_cfg_mgr_reseal(unsigned int faults)
+{
+    if (faults == 0u) {
+        hc_cfg_commit();
+    }
 }
 
 unsigned char hc_cfg_mgr_burn_pending(void)
@@ -1085,8 +1136,8 @@ unsigned int hc_cfg_mgr_commit(void)
 
 /* ------------------------------------------- the many-field transaction
  *
- * V86. See hc_config_manager.h. What it exists for is the engine preset:
- * before V86 a preset reached DESIRED field by field through
+ * 2026-09-26. See hc_config_manager.h. What it exists for is the engine preset:
+ * before 2026-09-26 a preset reached DESIRED field by field through
  * hc_cfg_mgr_write_u8(), so its LIVE calibration fields were in ACTIVE before
  * anybody had asked whether the page it built could run.
  *
@@ -1095,9 +1146,9 @@ unsigned int hc_cfg_mgr_commit(void)
  * actually staged, and a rollback replays it backwards so a byte staged
  * twice ends on its ORIGINAL value.
  *
- * THE LOG IS RUN-LENGTH. V86..V91 spent three bytes per staged byte
+ * THE LOG IS RUN-LENGTH. 2026-09-26..2026-09-27 spent three bytes per staged byte
  * (offset high, offset low, old byte): 853 bytes in the 0xA00 region. The
- * V92 AWT preset carries the stock-derived ignition, lambda, warm-up and
+ * 2026-09-27 AWT preset carries the stock-derived ignition, lambda, warm-up and
  * pedal maps - 1604 bytes - so the transaction overflowed and '!E' refused
  * the preset with HC_VAL_FAULT_SCHEMA (me711_preset_apply_proof). A preset
  * is a few dozen contiguous runs (a table is one), so the log is now
@@ -1145,7 +1196,7 @@ void hc_cfg_mgr_txn_begin(void)
 
 void hc_cfg_mgr_txn_put_u8(unsigned int off, unsigned char v)
 {
-    /* MEASURED, V86 (tools/me711_preset_gap_proof.py): staging ~240 bytes
+    /* MEASURED, 2026-09-26 (tools/me711_preset_gap_proof.py): staging ~240 bytes
        of external SRAM through huge pointers with no yield left a 12.4 ms
        S5500 service gap against a 10 ms budget. Tick-gated, so the common
        case is one compare. */
@@ -1250,4 +1301,72 @@ unsigned int hc_cfg_mgr_txn_commit(unsigned int rpm)
     faults = hc_cfg_mgr_apply_now(rpm);
     hc_cfg_txn_faults = faults;
     return faults;
+}
+
+/* THE PAGE'S STRUCTURAL CHECK, moved here from hcconfig.c (2026-11-28): it
+   runs when the page settles and for a bench command - cold code, and NCODE
+   (the near 64 KB class) needed the room for the throttle slot and the
+   tacho interrupt. Same checks, read through the page accessors. */
+unsigned int HC_COLD hc_cfg_faults(void)
+{
+    unsigned int f = 0;
+    unsigned int n;
+    unsigned int i, j;
+    unsigned int a;
+
+    if (hc_cal_u16(CFG_VERSION) != HC_CFG_VERSION) {
+        f |= CFG_FAULT_VERSION;
+    }
+
+    n = (unsigned int)hc_cal_u8(CFG_CYLINDERS);
+    if (n < 1 || n > HC_MAX_CYL) {
+        f |= CFG_FAULT_CYLINDERS;
+        return f;                    /* nothing below is meaningful without it */
+    }
+    if (hc_cal_u8(CFG_STROKES) != 2 && hc_cal_u8(CFG_STROKES) != 4) {
+        f |= CFG_FAULT_STROKES;
+    }
+
+    /* A wheel needs more teeth than it is missing, and a gap of zero is not a
+       gap. The upper bound is what a 16-bit tooth counter and the angle maths
+       can carry, not a guess about what wheels exist. */
+    if (hc_cal_u16(CFG_SY_TEETH) < 4 || hc_cal_u16(CFG_SY_TEETH) > 200
+        || hc_cal_u8(CFG_SY_GAP) < 1
+        || (unsigned int)hc_cal_u8(CFG_SY_GAP) >= hc_cal_u16(CFG_SY_TEETH)) {
+        f |= CFG_FAULT_TEETH;
+    }
+
+    /* TDC angles: inside two crank revolutions, and no two cylinders sharing
+       one. A duplicate is how a half-finished edit fires two cylinders at the
+       same instant. */
+    for (i = 0; i < n; i++) {
+        a = hc_cal_u16((unsigned int)(CFG_TDC_CYL + 2u * i));
+        if (a > 7200) {
+            f |= CFG_FAULT_TDC_RANGE;
+        }
+        for (j = 0; j < i; j++) {
+            if (a == hc_cal_u16((unsigned int)(CFG_TDC_CYL + 2u * j))) {
+                f |= CFG_FAULT_TDC_DUP;
+            }
+        }
+    }
+
+    /* Output indices must exist on this board, or be explicitly unused. */
+    for (i = 0; i < n; i++) {
+        if (hc_cal_u8((unsigned int)(CFG_INJ_CHANNEL + i)) != 0xFF
+            && hc_cal_u8((unsigned int)(CFG_INJ_CHANNEL + i)) >= TGT_N_INJ) {
+            f |= CFG_FAULT_CHANNEL;
+        }
+        if (hc_cal_u8((unsigned int)(CFG_IGN_CHANNEL + i)) != 0xFF
+            && hc_cal_u8((unsigned int)(CFG_IGN_CHANNEL + i)) >= TGT_N_IGN) {
+            f |= CFG_FAULT_CHANNEL;
+        }
+    }
+
+    if (hc_cal_u16(CFG_REV_MAX) < 1000
+        || hc_cal_u16(CFG_REV_LIMIT) > hc_cal_u16(CFG_REV_MAX)
+        || hc_cal_u16(CFG_REV_MIN) >= hc_cal_u16(CFG_REV_MAX)) {
+        f |= CFG_FAULT_REV;
+    }
+    return f;
 }

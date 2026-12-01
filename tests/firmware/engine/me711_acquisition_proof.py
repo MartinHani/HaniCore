@@ -1,4 +1,4 @@
-"""Linked V101 acquisition completion, tag, age and wrap regressions.
+"""Linked 2026-10-04 acquisition completion, tag, age and wrap regressions.
 
 ASIC fixtures represent already accepted transport frames; they do not
 simulate or certify ADC completion inside the peripheral ASIC.

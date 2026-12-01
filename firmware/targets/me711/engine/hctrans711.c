@@ -14,6 +14,7 @@
 #include "hcfarbridge.h"
 #include <reg167.h>
 #include "hctarget.h"
+#include "hccalfast.h"   /* page reads in place */
 #include "hcconfig.h"
 #include "hc_config_generated.h"
 #include "hcfarinline.h"
@@ -41,19 +42,19 @@ static unsigned char curve8(unsigned int val_off, unsigned int clt)
     unsigned char i;
     unsigned int a0, a1;
 
-    a0 = hc_cal_u16(CAL_CLT_ENR_AX);
+    a0 = HCF_U16(CAL_CLT_ENR_AX);
     if (clt <= a0) {
-        return hc_cal_u8v(val_off);
+        return HCF_U8(val_off);
     }
     for (i = 1u; i < CAL_AXIS_N; i++) {
-        a1 = hc_cal_u16v((unsigned int)(CAL_CLT_ENR_AX + 2u * i));
+        a1 = HCF_U16((unsigned int)(CAL_CLT_ENR_AX + 2u * i));
         if (clt < a1) {
-            return hctrans_lerp8(a0, a1, hc_cal_u8v((unsigned int)(val_off + i - 1u)),
-                                 hc_cal_u8v((unsigned int)(val_off + i)), clt);
+            return hctrans_lerp8(a0, a1, HCF_U8((unsigned int)(val_off + i - 1u)),
+                                 HCF_U8((unsigned int)(val_off + i)), clt);
         }
         a0 = a1;
     }
-    return hc_cal_u8v((unsigned int)(val_off + CAL_AXIS_N - 1u));
+    return HCF_U8((unsigned int)(val_off + CAL_AXIS_N - 1u));
 }
 
 unsigned char far hc_trans_warmup(unsigned int clt_dc)
@@ -102,5 +103,7 @@ unsigned int far hc_trans_fuel(unsigned int base_us, unsigned char cranking,
     }
     in.as_decay_ms = hc_cal_u16(CFG_U_AS_DECAY_MS);
     in.as_hold_ms = (unsigned int)(hc_cal_u8(CFG_U_ASE_HOLD) * 100u);   /* aseHold */
+    /* wwOutPct (2026-11-27): the tip-out share; 0 = the whole model */
+    in.out_pm = (unsigned int)(hc_cal_u8(CFG_U_WW_OUT_PCT) * 10u);
     return hctrans_step(&hc_trans, &in);
 }

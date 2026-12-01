@@ -3,7 +3,7 @@
  * indirectly: the peripheral ASIC's output ports (N75/LDR, EVAP/TEV, the four
  * lambda heaters, NLEN_AS), the controlled key-off (run-on through the
  * CJ910's /EN2), the two CJ120 wideband interfaces on the shared SSC, and the
- * LSU 4.2 conversion. V79.
+ * LSU 4.2 conversion. 2026-09-25.
  *
  * FAR CODE, AND PURE ON PURPOSE. NCODE has ~660 bytes left, so this module is
  * compiled MEDIUM into FCODE. A far routine cannot make a near call into the
@@ -50,7 +50,7 @@
    them (the forced-OFF pair stays). */
 #define HC_IO_TEST_PWM0 8u
 /* CJ120 mode holds, both chips: +0 0xC8 cold (pump off), +1 RA, +2 LA,
-   +3 pump on (0x88, PA = 0), +4 the calibration 0x9C, +5 the V79..V95 value 0x90 */
+   +3 pump on (0x88, PA = 0), +4 the calibration 0x9C, +5 the 2026-09-25..2026-09-28 value 0x90 */
 #define HC_IO_TEST_CJ0  16u
 #define HC_IO_TEST_CJ_N 6u
 
@@ -66,7 +66,7 @@
    the port latch XOR that output; the latch is 1 (idle image), the stages are
    active LOW - so PW = 0 is FULL ON and PW > PP is OFF. The OEM's own forced
    OFF is PP = 0xFFFE, PW = 0xFFFF [BIN 0x8C2EEA..0x8C2F00]. HaniCore sent 0 in
-   all eight until V80, which is FULL ON if PWMCON1 enables the output.
+   all eight until 2026-09-25, which is FULL ON if PWMCON1 enables the output.
    PWMCON1 comes from startup word 61, which the OEM builder hard-codes 0x0000
    (PEN0..3 = 0: outputs disabled, PROBABLE via the sibling IROM, where 0x1C62
    is its only write) - so these words are expected to be inert. They are sent
@@ -104,6 +104,7 @@ void far hc_io_all_off(void);
    native main relay is configured" (mainRelayBound == 2); nvm_busy is 1
    while a Burn or an erase owns the store; min_hold_ms is the page's main
    relay hold. Returns HC_RO_F_*. */
+unsigned char far hc_io_keyoff(void);   /* debounced key-off (run-on) */
 unsigned char far hc_io_runon_service(unsigned int ms, unsigned char kl15,
                                       unsigned char enabled,
                                       unsigned char nvm_busy,
@@ -137,7 +138,7 @@ unsigned char far hc_io_cj120_due(unsigned int ms, unsigned char mask);
 /* Wideband + heater, once per main-loop pass. ua1/ua2 raw AN6/AN4 (CJ120
    UA); ur1/ur2 raw ASIC AN12/AN13 (CJ120 UR, the Ri signal), 0xFFFF when
    the ADC did not tag the slot; vbatt in 0.1 V; running = engine turning
-   under sync. V96: calibration (RA+LA), closed-loop heater on Ri, pump
+   under sync. 2026-09-28: calibration (RA+LA), closed-loop heater on Ri, pump
    current only when hot - see hcio711.c "THE CJ120 OPERATING MODE". */
 void far hc_io_lambda_service(unsigned int ms, unsigned int ua1,
                               unsigned int ua2, unsigned int ur1,
@@ -154,7 +155,7 @@ unsigned char far hc_io_test_start(unsigned char ch, unsigned int on_ms,
 void far hc_io_test_service(unsigned int ms);
 
 /* TunerStudio words 734..757, written into the OCH block directly. */
-unsigned char far hc_io_wb_fault(unsigned char bank);   /* V97 */
+unsigned char far hc_io_wb_fault(unsigned char bank);   /* 2026-09-29 */
 void          far hc_io_wb_clear(void);                 /* !D re-arms a latched fault */
 unsigned int  far hc_io_lambda(unsigned char bank);     /* x1000, 0 = not fresh */
 unsigned int far hc_io_lambda_protection(unsigned char bank);

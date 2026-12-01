@@ -8,7 +8,7 @@ TunerStudio resolves it?
 
 WHY THIS EXISTS - A REAL HARDWARE FAILURE, 2026-09-02.
 
-The frozen V29 package went to the bench and TunerStudio stayed online at
+The frozen 2026-09-02 package went to the bench and TunerStudio stayed online at
 57600. The S5500 window-sweep dialog opened. Pressing "window at word 12" did
 nothing: the window base stayed at 4, and NO S5500 COMMAND WENT OUT ON THE
 WIRE. The firmware was never reached.
@@ -61,7 +61,7 @@ TunerStudio has that is not written here will still get through. When the bench
 finds another one, ADD IT HERE - that is the whole point of the file.
 
 tests/unit/test_ts_ini_ui_contract.py mutates a good .ini back into each of the two
-real V29 defects and proves this tool goes red for both.
+real 2026-09-02 defects and proves this tool goes red for both.
 """
 from __future__ import annotations
 
@@ -199,7 +199,7 @@ def audit(path: Path):
                     bad(n, "field binds '%s', which is not a page Constant"
                         % nm)
 
-        # V89: a `readout` in a readoutPanel names a gauge exactly as a
+        # 2026-09-26: a `readout` in a readoutPanel names a gauge exactly as a
         # `gauge` line does - the diagnostics dialogs now show their channels
         # that way, so an unchecked readout would be an unchecked value.
         m = re.match(r"(?:gauge|readout)\s*=\s*([A-Za-z_]\w*)", line)

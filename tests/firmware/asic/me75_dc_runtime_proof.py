@@ -10,7 +10,8 @@ THE QUESTION. The DC has no S5500. hcasicstart.c is compiled from
 asic/hcasicstart_dc.inc for this board: the CC650 bus ASIC at 0x480000 gets
 the stock 4B0906018DC boot and setup sequences, its output shadows are
 refreshed, its analog bytes reach the HAL's tagged window, and the monitor
-line P2.5 carries the answer pulses as CC5 compare-mode-1 toggles.
+line P2.5 carries the answer pulses (written by hc_mon_isr on CC5 since
+the 2026-11-29 reset fix; the gate reads the pin level).
 
 CHECKS
   A  the image boots to the main loop (bootStage = BOOT_LOOP)
@@ -27,8 +28,8 @@ CHECKS
 
 WHY IT CANNOT PASS VACUOUSLY: B compares against the stock bytes read out
 of the DC's own image at the cited offsets (the gate re-reads them), D sets
-values the firmware cannot invent, E measures pulse edges the CC5 compare
-hardware model makes only when the firmware programs it.
+values the firmware cannot invent, E measures the driven P2.5 level, which
+moves only when the firmware drives the line (a released line reads HIGH).
 NOT PHYSICALLY VERIFIED: c167sim; the CC650 is modelled as plain registers.
 """
 from __future__ import annotations
@@ -121,10 +122,15 @@ def main() -> int:
     def check_compares(self_, _o=orig_cc):
         n0 = len(self_.cc_toggles)
         _o(self_)
-        for ch, _st in self_.cc_toggles[n0:]:
-            if ch == 5:
-                toggles.append((self_._sget(S.TIMERS["T1"][0]),
-                                (self_._sget(0xFFC0) >> 5) & 1))
+        # THE PIN ITSELF (2026-11-30): since 2AAF68F3 the answer edges are CPU
+        # writes in the CC5 compare interrupt (hc_mon_isr), not compare
+        # toggles - read P2.5 on every step; a released line (DP2.5 clear)
+        # is the monitor's = HIGH (as me75_dc_monitor_latency_proof)
+        lv = (self_._sget(0xFFC0) >> 5) & 1
+        if not ((self_._sget(0xFFC2) >> 5) & 1):
+            lv = 1
+        if not toggles or toggles[-1][1] != lv:
+            toggles.append((self_._sget(S.TIMERS["T1"][0]), lv))
 
     S.Mem.w8 = w8
     S.CPU.check_compares = check_compares
@@ -183,8 +189,9 @@ def main() -> int:
             pulses.append((ta, (tb - ta) & 0xFFFF))
     a1, a2, inv = 0x1C36 >> 1, 0x2150 >> 1, 0x17C1 >> 1
     want = [a1, a2] + [inv] * max(0, len(pulses) - 2)
+    # +-40 T1 ticks: the edge interrupt's latency in c167sim (<= 37 us)
     widths_ok = len(pulses) > 10 and all(
-        abs(w - x) <= 2 for (_t, w), x in zip(pulses, want))
+        abs(w - x) <= 40 for (_t, w), x in zip(pulses, want))
     alternate = all(la != lb for (_a, la), (_b, lb) in zip(toggles, toggles[1:]))
     gaps = [((b - a) & 0xFFFF) for (a, _w), (b, _w2) in zip(pulses, pulses[1:])]
     gaps_ok = gaps and all(29000 <= g <= 31100 for g in gaps)

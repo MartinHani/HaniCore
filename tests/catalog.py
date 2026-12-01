@@ -81,6 +81,7 @@ FAST = {
     "me711_output_binding_proof", "me711_vvt_proof", "me711_idle_valve_proof",
     "me75_dc_monitor_line_proof",
     "me711_xfn_proof",   # 2026-11-03 page-extension functions
+    "me75_dc_knock_proof",   # 2026-11-29 the DC's CC650 knock MONITOR path
 }
 
 # TIER 1: the milestone check of the TunerStudio interface against the image
@@ -178,6 +179,7 @@ SKIP_IF = {
     "me711_sensor_fallback_proof": "awt_preset_absent",
     "me711_sensor_plausibility_proof": "awt_preset_absent",
     "me711_cj120_preempt_proof": "no_cj120",
+    "me711_hwcmp_proof": "no_hwcmp",
     "me711_wideband_ssc_bound_proof": "no_cj120",
     "me711_dbw_control_proof": "dbw_absent",
     "me711_build_integrity_proof": "image_frozen",
@@ -188,8 +190,16 @@ SKIP_IF = {
     "me75_dc_runtime_proof": "not_dc_board",
     "me75_dc_monitor_line_proof": "not_dc_board",
     "me71_c4_umkom_proof": "dc_board",
+    # the S5500 UMKOM dialogue is compiled out of the DC (hcumkom.c, 2026-11-28)
+    "me711_umkom_proof": "dc_board",
+    "me711_4f_umkom_proof": "dc_board",
     "me711_asic_retry_raster_proof": "dc_board",
     "me711_burn_raster_proof": "dc_board",
+    # S5500 port images / NLEN_FR run-on / CJ920 cam valve: the Porsche-family ASIC (2026-11-27)
+    "me711_native_io_proof": "dc_board",
+    "me711_knock_proof": "dc_board",   # the CC195 window rig; the DC has no CC195 (me75_dc_knock_proof is its CC650 twin)
+    "me75_dc_knock_proof": "not_dc_only",
+    "me711_s5500_command_proof": "dc_board",
     # They read the OEM binaries, the A2L, the rusEFI .ini corpus or the
     # frozen release .ini files themselves.
     "me711_runtime_handshake_proof": "local_corpus_absent",

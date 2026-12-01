@@ -1,5 +1,5 @@
 /*
- * hcknock.h - the knock-control strategy core (V97, SFR-free, host-tested).
+ * hcknock.h - the knock-control strategy core (2026-09-29, SFR-free, host-tested).
  *
  * Input: one integrated knock-window value per ignition, per cylinder (the
  * CC195's integrator KI, read by the ADC: counts 0..1023). Output: an

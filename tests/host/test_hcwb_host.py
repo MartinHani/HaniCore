@@ -17,8 +17,8 @@ import host_c_test as H
 SOURCE = H.HCP.find("hcwb.c")
 TEST = H.HOST_TESTS / "test_hcwb.c"
 DUAL = H.HOST_TESTS / "test_hcwb_dual.c"
-DYN = H.HOST_TESTS / "test_hcwb_dyn.c"     # V99: signal path + dynamics
-WARM = H.HOST_TESTS / "test_hcwb_warmup.c" # V100: warm-up lifetime
+DYN = H.HOST_TESTS / "test_hcwb_dyn.c"     # 2026-10-02: signal path + dynamics
+WARM = H.HOST_TESTS / "test_hcwb_warmup.c" # 2026-10-03: warm-up lifetime
 LIFECYCLE = H.HOST_TESTS / "test_hcwb_lifecycle.c"
 AUDIT = H.HOST_TESTS / "test_hcwb_v101_controls.c"
 # hcwb_model.h is shared by both tests; each uses only part of it
@@ -26,7 +26,7 @@ DUAL_FLAGS = H.STRICT + ("-Wno-unused-function",)
 
 
 def mutant_fails(cc, env, name, old, new, test) -> bool:
-    mutant = Path(tempfile.gettempdir()) / ("hcwb_mutant_%s.c" % name)
+    mutant = H.TMP / ("hcwb_mutant_%s.c" % name)
     src = SOURCE.read_text()
     assert src.count(old) == 1, "mutation point moved - update the control"
     mutant.write_text(src.replace(old, new))
@@ -66,14 +66,14 @@ def main() -> int:
     exe = H.TMP / "hc_hcwb_dyn_host.exe"
     H.build(cc, env, [SOURCE, DYN], H.SHARED, exe, flags=DUAL_FLAGS)
     subprocess.run([str(exe)], check=True, env=env)
-    # V100: the warm-up LIFETIME and the open-cell / still-cold split
+    # 2026-10-03: the warm-up LIFETIME and the open-cell / still-cold split
     exe = H.TMP / "hc_hcwb_warmup_host.exe"
     H.build(cc, env, [SOURCE, WARM], H.SHARED, exe, flags=DUAL_FLAGS)
     subprocess.run([str(exe)], check=True, env=env)
     exe = H.TMP / "hc_hcwb_lifecycle_host.exe"
     H.build(cc, env, [SOURCE, LIFECYCLE], H.SHARED, exe, flags=DUAL_FLAGS)
     subprocess.run([str(exe)], check=True, env=env)
-    # NEGATIVE CONTROL (V100): the V96..V99 behaviour - an engine stop resets
+    # NEGATIVE CONTROL (2026-10-03): the 2026-09-28..2026-10-02 behaviour - an engine stop resets
     # the machine to WAIT and kills the heater. That defect is why lambda read
     # 0.000 in every row of the whole AWT session.
     if not mutant_fails(cc, env, "runreset",
@@ -82,8 +82,8 @@ def main() -> int:
         print("FAIL: control - discarding the warm-up on a stop passed")
         return 1
     print("PASS: control - discarding the warm-up on an engine stop fails")
-    # NEGATIVE CONTROL (V100): a core that cannot tell an open Nernst cell
-    # from a merely cold one (V99: both reported NO_HEAT) must fail.
+    # NEGATIVE CONTROL (2026-10-03): a core that cannot tell an open Nernst cell
+    # from a merely cold one (2026-10-02: both reported NO_HEAT) must fail.
     if not mutant_fails(cc, env, "nocell",
                         "(w->ur_live == 1u) ? HCWB_F_NO_HEAT",
                         "1u ? HCWB_F_NO_HEAT", WARM):
@@ -108,7 +108,7 @@ def main() -> int:
         print("FAIL: control - keeping a paper ramp at the start passed")
         return 1
     print("PASS: control - keeping a paper ramp at the start fails")
-    # NEGATIVE CONTROL 1: the V79..V95 behaviour - the pump never enabled
+    # NEGATIVE CONTROL 1: the 2026-09-25..2026-09-28 behaviour - the pump never enabled
     # (the chip held without PA) - must fail the one-bank tests.
     if not mutant_fails(cc, env, "no_pa", "? HCWB_MODE_PUMP : HCWB_MODE_COLD",
                         "? HCWB_MODE_COLD : HCWB_MODE_COLD", TEST):
@@ -122,7 +122,7 @@ def main() -> int:
         print("FAIL: control - a cross-wired pair step passed the two-bank tests")
         return 1
     print("PASS: control - a pair step that gives bank 2 bank 1's chip fails")
-    # NEGATIVE CONTROL 3 (V97): lambda published with the pump current out of
+    # NEGATIVE CONTROL 3 (2026-09-29): lambda published with the pump current out of
     # the amplifier swing - a saturated UA read as a mixture - must fail.
     if not mutant_fails(cc, env, "uaswing",
                         "&& in->ua >= UA_MIN_RAW && in->ua <= UA_MAX_RAW\n"
@@ -131,7 +131,7 @@ def main() -> int:
         print("FAIL: control - lambda from a saturated pump current passed")
         return 1
     print("PASS: control - lambda from a saturated pump current fails")
-    # NEGATIVE CONTROL 4 (V97): a reason that calls a withheld row VALID
+    # NEGATIVE CONTROL 4 (2026-09-29): a reason that calls a withheld row VALID
     if not mutant_fails(cc, env, "why", "return HCWB_WHY_UA;         /*",
                         "return HCWB_WHY_VALID;      /*", DUAL):
         print("FAIL: control - a reason that hides the withheld row passed")

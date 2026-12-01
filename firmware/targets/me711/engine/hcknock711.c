@@ -42,6 +42,30 @@
 #include "hcknock711.h"
 #include "hcxfn711.h"
 
+/* THE ME7.5 DC (2026-11-29): no CC195 select pins on P3 - its knock chip is
+   inside the CC650 bus ASIC (P3.7 is the fuel pump relay there and P3.5 the
+   68HC05 monitor's FPW line: this driver never touches P3 on the DC). The
+   window (MF = P8.0 on CC16) and KI (AN15, main ADC) are the Porsche's; the
+   select, gain and band are CC650 registers. EXACT TARGET BINARY
+   4B0906018DC (the maintainer's records):
+     reg 0x30 bits 4..5  sensor select code, per sensor 0, 2, 1, 3
+                         [0x023FFC..0x02402E, code map 0x07465E..0x074670]
+     reg 0x32            gain code, the same 0,1,2,3,5,6,7 [0x81153F]
+     reg 0x34            0x80 | band code [init 0x83 at 0x070A2A]; bits 4..6
+                         are the TMCC650 test mux - never written here
+   The stock sets select + gain for the next window after each close
+   [0x023FC6..0x02402E]; this driver sets them when it arms that window.
+   MONITOR ONLY on this board: knockMode ACTIVE is taken as MONITOR (no car
+   log has calibrated it). The BFB keeps knock OFF (nothing reversed). */
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#define KN_DC 1
+#define KN_CC650(reg) (*(unsigned char volatile huge *)(TGT_CC650_BASE + (reg)))
+extern volatile unsigned char hccc650_kn30;   /* hccc650.c (HCASICSTART) */
+extern volatile unsigned char hccc650_kn34;
+#else
+#define KN_DC 0
+#endif
+
 #define KN HC_KN711
 typedef char hc_kn_fits[(sizeof(hc_kn711_t) <= TGT_RAM_KNOCK_LIMIT) ? 1 : -1];
 
@@ -53,7 +77,12 @@ typedef char hc_kn_fits[(sizeof(hc_kn711_t) <= TGT_RAM_KNOCK_LIMIT) ? 1 : -1];
    C019..C01C = 3, 2, 0, 1]. */
 static const unsigned char huge band_code[9] = { 8u, 10u, 11u, 12u, 6u, 0u, 2u, 3u, 4u };
 static const unsigned char huge gain_code[7] = { 0u, 1u, 2u, 3u, 5u, 6u, 7u };
+#if KN_DC
+/* [4B0906018DC 0x07465E..0x074670: E3F1..E3F4 = 0, 2, 1, 3] */
+static const unsigned char huge sel_code[4]  = { 0u, 2u, 1u, 3u };
+#else
 static const unsigned char huge sel_code[4]  = { 3u, 2u, 0u, 1u };
+#endif
 
 #define MIN_LEAD_TICKS  US_TO_TICKS(80u)     /* arm at least this far ahead   */
 #define MAX_LEAD_TICKS  30000u               /* 24 ms: T7 compare horizon     */
@@ -73,6 +102,17 @@ extern unsigned int adc_raw[];
 /* ------------------------------------------------------------- pins -- */
 static void p3_select(unsigned char gain, unsigned char sel)
 {
+#if KN_DC
+    /* the CC650: the gain code whole into reg 0x32, the select code into
+       reg 0x30 bits 4..5 - the rest of reg 0x30 (test pulse / zero test) is
+       0 in HaniCore, hccc650.c never sets it. The request byte first: the
+       shadow refresh (CC27, hccc650.c) then writes the same 0x30, also if
+       it runs between the two bus writes. */
+    unsigned char r30 = (unsigned char)((sel & 3u) << 4);
+    hccc650_kn30 = r30;
+    KN_CC650(0x32u) = (unsigned char)(gain & 7u);
+    KN_CC650(0x30u) = r30;
+#else
     unsigned int set = (unsigned int)((gain & 7u) << 1);
     if (sel & 1u) set |= 0x0010u;           /* KSA1 P3.4 */
     if (sel & 2u) set |= 0x0080u;           /* KSA2 P3.7 */
@@ -80,6 +120,7 @@ static void p3_select(unsigned char gain, unsigned char sel)
        single-instruction ops: nothing else on P3 is touched. */
     P3 |= set;
     P3 &= (unsigned int)~(0x00FEu & ~set);
+#endif
     KN.gain_code = (unsigned char)(gain & 7u);
     KN.sel_code = (unsigned char)(sel & 3u);
 }
@@ -89,8 +130,10 @@ static void pins_take(void)
     CC16IC = 0u;
     P8 &= (unsigned int)~0x0001u;           /* MF low, then drive it */
     DP8 |= 0x0001u;
+#if !KN_DC
     P3 &= (unsigned int)~0x00FEu;           /* OEM levels: all LOW */
     DP3 |= 0x00FEu;
+#endif
     CCM4 &= 0xFFF0u;                        /* CC16: compare mode 0 on T7 */
     CCM4 |= 0x0004u;
     KN.pins_owned = 1u;
@@ -102,8 +145,13 @@ static void pins_release(void)
     CCM4 &= 0xFFF0u;
     P8 &= (unsigned int)~0x0001u;           /* value first, then direction */
     DP8 &= (unsigned int)~0x0001u;
+#if KN_DC
+    hccc650_kn30 = 0u;                      /* sensor 1, band 14 kHz: stock */
+    hccc650_kn34 = 0u;
+#else
     P3 &= (unsigned int)~0x00FEu;
     DP3 &= (unsigned int)~0x00FEu;
+#endif
     KN.pins_owned = 0u;
     KN.st = KN_ST_IDLE;
 }
@@ -230,7 +278,7 @@ void far hc_knock_init(void)
         if (p + i >= g0 && p + i < g1) continue;
         p[i] = 0u;
     }
-    /* OCH2 belongs to the V97 channels (knock, VVT): cleared at every boot */
+    /* OCH2 belongs to the 2026-09-29 channels (knock, VVT): cleared at every boot */
     for (i = 0u; i < (unsigned int)TGT_RAM_OCH2_LIMIT; i++) {
         OCH2B[i] = 0u;
     }
@@ -390,6 +438,10 @@ static void sample(void)
         for (i = 0u; i < KN.geom_n && i < HCKNOCK_CYL; i++) {
             if (KN.k.ret_q[i] != 0u) n++;
         }
+#if KN_DC
+        /* MONITOR moves no spark: the learned map (kadaptMode 2) would */
+        if (KN.mode == KN_MODE_ACTIVE)
+#endif
         hc_x_knock_learn(q > KN.cfg.step_q ? q : KN.cfg.step_q, n);
     }
 }
@@ -510,6 +562,11 @@ void far hc_knock_clear_faults(void)
     for (i = 0u; i < sizeof(KN.k.bad); i++) KN.k.bad[i] = 0u;
 }
 
+unsigned int far hc_knock_cyl_x10(unsigned char i)
+{
+    return (i < HCKNOCK_CYL && KN.mode != 0u) ? (unsigned int)(((unsigned int)KN.k.ret_q[i] * 5u) >> 1) : 0u;
+}
+
 unsigned int far hc_knock_max_x10(void)
 {
     return (unsigned int)KN.ret_knock;
@@ -569,12 +626,22 @@ void far hc_knock_service(unsigned int now_ms)
     if (mode > KN_MODE_ACTIVE) {
         mode = KN_MODE_OFF;
     }
-#if TGT_BOARD_VAG_ME75_DC
-    /* NOT ON THE ME7.5 (2026-11-06): these are the Porsche's knock pins
-       (P3.1..P3.7, band/gain select). On the 018DC P3.7 is the fuel pump
-       relay and P3.5 the 68HC05 monitor's FPW stop line, and its knock band
-       sits in the CC650 (not driven yet) - whatever the page says. */
+#if TGT_BOARD_VAG_ME75_BFB
+    /* the BFB: its knock chain is not reversed (no stock read) */
     mode = KN_MODE_OFF;
+#elif KN_DC
+    /* the 018DC (2026-11-29): the CC650 path above, MONITOR ONLY - until
+       2026-11-06..28 knock was forced OFF here (P3 carries the pump relay
+       and the monitor's FPW line), whatever the page said */
+    if (mode == KN_MODE_ACTIVE) mode = KN_MODE_MONITOR;
+    /* (2026-11-29 afternoon: the "forced OFF" is gone again. CC16 reaches
+       hc_cc16_isr by the same two-level chain as CC25..CC30, which run on the
+       DC (image + 05.12 ROM model read). The 28.11 CC13 reset was most
+       likely (INFERENCE) CC13 being CC5's double-register partner - its
+       tacho compare toggles the monitor line P2.5 while CC5 is in compare
+       mode 1 - not a vector. CC16 runs compare mode 0 and its partner CC24
+       is unused. Not bench-proven: on the first engine run with knockMode
+       MONITOR watch for resets.) */
 #endif
     /* ...and when the scheduler's geometry arrived after the load
        (2026-10-29): it is built on the FIRST TOOTH, while this runs from
@@ -586,11 +653,15 @@ void far hc_knock_service(unsigned int now_ms)
             || KN.cfg.cyls != (unsigned char)(KN.geom_n ? KN.geom_n : 1u)))) {
         if (mode == KN_MODE_OFF) {
             pins_release();
+#if !KN_DC
             hc_io_knock_band(0xFFu);            /* the OEM idle image again */
+#endif
         } else {
             cfg_load();
             if (!KN.pins_owned) pins_take();
+#if !KN_DC
             hc_io_knock_band(KN.band_code);
+#endif
         }
         KN.mode = mode;
     }
@@ -604,6 +675,10 @@ void far hc_knock_service(unsigned int now_ms)
             KN.st = KN_ST_IDLE;
         }
     } else {
+#if KN_DC
+        /* every pass: hccc650_init() (an ASIC start) clears the request */
+        hccc650_kn34 = (unsigned char)(0x80u | (KN.band_code & 15u));
+#endif
         KN.win_start_x10 = curve8(CFG_U_KNOCK_WIN_START, trg_rpm);
         KN.win_len_x10 = curve8(CFG_U_KNOCK_WIN_LEN, trg_rpm);
         if (KN.win_len_x10 < 50u) KN.win_len_x10 = 50u;

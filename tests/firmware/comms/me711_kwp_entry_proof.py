@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 r"""
-me711_kwp_entry_proof.py - the V94 VAG/KWP vehicle entry, executed out of the
+me711_kwp_entry_proof.py - the 2026-09-28 VAG/KWP vehicle entry, executed out of the
 LINKED image in c167sim (hckwp_me711.c + firmware/comms/hckline.c + hcts.c's hooks).
 
     py tests\firmware\comms\me711_kwp_entry_proof.py
     set HANICORE_ME711_STEM=HaniCore_ME711_v93_awt_commission
-    py tests\firmware\comms\me711_kwp_entry_proof.py --control       V93 r2 must FAIL
+    py tests\firmware\comms\me711_kwp_entry_proof.py --control       2026-09-28 r2 must FAIL
 
 THE TESTER, MODELLED. The heartbeat rig's ASC0 (echo on, the double-buffered
 transmitter) plus the RXD0 PIN: the tester drives P3.11 for the 5-baud byte
@@ -185,7 +185,7 @@ def main() -> int:
     check("A  quiet line, then TunerStudio at 57600: answered first time",
           bool(got), "%d envelopes" % len(got))
 
-    # I (V97): a request whose own low bits ARM the 5-baud decoder (the real
+    # I (2026-09-29): a request whose own low bits ARM the 5-baud decoder (the real
     # wire does: the decoder samples RXD once per main-loop pass), then the
     # whole output-channel block - a reply longer than the 180 ms start bit,
     # during which the sampler does not run - then the next request. Until
@@ -211,7 +211,7 @@ def main() -> int:
         m = T.mark()
         T.send(HB.envelope(b"O" + (0).to_bytes(2, "big") + big.to_bytes(2, "big")),
                57600)
-        # the long reply goes out: WAIT FOR IT (V98: 1524 bytes take ~265 ms
+        # the long reply goes out: WAIT FOR IT (2026-10-01: 1524 bytes take ~265 ms
         # on the wire, longer in the simulator's short millisecond; a fixed
         # 400 ms sent the next request into the reply's tail)
         full = []
@@ -235,9 +235,9 @@ def main() -> int:
     T.run_ms(400)
     m = T.mark()
     T.five_baud(0x01)
-    # V96: a tester REACTS to the keybytes (ISO 14230: W1 <= 300 ms, then the
+    # 2026-09-28: a tester REACTS to the keybytes (ISO 14230: W1 <= 300 ms, then the
     # complement within W4). A fixed 120 ms wait passed or failed on the
-    # simulated main-loop phase: V96 put 8F at 130 ms (bench V95: 69 ms).
+    # simulated main-loop phase: 2026-09-28 put 8F at 130 ms (bench 2026-09-28: 69 ms).
     t_sync = None
     for i in range(30):
         T.run_ms(10)

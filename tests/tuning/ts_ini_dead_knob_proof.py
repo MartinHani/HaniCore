@@ -70,9 +70,9 @@ LINKED = sorted(
 # Known-dead, each with the caption that must exist while it stays dead.
 # Known-dead slot -> the TunerStudio knob name that must NOT be a field.
 KNOWN_DEAD = {
-    # V93: CAL_DBW_TUNE_AMP left this set - hcetbcal.c / hc_dbw_gains() read
+    # 2026-09-28: CAL_DBW_TUNE_AMP left this set - hcetbcal.c / hc_dbw_gains() read
     # it as the autotune relay amplitude.
-    # V98: CAL_DBW_REVLIM_RPM / _RANGE (the ETB rev limit) and
+    # 2026-10-01: CAL_DBW_REVLIM_RPM / _RANGE (the ETB rev limit) and
     # CAL_DBW_LIMP_X10 (the failed-TPS fuel opening, hcengine.c) left it -
     # hcengctl711.c / hc_dbw.c read them.
 }
@@ -115,7 +115,7 @@ def main() -> int:
 
     # ================= NOT EXPOSED AT ALL, NOT MERELY CAPTIONED =========
     #
-    # V67 captioned these six "NOT IMPLEMENTED" and left them settable, on the
+    # 2026-09-16 captioned these six "NOT IMPLEMENTED" and left them settable, on the
     # argument that a named gap is honest. IT IS NOT ENOUGH. A caption is read
     # once; a field is used. `dbwRevlimRpm` was a real control labelled "DBW
     # taper start", range 0..20000 rpm, that a tuner could set to 6500 and

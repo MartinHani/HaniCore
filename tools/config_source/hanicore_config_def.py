@@ -16,7 +16,7 @@ THE DIRECTION OF AUTHORITY IS NOW ONE WAY:
 
     firmware/config/hcconfig.h     the LAYOUT. Offsets, types, counts.
               |                             Baked into every flashed image and
-              |                             into the frozen V26 bundle.
+              |                             into the frozen 2026-09-01 bundle.
               v
     hcconfig_layout.py                      parses it
               v
@@ -72,7 +72,7 @@ PIN_NONE = 255
 # page Constant while a `gauge`/`indicator`/`entry` must bind an output
 # channel, and TunerStudio then reports `invalid Constant` /
 # `EcuParameter not found` and refuses to load the file. That is what stopped
-# the V30 and V31 .ini files loading in real TunerStudio 3.3.01 while every
+# the 2026-09-02 and 2026-09-02 .ini files loading in real TunerStudio 3.3.01 while every
 # static gate here was green.
 #
 # So a SETTING whose name would collide with a runtime channel carries a
@@ -84,7 +84,7 @@ PIN_NONE = 255
 # ==========================================================================
 # 1. ENUMS
 # ==========================================================================
-# V98: THREE NAMED STRATEGIES (the maintainer's design notes). Value 1 keeps
+# 2026-10-01: THREE NAMED STRATEGIES (the maintainer's design notes). Value 1 keeps
 # the meaning it always had on this page - VE(rpm, TPS) x the density of the
 # MEASURED pressure, Speeduino's alpha-N with multiplyMAP - so no page changes
 # strategy by being migrated; value 2 is rusEFI's pure alpha-N
@@ -96,7 +96,7 @@ ENUM_LOAD_SOURCE = ConfigEnum("LoadSource", [
     (2, "LOAD_ALPHAN", "Pure Alpha-N (no pressure sensor)"),
 ], "Load model")
 
-# V98: rusEFI's firing_order_e numbering (controllers/algo/firing_order.h),
+# 2026-10-01: rusEFI's firing_order_e numbering (controllers/algo/firing_order.h),
 # so a rusEFI tune's firingOrder maps 1:1 - except 0, which rusEFI spends on
 # a one-cylinder engine and HaniCore on CUSTOM (a single cylinder at TDC 0 is
 # the same geometry either way). Converted into TDC angles at apply time
@@ -139,7 +139,7 @@ ENUM_FIRING_ORDER = ConfigEnum("FiringOrder", [
     (23, "FO_1_2_3_4_5_6_7_8_9_10_11_12", "1-2-3-...-12"),
 ], "Firing order")
 
-# V98: rusEFI's ignOverrideMode / afrOverrideMode (fuel_computer.cpp
+# 2026-10-01: rusEFI's ignOverrideMode / afrOverrideMode (fuel_computer.cpp
 # getLoadOverride): which load addresses the ignition and target-lambda
 # tables. 0 = the fuel table's own load (rusEFI AFR_None).
 ENUM_LOAD_AXIS = ConfigEnum("LoadAxis", [
@@ -210,7 +210,7 @@ ENUM_INJ_STRATEGY = ConfigEnum("InjStrategy", [
                           "known; two halves per cylinder until then"),
 ], "Fuel injection execution strategy")
 
-# V97: knock control (hcknock711.c, the maintainer's design notes)
+# 2026-09-29: knock control (hcknock711.c, the maintainer's design notes)
 ENUM_KNOCK_MODE = ConfigEnum("KnockMode", [
     (0, "KNOCK_OFF", "Off"),
     (1, "KNOCK_MONITOR", "Monitor - measure and detect, no retard"),
@@ -240,7 +240,7 @@ ENUM_KNOCK_SENSOR = ConfigEnum("KnockSensor", [
     (2, "KNOCK_SENS_3", "Sensor 3"), (3, "KNOCK_SENS_4", "Sensor 4"),
 ], "Knock sensor serving this cylinder")
 
-# V97: VVT (hcvvt711.c + firmware/control/hcvvt.c)
+# 2026-09-29: VVT (hcvvt711.c + firmware/control/hcvvt.c)
 ENUM_VVT_MODE = ConfigEnum("VvtMode", [
     (0, "VVT_OFF", "Off"),
     (1, "VVT_SWITCH", "On/off adjuster - solenoid ON when target > 0"),
@@ -322,7 +322,7 @@ ENUM_CAM_PHASE = ConfigEnum("CamPhaseMethod", [
     (2, "CAMPH_PATTERN", "Cam wheel pattern (tooth spacing, then angle)"),
 ], "How the camshaft input decides which revolution of the cycle this is")
 
-# V97: the cam wheel library of firmware/engine/hccam.c (tooth angles from rusEFI's
+# 2026-09-29: the cam wheel library of firmware/engine/hccam.c (tooth angles from rusEFI's
 # decoders, cited there). The numbers are HCCAM_P_* and must stay equal.
 ENUM_CAM_PATTERN = ConfigEnum("CamPattern", [
     (0, "CAMPAT_NONE", "None"),
@@ -368,10 +368,10 @@ ENUM_LAMBDA_SRC = ConfigEnum("LambdaSource", [
    "lean of 1.00 - the display shows 0.90..1.10 and closed loop trims only "
    "while the lambda target is 1.00")
 
-# V100: WHEN THE LSU HEATER MAY RUN. rusEFI heater_control.cpp
+# 2026-10-03: WHEN THE LSU HEATER MAY RUN. rusEFI heater_control.cpp
 # HeaterControllerBase::GetNextState() takes a HeaterAllow plus the supply
 # voltage and nothing else - HeaterAllow::Unknown PERMITS heating and no
-# engine-turning term exists in it. V96..V99 required the engine to be
+# engine-turning term exists in it. 2026-09-28..2026-10-02 required the engine to be
 # turning under sync, which on the AWT meant lambda never became READY at
 # all (~40 s needed, runs were 18..42 s with
 # 3..7 s gaps). IGNITION is the default and the recommended workflow: the
@@ -737,11 +737,11 @@ LEGACY: list[Meta] = [
     Meta("CAL_IAT_CHANNEL", "iatChannel", "Intake air ADC channel", Z,
          G.SENSOR_ROUTING, lo=0, hi=255, category="Sensors",
          note="255 = no sensor; the fallback is used and the error bit is set."),
-    # V83: DISPLAYED IN rusEFI's UNITS so a gain can be compared with the
+    # 2026-09-25: DISPLAYED IN rusEFI's UNITS so a gain can be compared with the
     # reference's. hc_dbw.c: duty_x10 = err_x10 * KP / 1000 per step, the
     # integrator adds err_x10 * KI * 5 ms / 1e6 per 5 ms step (= KI/1000 per
     # second), and D = d(err_x10) * KD / 1000 per 5 ms step (= KD * 5e-6 s).
-    # Until V83 all three showed raw/100, ten times rusEFI's P and I.
+    # Until 2026-09-25 all three showed raw/100, ten times rusEFI's P and I.
     Meta("CAL_DBW_KP", "dbwKp", "DBW Kp", L, G.DBW_SETUP, units="%/%",
          scale=0.001, digits=3, lo=0, hi=65535, category="DBW"),
     Meta("CAL_DBW_KI", "dbwKi", "DBW Ki", L, G.DBW_SETUP, units="%/%s",
@@ -776,7 +776,7 @@ LEGACY: list[Meta] = [
          G.DBW_SETUP, units="rpm", lo=0, hi=20000, category="DBW"),
     Meta("CAL_DBW_BIAS_AX", "dbwBiasAx", "DBW bias curve position", L, G.DBW_SETUP,
          units="%", scale=0.1, digits=1, lo=0, hi=1000, category="DBW"),
-    # V83: THE FIRMWARE ADDS (stored - 1000) TO A DUTY IN 0.1 % UNITS
+    # 2026-09-25: THE FIRMWARE ADDS (stored - 1000) TO A DUTY IN 0.1 % UNITS
     # (hc_dbw.c DBW_BIAS_ZERO), so a stored 1190 is +19.0 %. At scale 1.0 the
     # tuner saw "190 %" and every value they typed was ten times too big.
     Meta("CAL_DBW_BIAS_VAL", "dbwBiasVal", "DBW bias curve duty", L, G.DBW_SETUP,
@@ -1038,9 +1038,9 @@ UNIVERSAL: list[NewField] = [
                        "is meaningless for a decoder with no gap."),
              "u8 crank decoder selector - validation is per decoder"),
 
-    # ---- WHAT THE DECODER ACTUALLY READS, 2026-09-15, V55 -----------------
+    # ---- WHAT THE DECODER ACTUALLY READS, 2026-09-15, 2026-09-15 -----------------
     #
-    # Until V55 hctrig_me711.c held ME711_TEETH 60, ME711_REAL_TEETH 58, a
+    # Until 2026-09-15 hctrig_me711.c held ME711_TEETH 60, ME711_REAL_TEETH 58, a
     # fixed 2.0 gap ratio, a falling-edge-only capture setup and a cam window
     # table of four references at 122/302/482/662 degrees compiled in - the
     # Porsche V8's geometry, in the runtime, where the project rules say no
@@ -1052,8 +1052,8 @@ UNIVERSAL: list[NewField] = [
     # These four fields are the rest of what a decoder needs to be generic.
     # The wheel itself (teeth, missing teeth, edge, ratio, minimum teeth)
     # stays where it already is, in hcconfig.h's core block.
-    # V97: THE ONE PHYSICAL CRANK REFERENCE (the maintainer's design notes).
-    # Until V97 this slot was trigOffsetX10, an internal rotation (0..719.9)
+    # 2026-09-29: THE ONE PHYSICAL CRANK REFERENCE (the maintainer's design notes).
+    # Until 2026-09-29 this slot was trigOffsetX10, an internal rotation (0..719.9)
     # nobody could read physically - the AWT's "358.0" is tooth #1 at 2.0
     # deg BTDC. The slot, its size and every stored value's MEANING mod 360
     # are unchanged (358.0 ATDC == -2.0 ATDC); the decoder normalises with
@@ -1315,14 +1315,20 @@ UNIVERSAL: list[NewField] = [
              "u16 stoichiometric air/fuel ratio x100, 1470 = 14.70 gasoline"),
 
     # ---- injector and coil component data -------------------------------
+    # LIVE since 2026-11-27 (owner, 018DC car: "200 or 400 cc - the mixture
+    # does not change"): as RPM_ZERO an edit with the engine running only
+    # took effect at the next stop while the tuner already showed it. The
+    # fuel path reads both every pass (hcengine.c, hcengctl711.c inj_pressure)
+    # and a flow of 0 gives a pulse of 0 (hc_af_te_us), so a live edit is
+    # safe - like fuelRegKpa beside them. rusEFI: injector flow is live too.
     NewField("CFG_U_INJ_FLOW_CCMIN", "u16", 1,
-             Meta("CFG_U_INJ_FLOW_CCMIN", "injFlowCcMin", "Injector flow", Z,
+             Meta("CFG_U_INJ_FLOW_CCMIN", "injFlowCcMin", "Injector flow", L,
                   G.INJECTOR_ROUTING, units="cc/min", lo=0, hi=5000,
                   category="Fuel"),
              "u16 static flow at the reference pressure, cc/min"),
     NewField("CFG_U_INJ_REF_KPA", "u16", 1,
              Meta("CFG_U_INJ_REF_KPA", "injRefPressureKpa", "Injector test pressure",
-                  Z, G.INJECTOR_ROUTING, units="kPa", lo=0, hi=2000,
+                  L, G.INJECTOR_ROUTING, units="kPa", lo=0, hi=2000,
                   category="Fuel"),
              "u16 differential pressure the flow figure was measured at, kPa"),
     NewField("CFG_U_CRANK_DWELL_X100", "u16", 1,
@@ -1451,7 +1457,7 @@ UNIVERSAL: list[NewField] = [
     # THE S5500 WINDOW, AS AN ORDINARY PAGE FIELD.
     #
     # It is already movable with the '!W' command, and that command is
-    # proven to work against the frozen V29 binary offline
+    # proven to work against the frozen 2026-09-02 binary offline
     # (me711_s5500_command_proof). On the real ECU on 2026-09-02 the
     # TunerStudio commandButton bound to it transmitted NOTHING, with a
     # correctly parsing .ini and the controller online, and this
@@ -1508,7 +1514,7 @@ UNIVERSAL: list[NewField] = [
                        "explicit test path and it is bounded, finite and "
                        "gated on RPM zero."),
              "u8 fuel pump logical mode"),
-    # V100: WAS `ioPad`, A DECLARED BUT UNREAD ALIGNMENT BYTE. The wideband
+    # 2026-10-03: WAS `ioPad`, A DECLARED BUT UNREAD ALIGNMENT BYTE. The wideband
     # heater policy takes it over instead of growing the page, because NCODE
     # is a single 64512-byte CGROUP with nothing left (measured: a new field
     # plus its own pad put the image 86 bytes over, L5 on
@@ -1626,10 +1632,10 @@ UNIVERSAL: list[NewField] = [
                        "as the map."),
              "u16 the angle FIXED mode commands, 0.1 deg BTDC"),
 
-    # ---- V92: CAM PHASE BY LEVEL, the Bosch quick-start method -------------
+    # ---- 2026-09-27: CAM PHASE BY LEVEL, the Bosch quick-start method -------------
     #
     # The AWT's Hall cam is the Bosch "Schnellstart-Geberrad": four edges of
-    # one polarity EQUALLY spaced (the ones V91 captured, 180 deg apart - they
+    # one polarity EQUALLY spaced (the ones 2026-09-27 captured, 180 deg apart - they
     # cannot say which revolution this is) and four of the other polarity
     # UNEVENLY spaced (sectors 140/40/40/140 crank deg). Bosch ME7.5 resolves
     # the cycle by SAMPLING THE PHASE-SENSOR LEVEL at the reference mark and
@@ -1689,7 +1695,7 @@ UNIVERSAL: list[NewField] = [
              Meta("CFG_U_CAM_PHASE_PAD", "camPhasePad", "Alignment pad", L,
                   G.TRIGGER_SETUP, lo=0, hi=255, category="Trigger"),
              "u8 alignment pad"),
-    # V97: the cam PATTERN method (firmware/engine/hccam.c). APPENDED - no existing
+    # 2026-09-29: the cam PATTERN method (firmware/engine/hccam.c). APPENDED - no existing
     # offset moves; the layout id changes (tools/calibration/me711_migrate_calibration.py).
     NewField("CFG_U_CAM1_PATTERN", "u8", 1,
              Meta("CFG_U_CAM1_PATTERN", "cam1Pattern", "Cam 1 wheel", Z,
@@ -1726,7 +1732,7 @@ UNIVERSAL: list[NewField] = [
              Meta("CFG_U_CAM_PAT_PAD", "camPatPad", "Alignment pad", L,
                   G.TRIGGER_SETUP, lo=0, hi=255, category="Trigger"),
              "u8 alignment pad"),
-    # V97: the boost control core (firmware/control/hcldr.c). APPENDED.
+    # 2026-09-29: the boost control core (firmware/control/hcldr.c). APPENDED.
     NewField("CFG_U_BOOST_CL_MIN_X10", "u16", 1,
              Meta("CFG_U_BOOST_CL_MIN_X10", "boostClMinKpa",
                   "Closed loop above pressure", L, G.OUTPUT_ROUTING,
@@ -1747,7 +1753,7 @@ UNIVERSAL: list[NewField] = [
                        "the turbo cannot reach yet does not wind it up. Above "
                        "target it always integrates. 0 = always integrates."),
              "u16 boost I band below target, 0.1 kPa"),
-    # V97: idle speed control (firmware/control/hcidle.c). APPENDED.
+    # 2026-09-29: idle speed control (firmware/control/hcidle.c). APPENDED.
     NewField("CFG_U_IDLE_PEDAL_X10", "u16", 1,
              Meta("CFG_U_IDLE_PEDAL_X10", "idlePedalX10",
                   "Idle: pedal released below", L, G.OUTPUT_ROUTING,
@@ -1765,7 +1771,7 @@ UNIVERSAL: list[NewField] = [
                        "position this long before the rpm loop runs (rusEFI's "
                        "post-cranking taper). 0 = 1000 ms."),
              "u16 idle closed-loop delay after cranking, ms"),
-    # V97: engine protection (firmware/control/hclimp.c). APPENDED.
+    # 2026-09-29: engine protection (firmware/control/hclimp.c). APPENDED.
     NewField("CFG_U_CLT_LIMP_RPM", "u16", 1,
              Meta("CFG_U_CLT_LIMP_RPM", "cltLimpRpm",
                   "Coolant limit: rev limit", L, G.GENERAL,
@@ -1802,7 +1808,7 @@ UNIVERSAL: list[NewField] = [
                   units="%", scale=0.1, digits=1, lo=0, hi=1000, category="Safety",
                   note="Cranking with the pedal (the throttle without DBW) above this injects no fuel (rusEFI isCylinderCleanupEnabled, 90 %). 0 = off."),
              "u16 flood clear threshold, 0.1 %"),
-    # V97: DBW, compared with the AWT's own Bosch DLR (tools/
+    # 2026-09-29: DBW, compared with the AWT's own Bosch DLR (tools/
     # an OEM-firmware analysis script (not published)). APPENDED.
     NewField("CFG_U_DBW_FAULT_DEBOUNCE_MS", "u16", 1,
              Meta("CFG_U_DBW_FAULT_DEBOUNCE_MS", "dbwFaultDebounceMs",
@@ -1836,7 +1842,7 @@ UNIVERSAL: list[NewField] = [
                             "PWM stages. Read only with an idle air valve "
                             "selected."),
              "u8 physical connector pin for the idle air valve"),
-    # V97: sequential injection (the maintainer's design notes). APPENDED.
+    # 2026-09-29: sequential injection (the maintainer's design notes). APPENDED.
     NewField("CFG_U_INJ_TIMING_MODE", "u8", 1,
              Meta("CFG_U_INJ_TIMING_MODE", "injTimingMode",
                   "Injection timing refers to", Z, G.INJECTOR_ROUTING,
@@ -1855,7 +1861,7 @@ UNIVERSAL: list[NewField] = [
                             "with the opposite of the first pin (100 % minus "
                             "the duty, same period)."),
              "u8 physical connector pin for the idle air valve's 2nd coil"),
-    # V97: transient fuel - the X-tau wall film + after-start (shared/
+    # 2026-09-29: transient fuel - the X-tau wall film + after-start (shared/
     # hctrans.c, the maintainer's design notes). The curves use the warm-up
     # coolant axis (cltEnrAx). APPENDED.
     NewField("CFG_U_TRANS_ENABLE", "u8", 1,
@@ -1903,7 +1909,7 @@ UNIVERSAL: list[NewField] = [
                        "the after-start duration (rusEFI postCrankingFactor "
                        "- 1)."),
              "u8[16] after-start extra vs coolant, %"),
-    # V97: ignition timing corrections (rusEFI ignitionCltCorr /
+    # 2026-09-29: ignition timing corrections (rusEFI ignitionCltCorr /
     # ignitionIatCorr, 1D here). Added to the table advance while RUNNING
     # (not cranking, not fixed timing). APPENDED.
     NewField("CFG_U_IGN_CLT_CORR", "s16", 16,
@@ -1925,7 +1931,7 @@ UNIVERSAL: list[NewField] = [
                   note="Added to the advance at this intake air temperature. "
                        "Hot intake air knocks earlier: retard there. 0 = off."),
              "s16[8] ignition correction vs intake air, 0.1 deg"),
-    # V97: closed-loop idle ignition timing (rusEFI useIdleTimingPidControl /
+    # 2026-09-29: closed-loop idle ignition timing (rusEFI useIdleTimingPidControl /
     # idleTimingPid P, min, max, idleTimingSoftEntryTime; P only, like
     # rusEFI's default iFactor 0)
     NewField("CFG_U_IDLE_TIM_EN", "u8", 1,
@@ -1977,7 +1983,7 @@ UNIVERSAL: list[NewField] = [
                        "after the idle loop closes (rusEFI "
                        "idleTimingSoftEntryTime). 0 = at once."),
              "u16 idle timing soft entry, ms"),
-    # V97: the dashpot (rusEFI iacByTpsTaper / iacByTpsHoldTime /
+    # 2026-09-29: the dashpot (rusEFI iacByTpsTaper / iacByTpsHoldTime /
     # iacByTpsDecayTime, "Extra Idle Features")
     NewField("CFG_U_IDLE_DASH_X10", "u16", 1,
              Meta("CFG_U_IDLE_DASH_X10", "idleDashX10",
@@ -2001,11 +2007,11 @@ UNIVERSAL: list[NewField] = [
                   units="s", scale=0.001, digits=1, lo=0, hi=25000,
                   category="Idle"),
              "u16 dashpot decay, ms"),
-    # V97: KNOCK CONTROL (hcknock711.c + firmware/control/hcknock.c, the maintainer's design notes).
+    # 2026-09-29: KNOCK CONTROL (hcknock711.c + firmware/control/hcknock.c, the maintainer's design notes).
     # The mechanism is Bosch ME7 KR (read from a paired Porsche ME7.1.1
     # sibling A2L + binary) with rusEFI's time-based recovery. APPENDED; every
     # value is live. The board default is OFF.
-    # V97: THE CHECK-ENGINE LAMP OUTPUT (hcdtc711.c + firmware/diagnostics/hccel.c). The
+    # 2026-09-29: THE CHECK-ENGINE LAMP OUTPUT (hcdtc711.c + firmware/diagnostics/hccel.c). The
     # stage: cavity 47, a CJ920 low side fed from ASIC P7.0 (the ME7.1.1 schematic W12
     # sheet LUES2_PX70 -> 47 "A_S_LUES2 / A_S_SPOEKUE / A_S_MIL"; the family
     # table's MIL_S; the AWT ME7.5 map's MIL lamp on 47). APPENDED.
@@ -2213,7 +2219,7 @@ UNIVERSAL: list[NewField] = [
                   note="Implausible windows in a row before a sensor fault "
                        "latches. 0 = no diagnosis."),
              "u8 implausible windows before a sensor fault"),
-    # V97: CAM PHASE CONTROL (VVT) - hcvvt711.c + firmware/control/hcvvt.c, rusEFI
+    # 2026-09-29: CAM PHASE CONTROL (VVT) - hcvvt711.c + firmware/control/hcvvt.c, rusEFI
     # vvt.cpp. Cam b closes on the cam PATTERN core's measured position of
     # cam input b and drives pinCam<b>Sol (115 = POUT0, 120 = POUT1).
     # APPENDED. The board default and every preset: OFF.
@@ -2325,7 +2331,7 @@ UNIVERSAL: list[NewField] = [
              "s16[64] cam 2 target, 0.1 deg advance, [rpm][load]"),
 
     # ======================================================================
-    # V98: THE ENGINE MODEL BLOCK (the maintainer's design notes). APPENDED -
+    # 2026-10-01: THE ENGINE MODEL BLOCK (the maintainer's design notes). APPENDED -
     # nothing above moves. Runtime: hcengctl711.c (far) unless noted. Every
     # field is 0 = off / neutral on a fresh page unless the config manager
     # seeds it (hc_config_manager.c), and every preset says what it sets.
@@ -2535,8 +2541,10 @@ UNIVERSAL: list[NewField] = [
                   "Motorsport switch polarity", L, G.MOTORSPORT, lo=0, hi=15,
                   category="Motorsport",
                   note="Bit per input (0 launch, 1 flat shift, 2 anti-lag, 3 "
-                       "pit limiter): 0 = active when grounded (the inputs "
-                       "have a pull-up), 1 = active when high."),
+                       "pit limiter): 0 = the switch connects the input to "
+                       "ground (cam inputs 86/87, pull-up), 1 = to +12 V (the "
+                       "OEM switch inputs 38..76, pull-down; 56 reads "
+                       "inverted - use 0 there)."),
              "u8 motorsport switch inversion bits"),
     NewField("CFG_U_LAUNCH_TPS", "u8", 1,
              Meta("CFG_U_LAUNCH_TPS", "launchTps", "Launch: pedal above", L,

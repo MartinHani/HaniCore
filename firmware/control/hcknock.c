@@ -92,7 +92,7 @@ void HCKNOCK_FAR hcknock_reset(hcknock_t HCKNOCK_MEM *k,
 
 /* ref16 += (x16 - ref16) / tp, exactly: the remainder is carried, so the
    reference reaches its target (a truncating filter stalls up to tp/16
-   counts short - the V89 filt() defect class). |acc| <= 16368 + 31. */
+   counts short - the 2026-09-26 filt() defect class). |acc| <= 16368 + 31. */
 static void learn(hcknock_t HCKNOCK_MEM *k, unsigned char cyl, unsigned int ikr, unsigned char tp)
 {
     int acc = (int)(ikr * 16u) - (int)k->ref16[cyl] + (int)k->rem[cyl];

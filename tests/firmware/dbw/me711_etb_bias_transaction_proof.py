@@ -17,7 +17,7 @@ def main():
         p=getattr(I,attr);q=snap/p.name;shutil.copy2(p,q);setattr(I,attr,q)
     r=D.Rig();r.baseline();r.set8('CAL_DBW_ENABLE',0)
     r.set16('CAL_DBW_SF_MODE',D.hdr_int(D.GEN_H,'HC_DBW_SF_LOW_IS_FAULT'))
-    r.mem.sfr[0xffc4]|=0x8000;r.plate(100);r.service(1000);r.service(1005)
+    D.sf_level(r.mem,True);r.plate(100);r.service(1000);r.service(1005)
     # The controller-only rig does not run engine ADC publication. Publish its
     # healthy sensor-summary input explicitly; the live Save guard still runs.
     r.mem.w16(D.sym('eng_sensor_err')&65535,0)

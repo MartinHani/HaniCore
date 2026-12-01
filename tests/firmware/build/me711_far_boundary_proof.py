@@ -5,7 +5,7 @@ wrong way, in the LINKED image.
 
     py tests\firmware\build\me711_far_boundary_proof.py
 
-WHY. V81 moved the cold setup modules into FCODE (segment 0x85) through the
+WHY. 2026-09-25 moved the cold setup modules into FCODE (segment 0x85) through the
 thunks in hcfar_me711.c (see hcfarbridge.h). On the C167 a near call (CALLA,
 CALLR) or near jump (JMPA, JMPR) stays in the CURRENT code segment, and a
 near function returns with RET. So the rules are:

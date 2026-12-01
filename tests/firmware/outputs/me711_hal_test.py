@@ -111,7 +111,7 @@ class Call:
         self.m = S.Mem(img)
         self.m._cbank = bytearray(0x10000)
         self.c = S.CPU(self.m, 0, 0)
-        # DPP1 WAS A LITERAL AND IT WAS THE V52 PAGE. See tools/lib/me711_dpp.py.
+        # DPP1 WAS A LITERAL AND IT WAS THE 2026-09-12 PAGE. See tools/lib/me711_dpp.py.
         _dpp.apply(self.m)
         self.m.sfr[0xFE10] = PI.main_regbank()      # CP, from the map
         self.m.w16(self.m.sfr[0xFE10], PI.user_stack_top())  # R0

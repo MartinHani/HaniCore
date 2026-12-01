@@ -4,7 +4,7 @@ r"""THE BUS CYCLES THE LINKED IMAGE ACTUALLY ISSUES TO THE AM29F800BB.
 WHY THIS GATE EXISTS
 ====================
 
-V40 was software-proven, flashed, and its FIRST resetless Burn on the real
+2026-09-06 was software-proven, flashed, and its FIRST resetless Burn on the real
 Porsche ME7.1.1 failed with "a word would not program". It failed five times.
 The 1 MiB bootmode readback taken from that exact state
 (failedReadback/V40_FIRST_RESETLESS_BURN_FAIL.bin) says precisely what
@@ -28,15 +28,15 @@ NOT promise is that the write state machine has released at the instant DQ7
 goes true; and an AM29F800BB that has not released IGNORES EVERY COMMAND
 WRITTEN TO IT.
 
-Then read the two writers' generated code.  V39 - which programmed 4120 words
-on THIS ECU with no failure - and V40 are the same instructions apart from
+Then read the two writers' generated code.  2026-09-06 - which programmed 4120 words
+on THIS ECU with no failure - and 2026-09-06 are the same instructions apart from
 three, inserted immediately after the poll match:
 
     MOV   R6,#0F0H
     EXTS  R15,#01H
     MOV   [R14],R6          <- a FIFTH write cycle to the device, per word
 
-The AMD program command sequence is FOUR write cycles.  V40 issued five, and
+The AMD program command sequence is FOUR write cycles.  2026-09-06 issued five, and
 it issued the fifth one three instructions after the poll matched: the
 earliest moment in the whole loop, and the one moment the part may not yet be
 listening.  Swallowed, the F0 is harmless - but so are the AA/55/A0 that
@@ -49,8 +49,8 @@ It executes the LINKED IMAGE against a modelled AM29F800BB and reads the bus
 transactions the CPU really produced.  Nothing here is a source-text grep, and
 every number is measured from the instruction stream:
 
-  1. EXACTLY FOUR write cycles per programmed word.  V41: 4.00.  The frozen
-     V40 binary: 5.00, and the gate prints it.
+  1. EXACTLY FOUR write cycles per programmed word.  2026-09-06: 4.00.  The frozen
+     2026-09-06 binary: 5.00, and the gate prints it.
   2. TWO MARGINS, both measured from the moment the embedded algorithm
      actually FINISHES - not from the moment the firmware noticed, which is a
      property of the poll and not of the device:
@@ -68,18 +68,18 @@ every number is measured from the instruction stream:
                     the record is the image's FAILURE THRESHOLD.
 
   3. THE REPRODUCTION.  The model is then given a release window ONE STEP past
-     the frozen V40 image's own failure threshold - a number measured from the
-     failing artefact, not chosen - and the Burn is run again.  V40 must fail
+     the frozen 2026-09-06 image's own failure threshold - a number measured from the
+     failing artefact, not chosen - and the Burn is run again.  2026-09-06 must fail
      the way the bench failed: an incomplete record with an unprogrammed word.
-     V41 must still commit a whole record ending in DONE.
+     2026-09-06 must still commit a whole record ending in DONE.
 
 WHAT THIS GATE DELIBERATELY DOES NOT CLAIM.  It does not assert a documented
 AM29F800BB behaviour that makes an early F0 fatal; the datasheet does not bound
 the release interval at all, which is the whole problem.  The evidence chain is
 PHYSICAL EXACT for the dump, EXACT COMPONENT DATASHEET for the AMD command set,
 SOFTWARE REFERENCE IMPLEMENTATION for the M744 programmer's two-read poll, and
-INFERENCE for the mechanism joining them.  What is NOT inferred is that V40
-issued a fifth write cycle per word and V39 - which programmed 4120 words on
+INFERENCE for the mechanism joining them.  What is NOT inferred is that 2026-09-06
+issued a fifth write cycle per word and 2026-09-06 - which programmed 4120 words on
 this ECU without a failure - did not.  That is measured twice: from the Keil
 listing, and from the executed instruction stream.
   4. No runtime erase, no instruction fetched from a busy device, and the
@@ -87,15 +87,15 @@ listing, and from the executed instruction stream.
 
 The mutation test is therefore the physical failure itself.
 
-AND A SECOND CONTROL, FOR THE V60 PROTOCOL CHANGE.  Run this gate against the
-frozen V59 binary and it must fail EXACTLY ONE check:
+AND A SECOND CONTROL, FOR THE 2026-09-16 PROTOCOL CHANGE.  Run this gate against the
+frozen 2026-09-15 binary and it must fail EXACTLY ONE check:
 
     HANICORE_ME711_STEM=HaniCore_ME711_v59_forensic_window py tests\firmware\persistence\me711_flash_bus_proof.py
 
-    V60   24/24
-    V59   23/24 - "a failed Burn puts NO bit-7 code on the wire", reply 0x83
+    2026-09-16   24/24
+    2026-09-15   23/24 - "a failed Burn puts NO bit-7 code on the wire", reply 0x83
 
-V59 still PASSES "an unexpected cleared bit is rejected without a retry
+2026-09-15 still PASSES "an unexpected cleared bit is rejected without a retry
 command", because the firmware behaviour that check tests is identical on both
 images; only the reply code changed, and that is its own check now.  If the two
 images ever stop differing by exactly one check here, one of the two has
@@ -132,7 +132,7 @@ V40_BIN = (ROOT / "release/Porsche_ME711_V40_RESETLESS_BURN"
 V40_SHA = "A618B49B2B86D0915BEE2842A57AE118D9EBD681E4A2BA453CD73A63588603CD"
 
 # GEOMETRY IS DERIVED, NEVER RESTATED - tools/lib/me711_nvm_geometry.py records the
-# incident. This line used to read 0x40000, 0x2000, 16, 2, 4120 and V53 moved
+# incident. This line used to read 0x40000, 0x2000, 16, 2, 4120 and 2026-09-13 moved
 # the store to SA9..SA18 with eighty cells.
 from me711_nvm_geometry import GEO
 CELL0, PAGE, CELLS, OFF, REC_LEN = GEO.file_base, GEO.page, GEO.cells, GEO.off, 4120
@@ -178,7 +178,7 @@ class Device:
                   datum's bit 7, DQ6 toggling, upper byte invalid.
     release_steps how much longer the WRITE STATE MACHINE stays closed after
                   the outputs already show true data.  This is the window the
-                  datasheet does not bound and the one V40 wrote into.
+                  datasheet does not bound and the one 2026-09-06 wrote into.
                   Commands arriving inside it are ignored, exactly as they are
                   on silicon while an embedded algorithm is in progress.
     """
@@ -199,8 +199,8 @@ class Device:
         self.fetch_while_busy = 0
         self.erases = []
         self.events = []          # (step, 'W'|'R', addr, value)
-        # Deliberate fault injections used by the V42 regression. They model
-        # distinct, observable NOR outcomes; none is asserted to be the V41
+        # Deliberate fault injections used by the 2026-09-06 regression. They model
+        # distinct, observable NOR outcomes; none is asserted to be the 2026-09-06
         # silicon mechanism. Each is one-shot so a successful retry has to be
         # caused by the candidate's own state machine, not by a version check.
         self.drop_program_at = drop_program_at
@@ -245,7 +245,7 @@ def install(rig, dev):
                 #
                 # That is what hid the DQ5 defect. The writer's failure path
                 # issued FL_RESET into a device that was still driving status,
-                # the write was swallowed exactly as V40's were, and it returned
+                # the write was swallowed exactly as 2026-09-06's were, and it returned
                 # into flash - and no check could see the state it returned
                 # into, because the only bit that reports it did not move.
                 #
@@ -280,7 +280,7 @@ def install(rig, dev):
                         and dev.programs == dev.drop_program_at):
                     # Command state machine not ready: swallow this whole
                     # sequence, then reopen well before the next main-loop
-                    # pass. The word remains blank, matching V40/V41's dump.
+                    # pass. The word remains blank, matching 2026-09-06/2026-09-06's dump.
                     dev.drop_injected = True
                     dev.cmd_until = dev.cpu.steps + 100
                     return
@@ -323,7 +323,7 @@ def install(rig, dev):
                   and not dev.unsafe_injected
                   and dev.programs == dev.unsafe_program_at):
                 # A bad partial state: clear one bit that the datum needs one.
-                # The V42 predicate must reject this rather than retry it.
+                # The 2026-09-06 predicate must reject this rather than retry it.
                 dev.unsafe_injected = True
                 write16 = v16 & (v16 - 1) if v16 else 0xFFFE
             else:
@@ -375,7 +375,7 @@ def syms(img):
     """hc_asic_start_service and hc_tick_ms FOR THIS image, from ITS OWN map.
 
     The heartbeat rig exports the addresses of the CURRENT build.  This gate
-    drives two different binaries, and feeding V41's entry address to the V40
+    drives two different binaries, and feeding 2026-09-06's entry address to the 2026-09-06
     image reports "no supervision entries" - which reads exactly like a dead
     ECU.  Each image's addresses come from the map that was linked with it.
     """
@@ -440,7 +440,7 @@ def _dq6_is_observable():
 def burn_run(img, release_steps, **faults):
     """Warm one rig, edit the persistence byte, press Burn, keep the bus log."""
     entry, tick = syms(img)
-    # V97: echo=True - THE K-LINE ALWAYS ECHOES. Since V94's
+    # 2026-09-29: echo=True - THE K-LINE ALWAYS ECHOES. Since 2026-09-28's
     # pipelined TX (hcts.c hcts_tx_end) a reply shorter than
     # HCTS_ECHO_LAG_MAX + 1 bytes waits for its echoes and drains them BY
     # COUNT, so on a rig that does not echo the host's NEXT request is
@@ -467,7 +467,7 @@ def burn_run(img, release_steps, **faults):
     # firmware gets a QUARTER of the instructions per millisecond of that
     # deadline that it gets on the ECU.
     #
-    # MEASURED 2026-09-12, V50, this harness, one Burn:
+    # MEASURED 2026-09-12, 2026-09-12, this harness, one Burn:
     #   steps_per_tick = 2   384 of 2060 words, nvmError = 10 (ERR_DEADLINE),
     #                        liveDeadlineMs = 0, liveWriterFail = 0,
     #                        nvmFailWord = 0xFFFF - nothing failed, the
@@ -475,17 +475,17 @@ def burn_run(img, release_steps, **faults):
     #   steps_per_tick = 8   2060 of 2060 words, liveBurnError = 0,
     #                        liveDeadlineMs = 2170 - 2.17 s to spare
     #
-    # AND WHY THIS WAS NEVER NOTICED: V49 and earlier DESTROYED the T8 and CC7
+    # AND WHY THIS WAS NEVER NOTICED: 2026-09-11 and earlier DESTROYED the T8 and CC7
     # requests that arose inside the writer window, so the 1 ms tick and the
     # S5500 raster effectively stalled for the duration of a Burn and the Burn
     # ran unimpeded. Their 2060-word pass at the wrong timebase was an artefact
-    # of the very defect V50 fixes. The moment the tick genuinely runs during a
+    # of the very defect 2026-09-12 fixes. The moment the tick genuinely runs during a
     # Burn, the deadline is genuinely consumed, and the timebase starts to
     # matter. Same shape as the frozen-instrumentation lesson in the project rules.
     #
     # The per-word BUS-CYCLE measurements this gate was built for - write
     # cycles per programmed word, and both margins - are timebase independent,
-    # which is why V41's five-write-cycle defect was caught correctly at the
+    # which is why 2026-09-06's five-write-cycle defect was caught correctly at the
     # shipped default.
     rig = HB.Rig(img, entry, tick, echo=True,
                  steps_per_tick=HB.STEPS_PER_TICK)
@@ -512,7 +512,7 @@ def burn_run(img, release_steps, **faults):
     dev.events.clear()
     dev.programs = 0
     reply = transact(envelope(b"B"), lambda d: len(d) == 1, int(__import__("os").environ.get("HC_BURN_LIMIT_MS", "9000")))
-    # V97: THE DIARY IS PUBLISHED ONCE PER FRAME (hc_io_publish), so read it
+    # 2026-09-29: THE DIARY IS PUBLISHED ONCE PER FRAME (hc_io_publish), so read it
     # a few frames AFTER the reply, as an operator's next poll would. A Burn
     # refused at word 0 (the unsafe-partial case) answers before the next
     # publish, and sampling at the reply read the pre-Burn diary (flags 0,
@@ -561,8 +561,8 @@ def analyse(dev):
     #
     #   FIRST TOUCH   how long the part is left completely alone before ANY
     #                 write cycle reaches it.  This is the number the physical
-    #                 failure implicates: V40 touches the device 2.75 us after
-    #                 it finishes, V39 and V41 leave it alone for ~23 us.
+    #                 failure implicates: 2026-09-06 touches the device 2.75 us after
+    #                 it finishes, 2026-09-06 and 2026-09-06 leave it alone for ~23 us.
     #
     #   SEQUENCE      how long before the next program command sequence
     #                 STARTS.  A part that is still closed when the AA arrives
@@ -597,8 +597,8 @@ def analyse(dev):
 def _och_offset(name):
     """An output-channel offset out of the .ini this build generated.
 
-    DERIVED, not typed. The diary words below are literals from V42 and have
-    survived only because nothing moved them; the whole V60 campaign exists
+    DERIVED, not typed. The diary words below are literals from 2026-09-06 and have
+    survived only because nothing moved them; the whole 2026-09-16 campaign exists
     because a hand-copied offset drifted eight bytes and nobody could see it.
     """
     ini = ROOT / "tuning/hanicore_me711.ini"
@@ -610,7 +610,7 @@ def _och_offset(name):
 
 
 def diary(rig):
-    """The eight V42 diary words as update_live() publishes them in OCH,
+    """The eight 2026-09-06 diary words as update_live() publishes them in OCH,
     plus nvmState - published once per frame, so it is STALE here and is
     printed for context only. See the unsafe-word check for what that cost."""
     base = 0x2000
@@ -656,7 +656,7 @@ def main():
     check("the frozen V40 artefact is the one that failed on the bench",
           got40 == V40_SHA, got40[:16] + "...")
 
-    # ---------------------------------------------------------- run A: V40
+    # ---------------------------------------------------------- run A: 2026-09-06
     print("\n  --- the FROZEN V40 binary, on a quiescent device ---")
     _r40, d40, rep40, spm = burn_run(V40_BIN, 0)
 
@@ -677,7 +677,7 @@ def main():
     print("            next SEQUENCE starts %.2f us (%d steps) later, "
           "over %d words" % (us(seq40), seq40, len(q40)))
 
-    # ---------------------------------------------------------- run B: V41
+    # ---------------------------------------------------------- run B: 2026-09-06
     print("\n  --- the candidate, on a quiescent device ---")
     r41, d41, rep41, spm41 = burn_run(v42, 0)
 
@@ -719,7 +719,7 @@ def main():
 
     # THE CLOSED WINDOW, COMPUTED FROM THE BUS STREAMS ALREADY RECORDED.
     # Anywhere strictly between the two images' first-touch margins, the frozen
-    # V40 binary is writing a command into a device that has not released and
+    # 2026-09-06 binary is writing a command into a device that has not released and
     # the candidate is not touching it at all. No extra simulation is needed to
     # say so: every margin is in the event log.
     win_touch = (touch40 + touch41) // 2
@@ -772,9 +772,9 @@ def main():
           "%d words, reply %r, %d swallowed"
           % (dd.programs, repd, dd.ignored_writes))
 
-    # --------------------------------------------------- V42 fault matrix ---
+    # --------------------------------------------------- 2026-09-06 fault matrix ---
     # These are intentionally fault *classes*, not an asserted explanation of
-    # V41. Each forces a real linked V42 image through the state it claims to
+    # 2026-09-06. Each forces a real linked 2026-09-06 image through the state it claims to
     # handle, then reads the OCH diary the operator will see on the bench.
     print("\n  --- V42 retry / status fault matrix ---")
     _tog, _still, _busy, _idle = _dq6_is_observable()
@@ -816,9 +816,9 @@ def main():
 
     _ru, du, repu, doneu, diagu = fault("unsafe partial word",
                                         unsafe_program_at=0)
-    # THIS USED TO READ `repu != b"\0"`, AND THAT WAS THE PRE-V60 CONTRACT.
+    # THIS USED TO READ `repu != b"\0"`, AND THAT WAS THE PRE-2026-09-16 CONTRACT.
     #
-    # A failed Burn answered TS_BAD_CMD until V59, so the reply byte carried
+    # A failed Burn answered TS_BAD_CMD until 2026-09-15, so the reply byte carried
     # the verdict and this check could read it off the wire. It also ENDED THE
     # TUNERSTUDIO SESSION - every response code with bit 7 set does, and this
     # protocol has no soft error code at all. A refused or
@@ -834,7 +834,7 @@ def main():
     # AND THE VERDICT IS THE DEVICE, NOT nvmState - MEASURED, NOT ASSUMED.
     #
     # The obvious replacement for the reply byte was nvmState, since that is
-    # where a Burn's verdict lives from V60 on. It does not work HERE:
+    # where a Burn's verdict lives from 2026-09-16 on. It does not work HERE:
     # update_live() publishes the output-channel block once per frame, and this
     # harness samples it as soon as the reply lands. Measured on both images
     # and in every case, successful ones included, it reads 0x0104 -

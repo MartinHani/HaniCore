@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""V40: TWO BURNS AND ORDINARY TRAFFIC IN ONE UNBROKEN ECU SESSION.
+"""2026-09-06: TWO BURNS AND ORDINARY TRAFFIC IN ONE UNBROKEN ECU SESSION.
 
 WHAT THIS EXISTS TO PROVE, AND WHY NOTHING ELSE PROVED IT
 =========================================================
 
-V39's Burn worked. It put the record in flash, it verified, and the bench
+2026-09-06's Burn worked. It put the record in flash, it verified, and the bench
 readback of a real ECU matched byte for byte. It also asserted SRST about
 250 ms after the reply went out, so on the tuner's screen the ECU went
 OFFLINE, TunerStudio reconnected, re-ran the signature handshake, reloaded the
@@ -54,7 +54,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 # The append-only geometry, taken from the same constants me711_nvm_proof uses.
 # GEOMETRY IS DERIVED - see tools/lib/me711_nvm_geometry.py. This line used to read
-# 0x40000, 0x2000, 16, 2, 0x1FFC and V53 moved the store to SA9..SA18 with
+# 0x40000, 0x2000, 16, 2, 0x1FFC and 2026-09-13 moved the store to SA9..SA18 with
 # eighty cells, so it was checking the CODE sector for blank calibration cells.
 from me711_nvm_geometry import GEO
 CELL0, PAGE, CELLS = GEO.file_base, GEO.page, GEO.cells
@@ -78,7 +78,7 @@ OCH_NAMES = ("nvmState", "nvmError", "nvmSource", "nvmGeneration",
 # The writer is linked in 8E:xxxx but executed from 38:6000.  C166 relative
 # branches survive that copy unchanged; CADDR operands in CALLA/JMPA do not.
 # This is intentionally checked against the runtime SRAM after Burn #1, not
-# inferred from fl_prepare() source, because V42 once copied the bytes exactly
+# inferred from fl_prepare() source, because 2026-09-06 once copied the bytes exactly
 # and then executed a JMPA back-edge in the staging buffer.
 WRITER_RT = 0x6000
 WRITER_COPY = 1024
@@ -212,7 +212,7 @@ def main():
           f"persistence test byte @{p3_off}\n")
 
     # ---- one rig, one session, from here to the end of the function ----
-    # V97: echo=True - THE K-LINE ALWAYS ECHOES. Since V94's
+    # 2026-09-29: echo=True - THE K-LINE ALWAYS ECHOES. Since 2026-09-28's
     # pipelined TX (hcts.c hcts_tx_end) a reply shorter than
     # HCTS_ECHO_LAG_MAX + 1 bytes waits for its echoes and drains them BY
     # COUNT, so on a rig that does not echo the host's NEXT request is
@@ -349,7 +349,7 @@ def main():
     burn("BURN #1 answers TS_OK - and only after the commit")
 
     # Keep the live-window post-mortem in the gate output.  This turned the
-    # V47 physical failure's apparently contradictory counters into the ABI
+    # 2026-09-06 physical failure's apparently contradictory counters into the ABI
     # diagnosis, and it makes a post-Burn protocol stall equally inspectable.
     live = bytes(mem.xram[0x6870:0x6870 + 36])
     be = lambda o: (live[o] << 8) | live[o + 1]       # noqa: E731
@@ -453,10 +453,10 @@ def main():
     # SA7/SA8 are boot-checksummed, and the append-only geometry exists so the
     # first and last word of every page stay erased.
     # THE PAGES ARE DERIVED. These were the literals 0x040000, 0x042000,
-    # 0x050000, 0x052000 - SA7/SA8, which V53 turned into the CODE sector, so
+    # 0x050000, 0x052000 - SA7/SA8, which 2026-09-13 turned into the CODE sector, so
     # the check was asserting that compiled code is 0xFFFF.
     #
-    # AND THE CLAIM ITSELF CHANGED. Since V53 the store is ABOVE the bootrom's
+    # AND THE CLAIM ITSELF CHANGED. Since 2026-09-13 the store is ABOVE the bootrom's
     # page record, so these words are no longer boot-checksummed at all. The
     # property that still matters - and the one the append-only geometry was
     # built for - is that a cell body never touches the first or last word of

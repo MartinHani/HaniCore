@@ -81,7 +81,7 @@ PIN_NONE = d(_gen, "HC_PIN_NONE")
 # from there rather than from the universal-block header.
 CAM_ENABLE_OFF = d(_cfg, "CFG_CAM_ENABLE")
 O = {n: d(_gen, n) for n in (
-    # V63: a cam cycle mode needs GEOMETRY, not just a mode and a pin.
+    # 2026-09-16: a cam cycle mode needs GEOMETRY, not just a mode and a pin.
     "CFG_U_CAM_REFS",
     "CFG_U_MAGIC", "CFG_U_SCHEMA", "CFG_U_PIN_INJ", "CFG_U_PIN_IGN",
     "CFG_U_PIN_CRANK", "CFG_U_PIN_CAM1", "CFG_U_PIN_CAM2", "CFG_U_SYNC_MODE",
@@ -160,7 +160,7 @@ class Rig:
         self.m = S.Mem(img)
         self.m._cbank = bytearray(0x10000)
         self.c = S.CPU(self.m, 0, 0)
-        # DPP1 WAS A LITERAL AND IT WAS THE V52 PAGE. See tools/lib/me711_dpp.py.
+        # DPP1 WAS A LITERAL AND IT WAS THE 2026-09-12 PAGE. See tools/lib/me711_dpp.py.
         _dpp.apply(self.m)
         self.m.sfr[0xFE10] = PI.main_regbank()   # 0xFD00 on the 2.7T
         # R0 = Keil's software stack. This used to be a literal address, and
@@ -480,9 +480,9 @@ def main() -> int:
     # ================================================================== 6a
     print("\n--- and it is not re-validated on every main-loop pass ---")
     #
-    # THE V57 REGRESSION, AND IT WAS FOUND ON THE REAL ECU RATHER THAN HERE.
+    # THE 2026-09-15 REGRESSION, AND IT WAS FOUND ON THE REAL ECU RATHER THAN HERE.
     #
-    # hc_cfg_mgr_service() is called from the main loop every pass. Until V57
+    # hc_cfg_mgr_service() is called from the main loop every pass. Until 2026-09-15
     # it called hc_cfg_mgr_apply_now() every pass while a staged RPM_ZERO
     # transaction was waiting, and apply_now() begins with hc_validate() over
     # the whole 4096-byte DESIRED image - cylinders, TDC duplicates, every
@@ -650,13 +650,13 @@ def main() -> int:
               r.callb("hc_pin_can", 19, CAP["INJ_OUT"]) == 1
               and r.callb("hc_pin_can", 24, CAP["INJ_OUT"]) == 1,
               "EV8 on 19 and EV7 on 24 - so this board has EIGHT injectors")
-    # V96 LOCKED 18 AND 22 AGAIN, on better evidence: on THIS board P8.2 /
+    # 2026-09-28 LOCKED 18 AND 22 AGAIN, on better evidence: on THIS board P8.2 /
     # P8.1 are the CJ120 chip selects (the ME7.1.1 schematic nets CS_CJ120_ZAS1_P81 /
     # ..ZAS2_P82 via bridges B1073 / B1053), driven HIGH at startup, and
     # hw_descriptors.RESERVED_CPU_PINS refuses any routable cavity that names
     # a board-owned pin. A relay routed there would deselect
-    # or select a wideband chip. This gate still expected the V62 relay
-    # capability and went red on V96 and V97 alike.
+    # or select a wideband chip. This gate still expected the 2026-09-16 relay
+    # capability and went red on 2026-09-28 and 2026-09-29 alike.
     check("cavities 18 and 22 are LOCKED (the CJ120 chip selects, V96)",
           r.callb("hc_pin_can", 18, CAP["RELAY_OUT"]) == 0
           and r.callb("hc_pin_can", 22, CAP["RELAY_OUT"]) == 0
@@ -760,10 +760,10 @@ def main() -> int:
     check("SEMI-SEQUENTIAL injection on crank only - accepted",
           not (rc & VAL["HC_VAL_FAULT_SYNC"]))
 
-    # A MODE IS NOT A CYCLE, AND FROM V63 THE VALIDATOR KNOWS IT.
+    # A MODE IS NOT A CYCLE, AND FROM 2026-09-16 THE VALIDATOR KNOWS IT.
     #
     # This case used to select SYNC_CAM1_CYCLE and nothing else, and it passed
-    # - which is precisely the hole V63 closed. geometry_read() clears
+    # - which is precisely the hole 2026-09-16 closed. geometry_read() clears
     # g_sync_bank when CFG_U_CAM_REFS is 0, so that configuration could never
     # promote TRG_SYNC_CRANK to TRG_SYNC_FULL, and sequential injection was
     # being accepted against a cycle that would never arrive.
@@ -820,7 +820,7 @@ def main() -> int:
     make_valid(r)
     # UNROUTE THEM EXPLICITLY. This check used to rely on a fresh page having
     # no throttle or pedal pins, which was true while the seed left every pin
-    # HC_PIN_NONE. V61's board default routes all four, so the state this
+    # HC_PIN_NONE. 2026-09-16's board default routes all four, so the state this
     # check is ABOUT had stopped existing and the check silently became "DBW
     # with the pins routed - refused", which is the opposite question. A test
     # that needs a precondition should build it rather than inherit it.
@@ -907,7 +907,7 @@ def main() -> int:
     # ================================================================= 15
     print("\n--- reserved bytes and boundaries ---")
     r = boot()
-    res = O["CAL_RESERVED"] + 1          # V98r2: the tail is 2 bytes
+    res = O["CAL_RESERVED"] + 1          # 2026-10-02: the tail is 2 bytes
     was = r.active(res)
     r.write(res, (was + 1) & 0xFF)
     check("a reserved byte is stored in DESIRED but NOT copied to ACTIVE",

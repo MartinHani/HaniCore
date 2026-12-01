@@ -4,9 +4,9 @@ me711_sensor_fallback_proof.py - an invalid CLT / IAT / MAP is DISPLAYED as
 one fault value, and each CONSUMER applies its OWN documented fallback.
 
     py tests\firmware\engine\me711_sensor_fallback_proof.py            the current image
-    py tests\firmware\engine\me711_sensor_fallback_proof.py --control  + the V97 control
+    py tests\firmware\engine\me711_sensor_fallback_proof.py --control  + the 2026-09-29 control
 
-THE RULE (V98, rusEFI per-consumer semantics; hcengine.h):
+THE RULE (2026-10-01, rusEFI per-consumer semantics; hcengine.h):
     DISPLAY / measured value: CLT -40 C, IAT -40 C, MAP 0 kPa + fault bit
     (unchanged: the gauge never shows a substitute).
     CONTROL, per consumer (each rusEFI's own):
@@ -14,7 +14,7 @@ THE RULE (V98, rusEFI per-consumer semantics; hcengine.h):
       charge temperature   failed IAT -> 0 C (getTCharge: dense, rich side)
       fuel pressure        failed MAP -> the MAP estimate table
                            (mapEstimateTable); pure alpha-N never reads it
-V97 drove EVERY consumer with the display value: a failed coolant sensor
+2026-09-29 drove EVERY consumer with the display value: a failed coolant sensor
 enriched like -40 C (170 % on a warm engine), a failed IAT computed air at
 -40 C (+25 %), a failed MAP meant no air and no fuel at all.
 
@@ -33,7 +33,7 @@ cavity 26) and the main ADC (MAP AN14 = cavity 101). For each sensor:
       scales to the MAP estimate (100 kPa) - neither 0 nor the display.
   And a VALID reading of each still reads through (no fault bit).
 
-NEGATIVE CONTROL: V97 dev (E3D11C66) - the display value everywhere - must
+NEGATIVE CONTROL: 2026-09-29 dev (E3D11C66) - the display value everywhere - must
 FAIL. Pure alpha-N's independence of MAP: me711_engine_control_proof.
 """
 from __future__ import annotations

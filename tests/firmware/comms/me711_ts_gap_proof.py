@@ -18,7 +18,7 @@ byte to leave, then waits again to swallow the K-line echo. At nominal 57600
 
 against a S5500 supervision raster of 10 ms that is serviced ONLY from the
 main loop, by hc_asic_start_service(). Enabling TunerStudio on this board
-without doing something about that would have reproduced the V15 defect
+without doing something about that would have reproduced the 2026-08 defect
 exactly - a ~127 ms blocking bench print starved the same state machine and
 the ECU reset at ~140 ms every boot (the maintainer's design notes).
 
@@ -26,7 +26,7 @@ THE FIX UNDER TEST: hcts.c calls hcts_target_yield() from every bounded wait
 it owns - the transmit wait, both echo waits, the CRC loop and hcts_stall().
 On ME7.5 that hook is empty (its responder is on interrupts and a blocked main
 loop costs it nothing). On this board it makes one tick-gated call into
-hc_asic_start_service(), while the blocking reply owns the main loop. V26 also
+hc_asic_start_service(), while the blocking reply owns the main loop. 2026-09-01 also
 anchors the next runtime deadline to the prior transfer's start timestamp;
 using completion time silently adds transfer and polling latency to every
 nominal 10 ms period.
@@ -137,20 +137,20 @@ def hw_ms(instructions):
 
 # Let the platform reach its steady runtime exchange before asking anything of
 # it: boot, banner, ASIC startup handshake, then runtime frames on the 10 ms
-# raster. The V19 bench log puts LOOP well inside 200 ms.
+# raster. The 2026-08 bench log puts LOOP well inside 200 ms.
 SETTLE_MS = 300
-# V38's ASIC live-start path performs its 96-word startup handshake before the
+# 2026-09-06's ASIC live-start path performs its 96-word startup handshake before the
 # first main-loop service.  The old 600k-step calibration window predated that
 # path and ended during boot; `entries` was correctly empty, not a missing
 # metric.  This explicit warmup is also used for each injected transaction.
 #
-# RAISED FOR V40, AND MEASURED RATHER THAN GUESSED. The first
+# RAISED FOR 2026-09-06, AND MEASURED RATHER THAN GUESSED. The first
 # hc_asic_start_service entry of this image lands at simulator step 2461660:
 # hc_nvm_boot()'s append-only scan reads all sixteen 8188-byte cells before the
 # supervision link is brought up, which is 1.19M instructions on its own, and
 # 1.5M steps ended inside it. That is not a regression - a CONTROL build with
-# the two V40 yields removed reaches its first entry at step 2460017, 1643
-# steps earlier - it is the V39 append-only geometry costing what it costs.
+# the two 2026-09-06 yields removed reaches its first entry at step 2460017, 1643
+# steps earlier - it is the 2026-09-06 append-only geometry costing what it costs.
 #
 # The constant is a WARMUP, so making it too large only wastes simulator time,
 # while making it too small silently ends during boot. 3.5M leaves ~37 service
@@ -245,7 +245,7 @@ def transaction(name, rx, settle_steps, run_steps, nop_yield=False,
 
     # Include the LAST service entry before injection. Filtering only entries
     # after injection drops the very gap the negative control is meant to
-    # measure: in V21 the request arrived between two loop services, the first
+    # measure: in 2026-08 the request arrived between two loop services, the first
     # post-injection entry was 139 ms later, and the old filter began there so
     # it reported only the later 6 ms steady-state gaps.
     before = [x for x in rig.entries if x[1] < settle_steps]
@@ -370,14 +370,14 @@ def main() -> int:
         wire at the target baud, and a margin."""
         return SETTLE + steps(nbytes * (10_000.0 / HB.BAUD) + 300)
 
-    # One-word-per-window V48 takes about 7.5 s in this instruction-paced
+    # One-word-per-window 2026-09-06 takes about 7.5 s in this instruction-paced
     # model.  This is a completion allowance; the service-gap measurement
     # below remains the maximum distance between consecutive raster entries.
     BURN_RUN_MS = 9000
 
     # EVERY COMMAND THE .INI CAN SEND, and that is the point of the last two.
     #
-    # On 2026-09-04 V35 was flashed, TunerStudio read the whole page, and then
+    # On 2026-09-04 2026-09-02 was flashed, TunerStudio read the whole page, and then
     # a Burn came back with a truncated CRC - `D2 00 00 00` where `D2 02 EF 8D`
     # was calculated - followed by a page read that timed out with nothing at
     # all. The ECU had not answered badly; it had gone away. The Burn handler
@@ -403,7 +403,7 @@ def main() -> int:
         ("calibration page WRITE, one byte",
          envelope(b"W" + (2427).to_bytes(2, "big") + bytes([0x40])),
          window(40)),
-        # V40's Burn is not a request with a reply 400 ms later - it is a
+        # 2026-09-06's Burn is not a request with a reply 400 ms later - it is a
         # request whose reply waits for the WHOLE append-only commit: staging,
         # 2060 programmed words in bounded RAM-resident chunks, the DONE
         # readback, a rescan and the live source reselect. The window has to
@@ -412,7 +412,7 @@ def main() -> int:
         ("BURN - the whole record, staged and COMMITTED", envelope(b"B"),
          window(40) + steps(BURN_RUN_MS)),
     ]
-    # V40 returns Burn's acknowledgement only after DONE is visible and then
+    # 2026-09-06 returns Burn's acknowledgement only after DONE is visible and then
     # keeps executing. A successful Burn must therefore be as trap-free as
     # every ordinary TunerStudio transaction.
     EXPECT_TRAP = set()
@@ -504,9 +504,9 @@ def main() -> int:
                       steps_per_tick=HB.STEPS_PER_TICK,
                       echo=False)
     burn_rig.queue_rx(SETTLE, envelope(bytes([0x42])))
-    # Long enough for the WHOLE commit, not just the request. A V40 Burn is
+    # Long enough for the WHOLE commit, not just the request. A 2026-09-06 Burn is
     # staging, 2060 programmed words, the DONE readback, a rescan and the live
-    # source reselect.  V48's independently admitted one-word windows take
+    # source reselect.  2026-09-06's independently admitted one-word windows take
     # about 7.5 s in this simulator, so share the same explicit completion
     # allowance as the transaction census above.
     burn_rig.run(SETTLE + steps(BURN_RUN_MS))
@@ -548,7 +548,7 @@ def main() -> int:
     # drift: the configuration layer could double the work between services
     # and still pass. So the same measurement is also compared against the
     # last image before that layer existed. This is the check that would have
-    # caught the V29 growth on its own terms - as "this image does 75 % more
+    # caught the 2026-09-02 growth on its own terms - as "this image does 75 % more
     # work between supervision services than V27A", which is a fact worth
     # knowing even when the absolute margin is fine.
     ref = ROOT / "bins/hanicore/HaniCore_ME711_A1146_v27a_trigger_audit_fix"
@@ -584,13 +584,13 @@ def main() -> int:
     else:
         print("  (V27A reference absent - the relative bound is not checked)")
 
-    # Regression control for the physical defect fixed here. V25 is immutable
+    # Regression control for the physical defect fixed here. 2026-08 is immutable
     # and schedules the next runtime deadline from completion, adding transfer
     # and polling latency to every nominal period. The current image anchors
     # that deadline to the prior start and must remove the cumulative slip.
     v25 = ROOT / "bins/hanicore/HaniCore_ME711_A1146_mainrelay_v25.bin"
     v25_map = ROOT / "bins/hanicore/HaniCore_ME711_A1146_mainrelay_v25.M66"
-    import hc_board as _HB   # V25 / V27A are Porsche ME7.1.1 images: they
+    import hc_board as _HB   # 2026-08 / V27A are Porsche ME7.1.1 images: they
     _porsche = _HB.BOARD == "porsche_me711"  # run on the Porsche board's rig only
     if not _porsche:
         print("  (V25 cadence control is a Porsche image - not run on %s)" % _HB.BOARD)
@@ -612,27 +612,27 @@ def main() -> int:
         # ANCHORED TO THE FIRMWARE'S NOMINAL PERIOD, NOT TO TWO CALIBRATED
         # NUMBERS.
         #
-        # These two checks used to read "V25 cadence > 10.5 ms" and "the
+        # These two checks used to read "2026-08 cadence > 10.5 ms" and "the
         # current image removes >= 0.5 ms of slip". Both constants were
         # calibrated against c167sim's shipped timebase, and correcting that
-        # timebase moved them: V25 now measures 10.43 ms and the removed slip
+        # timebase moved them: 2026-08 now measures 10.43 ms and the removed slip
         # 0.45 ms, so both tripped while the property they stand for still
         # held perfectly.
         #
         # THE MAGNITUDE OF THE MODELLED SLIP IS NOT PHYSICAL AND NEVER WAS.
         # On the part the slip is a real SSC frame - 118 words at the
-        # corrected 1 MHz is 1.888 ms, and V25's physical telemetry showed
+        # corrected 1 MHz is 1.888 ms, and 2026-08's physical telemetry showed
         # ~11.9 ms per runtime start against a 10 ms nominal. The simulator
         # completes an SSC transfer on an instruction count instead of a shift
         # rate, so it reproduces neither 1.9 ms nor any timebase-independent
         # figure. What IS invariant, and what this control exists to prove, is
-        # the DIRECTION: V25 anchors the next deadline to completion and
+        # the DIRECTION: 2026-08 anchors the next deadline to completion and
         # therefore runs LONG, while the current image anchors it to the prior
         # start and therefore runs AT nominal.
         #
         # So both are now stated against TGT_ASIC_RUN_PERIOD_MS. They are not
         # looser - the current image must land within 0.15 ms of nominal,
-        # which is tighter than "0.5 ms better than V25" ever was, and it is
+        # which is tighter than "0.5 ms better than 2026-08" ever was, and it is
         # the half that would actually regress if the anchor moved back.
         nominal = float(_define_run_period())
         check("V25 control reproduces completion-relative cadence",

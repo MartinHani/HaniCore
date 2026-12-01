@@ -10,7 +10,7 @@ low at its centre is a false start; the stop bit sampled low is a FRAMING
 ERROR and the byte is still delivered (S0RBUF loaded, S0FE set). After a
 frame the receiver waits for a new falling edge.
 
-PINNED TO THE BENCH (V94, 2026-09-28, evidence V94_BENCH_20260928): an FTDI
+PINNED TO THE BENCH (2026-09-28, 2026-09-28, evidence V94_BENCH_20260928): an FTDI
 host at 115200 (115 385 baud) into the ECU at 57600 (S0BG 0x15 = 56 818)
 produced NO framing error over 36 'V' requests - this model decodes that
 request as 18 CF 58 FD, all four clean - while a host at 124800 (125 000)

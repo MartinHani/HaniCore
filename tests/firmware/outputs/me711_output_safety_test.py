@@ -5,7 +5,7 @@ an output, whatever the common engine logic asks for.
 
     py tests\firmware\outputs\me711_output_safety_test.py
 
-THE THREAT THIS EXISTS FOR. V20 is the first Bosch image that runs common
+THE THREAT THIS EXISTS FOR. 2026-08 is the first Bosch image that runs common
 HaniCore engine code - hcengine.c computes injection time, ignition advance
 and dwell from the calibration page on every main-loop pass. That code was
 written for a board where hcsched.c and hcinj.c drive P2, P7 and P8 directly.
@@ -166,14 +166,14 @@ def main() -> int:
           "hcsched/hcinj/hcdbw/hcboost all absent" if not absent
           else f"LINKED: {absent}")
 
-    # --- 2. RETIRED AT V63, AND REPLACED BY SOMETHING STRONGER -----------
+    # --- 2. RETIRED AT 2026-09-16, AND REPLACED BY SOMETHING STRONGER -----------
     #
     # This used to scan each HAL output function's bytes for a port or PWM SFR
     # address and fail if it found one. That was the right check for a board
     # whose HAL could not drive a pin at all: "contains no port constant" was a
     # cheap proxy for "cannot energise an output".
     #
-    # V63 GAVE THE BOARD AN OUTPUT BACK END, so hc_hal_out() and
+    # 2026-09-16 GAVE THE BOARD AN OUTPUT BACK END, so hc_hal_out() and
     # hc_hal_out_duty() now reference P2/P7/P8/DP2/DP7/DP8 and the PWM unit BY
     # DESIGN. Keeping the proxy would mean asserting the feature does not
     # exist.
@@ -226,7 +226,7 @@ def main() -> int:
     m = S.Mem(img)
     m._cbank = bytearray(0x10000)
     c = S.CPU(m, 0, 0)
-    # DPP1 WAS A LITERAL, AND IT WAS THE V52 CONST PAGE.
+    # DPP1 WAS A LITERAL, AND IT WAS THE 2026-09-12 CONST PAGE.
     # tools/lib/me711_dpp.py reads it from the map, as the startup does.
     _dpp.apply(m)
     m.sfr[0xFE10] = PI.main_regbank()          # CP, from the map

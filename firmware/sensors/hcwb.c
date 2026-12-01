@@ -676,7 +676,7 @@ static void step(hcwb_t *w, const hcwb_in_t *in)
     }
 
     /* lambda: a measurement only when everything above holds.
-       V100: NOT gated on the engine turning. rusEFI publishes lambda from
+       2026-10-03: NOT gated on the engine turning. rusEFI publishes lambda from
        the sensor's own readiness (heater_control.cpp drives the heater from
        supply + HeaterAllow; nothing in the wideband path asks whether the
        engine runs), and whether a reading may STEER FUELLING is a separate

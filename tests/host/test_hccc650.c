@@ -89,9 +89,28 @@ static void test_knock_and_shutdown(void)
     bus_reset();
     hccc650_init(&c, 0x01u);
     pump(&c, 20u);
-    hccc650_knock(&c, 3u, 2u);
-    pump(&c, 1u);
-    assert(regs[0x34] == (0x80u | (2u << 4) | 3u));
+    /* band only: 0x80 | code; bits 4..6 are the TMCC650 test mux */
+    hccc650_kn34 = 0x88u;                              /* the driver's byte */
+    pump(&c, 8u);                                      /* one refresh round */
+    assert(regs[0x34] == 0x88u);
+    hccc650_kn34 = 0xF2u;                              /* junk test bits    */
+    pump(&c, 8u);
+    assert(regs[0x34] == 0x82u);
+    /* the knock driver's sensor select (reg 0x30 bits 4..5) goes out and
+       SURVIVES two whole refresh rounds - the refresh must not write 0 */
+    hccc650_kn30 = 0x20u;
+    pump(&c, 8u);
+    assert(regs[0x30] == 0x20u);
+    regs[0x30] = 0x00u;                                /* a lost bus write  */
+    pump(&c, 16u);
+    assert(regs[0x30] == 0x20u && (c.sh[HCCC650_SH_30] & 0x30u) == 0x20u);
+    hccc650_kn30 = 0x00u;                              /* knock off: stock  */
+    hccc650_kn34 = 0x00u;
+    pump(&c, 8u);
+    assert(regs[0x30] == 0x00u && regs[0x34] == 0x83u);
+    hccc650_init(&c, 0x01u);                           /* init clears them  */
+    assert(hccc650_kn30 == 0u && hccc650_kn34 == 0u);
+    pump(&c, 20u);
     hccc650_out(&c, HCCC650_OUT_RUNON, 1u);
     pump(&c, 1u);
     hccc650_shutdown(&c);
@@ -102,7 +121,8 @@ static void test_knock_and_shutdown(void)
     assert(log_reg[1] == 0x02u && log_val[1] == 0x00u);
     hccc650_out(&c, HCCC650_OUT_RUNON, 1u);            /* ignored now       */
     assert(pump(&c, 5u) == 0u && c.phase == HCCC650_PH_DEAD);
-    printf("  knock band/gain byte; shutdown 44=00 then 02=00, then silent: OK\n");
+    printf("  knock band byte (no test-mode bits), sensor select kept by the "
+           "refresh; shutdown 44=00 then 02=00, then silent: OK\n");
 }
 
 static void test_baro(void)

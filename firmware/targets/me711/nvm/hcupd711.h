@@ -151,7 +151,7 @@ void          far hc_upd_boot_reset(void);
 
 /* ---- published: the updater STATUS CHANNEL (OCH 478..493, big-endian U16s,
  * written only by an HC_UPDATER image - in a release image these offsets are
- * the retired V45/V49 forensics, which nothing writes). Every '!' command
+ * the retired 2026-09-06/2026-09-11 forensics, which nothing writes). Every '!' command
  * answers TS_OK whatever it did (the project rules), so the host reads its
  * verdict here: it polls this 16-byte range ('O' off=478 len=16) between
  * stop-and-wait steps. A command was HANDLED once updSeq moved; it was

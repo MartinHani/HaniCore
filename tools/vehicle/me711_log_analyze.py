@@ -6,7 +6,7 @@ me711_log_analyze.py - summarise a vehicle capture into evidence.
     py tools\vehicle\me711_log_analyze.py <..._vehicle_test session folder>
     py tools\vehicle\me711_log_analyze.py --compare <session A> <session B>
 
-V100: the multi-rate session layout (fast.csv + medium.csv + slow.csv +
+2026-10-03: the multi-rate session layout (fast.csv + medium.csv + slow.csv +
 onchange.csv + snapshots.csv + the split ring files) is merged into one row
 stream, and the per-subject checks below run against the session's OWN
 metadata - the configuration decoded from its page, the logging profile and
@@ -16,7 +16,7 @@ scheduler-load comparison the D3 question needs (profile, measured rates,
 schedulerExecuted / Late / Missed / MaxLatency and the two ratios, per rpm
 band), which is why the next car test takes two captures.
 
-V99: A me711_vehicle_test.py SESSION (fast.csv + slow.csv + events.csv +
+2026-10-02: A me711_vehicle_test.py SESSION (fast.csv + slow.csv + events.csv +
 kline.csv + etb_events.csv) is recognised by its metadata. The fast rows,
 with the slow channels carried forward, go through every check below, and
 the session checks add what only the firmware's EVENT RING can say:
@@ -76,7 +76,7 @@ DBW_FAULT_BITS = {0x0001: "calibration", 0x0002: "pedal pair",
 CUT_BITS = {1: "overrun (DFCO)", 2: "rev limiter", 4: "overboost",
             8: "engine protection"}
 AUX_START, FAST2_START, OCH2_START = 724, 950, 1024
-# V97: the wideband's own words (firmware/sensors/hcwb.h via ts_semantics_me711)
+# 2026-09-29: the wideband's own words (firmware/sensors/hcwb.h via ts_semantics_me711)
 try:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "lib"))
     import hcpaths  # noqa: F401,E402  (puts every tools/ and tests/ module on sys.path)
@@ -215,7 +215,7 @@ def analyse(log: Log) -> dict:
             add("transient_large", i, "wall-film share %.0f us is > 60 %% of "
                 "the want (%.0f us) - check X / tau" % (c, w))
 
-    # ---- lambda: validity per bank, and WHY (V97 lamWhy), faults, link
+    # ---- lambda: validity per bank, and WHY (2026-09-29 lamWhy), faults, link
     lam = log.col("lambda1X1000")
     lst = log.col("lambdaStatus")
     tps = log.col("tpsX10")
@@ -294,7 +294,7 @@ def analyse(log: Log) -> dict:
                     add("tipin_rich", i, "tip-in %.0f %%/s: lambda %.2f - rich"
                         % (rate, lo), tps_rate=round(rate), lam=lo)
 
-    # ---- knock (V97): per-cylinder detections, retard, sensor faults, why
+    # ---- knock (2026-09-29): per-cylinder detections, retard, sensor faults, why
     #      windows were not taken, and each cylinder's level for tuning
     kstate = log.col("knockState")
     if log.has("knockState"):
@@ -339,7 +339,7 @@ def analyse(log: Log) -> dict:
         if cyl:
             F["_knock_cyl"] = cyl
 
-    # ---- VVT (V97): faults and tracking
+    # ---- VVT (2026-09-29): faults and tracking
     for b in (1, 2):
         st = log.col("vvt%dState" % b)
         if not log.has("vvt%dState" % b):
@@ -384,7 +384,7 @@ def analyse(log: Log) -> dict:
         prev = v
     for i in rising(log.col("dtcMil")):
         add("mil", i, "MIL requested (a MIL-class trouble code is active)")
-    # celState (V97): bits 0..7 mode, bit 8 the lamp command, bit 9 the MIL
+    # celState (2026-09-29): bits 0..7 mode, bit 8 the lamp command, bit 9 the MIL
     # request, bit 10 the stage enabled and routed. The key-on test (modes
     # 2/3) is not a fault; a lamp command outside it without a request is.
     cel = log.col("celState")
@@ -420,11 +420,11 @@ def analyse(log: Log) -> dict:
     STEADY_S = 1.0
     load = log.col("engLoad")
     tgt = log.col("lambdaTarget")
-    # logs written through a pre-V98 .ini carry lambdaTarget x1000 (it was
+    # logs written through a pre-2026-10-01 .ini carry lambdaTarget x1000 (it was
     # declared scale 1 - bug B1): a target above 5 is that, not a lambda
     tgt = [None if v is None else (v / 1000.0 if v > 5 else v) for v in tgt]
     cut = log.col("fuelCut")
-    # V98: with closed loop on, the measured lambda already carries the trim
+    # 2026-10-01: with closed loop on, the measured lambda already carries the trim
     # - what the VE table alone would have given is measured x (1 + trim)
     trim = log.col("stftBank1") if log.has("stftBank1") else [0.0] * len(R)
     cells = {}
@@ -461,7 +461,7 @@ def analyse(log: Log) -> dict:
                 "LOW (lean)" if c["ve_evidence_pct"] > 0 else "HIGH (rich)"),
              **c} for c in ve]
 
-    # ---- V98 closed loop: a trim parked at its limit is a VE cell that is
+    # ---- 2026-10-01 closed loop: a trim parked at its limit is a VE cell that is
     # wrong by more than the loop may correct
     if log.has("stftBank1"):
         st = log.col("stftState")
@@ -483,7 +483,7 @@ def analyse(log: Log) -> dict:
 
 
 def tune_check(page: bytes, ini_text: str) -> list:
-    """V98r2: what TunerStudio's VE Table Generator got wrong on the car page
+    """2026-10-02: what TunerStudio's VE Table Generator got wrong on the car page
     (2026-10-02) - checked on the page the car ran with. The VE load axis is
     in the load source's units: THROTTLE % under the two alpha-N strategies
     (0..100 %; a row past 100 % is never reached, a first row of 10 % or more
@@ -529,7 +529,7 @@ def tune_check(page: bytes, ini_text: str) -> list:
     return out
 
 
-# ===================================================== V99: sessions ===
+# ===================================================== 2026-10-02: sessions ===
 def is_session(folder: Path) -> bool:
     m = folder / "metadata.json"
     if not m.exists():
@@ -541,8 +541,8 @@ def is_session(folder: Path) -> bool:
 
 
 def _analog_names(row):
-    # V100 recorded AN2 under a false supply-reference name. Preserve the
-    # historical file; give its physical channel the V101 name on reading.
+    # 2026-10-03 recorded AN2 under a false supply-reference name. Preserve the
+    # historical file; give its physical channel the 2026-10-04 name on reading.
     if "adc02_IPV" not in row and "adc02_TPSREF" in row:
         row["adc02_IPV"] = row["adc02_TPSREF"]
     return row
@@ -559,7 +559,7 @@ class SessionLog(Log):
     """fast.csv rows (t) with the MEDIUM and SLOW channels carried forward,
     under the names the capture checks use (rpm, syncState ...).
 
-    V100: medium.csv joined the pair. The slower a channel's group, the
+    2026-10-03: medium.csv joined the pair. The slower a channel's group, the
     staler its value on a given row - `self.group` says which group each
     channel came from so a finding can state it (`stale_group`)."""
 
@@ -648,13 +648,13 @@ def analyse_session(folder: Path, log: Log) -> dict:
 
     ev = _csv(folder / "events.csv")
     last_dbw_fault = None
-    # V100: STALE RING RECORDS ARE NOT THIS SESSION'S EVENTS.
+    # 2026-10-03: STALE RING RECORDS ARE NOT THIS SESSION'S EVENTS.
     #
     # The ECU event ring is battery-backed and is NOT cleared between
     # sessions, so a session's events.csv begins with whatever the previous
     # run left behind. Those records have no host timestamp (the reader
     # writes t_host empty, which prints as t=-1.00) and an ecu_ms from the
-    # PREVIOUS power-on. V99 reported them as current-session findings: the
+    # PREVIOUS power-on. 2026-10-02 reported them as current-session findings: the
     # 01:28:15 session's analysis lists an ETB fault and a
     # "PROTECTION: THROTTLE FAULT rev limit @ 2301 rpm" that in fact happened
     # in the 01:13:56 session, while fuelCut was 0 in all 696 of its own rows
@@ -711,8 +711,8 @@ def analyse_session(folder: Path, log: Log) -> dict:
         elif typ == "LAMDYN" and ("STUCK" in text or "NOT proven" in text):
             add("lambda_dynamics", t, text)
         elif typ == "KLINE":
-            # V100: RECONCILE AGAINST THE AUTHORITATIVE COUNTER, do not just
-            # repeat the ring text. V99's analysis of the 00:28:13 session
+            # 2026-10-03: RECONCILE AGAINST THE AUTHORITATIVE COUNTER, do not just
+            # repeat the ring text. 2026-10-02's analysis of the 00:28:13 session
             # listed 54 "ECU framing counter = 284 ... 356" findings while
             # that session's own rxFrameErr channel never exceeded 2 over
             # 41 063 requests - a reported fault that the log's own
@@ -792,10 +792,10 @@ def analyse_session(folder: Path, log: Log) -> dict:
 
     # sequential ignition order (the last spark's slot, sampled)
     #
-    # V100: ONLY WHERE THE FIRING ORDER MEANS ANYTHING. Under wasted COP each
+    # 2026-10-03: ONLY WHERE THE FIRING ORDER MEANS ANYTHING. Under wasted COP each
     # coil fires twice per cycle and the companion pair (1+4, 2+3 on a
     # 1-3-4-2) fires TOGETHER, 360 deg apart, so consecutive sampled sparks
-    # are not expected to walk the firing order at all. V99 ran this test on
+    # are not expected to walk the firing order at all. 2026-10-02 ran this test on
     # the AWT's wasted-COP sessions anyway and reported "766 sequential
     # sparks sampled, 41 out of order" plus five "not the firing order"
     # findings - none of which were evidence of anything
@@ -876,7 +876,7 @@ def analyse_session(folder: Path, log: Log) -> dict:
     return F
 
 
-# ============================================= V100: by subject, by config ==
+# ============================================= 2026-10-03: by subject, by config ==
 TICKS_PER_MS = 1250.0      # TGT_TICKS_PER_MS_X10 12500 -> 0.8 us a tick
 TICKS_PER_MS_C4 = 750.0    # the 2.7T ME7.1 C4 at 24 MHz (7500)
 
@@ -886,7 +886,7 @@ def ticks_per_ms(log):
     sig = str((log.meta.get("identity") or {}).get("signature") or "")
     return TICKS_PER_MS_C4 if "ME71C4" in sig else TICKS_PER_MS
 LAT_BOUND_MS = 1.0         # the project rules: the documented polled bound
-LAT_V99_MS = 2.11          # the worst the V99 car sessions measured (B2)
+LAT_V99_MS = 2.11          # the worst the 2026-10-02 car sessions measured (B2)
 IDLE_PW_NORM_MS = 3.5      # CARTEST_ANALYSIS B6: a 1.8T idle norm 2.5..3.5
 # hcsched_dry.c hc_plan_out(): HC_PLAN_SLOT_ALL becomes ONE call,
 # hc_hal_out_group(base, 0x00FF) - every slot of the class at once. So
@@ -943,7 +943,7 @@ def analyse_v100(folder: Path, log) -> tuple:
     # a state that fell without the ring saying why
     # Only while the engine is TURNING on both sides of the step: losing
     # sync at rpm 0 is the engine stopping, which is not a trigger defect
-    # (every V99 key-off produced one of these).
+    # (every 2026-10-02 key-off produced one of these).
     sy = log.col("syncState")
     for i in range(1, len(R)):
         a, b = sy[i - 1], sy[i]
@@ -1052,7 +1052,7 @@ def analyse_v100(folder: Path, log) -> tuple:
              % int(sch["spark_skips"]))
     # output masks against what the configuration can produce
     # THE MASK CHECKS ONLY APPLY WHILE THE ENGINE RUNS, and ALL_SLOTS is
-    # never a per-cylinder mask. Both rules come from real V99 data: a first
+    # never a per-cylinder mask. Both rules come from real 2026-10-02 data: a first
     # version of this check reported the AWT's batch pulses (injOnMask 0xff,
     # which is what HC_PLAN_SLOT_ALL means) and its key-on priming samples as
     # "a bit above the configured 4 cylinders". Neither was a defect, and a
@@ -1560,8 +1560,18 @@ def analyse_v100(folder: Path, log) -> tuple:
                    10: "DEADLINE - no flash window while the engine turned "
                        "(fixed 2026-10-12: a Burn while running waits for the "
                        "engine stop)"}.get(low, "unknown")
-            add("burn_error", i, "Burn error 0x%04X (%s) - the tune was NOT "
-                "written to flash" % (int(err[i]), why), code=err[i])
+            if pe is None:
+                # 2026-11-28: set already in the first row = a flag latched
+                # by the boot-time store scan (an older unfinished record,
+                # e.g. a Burn cut by a key-off), not a Burn of this session
+                add("burn_error_latched", i, "nvmError 0x%04X (%s) was already "
+                    "set when the session started: an older unfinished record "
+                    "in the store, latched at boot - not a Burn of this "
+                    "session (the tune in use: nvmGeneration)" % (int(err[i]), why),
+                    code=err[i])
+            else:
+                add("burn_error", i, "Burn error 0x%04X (%s) - the tune was NOT "
+                    "written to flash" % (int(err[i]), why), code=err[i])
         pc = com[i] if com[i] is not None else pc
         pe = err[i]
 
@@ -1569,7 +1579,7 @@ def analyse_v100(folder: Path, log) -> tuple:
     return F, S
 
 
-# ===================================================== V100: --compare =====
+# ===================================================== 2026-10-03: --compare =====
 COMPARE_KEYS = ("executed", "late", "missed", "max_latency_ms",
                 "late_per_executed", "missed_per_executed")
 
@@ -1665,7 +1675,7 @@ def main(argv=None) -> int:
         for k, v in analyse_session(folder, log).items():
             F.setdefault(k, []).extend(v)
         vF, subjects = analyse_v100(folder, log)
-        # the V100 scheduler checks compute the same thing from the same
+        # the 2026-10-03 scheduler checks compute the same thing from the same
         # channels with the ratios and the rpm bands, so the capture-era
         # one-liners would only duplicate them in the report
         for k in ("scheduler_latency", "scheduler_late", "scheduler_missed",

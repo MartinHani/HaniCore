@@ -8,8 +8,8 @@
  * MEASURED, and why it exists. hc_validate() reads the page thousands of
  * times a pass. Through the hcfar_me711.c thunk every read is CALLS + CALLA +
  * RET + RETS, and c167sim put the worst S5500 service gap during an injector
- * ROUTING write at 8.29 ms on V81 against 6.00 ms on V80 (budget 10 ms); the
- * real ECU logged ~4 asicTimeouts per 12 such writes on V81
+ * ROUTING write at 8.29 ms on 2026-09-25 against 6.00 ms on 2026-09-25 (budget 10 ms); the
+ * real ECU logged ~4 asicTimeouts per 12 such writes on 2026-09-25
  * (tools/me711_pinwrite_gap_proof.py).
  *
  * These are EXACTLY hcconfig.c's hc_cal_u8()/hc_cal_u16(): the scalars from

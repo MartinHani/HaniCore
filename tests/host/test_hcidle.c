@@ -442,6 +442,94 @@ static void test_dashpot(void)
     printf("dashpot: not after a start, only after a release\n");
 }
 
+/* 2026-11-27, 018DC car (A4 B5 AJL): after a blip the engine fell 2451 ->
+   290 rpm in ~2.6 s and stalled while the dashpot (1.0 s hold + 1.5 s decay)
+   held the trim with P = 0. The plant here: 25 % pedal for 2 s, release, and
+   a torque loss for 1.5 s from the release (the lean tip-out) - 500 rpm of
+   the accessory kind. With the catch, a falling engine BELOW target under the
+   dashpot is in closed loop (state CLOSED | DASH): the floor rises above
+   base + held trim + adder at once, the idle spark gets full authority (no
+   soft entry), and the dip is shallower. */
+static double catch_run(unsigned char *saw_catch, int *spark_first,
+                        unsigned int *floor_gain)
+{
+    hcidle_cfg_t c = cfg();
+    hcidle_tcfg_t tc = tcfg();
+    hcidle_t d;
+    hcidle_timing_t t;
+    eng_t g;
+    unsigned int k;
+    double mn = 1e9, adv = 0.0;
+    int first = 0;
+    unsigned int since = 0u;
+    c.dash_x10 = 15u; c.dash_hold_ms = 1000u; c.dash_decay_ms = 1500u;
+    tc.soft_ms = 1000u;
+    memset(&t, 0, sizeof t);
+    settle(&d, &c, &g);
+    (void)run(&d, &c, &g, 100u, 250u, 0u, 0);        /* 2 s at 25 % pedal */
+    *saw_catch = 0u;
+    *floor_gain = 0u;
+    for (k = 0u; k < 300u; k++) {                      /* 6 s released */
+        hcidle_in_t in = in_of(&g, 0u);
+        unsigned int pos = hcidle_step(&d, &c, &in, DT);
+        double eq;
+        int a;
+        g.load = (k < 75u) ? 500.0 : 0.0;              /* the lean tip-out */
+        a = hcidle_timing_step(&t, &tc, hcidle_closed_arg(d.state),
+                               in.rpm, in.target_rpm, DT);
+        if ((d.state & (HCIDLE_S_CLOSED | HCIDLE_S_DASH))
+            == (HCIDLE_S_CLOSED | HCIDLE_S_DASH)) {
+            unsigned int open = (unsigned int)(65 + d.i_x10) + 15u;
+            /* the strongest idle spark in the first 300 ms of the catch */
+            if (since < 300u && a > first) first = a;
+            since = (unsigned int)(since + DT);
+            *saw_catch = 1u;
+            if (pos > open && pos - open > *floor_gain) *floor_gain = pos - open;
+        }
+        adv = a / 10.0;
+        g.hist[2] = g.hist[1]; g.hist[1] = g.hist[0]; g.hist[0] = pos / 10.0;
+        eq = 130.0 * g.hist[2] - g.load + 15.0 * adv;
+        if (eq < 0.0) eq = 0.0;
+        g.rpm += (eq - g.rpm) * (DT / 300.0);
+        if (g.rpm < mn) mn = g.rpm;
+    }
+    *spark_first = first;
+    return mn;
+}
+
+static void test_catch(void)
+{
+    unsigned char saw;
+    int first;
+    unsigned int gain;
+    double mn = catch_run(&saw, &first, &gain);
+    printf("catch: release + 1.5 s torque loss under a 1.5 %% dashpot: lowest %.1f rpm, "
+           "closed loop under the dashpot %s, first idle spark %d (0.1 deg), floor "
+           "above base+trim+adder by up to %u (0.1 %%)\n",
+           mn, saw ? "yes" : "NO", first, gain);
+    assert(saw);                    /* below target the loop runs */
+    assert(first > 60);             /* no 1 s soft entry: > 6 deg within 0.3 s */
+    assert(gain >= 2u);             /* P (kp 0.03 %/rpm) adds air on top of the adder */
+    assert(mn > 450.0);
+}
+
+static void test_timing_catch(void)
+{
+    hcidle_tcfg_t c = tcfg();
+    hcidle_timing_t t;
+    memset(&t, 0, sizeof t);
+    c.soft_ms = 1000u;
+    /* the catch: full authority on the first step */
+    assert(hcidle_timing_step(&t, &c, HCIDLE_TIM_CATCH, 750u, 800u, DT) == 50);
+    /* the ordinary closed loop keeps its soft entry */
+    (void)hcidle_timing_step(&t, &c, 0u, 750u, 800u, DT);
+    assert(hcidle_timing_step(&t, &c, 1u, 750u, 800u, DT) == 1);
+    assert(hcidle_closed_arg(HCIDLE_S_CLOSED) == 1u);
+    assert(hcidle_closed_arg(HCIDLE_S_CLOSED | HCIDLE_S_DASH) == HCIDLE_TIM_CATCH);
+    assert(hcidle_closed_arg(HCIDLE_S_DASH) == 0u);
+    printf("idle timing catch: full authority at once, soft entry kept otherwise\n");
+}
+
 /* 2026-10-15, car: a positive trim wound to its limit (a stumbling cold
    engine) must not hold the throttle open once the engine is above target +
    band with the pedal released - rusEFI applies no closed-loop correction
@@ -485,6 +573,8 @@ int main(void)
     test_timing_load_step();
     test_timing_fuzz();
     test_dashpot();
+    test_catch();
+    test_timing_catch();
     printf("hcidle: ALL PASS\n");
     return 0;
 }

@@ -104,4 +104,14 @@ unsigned int HC_COLD hc_hal_deadline_out(unsigned char base, unsigned int mask,
                                  unsigned char on);
 unsigned int hc_hal_deadline_ports(unsigned char base, unsigned int mask,
     unsigned char physical, unsigned char on);
+#if TGT_HWCMP_IGN
+/* hardware-compare coils (hchal_me711.c): armed this far ahead, never closer */
+#define HC_DL_HW_LEAD ((unsigned int)US_TO_TICKS(300u))
+#define HC_DL_HW_MIN  ((unsigned int)US_TO_TICKS(40u))
+unsigned int hc_hal_ign_arm(unsigned int which, unsigned char physical,
+                            unsigned char on, unsigned int at);
+void hc_hal_ign_hw_service(void);
+extern unsigned char HC_C4FAR hc_hw_off_pend;   /* lanes whose OFF toggle is armed, not yet verified */
+void far hc_hal_ign_hw_service_f(void);
+#endif
 #endif

@@ -10,7 +10,7 @@
  *   MODEL  the 5-baud decoder (the image's is GPT/port sampling in
  *          hckwp_me711.c, proven by me711_kwp_entry_proof and on the bench),
  *          the UART at a wrong rate (a byte sent at another rate arrives as a
- *          different byte, never as a framing error - V94 bench), the host
+ *          different byte, never as a framing error - 2026-09-28 bench), the host
  *          adapter's echo, and the hcts rate follower (boot 57600 hunting; a
  *          hunting link follows after HUNT_FOLLOW bad requests, a locked one
  *          after LOCK_FOLLOW - the maintainer's design notes; the image's

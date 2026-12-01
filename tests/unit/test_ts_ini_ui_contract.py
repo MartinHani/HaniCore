@@ -6,7 +6,7 @@ actually reached hardware.
     py -m pytest tests/unit/test_ts_ini_ui_contract.py -q
 
 The two defects are not invented for this test. They are the exact lines that
-were in the frozen V29 .ini on 2026-09-02 when the bench pressed "window at
+were in the frozen 2026-09-02 .ini on 2026-09-02 when the bench pressed "window at
 word 12" and nothing went out on the wire:
 
     field = "me711_s5500_static_map puts coolant at word 21-23 and    <- no "
@@ -73,7 +73,7 @@ def test_an_unterminated_label_is_caught(tmp_path):
 
 
 def test_an_output_channel_in_a_field_is_caught(tmp_path):
-    # The V29 line, verbatim. (V89: s5500Base is shown as a readout now.)
+    # The 2026-09-02 line, verbatim. (2026-09-26: s5500Base is shown as a readout now.)
     t = dev_text().replace('      readout = s5500BaseGauge',
                             '      field = "window base", s5500Base', 1)
     msgs = [m for _n, m in audit_text(tmp_path, t)]
@@ -96,7 +96,7 @@ def test_a_gauge_with_no_definition_is_caught(tmp_path):
 
 
 def test_a_menu_pointing_at_no_dialog_is_caught(tmp_path):
-    # The entry is a groupChildMenu since the V89 rusEFI pass (Controller /
+    # The entry is a groupChildMenu since the 2026-09-26 rusEFI pass (Controller /
     # Developer diagnostics); mutate whichever keyword carries it.
     t = dev_text().replace('Menu = hcS5500, ', 'Menu = hcS5500Typo, ', 1)
     assert 'hcS5500Typo' in t, 'the mutation found no hcS5500 menu entry'

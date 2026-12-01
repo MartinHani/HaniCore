@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 r"""
-me711_dbw_audit_proof.py - the V97 DBW audit changes, executed in the linked
+me711_dbw_audit_proof.py - the 2026-09-29 DBW audit changes, executed in the linked
 image (c167sim), through the controller's own accessors.
 
     py tests\firmware\dbw\me711_dbw_audit_proof.py            the image me711_image names
-    py tests\firmware\dbw\me711_dbw_audit_proof.py --control  V96 frozen: must FAIL
+    py tests\firmware\dbw\me711_dbw_audit_proof.py --control  2026-09-28 frozen: must FAIL
 
-WHAT CHANGED (the maintainer's design notes "V97 audit"; each compared with the
+WHAT CHANGED (the maintainer's design notes "2026-09-29 audit"; each compared with the
 AWT's own Bosch DLR, an OEM-firmware analysis script (not published)):
 
   A  BATTERY COMPENSATION   duty = (P+I+D+FF) x 13.5 V / battery, factor held
@@ -16,7 +16,7 @@ AWT's own Bosch DLR, an OEM-firmware analysis script (not published)):
                             that lasts latches; 0 = latch on the first sample.
   C  CFG IS LIVE            a page that does not describe a throttle refuses
                             (OFF, bit CFG) and runs again once fixed - no
-                            reboot (V96 latched it).
+                            reboot (2026-09-28 latched it).
   D  KEY-ON CLEARS          a latched fault clears on a key-on edge with the
                             engine stopped, not with rpm, not without an edge.
   E  COMMISSION OVERRIDE    hc_dbw_override() runs the closed loop to a set
@@ -160,7 +160,7 @@ def vector_b(r):
           latched_at is not None and 140 <= latched_at <= 150
           and s["faults"] & DC.F["TPS_PAIR"] and s["on"] == 0,
           "latched after %s ms faults 0x%X" % (latched_at, s["faults"]))
-    # debounce 0 = the first bad sample (V96 behaviour, kept selectable)
+    # debounce 0 = the first bad sample (2026-09-28 behaviour, kept selectable)
     r.baseline()
     r.set16("CFG_U_DBW_FAULT_DEBOUNCE_MS", 0)
     r.pedal(400)

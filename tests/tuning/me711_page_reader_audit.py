@@ -11,7 +11,7 @@ actually read at runtime, and does the TunerStudio interface say so?
                                                      directions of disagreement
 
 WHY. the project rules: "A dead knob is allowed; a silent one is not."
-ts_ini_dead_knob_proof holds that line for the DBW slots only. On V89 the same
+ts_ini_dead_knob_proof holds that line for the DBW slots only. On 2026-09-26 the same
 question asked of the WHOLE page found, among others, that no linked module
 reads revLimit / revlimMode / revlimPattern - there is no rev limiter in the
 ME7.1.1 build (ENG_CUT_REV is ORed in only by the deferred ME7.5 scheduler) -
@@ -37,7 +37,7 @@ LIMITS, stated so nobody reads more into it: this is a TEXT search of C
 sources for the defining macro, resolved against the linked module list. A
 field read by computed offset or from assembly would be reported NONE. So a
 NONE is a question to answer before a caption claims "unused", not an answer.
-Every entry of gen_ts_ux_me711.UNUSED was checked by hand as well (V89: all
+Every entry of gen_ts_ux_me711.UNUSED was checked by hand as well (2026-09-26: all
 SEEDED hits are hc_cal_set_* default writes; the only config-manager READS are
 the uMagic / uSchema identity checks, which are exempt).
 
@@ -251,8 +251,8 @@ def self_test() -> int:
                                           "" if not base else ": %s" % base))
     ok &= not base
     # THE PROBE IS CHOSEN FROM THE LIVE LISTS, NOT HARDCODED. This read
-    # "revLimit" from V89, when nothing in the image implemented a rev
-    # limiter; V98 added one, revLimit left UNUSED, and removing it from a
+    # "revLimit" from 2026-09-26, when nothing in the image implemented a rev
+    # limiter; 2026-10-01 added one, revLimit left UNUSED, and removing it from a
     # set it was no longer in mutated nothing - the control had quietly
     # stopped testing while still printing a verdict.
     cls = {ts: c for ts, _m, c, _w in classify()[0]}

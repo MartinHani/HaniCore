@@ -5,7 +5,7 @@ seen to accept?
 
     py tests\tuning\ts_ini_grammar_proof.py [--ini path] [--no-mutate]
 
-WHY THIS EXISTS. On 2026-09-03 the V34 `.ini` failed T0 in real TunerStudio
+WHY THIS EXISTS. On 2026-09-03 the 2026-09-02 `.ini` failed T0 in real TunerStudio
 3.3.01, before the ECU was even connected:
 
     Invalid Ini entry in Loading Tables
@@ -327,7 +327,7 @@ NL = chr(10)
 def _eighth_field_on_first_frontpage_indicator(text: str) -> str:
     """Give the FIRST [FrontPage] indicator one field too many, wherever it
     happens to be and whatever it is about. 1235 corpus occurrences carry
-    seven; eight is the latent V34 defect this mutation exists to prove the
+    seven; eight is the latent 2026-09-02 defect this mutation exists to prove the
     gate can see."""
     out, in_front, done = [], False, False
     for line in text.splitlines(keepends=True):
@@ -363,7 +363,7 @@ def _drop_last_field_of_first_curve_xaxis(text: str) -> str:
 MUTATIONS = [
     # STRUCTURAL: these anchored on the literal tracer ("fuelRpmAx, rpm",
     # "ignLoadAx, engLoad", "Ignition advance") and went inapplicable when
-    # V98 moved the tracers to the fast block and renamed the table. They
+    # 2026-10-01 moved the tracers to the fast block and renamed the table. They
     # now match the AXIS, whatever its tracer or title.
     ("an axis with only its constant - THE V34 DEFECT",
      lambda t: re.sub(r"(      xBins = fuelRpmAx), \w+\n",

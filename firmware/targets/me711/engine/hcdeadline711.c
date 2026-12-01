@@ -76,12 +76,41 @@ unsigned long hc_deadline_capture_time(void)
     return n;
 }
 
+#if TGT_HWCMP_IGN
+/* A hardware-capable coil ON the executor reached late (a long history unit
+   ahead of it - bench analyser 2026-11-27: 126..207 ticks late, 1..11 % of the
+   dwells at 4000 rpm) is STARTED LATE, not refused: a dwell 300 us short still
+   sparks, a refused one loses the whole spark. Software edges keep 125. */
+#define HC_DL_HW_LATE 300uL
+#endif
+#if TGT_HWCMP_IGN
+/* a coil edge the hardware compare can take: every routed coil lane is a
+   CAPCOM1 pin (CC0..CC6) - a coil on cavity 7 (CC7) keeps the whole class
+   on the software path */
+#define HW_NODE(t) (((t)==HC_DL_DWELL || (t)==HC_DL_SPARK)                     && !(hc_dl_route_phys[0] & (0x00FFu ^ TGT_HWCMP_IGN_LANES)))
+#endif
+
+#if TGT_HWCMP_IGN
+#define HC_DL_ON_LATE(t) ((t)==HC_DL_DWELL?HC_DL_HW_LATE:125uL)   /* every coil of a hardware-compare board is a lane (TGT_HWCMP_IGN_LANES) */
+#else
+#define HC_DL_ON_LATE(t) 125uL
+#endif
 static void arm_next(void)
 {
     unsigned long n = now_ticks();
     long left = (hc_dl_q_head >= HC_DL_N) ? HC_DL_CHECKPOINT
                                       : (long)(hc_dl_q_time[hc_dl_q_head] - n);
     unsigned int delay;
+#if TGT_HWCMP_IGN
+    /* a coil head: wake HC_DL_HW_LEAD ahead to arm it; one already inside
+       HC_DL_HW_MIN waits for its own tick (software) - never a wake that
+       finds it neither armable nor due */
+    if (hc_dl_q_head < HC_DL_N && HW_NODE(hc_dl_q_type[hc_dl_q_head] & 15u)
+        && left > (long)HC_DL_HW_MIN)
+        left = (left > (long)HC_DL_HW_LEAD) ? left - (long)HC_DL_HW_LEAD : 0L;
+    /* armed lanes are verified at the next entry or by the 1 ms supervisor:
+       no wake of their own (a verify wake per edge doubled CC25's CPU) */
+#endif
     CC25IE = 0;
     CC25IR = 0;
     if (left > HC_DL_CHECKPOINT) delay = HC_DL_CHECKPOINT;
@@ -233,6 +262,9 @@ void hc_deadline_dispatch(void)
        it (me711_runtime_fault_proof Q1 writes 254). An empty head (NONE)
        needs no validation, so nothing can collide with it. */
     unsigned char checked=HC_DL_NONE;
+#if TGT_HWCMP_IGN
+    unsigned char hw_now=0u;   /* this edge is being armed early (hctarget.h TGT_HWCMP_IGN) */
+#endif
     unsigned int *owner;
     hc_dl_beat++;
     /* Drain due heads before history. After one history unit, check again.
@@ -241,6 +273,12 @@ void hc_deadline_dispatch(void)
        Each edge has its own lock; crank/cam can preempt between edges. */
     if((CC25IC&0x7fu)!=HC_IC(TGT_ILVL_DEADLINE,TGT_GLVL_DEADLINE)
         || (CCM6&0x00f0u)!=0x0040u) hc_dl_corrupt=1u;
+#if TGT_HWCMP_IGN
+    /* armed coil lanes past their tick: once per entry, and only in an
+       entry with no history to run - the long history entries must not grow
+       (slice budget 160 us); entries are frequent, a lane waits briefly */
+    if(hc_dl_done_head==HC_DL_NONE && hc_hw_off_pend) { LOCK(ps); hc_hal_ign_hw_service(); UNLOCK(ps); }
+#endif
     while(total<4u) {
         i=hc_dl_q_head;
         /* Only this executor changes the head above planner priority. */
@@ -253,7 +291,19 @@ void hc_deadline_dispatch(void)
         }
         LOCK(ps);
         n=now_ticks();
+#if TGT_HWCMP_IGN
+        /* only as an entry's FIRST unit: an early coil behind an injector
+           close made one entry 168.5 us (budget 160, me711_executor_slice_proof);
+           otherwise arm_next() requests this level again at once */
+        if(i!=HC_DL_NONE) command=n-hc_dl_q_time[i];
+        if(i!=HC_DL_NONE && !total && (long)command<=-(long)HC_DL_HW_MIN
+           && (long)command>=-(long)HC_DL_HW_LEAD && HW_NODE(type)) {
+            hw_now=1u;command=0uL;        /* armed early: not late by definition */
+        }
+        if(i==HC_DL_NONE || (long)command<0) {      /* an early arm has command 0 */
+#else
         if(i==HC_DL_NONE || (long)(command=n-hc_dl_q_time[i])<0) {
+#endif
             UNLOCK(ps);
             checked=i;      /* not taken: the same node on the next unit */
             if(worked && hc_dl_done_head==HC_DL_NONE) break;
@@ -296,7 +346,7 @@ void hc_deadline_dispatch(void)
         if(!(c&1u)) {
             /* 125 ticks = 4000 CPU clocks (100 us at 40 MHz, 167 us at 24 MHz): the
                executor's own latency, so a CPU-time bound, in ticks on purpose */
-            if(command>125uL || (trg_state<TRG_SYNC_CRANK && !hc_prime_on)
+            if(command>HC_DL_ON_LATE(type) || (trg_state<TRG_SYNC_CRANK && !hc_prime_on)
                 || hc_dl_inhibit || stale
                 || (eng_fuelcut&ENG_CUT_LIMP) || (type==HC_DL_OPEN && (eng_fuelcut&FUEL_CUTS))) allowed=0u;
             else if(!index) allowed=(unsigned char)~hc_ign_ovd_latch;
@@ -348,8 +398,16 @@ void hc_deadline_dispatch(void)
             }
         }
         if(actual) {
+#if TGT_HWCMP_IGN
+            if(hw_now) { actual=(unsigned char)hc_hal_ign_arm(actual,physical,(unsigned char)(!(c&1u)),(unsigned int)hc_dl_q_time[i]);
+                         total=3u; }   /* + the total++ below: an early arm ends the entry */
+            else
+#endif
             actual=(unsigned char)hc_hal_deadline_ports((unsigned char)(index?HC_OUT_INJ1:HC_OUT_IGN1),actual,physical,(unsigned char)(!(c&1u)));
         }
+#if TGT_HWCMP_IGN
+        hw_now=0u;      /* per unit: a refused early arm (stale, cut) left it set and the NEXT edge - already due - was armed behind T1 */
+#endif
         elapsed=(unsigned int)(T1-(unsigned int)n);
         n+=elapsed;command+=elapsed;
         if(c==0u) { hc_dl_on_ign|=actual; hc_rt_ign_fresh|=actual; }
@@ -427,5 +485,9 @@ void hc_cc25_isr(void) interrupt TGT_TRAP_CC25INT using DLBANK
 
 unsigned long far hc_deadline_now_f(void) { return now_ticks(); }
 void far hc_deadline_arm_f(void) { arm_next(); }
+#if TGT_HWCMP_IGN
+/* the 1 ms supervisor (far code) corrects a coil lane whose OFF toggle did not happen */
+void far hc_hal_ign_hw_service_f(void) { hc_hal_ign_hw_service(); }
+#endif
 
 

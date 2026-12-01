@@ -24,7 +24,7 @@ allowed, rebinding is not. Exit 1 on any lost/changed binding.
 
     py tools\tuning\ts_ini_control_inventory.py <before.ini> <after.ini> --reorganized-menu
 
-A MENU REORGANISATION (the V89 rusEFI-alignment pass) moves entries between
+A MENU REORGANISATION (the 2026-09-26 rusEFI-alignment pass) moves entries between
 menus, merges dialogs and embeds curves, so "the menu is identical" and "each
 binding occurs as often as before" are the wrong questions. With this flag
 the question becomes WHAT A TUNER CAN STILL REACH, walked from [Menu] through

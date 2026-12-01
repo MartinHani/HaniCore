@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 r"""
-me711_link_rate_proof.py - the V94 serial link, executed out of the LINKED
+me711_link_rate_proof.py - the 2026-09-28 serial link, executed out of the LINKED
 image in c167sim: pipelined echo accounting and the rate hunt
 (hcts.c "PIPELINED ECHO ACCOUNTING", "THE LINK RATE").
 
     py tests\firmware\comms\me711_link_rate_proof.py             the image me711_image names
     set HANICORE_ME711_STEM=HaniCore_ME711_v93_awt_commission
-    py tests\firmware\comms\me711_link_rate_proof.py --control   V93 r2 must FAIL (no hunt)
+    py tests\firmware\comms\me711_link_rate_proof.py --control   2026-09-28 r2 must FAIL (no hunt)
 
 THE MODEL. The heartbeat rig's ASC0 (HB.Rig: echo loops every transmitted
 byte back, S0TIC is the request latch) plus one thing it never needed: the
 HOST'S RATE. The rig reads the ECU's S0BG; a request sent while the two
 differ is delivered as what a receiver at the wrong rate DECODES from it -
 tools/lib/uart_wire_model.py, a 16x-oversampled C167 ASC0 at the ECU's real rate
-fed the host's real (FTDI) rate, pinned to the bench (V95): the framing-error
-flag is raised only when the model says a stop bit was sampled low. Until V95
+fed the host's real (FTDI) rate, pinned to the bench (2026-09-28): the framing-error
+flag is raised only when the model says a stop bit was sampled low. Until 2026-09-28
 this gate raised it for EVERY wrong-rate request - an assumption, and exactly
-the one the hardware broke: 115200 into 57600 decodes as clean bytes, and V94
+the one the hardware broke: 115200 into 57600 decodes as clean bytes, and 2026-09-28
 never followed a 115200 host on the bench. The firmware never sees the host's
 rate directly.
 
@@ -117,7 +117,7 @@ class Link:
 
     def until_answered(self, payload, host_rate, tries=8):
         """Attempts until a GOOD answer: TS_OK, the content the request asks
-        for, sent while the ECU is at the host's rate. Until V95 any envelope
+        for, sent while the ECU is at the host's rate. Until 2026-09-28 any envelope
         counted - including a TS_BAD_CRC sent at the wrong rate, which the
         host would have received as noise."""
         for n in range(1, tries + 1):
@@ -146,7 +146,7 @@ def envelopes(tx: bytes):
 
 OCH8 = b"O" + (0).to_bytes(2, "big") + (8).to_bytes(2, "big")
 # The bench's own request (me711_link_timing ident): its wrong-rate decode
-# at 57600 is four CLEAN bytes, the case V94 never followed.
+# at 57600 is four CLEAN bytes, the case 2026-09-28 never followed.
 VREQ = b"V"
 
 
@@ -195,9 +195,9 @@ def main() -> int:
     check("A  ... and locks the link", L.sym8("hc_link_locked") == 1)
 
     # every ordered change: 57600->115200->124800->57600->124800->115200->57600
-    # V96: EXACT, not "within 5". A locked link needs LINK_BAD_LOCKED (3)
+    # 2026-09-28: EXACT, not "within 5". A locked link needs LINK_BAD_LOCKED (3)
     # bad requests, the third switches; each further rate costs one request;
-    # then the answer. Switches = the distance in the rate ring. V95 passed
+    # then the answer. Switches = the distance in the rate ring. 2026-09-28 passed
     # "within 5" while its hunt lapped past the right rate (bench: a locked
     # 115200 -> 124800 change took 4 switches) - a bound that loose hid it.
     ring = RING

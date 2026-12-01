@@ -146,11 +146,11 @@ def main() -> int:
     print("  sha256  %s\n" % PI.sha256())
 
     # ---------------------------------------------------------- fresh block
-    # A FRESH BLOCK NO LONGER ROUTES NOTHING, AND THAT IS V61 WORKING.
+    # A FRESH BLOCK NO LONGER ROUTES NOTHING, AND THAT IS 2026-09-16 WORKING.
     #
     # This section used to require mask == 0 and every channel HC_PIN_NONE,
     # which was correct while seed_universal_defaults() left every pin
-    # unassigned. V61 seeds the BOARD DEFAULT into a fresh page, deliberately,
+    # unassigned. 2026-09-16 seeds the BOARD DEFAULT into a fresh page, deliberately,
     # so a fresh ME7.1.1 page routes the cavities this board actually has -
     # battery, both throttle tracks and both pedal tracks.
     #
@@ -193,8 +193,8 @@ def main() -> int:
           "mismatch 0x%04X" % bad)
 
     # ------------------------------------------------------- a wrong route
-    # Since V62 the configuration BINDS: moving a sensor to another analog
-    # cavity moves what the HAL reads, so it agrees. (Before V62 the HAL kept
+    # Since 2026-09-16 the configuration BINDS: moving a sensor to another analog
+    # cavity moves what the HAL reads, so it agrees. (Before 2026-09-16 the HAL kept
     # its compile-time channel and this was reported as a disagreement.)
     print("\n--- the same channel moved to another real analog pin ---")
     r = boot()
@@ -257,7 +257,7 @@ def main() -> int:
     bad = route_bad(r)
     want = (1 << AIN["APP1"]) | (1 << AIN["TPS1"]) | (1 << AIN["TPS2"])
     # `== want` was right while a fresh page routed nothing and these three
-    # were therefore the whole mask. V61's board default also routes both
+    # were therefore the whole mask. 2026-09-16's board default also routes both
     # PEDAL tracks, so the equality now fails for a reason that has nothing to
     # do with what this check is about. The question here is "do the three
     # pins I just configured resolve", and that is a SUBSET test; the
@@ -290,10 +290,10 @@ def main() -> int:
     r = boot()
     set_active_pin(r, O["CFG_U_PIN_VBAT"], PIN_TANS)
     adc = r.callb("hc_route_ain_adc", AIN["VBAT"])
-    # SINCE V86 THE ASIC's ANALOG INPUTS ARE ROUTABLE (descriptor code
+    # SINCE 2026-09-26 THE ASIC's ANALOG INPUTS ARE ROUTABLE (descriptor code
     # HC_ADC_ASIC(n) = 0xE0 | n, the project rules "CLT 93 / IAT 26 are routable"):
     # cavity 26 resolves to TANS on the ASIC's AN1, which is what the sheet
-    # says it is. What must never happen is the pre-V62 error - cavity 26 read
+    # says it is. What must never happen is the pre-2026-09-16 error - cavity 26 read
     # as the main CPU's AN5, the internal battery rail with no cavity.
     check("cavity %d is the ASIC's TANS (AN1), never main-CPU AN5 (UBAT)" % PIN_TANS,
           adc == (0xE0 | 1) and adc != 5,

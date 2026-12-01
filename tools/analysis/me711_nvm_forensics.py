@@ -14,7 +14,7 @@ readback of the same device and reports, without interpretation:
   * the ROMSYS program-page checksum, stored and computed;
   * the first and last word of all sixteen 8 KiB checksum pages of SA7/SA8.
 
-It carries NO version knowledge. Point it at V39, V40 or V41 and it says the
+It carries NO version knowledge. Point it at 2026-09-06, 2026-09-06 or 2026-09-06 and it says the
 same kinds of things about each, which is the only way two dumps can be
 compared.
 

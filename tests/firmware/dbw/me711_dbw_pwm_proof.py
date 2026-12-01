@@ -27,7 +27,7 @@ gates in RAM (page armed, validation clean, hc_dbw_allowed), then calls the
 HAL exactly as hc_dbw.c's apply() and hc_dbw_shutdown() do and decodes P2/DP2,
 P7/DP7, PWMCON1, PP2 and PW2 into the bridge state and the drive fraction.
 
-THE NEGATIVE CONTROL IS V82, a real frozen image. It must fail: its enable
+THE NEGATIVE CONTROL IS 2026-09-25, a real frozen image. It must fail: its enable
 drove P2.11 HIGH (= DISABLE), its duty was PW = N*duty (IN1 high for 1-duty),
 and its zero duty in reverse was the reverse row at full current.
 

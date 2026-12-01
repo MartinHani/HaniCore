@@ -12,7 +12,7 @@ comes back out through the module's own published accessors, so this exercises
 the interface the rest of the firmware uses and not a private layout.
 
 THE ONE THING THIS GATE DELIBERATELY OVERRIDES, and it says so out loud:
-Until V63 `hc_hal_outputs_live()` returned a compiled-in 0, so
+Until 2026-09-16 `hc_hal_outputs_live()` returned a compiled-in 0, so
 `hc_dbw_service()` would refuse on its first check and every vector would test
 that one branch. The gate patches that function in the SIMULATOR ONLY with a
 two-instruction stub returning 1 - the shipped binary is untouched, and the
@@ -76,7 +76,7 @@ CHECKS = 0
 def dbw_init_passes():
     """DBW_INIT_PASSES, read out of the firmware rather than retyped.
 
-    V73's settle length. A gate that hardcoded it would go red the first time
+    2026-09-16's settle length. A gate that hardcoded it would go red the first time
     somebody tuned the settle, and would go GREEN if the settle were removed -
     which is the direction that matters."""
     import re as _re
@@ -103,6 +103,20 @@ def sym(name):
         if m.group(2) == name:
             return int(m.group(1), 16)
     raise SystemExit("%s is not in the map - build the target first" % name)
+
+
+def sf_level(mem, high):
+    """The CJ220 SF line HIGH (no fault) or LOW (fault) on THIS board's pin
+    (hctarget.h TGT_DBW_SF_PORT_NO/BIT: P3.15, the ME7.5 DC P2.9). pin_hi
+    forces the input; the latch bit is cleared for LOW."""
+    import hc_board
+    a = {2: 0xFFC0, 3: 0xFFC4}[hc_board.define_int("TGT_DBW_SF_PORT_NO")]
+    m = 1 << hc_board.define_int("TGT_DBW_SF_PORT_BIT")
+    if high:
+        mem.pin_hi[a] = mem.pin_hi.get(a, 0) | m
+    else:
+        mem.pin_hi[a] = mem.pin_hi.get(a, 0) & ~m
+        mem.sfr[a] = mem.sfr.get(a, 0) & ~m
 
 
 def hdr_int(path, name):
@@ -141,11 +155,11 @@ class Rig:
     """The linked image, with the controller allowed to run."""
 
     def __init__(self):
-        # NO CODE PATCH ANY MORE - V63 ARMS IT THE WAY AN OPERATOR WOULD.
+        # NO CODE PATCH ANY MORE - 2026-09-16 ARMS IT THE WAY AN OPERATOR WOULD.
         #
-        # Until V63 hc_hal_outputs_live() was a compiled-in `return 0`, so this
+        # Until 2026-09-16 hc_hal_outputs_live() was a compiled-in `return 0`, so this
         # rig overwrote its two instructions with `MOVB RL4,#1 ; RET` to get
-        # past that one branch. V63 gave the board a real output back end and
+        # past that one branch. 2026-09-16 gave the board a real output back end and
         # that function became a real decision - three runtime conditions -
         # so the opcode check refused to write, exactly as it was built to.
         #
@@ -191,13 +205,19 @@ class Rig:
             return (sym("hc_cfg") & 0xFFFF) + off
         return EXTRAM + RAM_CFG + CFG_HDR_LEN + off
 
+    def page_moved(self):
+        a = sym("hc_cfg_desired_rev") & 0xFFFF
+        self.mem.w16(a, (self.mem.r16(a) + 1) & 0xFFFF)
+
     def set8(self, name, v):
         self.mem.w8(self.page_addr(gen_off(name)), v & 0xFF)
+        self.page_moved()
 
     def set16(self, name, v):
         a = self.page_addr(gen_off(name))
         self.mem.w8(a, (v >> 8) & 0xFF)      # the page is BIG endian
         self.mem.w8(a + 1, v & 0xFF)
+        self.page_moved()
 
     def set_adc(self, ch, v):
         self.mem.w16(self.adc + 2 * ch, v & 0xFFFF)
@@ -329,7 +349,7 @@ class Rig:
         for ri in range(n):
             for li in range(n):
                 # identity: pedal % -> the same throttle %, stored at 0.5 %/count
-                # V97: the page is [pedal][rpm] (generate_config.TABLE_ORDER)
+                # 2026-09-29: the page is [pedal][rpm] (generate_config.TABLE_ORDER)
                 self.mem.w8(self.page_addr(mp + li * n + ri),
                             (li * 200) // (n - 1))
 
@@ -512,8 +532,8 @@ def main() -> int:
           "faults=0x%04X" % j["faults"])
 
     # ---- 11. the bridge's own fault pin ---------------------------------
-    # V83: A DISABLED CJ220 REPORTS SF LOW BY DESIGN (truth table rows 5, 6,
-    # 9 - the Bosch CJ220 datasheet), and DBW_INIT holds the bridge disabled. Until V83
+    # 2026-09-25: A DISABLED CJ220 REPORTS SF LOW BY DESIGN (truth table rows 5, 6,
+    # 9 - the Bosch CJ220 datasheet), and DBW_INIT holds the bridge disabled. Until 2026-09-25
     # this vector asserted that SF low during the settle latches DBW_F_SF,
     # which is the defect: every correctly working board would have faulted
     # before its first enable. SF is judged only while the controller holds an
@@ -537,7 +557,7 @@ def main() -> int:
     # 2026-10-12: THE BOSCH DLR SETTING-RANGE MONITOR (FR DLR 3.60,
     # hcetbcal.c). The status flag alone does not latch: with the plate on
     # target (output not at its limit) a faulted flag changes nothing - the
-    # V83..2026-10-11 rule latched DBW_F_SF on the first read, the car's
+    # 2026-09-25..2026-10-11 rule latched DBW_F_SF on the first read, the car's
     # "CEL and DBW off at start". The plate here is held on target, so the
     # bridge must stay up and nothing latch. The saturated half (restart
     # pulses, DBW_F_SF after 5 s) is me711_dbw_dlr_monitor_proof's.
@@ -557,7 +577,7 @@ def main() -> int:
     r.plate(0)                          # the plate never follows
     # THE SETTLE COMES FIRST, AND THE DEVIATION WINDOW STARTS AFTER IT.
     #
-    # V73 added DBW_INIT: the bridge stays DOWN for DBW_INIT_PASSES clean
+    # 2026-09-16 added DBW_INIT: the bridge stays DOWN for DBW_INIT_PASSES clean
     # control steps before the controller drives anything. This scenario used
     # to run four steps and assert the bridge was on and had not yet tripped -
     # and with a four-pass settle those four steps were the settle, so `on` was
@@ -602,7 +622,7 @@ def main() -> int:
     def bad_authority():
         r.set16("CFG_U_DBW_MAX_DUTY_X10", 0)
 
-    # V83: A REVERSED CALIBRATION IS A DIRECTION, NOT A FAULT - it is what the
+    # 2026-09-25: A REVERSED CALIBRATION IS A DIRECTION, NOT A FAULT - it is what the
     # endpoint grab stores for a VAG track that falls as the plate opens
     # (rusEFI setBoschVAGETB: tpsMin 890, tpsMax 70). What is still refused is
     # a span too narrow to be a sensor.

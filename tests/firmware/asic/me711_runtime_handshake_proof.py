@@ -156,8 +156,8 @@ def main():
     print()
     print("=== 5. what HaniCore does with them ===")
     src = (ROOT / "firmware/targets/me711/asic/hcasicstart.c").read_text(errors="replace")
-    # Up to V10 build() zeroed all 118 words, so words 1..3 went out as zero
-    # and the loop was broken on the first runtime frame. V11 clears from 4,
+    # Up to 2026-08 build() zeroed all 118 words, so words 1..3 went out as zero
+    # and the loop was broken on the first runtime frame. 2026-08 clears from 4,
     # matching the OEM fill window. This tracks the CURRENT source, so it
     # flips from "documents the defect" to "confirms the fix".
     old_way = ("for (i = 0u; i < (unsigned int)TGT_ASIC_WORDS_RUN; i++)"

@@ -7,9 +7,9 @@ byte, in c167sim, for the image HANICORE_ME711_STEM names.
     set HANICORE_ME711_STEM=HaniCore_ME711_v80_runon & py tests\firmware\asic\me711_pinwrite_gap_proof.py
     set HANICORE_ME711_STEM=HaniCore_ME711_v81_far_cold & py tests\firmware\asic\me711_pinwrite_gap_proof.py
 
-WHY. On the real ECU (2026-09-25, V81) twelve injector-pin writes raised
+WHY. On the real ECU (2026-09-25, 2026-09-25) twelve injector-pin writes raised
 asicTimeouts by ~4 each burst while every other write added none. A routing
-write revalidates the routing, and V81 moved that code into FCODE behind far
+write revalidates the routing, and 2026-09-25 moved that code into FCODE behind far
 thunks. The S5500 budget is 10 ms; this measures the gap directly on both
 images with the same bytes.
 """
@@ -53,8 +53,8 @@ def main() -> int:
     print("image %s\n  services after the writes: %d, worst gap %.2f ms, "
           "gaps over 10 ms: %d, trap %s" % (PI.image().name, len(gaps), worst,
                                            over, rig.trap))
-    # V82 measured 5.14 ms (the apply yields); V81 8.29 ms and V80 6.00 ms
-    # (both unyielded - V80 only by phase luck). 6.5 ms leaves room for an
+    # 2026-09-25 measured 5.14 ms (the apply yields); 2026-09-25 8.29 ms and 2026-09-25 6.00 ms
+    # (both unyielded - 2026-09-25 only by phase luck). 6.5 ms leaves room for an
     # ordinary frame-build pass and fails the unyielded apply.
     ok = rig.trap is None and worst <= LIMIT_MS
     print("RESULT: %s (limit %.1f ms)" % ("PASS" if ok else "FAIL", LIMIT_MS))

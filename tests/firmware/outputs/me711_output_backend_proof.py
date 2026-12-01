@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The V63 output back end, executed out of the linked image.
+"""The 2026-09-16 output back end, executed out of the linked image.
 
-WHAT THIS GATE IS FOR. V63 gave this board the ability to drive a pin for the
+WHAT THIS GATE IS FOR. 2026-09-16 gave this board the ability to drive a pin for the
 first time. Three things have to be true of that and none of them is obvious
 from reading the source:
 
@@ -52,11 +52,11 @@ SENTINEL = 0x0002
 CHECKS = FAILS = 0
 
 # C167 direction registers, from the User's Manual SFR map.
-# reg167.h: P7 = 0xFFD0, DP7 = 0xFFD2, P8 = 0xFFD4, DP8 = 0xFFD6. Until V77
+# reg167.h: P7 = 0xFFD0, DP7 = 0xFFD2, P8 = 0xFFD4, DP8 = 0xFFD6. Until 2026-09-25
 # this gate had port 7 and port 8 SWAPPED (DP7 = 0xFFD0, P7 = 0xFFD2, ...), so
 # "every injector pin rests as an INPUT" read the LATCHES - and passed only
 # because the old active-high assumption left them at 0. The moment the stages
-# were latched HIGH = off (V77, the OEM's own key-on init) it read 0x0070/0x00FF
+# were latched HIGH = off (2026-09-25, the OEM's own key-on init) it read 0x0070/0x00FF
 # and reported injectors driven that were inputs. group_off_release_proof and
 # fuel_test.py record the same mistake, made and fixed there first.
 DP2, DP7, DP8 = 0xFFC2, 0xFFD2, 0xFFD6
@@ -98,12 +98,33 @@ def parse_hal_table():
     for m in re.finditer(
             r"case\s+(\d+)u:\s*\*port\s*=\s*OP_P(\d)\s*;\s*\*bitno\s*=\s*(\d+)u", body):
         out[int(m.group(1))] = (int(m.group(2)), int(m.group(3)))
+    # the pump row names THIS board's port by macro (2026-11-01:
+    # TGT_EKP_PORT_NO/BIT - P2.12 Porsche/4F, P4.4 2.7T, P3.7 1.8T ME7.5)
+    if re.search(r"case\s+65u:\s*\*port\s*=\s*TGT_EKP_PORT_NO\s*;"
+                 r"\s*\*bitno\s*=\s*TGT_EKP_PORT_BIT", body):
+        out[65] = ekp_port()
+    # ...and the cavities THIS board refuses before the switch (the ME7.5
+    # boards: `if (cav == 110u || ... ) return;` - no CPU coil/injector there)
+    head = body[:body.index("switch")]
+    for m in re.finditer(r"if\s*\(([^;]*?)\)\s*return\s*;", head):
+        for c in re.findall(r"cav\s*==\s*(\d+)u", m.group(1)):
+            out.pop(int(c), None)
     return out
+
+
+def ekp_port():
+    """(port, bit) of the pump on this board, from hctarget.h"""
+    t = HCB.board_text(TGT / "hctarget.h")
+    no = re.findall(r"#define\s+TGT_EKP_PORT_NO\s+(\d+)u?", t)
+    bit = re.findall(r"#define\s+TGT_EKP_PORT_BIT\s+(\d+)", t)
+    return (int(no[-1]), int(bit[-1]))
 
 
 def descriptor_ports():
     """cavity -> (port, bit) for every output-capable cavity the board has."""
-    d = HW.build_me711()
+    # THIS board's connector (the C4 / ME7.5 boards have their own)
+    d = (HW.build_me75() if (HCB.IS_DC or HCB.IS_BFB)
+         else HW.build_vag_me71_c4() if HCB.IS_C4 else HW.build_me711())
     want = PinCap.INJ_OUT | PinCap.IGN_OUT | PinCap.RELAY_OUT
     out = {}
     for n in range(1, HW.PIN_COUNT + 1):
@@ -122,20 +143,26 @@ def main() -> int:
 
     hal = parse_hal_table()
     desc = descriptor_ports()
-    check("the HAL pin table is not empty", len(hal) >= 15, "%d cavities" % len(hal))
+    # 4 coils + 4 injectors + pump on the ME7.5 boards, 8 + 8 + pump otherwise
+    check("the HAL pin table is not empty", len(hal) >= (9 if HCB.IS_DC else 15),
+          "%d cavities" % len(hal))
 
     disagree = [c for c in sorted(set(hal) & set(desc)) if hal[c] != desc[c]]
     check("every cavity the HAL maps agrees with the descriptor", not disagree,
           "checked %d; %s" % (len(set(hal) & set(desc)),
                               "all agree" if not disagree else disagree))
 
-    # V85: ZUE8 IS ROUTABLE. CC7 (the serial RX drain) is in COMPARE MODE 0,
+    # 2026-09-25: ZUE8 IS ROUTABLE. CC7 (the serial RX drain) is in COMPARE MODE 0,
     # which the C167 UM says leaves the pin and latch alone - so P2.7 is a
     # GPIO. Asserted from the SOURCE the claim depends on, so moving CC7 to a
     # pin-driving mode makes this gate fail rather than the K-line.
     hcts = (ROOT / "firmware/comms/hcts.c").read_text(errors="replace")
-    check("ZUE8 / cavity 7 is routable to P2.7", hal.get(7) == (2, 7),
-          "hal[7] = %s" % (hal.get(7),))
+    if HCB.IS_DC:     # no ZUE8 on the ME7.5 boards: cavity 7 must stay out
+        check("cavity 7 is not routable on this board", 7 not in hal,
+              "hal[7] = %s" % (hal.get(7),))
+    else:
+        check("ZUE8 / cavity 7 is routable to P2.7", hal.get(7) == (2, 7),
+              "hal[7] = %s" % (hal.get(7),))
     check("...because CC7 is compare mode 0 (pin untouched, C167 UM)",
           "CCM1 = (unsigned int)((CCM1 & ~0xF000u) | 0x4000u)" in hcts,
           "CCM1[15:12] = 0x4 in hcts.c")
@@ -166,16 +193,16 @@ def main() -> int:
     # answer and this table agreeing with it is the point.
     relay_only = sorted(c for c in desc if c not in engine and c not in hal)
     p5 = [c for c in relay_only if (desc[c][0] == 5)]
-    # V85: cavities 4 and 5 are NOT relay cavities - the ME7.1.1 schematic's lower half
+    # 2026-09-25: cavities 4 and 5 are NOT relay cavities - the ME7.1.1 schematic's lower half
     # shows them as the LSU heater low sides (ASIC P7.4 / P8.7), locked in the
-    # descriptor. V95: 18 and 22, the last two, are locked too - their CPU
+    # descriptor. 2026-09-28: 18 and 22, the last two, are locked too - their CPU
     # pins are the CJ120 chip selects - so every relay-capable cavity with a
     # CPU port is now one this table drives (me711_output_binding_proof).
     check("no relay-capable CPU cavity is left out of the HAL table",
           not relay_only, "excluded: %s" % (relay_only or "none"))
     check("...and no PORT 5 cavity is offered as an output any more",
           not p5, "P5 is input-only on the C167; 4/5 are ASIC heater outputs")
-    ekp = (4, 4) if HCB.IS_C4 else (2, 12)
+    ekp = ekp_port()
     check("the fuel pump IS in the table, because it has a real CPU path",
           65 in hal and hal[65] == ekp, "cavity 65 -> P%d.%d" % ekp)
 
@@ -211,6 +238,10 @@ def main() -> int:
                            (TGT / "hctarget.h").read_text(errors="replace")).group(1), 16)
     RAM_CFG = int(re.search(r"#define\s+TGT_RAM_CFG\s+(0x[0-9A-Fa-f]+)",
                             (TGT / "hctarget.h").read_text(errors="replace")).group(1), 16)
+    # the page verdict the output paths obey (hctarget.h TGT_RAM_CFGGATE =
+    # SPARE_C + 0x180, latched at standstill by the main loop since 2026-11-22)
+    _ht = (TGT / "hctarget.h").read_text(errors="replace")
+    GATE = EXTRAM + int(re.search(r"#define\s+TGT_RAM_SPARE_C\s+(0x[0-9A-Fa-f]+)", _ht).group(1), 16)         + int(re.search(r"#define\s+TGT_RAM_CFGGATE\s+\(TGT_RAM_SPARE_C \+ (0x[0-9A-Fa-f]+)", _ht).group(1), 16)
 
     def page(off):
         return ((sym("hc_cfg") & 0xFFFF) + off if off < CORE
@@ -226,9 +257,12 @@ def main() -> int:
     # THE RESTING STATE, read out of the direction registers after boot.
     call("hc_hal_outputs_safe")
     dp2, dp7, dp8 = mem.r16(DP2), mem.r16(DP7), mem.r16(DP8)
-    ign_mask = 0x00FF          # P2.0..P2.7, all eight coils (V85: + ZUE8)
+    # THIS board's coil / injector bits (hctarget.h; on the ME7.5 boards P2.5
+    # is the 68HC05 monitor line, driven by the monitor responder - not a coil)
+    _t = HCB.board_text(TGT / "hctarget.h")
+    ign_mask = int(re.findall(r"#define\s+TGT_IGN_P2_MASK\s+(0x[0-9A-Fa-f]+)", _t)[-1], 16)
     inj7 = 0x0070              # P7.4..P7.6
-    inj8 = 0x00F8              # P8.3..P8.7
+    inj8 = int(re.findall(r"#define\s+TGT_INJ_P8_MASK\s+(0x[0-9A-Fa-f]+)", _t)[-1], 16)
     check("every coil pin rests as an INPUT", (dp2 & ign_mask) == 0,
           "DP2=0x%04X, coil bits 0x%04X clear" % (dp2, ign_mask))
     check("every injector pin rests as an INPUT",
@@ -242,9 +276,10 @@ def main() -> int:
     set8(PIN_IGN, 102)
     set8(PIN_INJ, 96)
     mem.w16(sym("hc_cfg_validation") & 0xFFFF, 0)
+    mem.w16(GATE, 0)
     # AS AN APPLY WOULD: bump hc_cfg_active_rev so the route cache re-reads.
-    # Until V84 this gate got away without it because nothing resolved the
-    # routes before its first ON; since V84 the boot sweep's OFF (ev_all_off)
+    # Until 2026-09-25 this gate got away without it because nothing resolved the
+    # routes before its first ON; since 2026-09-25 the boot sweep's OFF (ev_all_off)
     # really runs the release path and resolves the table at boot, which is
     # exactly the "a raw page poke does not re-route" property pinned below.
     _rev = sym("hc_cfg_active_rev") & 0xFFFF
@@ -282,11 +317,13 @@ def main() -> int:
     # --- negative control B: armed but the page is refused ---------------
     set8(ARMED, 1)
     mem.w16(sym("hc_cfg_validation") & 0xFFFF, 0x0020)
+    mem.w16(GATE, 0x8000)          # what the main loop latches at standstill
     call("hc_safety_service", (1, 1, 1, 1, 1))
     drive(HC_OUT_IGN1, 1)
     check("NEGATIVE CONTROL - a REFUSED page cannot drive, even armed",
           (mem.r16(DP2) & 0x0001) == 0, "cfgValidation=0x0020")
     mem.w16(sym("hc_cfg_validation") & 0xFFFF, 0)
+    mem.w16(GATE, 0)
 
     # --- negative control C: no crank, a coil is an ANGLE ----------------
     call("hc_safety_service", (1, 1, 0, 0, 1))
@@ -304,7 +341,7 @@ def main() -> int:
     check("armed, valid and synchronised: the coil pin becomes an OUTPUT",
           (mem.r16(DP2) & 0x0001) != 0, "DP2.0 set")
     # THE ACTIVE LEVEL IS THE TARGET'S, read from hctarget.h rather than
-    # assumed HIGH: V77 made coils and injectors active-LOW on the OEM's own
+    # assumed HIGH: 2026-09-25 made coils and injectors active-LOW on the OEM's own
     # key-on port init.
     ign_act = defn(TGT / "hctarget.h", "TGT_IGN_ACTIVE_HIGH")
     inj_act = defn(TGT / "hctarget.h", "TGT_INJ_ACTIVE_HIGH")
@@ -320,7 +357,7 @@ def main() -> int:
 
     # --- A RAW PAGE POKE DOES NOT RE-ROUTE, AND THAT IS THE DESIGN --------
     #
-    # V63 resolves every hot semantic to a port bit ONCE and caches it against
+    # 2026-09-16 resolves every hot semantic to a port bit ONCE and caches it against
     # hc_cfg_active_rev, because doing it per call cost 248 instructions of a
     # tooth. So a pin that is written into the page WITHOUT an apply does not
     # move anything - exactly as hctrig_me711.c does not re-read its geometry
@@ -343,12 +380,20 @@ def main() -> int:
     check("after an apply, coil 1 really is on cavity 94 / P2.2",
           (mem.r16(DP2) & 0x0004) != 0, "DP2.2 set - the cavity decides")
 
-    # --- V85: ZUE8 on cavity 7 drives P2.7 ---------------------------------
+    # --- 2026-09-25: ZUE8 on cavity 7 drives P2.7 ---------------------------------
     set8(PIN_IGN, 7)
     mem.w16(rev, (mem.r16(rev) + 1) & 0xFFFF)
+    dp2_before = mem.r16(DP2)
     drive(HC_OUT_IGN1, 1)
-    check("coil 1 routed to cavity 7 (ZUE8) drives P2.7",
-          (mem.r16(DP2) & 0x0080) != 0, "DP2.7 set")
+    if 7 in hal:
+        check("coil 1 routed to cavity 7 (ZUE8) drives P2.7",
+              (mem.r16(DP2) & 0x0080) != 0, "DP2.7 set")
+    else:
+        # the ME7.5 boards have no ZUE8; P2.5 there is the monitor line, so
+        # an unroutable coil cavity must leave port 2 alone
+        check("cavity 7 is not an output on this board: coil 1 drives nothing",
+              mem.r16(DP2) == dp2_before, "DP2 %04X -> %04X"
+              % (dp2_before, mem.r16(DP2)))
     drive(HC_OUT_IGN1, 0)
 
     # --- an unroutable cavity drives nothing ------------------------------

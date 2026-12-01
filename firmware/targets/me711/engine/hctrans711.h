@@ -1,6 +1,6 @@
 /*
  * hctrans711.h - the ME7.1.1 side of transient fuel (engine/hctrans.c):
- * page curves, time base, telemetry. FAR (FCODE). V97.
+ * page curves, time base, telemetry. FAR (FCODE). 2026-09-29.
  */
 #ifndef HCTRANS711_H
 #define HCTRANS711_H

@@ -12,18 +12,18 @@ WHY THIS EXISTS. [DS] C167CR Derivatives User's Manual V3.1 (2000-03), section
 Unconditional; the CAPCOM timers have no reload-enable bit. c167sim used to
 set the timer to 0 on overflow and never read TxREL at all.
 
-That was harmless right up until it was not. Every HaniCore build to V49
+That was harmless right up until it was not. Every HaniCore build to 2026-09-11
 reloaded T8 in software inside hc_tick_isr(), so TxREL was 0 and "wrap to
-zero" happened to be right. V50 removes that software reload - it is exactly
+zero" happened to be right. 2026-09-12 removes that software reload - it is exactly
 what made one lost T8 request cost 51.4 ms instead of 1 ms on the real ECU -
-and relies on the hardware reload instead. Against the unfixed model, V50's
+and relies on the hardware reload instead. Against the unfixed model, 2026-09-12's
 1 ms tick would have been simulated as a 52.4 ms one and every timing gate
 would have reported a phantom regression in firmware that is correct.
 
 That would have been the SIXTH c167sim defect in this project to present as a
 firmware bug. This file is the regression that stops it being the seventh.
 
-EVERY CHECK HERE FAILS AGAINST THE PRE-V50 MODEL except the TxREL = 0 case,
+EVERY CHECK HERE FAILS AGAINST THE PRE-2026-09-12 MODEL except the TxREL = 0 case,
 which is the backward-compatibility check and must keep passing.
 """
 from __future__ import annotations
@@ -111,7 +111,7 @@ def main() -> int:
           "gaps = %s" % gaps[:4])
 
     # --- 3. AND IT SURVIVES A LOST REQUEST -------------------------------
-    # The V49 failure mode: the request is destroyed, so the ISR never runs,
+    # The 2026-09-11 failure mode: the request is destroyed, so the ISR never runs,
     # so nothing reloads T8. With the hardware reload the NEXT overflow is
     # still one period away, not a full 65536-tick lap.
     c = cpu_with({T78CON: 0x4242, T8REL: RELOAD_VALUE, T8: RELOAD_VALUE,
@@ -128,7 +128,7 @@ def main() -> int:
           "%d ticks later (a lap would be %d)" % (n, 0x10000))
 
     # --- 4. backward compatibility: TxREL = 0 still wraps to 0 -----------
-    # Every build up to V49 leaves T8REL at 0, so modelling the reload must
+    # Every build up to 2026-09-11 leaves T8REL at 0, so modelling the reload must
     # not change their behaviour at all.
     c = cpu_with({T78CON: 0x4242, T8REL: 0x0000, T8: 0xFFFF, T8IC: 0x60})
     advance(c, 1)
@@ -151,7 +151,7 @@ def main() -> int:
     check("a stopped T8 neither advances nor reloads",
           c._sget(T8) == 0xFFFF, "T8 = 0x%04X" % c._sget(T8))
 
-    # --- 7. NEGATIVE CONTROL: the pre-V50 model must FAIL checks 1 and 3 --
+    # --- 7. NEGATIVE CONTROL: the pre-2026-09-12 model must FAIL checks 1 and 3 --
     #
     # Without this the file proves only that the simulator agrees with itself.
     # Rebind tick_timers to exactly what it used to be - wrap to zero, TxREL

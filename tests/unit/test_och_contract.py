@@ -1,7 +1,7 @@
 """The OCH contract gate must be able to FAIL, and the build must refuse.
 
 A gate is worth exactly what its negative control is worth. This file
-deliberately recreates the defect that took the frozen V29 image off the air on
+deliberately recreates the defect that took the frozen 2026-09-02 image off the air on
 real hardware on 2026-09-02 - a firmware block size and an .ini that disagree by
 four bytes - and checks that both the gate and the build catch it.
 
@@ -13,7 +13,7 @@ The bench symptom, for the record:
       the .ini said 372  ->  asked for 116
       the image had 368  ->  answered 112, because hcts.c clamps
 
-Neither artefact was wrong on its own. The frozen V29 pair is consistent at
+Neither artefact was wrong on its own. The frozen 2026-09-02 pair is consistent at
 368/368; the repo's live .ini had moved on to 372 while the frozen binary had
 not. Nothing pinned one to the other.
 """

@@ -17,26 +17,26 @@ S0TIC MODELLING. This tool - and tests/firmware/build/me711_boot_test.py - model
 bit 7 as the ASC0 transmit-interrupt REQUEST LATCH it actually is: hardware
 raises it once, one byte time after an S0TBUF write; software clears it; it
 does NOT act as a persistent "buffer free" level and does NOT re-assert on its
-own. Modelling it as a level is exactly what hid the V18 defect, where
+own. Modelling it as a level is exactly what hid the 2026-08 defect, where
 hb_service() gated the emit on `S0TIC & 0x80` - which after the boot banner is
-0 forever - and therefore never transmitted a heartbeat on hardware. V19 paces
+0 forever - and therefore never transmitted a heartbeat on hardware. 2026-08 paces
 with T7 instead and never touches S0TIC.
 
-PHASE A - conservative bound against the frozen V17 image (no heartbeat in
-it): measure V17's hc_asic_start_service() gap distribution in c167sim
+PHASE A - conservative bound against the frozen 2026-08 image (no heartbeat in
+it): measure 2026-08's hc_asic_start_service() gap distribution in c167sim
 (2500 sim steps == 1 ms) and add HB_BODY_STEPS - a generous bound on
 hb_service()'s loop-free body - to the single worst gap.
 
 PHASE B - the current frozen RUNTIME_V20 image, run for real on a QUIET line
 (the scenario the heartbeat affects; a TunerStudio reply blocks the loop in
-V17 too - hcts_service()'s hcts_tx() - and V17's bench card §5h flags that as
+2026-08 too - hcts_service()'s hcts_tx() - and 2026-08's bench card §5h flags that as
 a standing constraint unrelated to the heartbeat). Confirms: boots with no
 trap; "H\n" actually goes out on a ~1 s cadence; hb_service() never blocks
 (its own worst-case step span is tiny); the worst service gap is under 10 ms
 with at least 2x margin; it stands down after one completed TunerStudio
-request.  V17 remains the conservative pre-heartbeat baseline, not a
-performance-equality requirement: V20 deliberately includes the runtime
-layer that V17 did not.
+request.  2026-08 remains the conservative pre-heartbeat baseline, not a
+performance-equality requirement: 2026-08 deliberately includes the runtime
+layer that 2026-08 did not.
 """
 from __future__ import annotations
 
@@ -140,7 +140,7 @@ if abs(_T8_INSTR - _HW_MS_INSTR) > 1.0:
                      "reported hardware millisecond (%d) disagree"
                      % (_T8_INSTR, _HW_MS_INSTR))
 
-STEPS_BOUND = 3_600_000              # ~1.4 s - Phase A (V17), 1 beat window
+STEPS_BOUND = 3_600_000              # ~1.4 s - Phase A (2026-08), 1 beat window
 STEPS_REAL = 7_000_000              # ~2.8 s - Phase B, room for 2+ beats
 WARMUP_MS = 40
 # c167sim: 2 steps per timer tick, at THIS board's ticks per ms - 2500 on
@@ -157,8 +157,8 @@ def sym(name):
     raise SystemExit(f"{name} not in {MAP.name} - build the target first")
 
 
-# V17 is a frozen archived image, so its addresses are constants (they match
-# the V17 bench card). The
+# 2026-08 is a frozen archived image, so its addresses are constants (they match
+# the 2026-08 bench card). The
 # current image's addresses come
 # from the live linker map.
 ENTRY_V17, TICK_V17 = 0x8E669E, 0x00FA86
@@ -177,11 +177,11 @@ class Rig:
         seg = img[0x8002] | (img[0x8003] << 8)
         self.mem = S.Mem(img)
         self.cpu = S.CPU(self.mem, seg, off)
-        # KL15 IS ON. P6.2 is the CJ910's KL15_STAT input, and since V79 a LOW
+        # KL15 IS ON. P6.2 is the CJ910's KL15_STAT input, and since 2026-09-25 a LOW
         # there is a KEY-OFF: outputs inhibited, run-on engaged. The simulator
         # resets P6 to 0, which is an ECU whose key has just been turned off.
         # Every rig built on this one models a running ECU, so the pin is set
-        # the way the bench measured it (V78 baseline: outputPins bit 7 = 1).
+        # the way the bench measured it (2026-09-25 baseline: outputPins bit 7 = 1).
         # The startup only BSETs P6.3/P6.4, so this bit survives it.
         self.mem.w16(0xFFCC, self.mem.r16(0xFFCC) | 0x0004)
         # ONE MILLISECOND, NOT TWO.
@@ -191,7 +191,7 @@ class Rig:
         # the answer to hardware milliseconds at fCPU/CLOCKS_PER_INSTR.  The
         # simulator's own millisecond has to be that same millisecond or the
         # measurement compares two different units - which is exactly what it
-        # did until V49: c167sim's default of 2 instructions per timer tick
+        # did until 2026-09-11: c167sim's default of 2 instructions per timer tick
         # makes a simulated millisecond 2500 instructions while the gates call
         # a millisecond 10000, a factor of four.
         #
@@ -199,11 +199,11 @@ class Rig:
         # noticed.  A tick-gated yield services once per hc_tick_ms change, so
         # with the tick running four times too fast the service pattern becomes
         # hypersensitive to where each yield call lands relative to a tick
-        # edge.  V49's added instrumentation shifted those phases by a few
+        # edge.  2026-09-11's added instrumentation shifted those phases by a few
         # thousand instructions and all sixteen yields of one 4096-byte
         # crc_block fell inside already-consumed tick windows, reporting a
-        # 123934-instruction gap for firmware that is FASTER than V48.
-        # Corrected, V48 measures 2.75 ms and V49 2.34 ms - and both agree with
+        # 123934-instruction gap for firmware that is FASTER than 2026-09-06.
+        # Corrected, 2026-09-06 measures 2.75 ms and 2026-09-11 2.34 ms - and both agree with
         # the closed-form bound of two 256-byte chunks.
         # OPT-IN, because nineteen gates share this rig and only two of them
         # measure a TIME BUDGET.  Pass steps_per_tick=STEPS_PER_TICK to get a
@@ -222,7 +222,7 @@ class Rig:
         pat = bytes((0xF2, 0xF4, 0xEE, 0xB9))
         # Link order moves this private function as modules are added. The
         # identifying load is unique across the complete HaniCore sector; a
-        # hardcoded V20 window made V21 report zero calls while "H\n" was
+        # hardcoded 2026-08 window made 2026-08 report zero calls while "H\n" was
         # visibly present on the simulated wire.
         i = img.find(pat, 0x0E0200, 0x0F0000)
         self.hb_pc = (0x8E0000 | (i - 0x0E0000)) if i >= 0 else None
@@ -245,14 +245,14 @@ class Rig:
         # bit 7 low; never a persistent "buffer free" level.
         self._tx_ir = 0
         self._tx_evt_at = None
-        # V94: THE TRANSMITTER IS DOUBLE BUFFERED (C167CR UM V3.1 11): a byte
+        # 2026-09-28: THE TRANSMITTER IS DOUBLE BUFFERED (C167CR UM V3.1 11): a byte
         # loaded while the shift register is idle moves into it at once and
         # S0TBIC.7 (S0TBIR) is raised; loaded while a byte is shifting, it
         # waits in S0TBUF and moves (raising S0TBIR) when that frame ends.
         # The latch lives in the simulator's own ESFR dictionary, so bit
         # instructions and byte accesses see the same flag; this model only
         # ever SETS it. tx_wire_steps is when each byte started on the wire
-        # (tx_steps stays the S0TBUF write). Firmware up to V93 never loads
+        # (tx_steps stays the S0TBUF write). Firmware up to 2026-09-28 never loads
         # a second byte early, so for it this changes nothing.
         self.byte_steps = self.byte_ticks * self.steps_per_tick
         # 2026-10-06: THE WIRE RECEIVER, modelled once the firmware arms PEC6
@@ -372,17 +372,17 @@ class Rig:
                 # SSCCON bits 8..11 are error ENABLES while SSCEN=0, but
                 # become TE/RE/PE/BE status flags while SSCEN=1.  The old
                 # model carried the programmed 0x0600 enables into operating
-                # mode as two permanent errors, which made V47/V48 live-Burn
+                # mode as two permanent errors, which made 2026-09-06/2026-09-06 live-Burn
                 # admission reject every otherwise-idle window.  A successful
                 # modelled exchange has neither BUSY nor an error status.
                 #
                 # READ THAT PARAGRAPH AGAIN BEFORE TRUSTING THIS RIG ABOUT
-                # ADMISSION.  The simulator reproduced the V50 stall two
+                # ADMISSION.  The simulator reproduced the 2026-09-12 stall two
                 # releases EARLY, and the response was to change the MODEL
                 # until it stopped happening rather than to ask whether the
                 # firmware should be reading those bits at all.  On hardware
                 # nothing clears them - C167CR UM V3.1 section 12.7 says
-                # software must, and SSCEIC is left with SSCEIE = 0 - so V50
+                # software must, and SSCEIC is left with SSCEIE = 0 - so 2026-09-12
                 # programmed 36 of 2060 words and was refused 4993 times.
                 # See the maintainer's design records.
                 #
@@ -399,13 +399,13 @@ class Rig:
                 h.cpu.irq_pending.add(SSCTIC)
                 h.cpu.irq_pending.add(SSCRIC)
             if aa == SSCTB and getattr(h, "ssc_dead", False):
-                # V97 me711_wideband_ssc_bound_proof: an SSC that never
+                # 2026-09-29 me711_wideband_ssc_bound_proof: an SSC that never
                 # completes a CJ120 byte (no SSCRIC) - the firmware's own
                 # bound is all that ends the wait.
                 return _o(s_, a, v)
             if aa == SSCTB:
-                # V97: A SINGLE SSC BYTE (hcio711.c cj_xfer(), the CJ120's
-                # 8-bit exchanges, polled with SSCRIE off). Until V97 this rig
+                # 2026-09-29: A SINGLE SSC BYTE (hcio711.c cj_xfer(), the CJ120's
+                # 8-bit exchanges, polled with SSCRIE off). Until 2026-09-29 this rig
                 # modelled only the S5500 frame, so every CJ120 byte ran
                 # ssc_byte()'s whole 2000-pass timeout - 6.4 ms of simulated
                 # main-loop time per transfer that the part spends in 8 us
@@ -470,7 +470,7 @@ class Rig:
         # noticed.
         #
         # It surfaced as a firmware bug, which is this project's recurring
-        # shape for a simulator defect - the fifth time. V40's Burn no longer
+        # shape for a simulator defect - the fifth time. 2026-09-06's Burn no longer
         # ends in a reset, so proving it means sending a command, ADVANCING
         # IN SMALL SLICES until the deferred reply appears, and then sending
         # the next one on the same CPU. That is the first test in the tree to
@@ -516,8 +516,8 @@ class Rig:
                 cpu.step()
         except S.Trap as e:
             self.trap = str(e)
-            # AN INSTRUMENT GAP IS NEVER SILENT (V97). An unimplemented
-            # opcode stopped V97's first image 300k steps into boot and the
+            # AN INSTRUMENT GAP IS NEVER SILENT (2026-09-29). An unimplemented
+            # opcode stopped 2026-09-29's first image 300k steps into boot and the
             # OCH gate reported "no valid envelope" - a firmware-shaped
             # symptom of a simulator hole. Every gate on this rig now says so.
             if "UNIMPLEMENTED" in self.trap:

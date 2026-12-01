@@ -19,14 +19,14 @@
  *     55 = P2, 56 = P3, 57 = P4, 58 = P7 (low byte) / P8 (high byte).
  *   [BIN 0x8B17B0] seeds the shadow from calibration: P6 0x00FF, P0 0x0000,
  *     P1 0x3DCF, P2 0x0069, P3 0x6301, P4 0x00F0, P7/P8 0xFFFF. THOSE ARE
- *     SENT HERE AS THE IDLE IMAGE. Up to V78 HaniCore sent 0x0000 in all
- *     seven words - for an active-LOW stage family (EKP measured V76) that is
+ *     SENT HERE AS THE IDLE IMAGE. Up to 2026-09-25 HaniCore sent 0x0000 in all
+ *     seven words - for an active-LOW stage family (EKP measured 2026-09-25) that is
  *     "every ASIC output ON" if the ASIC applies them unmasked. Nothing was
  *     connected on the bench, so nothing showed it.
  *   [BIN 0x88F766/0x88F76A] the OEM's actuator test: BSET/BCLR FDE8.2 = LDR
  *     off/on. [port map] ASIC P7.2 LDR, P7.3 TEV, P7.4 LSH2VK, P7.5 LSH1HK,
  *     P7.6 LSH2HK, P8.7 LSH1VK. Active LOW: bit CLEAR = stage ON - EXCEPT
- *     the pre-cat heater gates P7.4 / P8.7: ACTIVE HIGH, measured V93
+ *     the pre-cat heater gates P7.4 / P8.7: ACTIVE HIGH, measured 2026-09-28
  *     (see idle_img below).
  *
  * The frame goes every 10 ms, so a duty is FRAME-SYNCHRONOUS: an accumulator
@@ -51,9 +51,9 @@
  * [BIN 0x8C0734]: 0x82325E(SSCCON 0x4617, SSCBR 0x13) = 8-bit frames at the
  * S5500's baud; BCLR P8.1/P8.2 (device 0/1); command byte then data byte;
  * BSET. The OEM scheduler [0x8C06B0] sends a pending request, else a 0x6C22
- * read-back when a write needs verifying, else 0x7822 DIAG. V96: the
+ * read-back when a write needs verifying, else 0x7822 DIAG. 2026-09-28: the
  * running INIT_REG1 is COMPOSED from flags (see "THE CJ120 OPERATING MODE"
- * below); 0x98 / 0x90 are only its power-up constants, and the V79..V95
+ * below); 0x98 / 0x90 are only its power-up constants, and the 2026-09-25..2026-09-28
  * reading "0x98 = LA, 0x90 = measurement" was a mis-decode of the register
  * (datasheet: x PA x RA x LA x VL - 0x90 is RA = 1 with the pump OFF).
  * HaniCore writes the mode the lambda layer asks for (cj_want), verifies the
@@ -73,12 +73,12 @@
  *              page 1 - in the LOWER HALF that the PDF's crop box hides
  *             . SAME-GENERATION SHEET, not a measurement of this board.
  *
- *   V85, the same sheet: bank 1 CJ120 S1071 <- UN 70, VM 51, IA 71, IP 52,
+ *   2026-09-25, the same sheet: bank 1 CJ120 S1071 <- UN 70, VM 51, IA 71, IP 52,
  *   heater low side cavity 5 (BUK138-50, gate ASIC P8.7); bank 2 S1051 <-
  *   UN 13, VM 12, IA 14, IP 15, heater cavity 4 (gate ASIC P7.4). UA -> MAIN
  *   AN6 / AN4; UR (the Ri signal) -> ASIC AN12 / AN13 = S5500 w12 / w13.
  *   The ME7.5 C2-2 sheet uses 70/51/71/52 + 5 for its own LSU, so an AWT
- *   G39 lands on bank 1 pin for pin (evidence V85 WIDEBAND_MAPPING.md).
+ *   G39 lands on bank 1 pin for pin (evidence 2026-09-25 WIDEBAND_MAPPING.md).
  *   phi      = 0.99153 - 0.23505 Ip (Ip < 0) / 0.41441 Ip (Ip >= 0), valid
  *              -1.85..+1.19 mA: rusefi wideband_firmware
  *              lambda_conversion.cpp GetPhiLsu42, fitted to Bosch's table.
@@ -170,7 +170,7 @@ sbit IO_CJ_CS2   = P8  ^ 2;
 
 /* [BIN 0x8B17B0] the OEM's own idle images, computed from its calibration -
    EXCEPT the two PRE-CAT HEATER gates in word 58 (P7.4, P8.7), which rest
-   CLEAR. PHYSICAL, V93 bench 2026-09-28 (bench measurement
+   CLEAR. PHYSICAL, 2026-09-28 bench 2026-09-28 (bench measurement
    WIDEBAND_HEATER_DRIVE.md): with no heater fitted, both CJ120s report heater
    "no failure" (DIAG 7..6 = 11) while the bit is SET and "open load" (01)
    while it is CLEAR - P8.7 on chip 1, P7.4 on chip 2, nothing else moved. By
@@ -178,7 +178,7 @@ sbit IO_CJ_CS2   = P8  ^ 2;
    exists only with DIAHG HIGH and the drain SINKING, i.e. the BUK138 gate
    HIGH and the FET conducting; "open load" is gate LOW. So these two stages
    are ACTIVE HIGH (the ASIC pin is the gate), and the OEM seed 0xFFFF, sent
-   unchanged from V79 to the first V93 bench image, held both pre-cat heater
+   unchanged from 2026-09-25 to the first 2026-09-28 bench image, held both pre-cat heater
    FETs ON from ASIC start. The OEM never BSETs/BCLRs these two bits (it does
    for LDR, TEV and the post-cat pair) - it drives these gates another way. */
 #if !TGT_BOARD_VAG_ME71_C4
@@ -228,8 +228,21 @@ static const unsigned int ch_bit[HC_IO_COUNT] = {
 #define RUNON_MAX_MS      15000u   /* whatever the store says             */
 #define RUNON_SETTLE_MS     300u   /* pump off, throttle at rest          */
 #define KEYOFF_DEBOUNCE_MS   20u   /* a dropout is not a key-off          */
+/* A STARTER DIP IS NOT A KEY-OFF (018DC car, 2026-11-29). Cranking pulls the
+   KL15 input (P4.4) low for 0.3..0.6 s while the ECU keeps its supply: every
+   cold crank booted with the previous boot's last KL15 FALSE and run-on
+   RELEASED - the CPU lived >= RUNON_SETTLE_MS on a low KL15, then THIS
+   release dropped the supply (0x1C) and the start began again from a reset.
+   The stock keeps B_nachl for at least TNLSGMN = 5 s (FR MOTAUS 5.70) and
+   files KL15 through GGZDGON. So: while crank teeth arrive (in the last
+   RO_TURN_MS) a low KL15 must last RO_SAG_MS before it is a key-off, at
+   standstill RO_STOP_MS; and the hold is never released while the engine
+   turns. A real key-off still cuts fuel and spark after RO_SAG_MS. */
+#define RO_SAG_MS          1000u   /* KL15 low with the crank turning     */
+#define RO_STOP_MS          200u   /* KL15 low at standstill              */
+#define RO_TURN_MS          300u   /* "turning" = a crank tooth this recent */
 #define CJ_PERIOD_MS         25u   /* one transaction per 25 ms           */
-/* V81. The CJ120 IDENT read 0x1A on both chips of this ECU (V79 bench);
+/* 2026-09-25. The CJ120 IDENT read 0x1A on both chips of this ECU (2026-09-25 bench);
    bits 7..3 are the device, 2..0 the revision (the CJ125 layout). A dead or
    absent chip answers 0x00 or 0xFF and is NOT a verified chip. */
 #define CJ_IDENT_MASK      0xF8u
@@ -245,7 +258,7 @@ static const unsigned int ch_bit[HC_IO_COUNT] = {
 /* Re-read INIT_REG1 after this many DIAG polls (per chip one poll per 50 ms,
    so ~1 s): a CJ120 that reset has lost its mode and must be rewritten. */
 #define CJ_REVERIFY_POLLS    20u
-/* ======================================= V96: THE CJ120 OPERATING MODE ==
+/* ======================================= 2026-09-28: THE CJ120 OPERATING MODE ==
  *
  * INIT_REG1 is "x PA x RA x LA x VL" from bit 7 down (the Bosch CJ120 datasheet p6,
  * EXACT COMPONENT DATASHEET): PA = pump current control ON ("no output
@@ -259,13 +272,13 @@ static const unsigned int ch_bit[HC_IO_COUNT] = {
  * value passes a calibration threshold (RAM 0x8509 bit 0/1 <- 0x13E6/0x13E4
  * >= [0x81DFBE] = 12800 AND 0x07EC.2, [BIN 0x862EAA / 0x86306A]), + 0x08
  * unless a flag. The constants 0x98 / 0x90 at 0x88FCC8 / 0x88FD58 are only
- * its power-up sequence. V79..V95 wrote 0x90 for ever: RA = 1 (Ri reference
+ * its power-up sequence. 2026-09-25..2026-09-28 wrote 0x90 for ever: RA = 1 (Ri reference
  * mode) and PA = 0 (NO PUMP CURRENT) - a hot sensor would have read Ip = 0,
  * lambda ~1.01, and the UA "alive" test withheld it as "no sensor".
  *
  * HaniCore (corrected 2026-10-10, hcwb.h): PA IS ACTIVE LOW. 0xC8 cold
  * (PA = 1, pump held off), 0x88 with the pump on once the sensor is at
- * temperature, 0x9C (RA + LA) to calibrate. V96..V102 had 0x88/0xC8 the
+ * temperature, 0x9C (RA + LA) to calibrate. 2026-09-28..2026-10-04 had 0x88/0xC8 the
  * other way round and the AWT car showed it: Ip = 0 in "pump" mode.
  * VL stays 0 (gain 8, the full -1.85..+1.19 mA LSU 4.2 range; the OEM runs
  * gain 17 near stoichiometry for resolution). */
@@ -286,6 +299,8 @@ static unsigned int  tst_mark, tst_on_ms;
 
 static unsigned char ro_state, ro_flags, ro_seen_kl15;
 static unsigned int  ro_mark, ro_elapsed, ro_count;
+static unsigned int  ro_low_ms, ro_turn_ms, ro_teeth;  /* starter-dip filter */
+static unsigned char ro_low, ro_turned;
 
 /* HC_C4FAR (hctarget.h): on the 2.7T board - no CJ120, and 1 KB less
    on-chip RAM (hcsafety.h) - the wideband-chip state lives in the external
@@ -302,7 +317,7 @@ static unsigned char HC_C4FAR cj_ok[2];   /* IDENT and the mode verified; only
 static unsigned int  HC_C4FAR cj_mark, cj_xfers;
 static unsigned int  HC_C4FAR cj_tmo[2]; /* SSC exchanges that never completed */
 
-/* V96 wideband state, per bank - the shared core's */
+/* 2026-09-28 wideband state, per bank - the shared core's */
 static hcwb_t        HC_C4FAR wb[2];
 static unsigned int  HC_C4FAR wb_ur_raw[2];
 /* a bench MODE HOLD - both chips held in one INIT_REG1 for a bounded
@@ -348,6 +363,8 @@ void far hc_io_init(void)
     tst_mark = 0u; tst_on_ms = 0u; tst_pwm = 0xFFu;
     ro_state = HC_RO_RUN; ro_flags = 0u; ro_mark = 0u; ro_seen_kl15 = 0u;
     ro_elapsed = 0u; ro_count = 0u;
+    ro_low = 0u; ro_turned = 0u; ro_low_ms = 0u; ro_turn_ms = 0u;
+    ro_teeth = trg_teeth_seen;
     for (i = 0u; i < 2u; i++) {
         cj_phase[i] = 0u; cj_reg1[i] = 0u; cj_ident[i] = 0u;
         cj_diag[i] = 0u; cj_err[i] = 0u; cj_rv[i] = 0u;
@@ -475,7 +492,7 @@ unsigned int far hc_io_word(unsigned char i)
 /* PP0..PP3 = 0xFFFE, PW0..PW3 = 0xFFFF: the OEM's forced-OFF pair, so a PWM
    unit that IS enabled can never drive P7.0..P7.3 away from the port image.
    See hcio711.h. HaniCore does not use the ASIC's hardware PWM - EXCEPT the
-   V93 heater-drive bench experiment: while one of its bounded pulses is ON,
+   2026-09-28 heater-drive bench experiment: while one of its bounded pulses is ON,
    the pulsed unit gets the OEM period (0x7A11, the ROM default frame
    0x817032 entries 55..57) and PW 0 = output HIGH for the whole period
    (C167 PWM mode 0). The OEM's own LSU heater routine (0x88F3BC) writes PW1
@@ -568,6 +585,13 @@ void far hc_io_boothist_boot(unsigned int boots, unsigned int raw,
     BH[7] = 0u;
 }
 
+/* the run-on service's debounced key-off, for code that must not act on
+   the raw KL15 pin (hcfresh711.c: the throttle) */
+unsigned char far hc_io_keyoff(void)
+{
+    return (unsigned char)(ro_flags & HC_RO_F_KEYOFF);
+}
+
 unsigned char far hc_io_boothist_byte(unsigned int off)
 {
     /* the event ring follows the boot history in the window */
@@ -581,20 +605,28 @@ unsigned char far hc_io_runon_service(unsigned int ms, unsigned char kl15,
                                       unsigned int min_hold_ms,
                                       unsigned int batt_dv)
 {
+    unsigned char turning;
     /* the boot history's live half, cheap enough for every pass. */
     BH[6] = (unsigned char)(kl15 ? 1u : 0u);
+    if (trg_teeth_seen != ro_teeth) {     /* crank teeth since the last pass */
+        ro_teeth = trg_teeth_seen;
+        ro_turn_ms = ms;
+        ro_turned = 1u;
+    }
+    turning = (unsigned char)(ro_turned
+                              && (unsigned int)(ms - ro_turn_ms) < RO_TURN_MS);
     if (batt_dv >= 30u) {               /* below 3 V: no reading yet */
         unsigned char b = (unsigned char)((batt_dv > 254u) ? 254u : batt_dv);
         if (b < BH[5]) BH[5] = b;
     }
     if (!kl15 && !ro_seen_kl15) {
-        /* BOOTED WITH KL15 ALREADY OFF. Until V92 ro_state started at
+        /* BOOTED WITH KL15 ALREADY OFF. Until 2026-09-27 ro_state started at
            RUN, so the first pass of a boot that happened DURING a key-off
            took the RUN -> HOLD edge below and re-asserted keep-alive: the ECU
            re-latched its own supply for another hold, and a reset inside that
            hold (supply dip, monitoring) booted it into the same edge again -
            a self-sustaining loop that only a key-on ends. The car showed it:
-           V91 85 boots in 7.8 s (LHWR, ~92 ms each), V92 4 boots in 1.7 s on
+           2026-09-27 85 boots in 7.8 s (LHWR, ~92 ms each), 2026-09-27 4 boots in 1.7 s on
            a 5.7 V battery. After a
            reset nothing is pending that run-on exists for - a Burn or erase
            in flight was aborted by the reset and the store recovers it - so a
@@ -612,7 +644,8 @@ unsigned char far hc_io_runon_service(unsigned int ms, unsigned char kl15,
     }
     if (kl15) {
         ro_seen_kl15 = 1u;
-        /* PRE-ARMED. MEASURED on V79 (2026-09-25): asserting keep-alive when
+        ro_low = 0u;
+        /* PRE-ARMED. MEASURED on 2026-09-25 (2026-09-25): asserting keep-alive when
            the CPU sees KL15 fall is TOO LATE - the ECU never answered again,
            so the CJ910 removes VCC before a main-loop pass can react. So
            while the native relay is configured, keep-alive is requested for
@@ -631,7 +664,21 @@ unsigned char far hc_io_runon_service(unsigned int ms, unsigned char kl15,
         return 0u;
     }
     if (ro_state == HC_RO_RUN) {
-        ro_mark = ms;
+        if (!ro_low) {
+            ro_low = 1u;
+            ro_low_ms = ms;
+        }
+        if ((unsigned int)(ms - ro_low_ms) < (turning ? RO_SAG_MS : RO_STOP_MS)) {
+            /* not a key-off yet: keep-alive stays as it was, outputs run */
+            if (!enabled) {
+                veto();
+            }
+            ro_flags = 0u;
+            ro_elapsed = 0u;
+            BH[4] = HC_RO_RUN;
+            return 0u;
+        }
+        ro_mark = ro_low_ms;
         ro_count++;
         if (enabled) {
             RO_HOLD();                   /* already low; stays low          */
@@ -653,7 +700,7 @@ unsigned char far hc_io_runon_service(unsigned int ms, unsigned char kl15,
         if (ro_elapsed >= RUNON_MAX_MS) {
             veto();
             ro_state = HC_RO_TIMEOUT;
-        } else if (!nvm_busy && ro_elapsed >= RUNON_SETTLE_MS
+        } else if (!nvm_busy && !turning && ro_elapsed >= RUNON_SETTLE_MS
                    && ro_elapsed >= min_hold_ms) {
             veto();
             ro_state = HC_RO_RELEASED;
@@ -672,7 +719,7 @@ unsigned char far hc_io_runon_service(unsigned int ms, unsigned char kl15,
    is the MASTER and makes its own clock, so an absent or dead CJ120 cannot
    delay it - the byte completes and reads 0x00 / 0xFF, and the IDENT check
    refuses the chip. Only an SSC that stops completing at all (a module
-   fault, a reconfiguration race) can wait here. Until V97 that cost 2000
+   fault, a reconfiguration race) can wait here. Until 2026-09-29 that cost 2000
    polling passes per byte, twice per slot (1..6 ms of main loop every 25 ms,
    HANDOFF_V97 E9; the rig measured 6.4 ms per slot). Now a byte waits at most
    CJ_BYTE_TMO_US - 8x its wire time - and a timed-out first byte aborts the
@@ -833,7 +880,7 @@ void far hc_io_cj120_slot(unsigned int ms, unsigned char mask)
 }
 
 /* ---------------------------------------------------- LSU 4.2 lambda -- */
-/* The V79..V95 entry point, zero fixed at 1.5 V (the gates pin it). */
+/* The 2026-09-25..2026-09-28 entry point, zero fixed at 1.5 V (the gates pin it). */
 unsigned int far hc_io_lambda_calc(unsigned int raw)
 {
     return hcwb_lambda_raw(raw);
@@ -918,6 +965,10 @@ void far hc_io_lambda_service(unsigned int ms, unsigned int ua1,
                 cj110_run_ms = (unsigned int)(cj110_run_ms + dt);
                 if (cj110_run_ms >= CJ110_RECAL_MS) hccj110_recal(&cj110);
             }
+            /* NO SIGNAL only with the engine running (hccj110.h judge;
+               2026-11-27: the A4 B5 car feeds the heater through the pump
+               relay - at key-on the "hot" model latched NOSIG) */
+            cj110.judge = (unsigned char)(running ? 1u : 0u);
             hccj110_step(&cj110, (unsigned int)(ua1 & 0x03FFu),
                          (unsigned char)(allow && cj110_heat_ms >=
                              (unsigned int)(CJ110_PREHEAT_MS
@@ -1261,7 +1312,7 @@ static unsigned char lam_why(unsigned char b)
 }
 
 
-/* Stricter eligibility for protection; does not change V101 acquisition or
+/* Stricter eligibility for protection; does not change 2026-10-04 acquisition or
    closed-loop fuel behavior. A cached lambda alone cannot establish freshness. */
 unsigned int far hc_io_lambda_protection(unsigned char b)
 {
@@ -1411,7 +1462,7 @@ void far hc_io_publish(unsigned int boost_req_x10, unsigned char part)
     och16(760u, (unsigned int)((cj_reg1[0] & 0xFFu)
                                | ((cj_reg1[1] & 0xFFu) << 8)));
     och16(762u, ro_count);
-    /* V96 wideband: Ri (0.1 ohm, 0 = not measurable), the calibration (UA
+    /* 2026-09-28 wideband: Ri (0.1 ohm, 0 = not measurable), the calibration (UA
        zero and UR reference, raw), the latched fault, live UR, the heater's
        effective voltage and the mode each chip is asked to hold. */
     och16(850u, wb[0].ri_x10);
@@ -1440,7 +1491,7 @@ void far hc_io_publish(unsigned int boost_req_x10, unsigned char part)
 part3:
     /* MOVED HERE FROM hcmain_me711.c update_live() to free NCODE
        (it had 58 bytes left): the trigger configuration readback,
-       the V92/V93 trigger counters and the ETB calibration telemetry -
+       the 2026-09-27/2026-09-28 trigger counters and the ETB calibration telemetry -
        plain variables and hc_etbcal_value(), which is far already.
        Same offsets, same values, one pass later at most. */
     och16(696u, trg_cfg_teeth);
@@ -1618,7 +1669,7 @@ part6:
         unsigned char j;
         for(j=75u;j<=94u;j++) och16(1530u+2u*(j-34u),hc_etbcal_value(j));
     }
-    /* V97 (sequential-work NCODE relief): MOVED FROM hcmain_me711.c
+    /* 2026-09-29 (sequential-work NCODE relief): MOVED FROM hcmain_me711.c
        update_live() - 128..162 the engine runtime, 222..334 the trigger
        and the scheduler. Plain variables only; same offsets, same values,
        one main-loop pass later at most. */
@@ -1642,7 +1693,7 @@ part6:
     och16(158u, eng_fuelcut);
 
     /* Position. Real captures remain disabled by the default BENCH source;
-       V27 arms CC15/CC8/CC9 only after an explicit page edit. */
+       2026-09-01 arms CC15/CC8/CC9 only after an explicit page edit. */
     och16(160u, trg_rpm);
     och16(162u, (unsigned int)trg_state);
 

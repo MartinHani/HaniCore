@@ -3,9 +3,9 @@ r"""
 me711_gap_scheduler_proof.py - every dwell ends in a spark across the 60-2 gap.
 
     py tests\firmware\trigger\me711_gap_scheduler_proof.py            the image me711_image names
-    py tests\firmware\trigger\me711_gap_scheduler_proof.py --control  also run the V89 control
+    py tests\firmware\trigger\me711_gap_scheduler_proof.py --control  also run the 2026-09-26 control
 
-THE DEFECT (V89, first AWT vehicle test, 2026-09-26). hctrig_me711.c delivers
+THE DEFECT (2026-09-26, first AWT vehicle test, 2026-09-26). hctrig_me711.c delivers
 the tooth that CONFIRMS the missing-tooth gap with the whole span since the
 last tooth before it: (gap + 2) teeth, 24.0 degrees on a 60-2. hcsched_dry.c
 advance_angle_epoch() called any step over 18.0 degrees a discontinuity, so on
@@ -28,7 +28,7 @@ engine model values the main loop would hold. Per case (rpm x offset):
   * every batch injector pulse is >= 0.9 x the commanded width;
   * the max-dwell watch never had to act (dry_sched_overdwell == 0).
 
-Then two V90 mechanisms on their own:
+Then two 2026-09-27 mechanisms on their own:
 
   * OVERDWELL: a coil turned ON through the HAL with no spark event behind it
     must be released within 1.5 x dwell (4 ms floor) by the executor alone;
@@ -36,7 +36,7 @@ Then two V90 mechanisms on their own:
     reply (only hcts_target_yield() running, once per ms) are planned and
     executed there - the car's 50 ms schedulerMaxLatency.
 
-NEGATIVE CONTROL (--control): the frozen V89 image must FAIL the spark checks
+NEGATIVE CONTROL (--control): the frozen 2026-09-26 image must FAIL the spark checks
 at trigOffset 0, and the overdwell check.
 
 NOT PHYSICALLY VERIFIED. No coil or injector is connected in a simulator.
@@ -136,7 +136,7 @@ class Crank:
         self.x.set_t1(self.t)
         self.model()
         self.x.call("trg_service")
-        if self.ovd:                       # the main loop's 1 ms watch (V90)
+        if self.ovd:                       # the main loop's 1 ms watch (2026-09-27)
             self.x.call("hc_drysched_overdwell_service", self.t)
         self.sample()
 
@@ -260,7 +260,7 @@ def overdwell(PT):
         cnt = x.m.r16(PT.sym("dry_sched_overdwell") & 0xFFFF)
     except SystemExit:
         pass
-    # V91: THE LATCH. A new ON for the released coil must be refused (no
+    # 2026-09-27: THE LATCH. A new ON for the released coil must be refused (no
     # charge/release cycle every revolution), and a cancel - sync lost,
     # engine stopped - must clear it.
     x.call("hc_hal_out_group", IGN1(), 1, 1)
@@ -283,7 +283,7 @@ def IGN1():
 def yield_calls(PT):
     """Which scheduler entry does the LINKED hcts_target_yield() call?
 
-    V90 moved the tooth planner into the millisecond yield that runs inside
+    2026-09-27 moved the tooth planner into the millisecond yield that runs inside
     long serial replies. A full hcts_target_yield() cannot run in this rig (it
     also steps the ASIC start machine and the bench), and the planner itself
     is exercised above through trg_service(); what is new is the CALL. So the

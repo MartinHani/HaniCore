@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 r"""
-sim_erase_test.py - the simulator's own test for the V53 sector-erase model.
+sim_erase_test.py - the simulator's own test for the 2026-09-13 sector-erase model.
 
 THE SIMULATOR NEEDS ITS OWN TESTS. Five defects in c167sim have presented as
 firmware bugs in this project - MOV not setting N/Z, Rig.run() uninstalling its

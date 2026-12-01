@@ -16,7 +16,10 @@ import hcpaths as HCP  # noqa: E402
 # The portable firmware directories: an SFR-free core and its siblings.
 SHARED = HCP.PORTABLE_DIRS
 HOST_TESTS = ROOT / "tests" / "host"
-TMP = ROOT / "build" / "host"      # gitignored build output
+# per board (2026-11-22): boards run their gates in parallel, and a shared
+# folder let one board's gcc overwrite another's .exe mid-test
+TMP = ROOT / "build" / "host" / os.environ.get("HANICORE_BOARD", "default")
+TMP.mkdir(parents=True, exist_ok=True)   # mutants too: per tree, per board
 
 # Well-known local toolchains, tried after PATH.
 EXTRA = [r"C:\msys64\mingw64\bin\gcc.exe"]

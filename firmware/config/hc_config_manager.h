@@ -82,8 +82,15 @@ void HC_COLD hc_cfg_mgr_service(unsigned int rpm);
    target should start the flash Burn now; _pending reads the flag. */
 #define HC_BURN_STOP_MS  500u
 unsigned int  HC_COLD hc_cfg_mgr_burn_defer(void);
+/* nvm_busy: the store is programming / staging / erasing. _due returns 1
+   once and then holds the Burn IN FLIGHT until nvm_busy falls (2026-11-27);
+   _boot (call once, after hc_cfg_mgr_init) owes a Burn again that a reset
+   or a key-off cut inside its write. */
 unsigned char HC_COLD hc_cfg_mgr_burn_due(unsigned int now_ms,
-                                          unsigned char stopped);
+                                          unsigned char stopped,
+                                          unsigned char nvm_busy);
+void          HC_COLD hc_cfg_mgr_burn_boot(void);
+void HC_COLD hc_cfg_mgr_reseal(unsigned int faults);  /* standby follows the edits */
 unsigned char HC_COLD hc_cfg_mgr_burn_pending(void);
 
 /* Move the deferred DESIRED copy along by one bounded chunk. Returns 1 while
@@ -133,7 +140,7 @@ unsigned int HC_COLD hc_cfg_mgr_validate(void);
 
 /* ------------------------------------------------ a many-field transaction
  *
- * V86, for the engine preset (hc_preset_apply_engine). A preset changes a
+ * 2026-09-26, for the engine preset (hc_preset_apply_engine). A preset changes a
  * hundred-odd bytes across every apply group, LIVE calibration included, and
  * must land whole or not at all:
  *
@@ -149,7 +156,7 @@ unsigned int HC_COLD hc_cfg_mgr_validate(void);
  *                      hc_cfg_mgr_apply_now(rpm). Never Burns.
  *
  * The log lives in external SRAM (TGT_RAM_PRESETUNDO): run-length since
- * V92, one byte per staged byte plus five per contiguous run.
+ * 2026-09-27, one byte per staged byte plus five per contiguous run.
  * Main-loop context only: the commit validates twice (~5 ms each, behind the
  * same tick-gated yield as every other long configuration pass). */
 void HC_COLD         hc_cfg_mgr_txn_begin(void);
@@ -173,7 +180,7 @@ extern unsigned int  hc_cfg_dirty_groups;
  * A refused apply deliberately KEEPS its dirty groups so the tuner can fix
  * the problem and the same transaction lands. What it must not do is re-run
  * hc_validate() over the whole configuration on every main-loop pass while
- * it waits - which is what it did until V57, and which MEASURED 1364 -> 175
+ * it waits - which is what it did until 2026-09-15, and which MEASURED 1364 -> 175
  * main-loop passes per second on the real ECU. The live Burn programs its
  * flash record one word per main-loop pass, so that is the whole runtime and
  * every Burn with it.

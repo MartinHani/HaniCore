@@ -1,4 +1,4 @@
-"""Exact V101 identity + append-only V102 migration; no calibration retuning.
+"""Exact 2026-10-04 identity + append-only 2026-10-04 migration; no calibration retuning.
 
 Offsets and default scalar values are read from the firmware contract. A
 linked migration proof compares every output byte against this restoration
@@ -31,7 +31,7 @@ def migrate_v101(page):
     if not known_identity(OLD_LAYOUT,page):raise ValueError('not exact V101 schema/layout')
     p=bytearray(page);start=value('CFG_U_FUEL_MODEL');reference=value('CFG_U_PRESSURE_REF')
     p[start:reference]=bytes(reference-start)
-    # V101 did not encode physical role. Legacy remains exact; commission
+    # 2026-10-04 did not encode physical role. Legacy remains exact; commission
     # the new role explicitly (AWT cavity 101 is pre-throttle charge).
     p[value('CFG_U_PRESSURE_ROLE')]=0
     match=re.search(r'defaults\[13\]\s*=\s*\{([^}]+)\}',MANAGER)
@@ -41,7 +41,7 @@ def migrate_v101(page):
     # the throttle words appended after that block (hc_cfg_append_defaults)
     p[value('CFG_U_DBW_PWM_HZ'):value('CFG_U_DBW_PWM_HZ')+2]=(2000).to_bytes(2,'big')
     p[value('CFG_U_DBW_FRICTION_X10'):value('CFG_U_DBW_FRICTION_X10')+2]=b'\0\0'
-    # the auxiliary functions' block (hc_cfg_aux_defaults, 2026-10-14): a V101
+    # the auxiliary functions' block (hc_cfg_aux_defaults, 2026-10-14): a 2026-10-04
     # page has zeros there - ignition trim 0 = -12.8 deg, pin 0 instead of
     # "no pin" (255) - so the firmware seeds it and this path must as well
     aux=aux_defaults();a0=value('CFG_U_DWELL_RPM_AX');p[a0:a0+len(aux)]=aux

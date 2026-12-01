@@ -4,9 +4,9 @@ Each case is a few bytes as Keil C166 V7.53 emits them (CODE listings), run
 by the simulator; the assertion is on memory, not on the simulator's
 internals. The forms here are the ones the simulator once got wrong or did
 not have - an instrument defect reads exactly like a firmware bug:
-  E8 nm   MOV [Rwn],[Rwm+]     (V94: modelled as a non-existent instruction)
-  84 0n   MOV [Rwn],mem         94 0n   MOV mem,[Rwn]     (V97: missing)
-  A4 0n   MOVB [Rwn],mem        B4 0n   MOVB mem,[Rwn]    (V97: missing)
+  E8 nm   MOV [Rwn],[Rwm+]     (2026-09-28: modelled as a non-existent instruction)
+  84 0n   MOV [Rwn],mem         94 0n   MOV mem,[Rwn]     (2026-09-29: missing)
+  A4 0n   MOVB [Rwn],mem        B4 0n   MOVB mem,[Rwn]    (2026-09-29: missing)
 """
 from __future__ import annotations
 

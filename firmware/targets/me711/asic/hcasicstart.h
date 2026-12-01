@@ -61,4 +61,12 @@ extern unsigned int  hc_asic_reinits;
 extern unsigned int  hc_asic_last_calc;
 extern unsigned int  hc_asic_last_recv;
 
+/* ME7.5 DC: no flash word while a monitor answer edge (an interrupt since
+   2026-11-29, hc_mon_isr) is due inside the word guard - fl_enter() masks it. */
+#ifdef TGT_MON_PORT_BIT
+unsigned char hc_mon_flash_admit(void);
+#define HC_MON_FLASH_ADMIT() hc_mon_flash_admit()
+#else
+#define HC_MON_FLASH_ADMIT() 1u
+#endif
 #endif

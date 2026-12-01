@@ -7,7 +7,7 @@
  * every HC_RXTICK_US (40 us) - see hcts.c hc_cc7_isr(). At 57600 baud a byte is
  * 174 us, so four drains per byte leaves margin. At 124800 baud a byte is 80 us
  * and the 40 us tick has only ~2 slots per byte; with the crank capture stealing
- * ~18 % of those slots (measured, V57), the register overruns. The OEM does NOT
+ * ~18 % of those slots (measured, 2026-09-15), the register overruns. The OEM does NOT
  * poll: it moves S0RBUF into an XRAM buffer with PEC channel 6, one stolen bus
  * cycle per byte, no per-byte CPU handler.
  *
@@ -19,7 +19,7 @@
  *   S0RBUF (0xFEB2) is the fixed PEC source; DSTP6 walks the XRAM buffer.
  *
  * STATUS: this module is COMPLETE and self-contained but is NOT yet wired into
- * hcmain_me711.c. That wiring is deliberately deferred to the V90 reconciliation
+ * hcmain_me711.c. That wiring is deliberately deferred to the 2026-09-27 reconciliation
  * pass (the other session owns hcmain/hcvec right now). Until this path is
  * PHYSICALLY QUALIFIED at 124800, the CC7 polling drain in hcts.c remains the
  * default and the fallback. Selecting this path is a build-time decision

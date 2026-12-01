@@ -15,7 +15,7 @@
  * WHAT IT DOES NOT DO YET, DELIBERATELY.
  *
  * It does NOT rebind the HAL. hc_hal_ain() still reads the channel its own
- * PHYS[] table names, exactly as it did in V26 - the image whose battery,
+ * PHYS[] table names, exactly as it did in 2026-09-01 - the image whose battery,
  * ambient-pressure and throttle readings are the only analog behaviour this
  * ECU has actually demonstrated on hardware. Making the configuration
  * authoritative over that binding is a change that can silently move a live

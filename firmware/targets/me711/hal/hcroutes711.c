@@ -118,20 +118,14 @@ void HC_COLD hc_hal_port_of(unsigned char cav, unsigned char *port,
  * no instrument. Released - latch inactive, then input (stage off, line at
  * UBR) - when not routed, outputs not live, no crank sync or below 400 rpm
  * and no test running; "OFF releases the pin" like every engine output. */
-typedef struct {
-    unsigned int  half;       /* T1 ticks between toggles; 0 = released */
-    unsigned char on;         /* pin driven                             */
-    unsigned char lvl;        /* the level last written                 */
-    unsigned int  last;       /* T1 of the last toggle                  */
-    unsigned int  test_ms;    /* rev-counter test: ms left              */
-    unsigned int  test_rpm;
-} hc_tacho_t;
-#define TA (*(hc_tacho_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_TACHO))
+/* hc_tacho_t: hchal_me711.h (the CC13 interrupt reads it too) */
+#define TA HC_TACHO
 typedef char hc_tacho_fits[(sizeof(hc_tacho_t) <= TGT_RAM_TACHO_LIMIT) ? 1 : -1];
 sbit TACHO_PIN = P2 ^ TGT_TACHO_BIT;
 sbit TACHO_DIR = DP2 ^ TGT_TACHO_BIT;
 #define TACHO_TEST_MS   6000u
 #define TACHO_MIN_RPM    400u
+#define TACHO_FOLLOW_MS   10u
 
 static void tacho_release(void)
 {
@@ -141,8 +135,12 @@ static void tacho_release(void)
     TACHO_PIN = 1;
 #endif
     TACHO_DIR = 0;                              /* then input     */
+#if defined(TGT_TACHO_CMP)
+    CC30IE = 0;                                 /* no more edges  */
+#endif
     TA.on = 0u;
     TA.half = 0u;
+    TA.ref_ok = 0u;
 }
 
 void HC_COLD hc_tacho_init(void)
@@ -216,10 +214,29 @@ void HC_COLD hc_tacho_service(void)
 #endif
         TACHO_DIR = 1;                          /* then output    */
         TA.half = half;
+        TA.ref_ok = 0u;
+        TA.half_ref = half;
+        TA.rpm_ref = rpm;
+        TA.ref_ok = 1u;
         TA.on = 1u;
+#if defined(TGT_TACHO_CMP)
+        /* the stock arm (seg82:4A84) is compare mode 0 with its own
+           interrupt; here on CC30 / T7 (hctarget.h TGT_TACHO_CMP) */
+        CC30IE = 0;
+        CCM7 = (unsigned int)((CCM7 & 0xF0FFu) | 0x0400u); /* CC30: mode 0, T7 */
+        CC30 = (unsigned int)(T7 + half);
+        CC30IR = 0;
+        CC30IC = (unsigned int)HC_IC(TGT_ILVL_TACHO, TGT_GLVL_TACHO);
+#endif
         return;
     }
     TA.half = half;                             /* one word store */
+    /* the reference for the tick: the tick (ILVL 8) can preempt between
+       these stores, so it is marked unusable while it is rewritten */
+    TA.ref_ok = 0u;
+    TA.half_ref = half;
+    TA.rpm_ref = rpm;
+    TA.ref_ok = 1u;
 }
 
 /* The 1 ms tick: toggle when a half-period has elapsed (ILVL 8). */
@@ -233,6 +250,22 @@ void HC_COLD hc_tacho_tick(void)
     if (!TA.on) {
         return;
     }
+    /* follow the rpm between main-loop passes (hc_tacho_t): a 16x16
+       product and a 32/16 division whose quotient is checked to fit 16
+       bits first (the DIVLU shape - no ?C_ helper in far code) */
+    if (++TA.follow_ms >= TACHO_FOLLOW_MS) {
+        unsigned int rpm = (TA.test_ms != 0u && trg_rpm == 0u) ? TA.test_rpm
+                                                              : trg_rpm;
+        TA.follow_ms = 0u;
+        if (TA.ref_ok && TA.rpm_ref != 0u && rpm >= TACHO_MIN_RPM) {
+            unsigned long p = (unsigned long)TA.half_ref * TA.rpm_ref;
+            TA.half = ((unsigned int)(p >> 16) >= rpm) ? 65000u
+                    : (unsigned int)(p / (unsigned int)rpm);
+        }
+    }
+#if defined(TGT_TACHO_CMP)
+    return;                     /* the CC13 interrupt makes the edges */
+#endif
     h = TA.half;
     if (h == 0u || (unsigned int)((unsigned int)T1 - TA.last) < h) {
         return;

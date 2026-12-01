@@ -1,5 +1,5 @@
 /*
- * hcengctl711.c - the V98 engine-control layer (read hcengctl711.h).
+ * hcengctl711.c - the 2026-10-01 engine-control layer (read hcengctl711.h).
  *
  * FAR (FCODE), MOD167 MEDIUM, DEFINE(HC_FAR_BRIDGE). Page reads are the
  * call-free hcfarinline.h macros; hc_cal_map / hc_cal_curve16 / the HAL go
@@ -266,7 +266,7 @@ static unsigned char sw_deb(unsigned char i, unsigned char raw)
 }
 
 /* ======================================================= endpoint grab
- * hcengine.c's eng_calib_grab(), moved here unchanged in behaviour (V98
+ * hcengine.c's eng_calib_grab(), moved here unchanged in behaviour (2026-10-01
  * NCODE relief): one end of one pair, both tracks, RAM only, refused
  * unless the engine is demonstrably stopped. */
 #define ADC_PLAUS_LO   10u
@@ -811,6 +811,13 @@ static int stft_applied(void)
     return on1 ? E.stft_pm[0] : (on2 ? E.stft_pm[1] : 0);
 }
 
+/* the trim in use, per mille (0 = none): the VAG measuring block's "lambda
+   control value" (hckwp_me711.c) */
+int far hc_ec_trim_pm(void)
+{
+    return stft_applied();
+}
+
 /* ============================================================ table loads
  * rusEFI getLoadOverride(): a failed sensor reads 200 kPa / 100 % - the
  * rich, retarded corner. */
@@ -894,7 +901,7 @@ unsigned int far hc_ec_load_lag(unsigned int x, unsigned int rpm)
     d = (t > y) ? (unsigned int)(t - y) : (unsigned int)(y - t);
     s = DIV32U((unsigned long)(unsigned int)d * f, 4096u);
     if (s == 0u && d != 0u) {
-        s = 1u;                         /* it reaches its target (V89 filt) */
+        s = 1u;                         /* it reaches its target (2026-09-26 filt) */
     }
     y = (t > y) ? (unsigned int)(y + s) : (unsigned int)(y - s);
     E.lag_x16 = y;
@@ -957,6 +964,8 @@ static void inj_pressure(void)
     E.inj_ref_x10 = (unsigned int)(ref * 10u);
     E.inj_st = (unsigned char)(st | EC_INJ_ON);
 }
+
+unsigned int far hc_ec_dt_ms(void) { return E.dt_ms; }
 
 void far hc_ec_pre(unsigned int rpm)
 {

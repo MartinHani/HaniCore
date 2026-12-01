@@ -14,7 +14,7 @@
  * PROGRAM-ONLY, with HCNV_ERR_FULL at exhaustion. The authoritative failure
  * record and replacement contract are the maintainer's design records.
  *
- * SECOND CORRECTION, V40, 2026-09-06 - THE COMMIT NO LONGER RESETS.
+ * SECOND CORRECTION, 2026-09-06, 2026-09-06 - THE COMMIT NO LONGER RESETS.
  *
  * Section 3's "it ends in SRST" and section 2's three references were right
  * about an ERASE. They are not right about what is left once the erase is
@@ -26,13 +26,13 @@
  * bounded slice, returned to read-array mode, and handed back to a running
  * main loop.
  *
- * V39 kept the reset anyway and TunerStudio paid for it: the Burn reply went
+ * 2026-09-06 kept the reset anyway and TunerStudio paid for it: the Burn reply went
  * out, ~250 ms later the ECU asserted SRST, and the session died - disconnect,
  * reconnect, signature re-handshake, "Unable to get all pages", a controller
  * settings reload. THE MEASURE OF THIS FEATURE IS NOT "SRST REMOVED", IT IS
  * "THE SESSION SURVIVES THE BURN".
  *
- * So in V40:
+ * So in 2026-09-06:
  *
  *   - hc_nvm_payload() is a `far` routine CALLed in the external SRAM. It
  *     programs HCNV_PROG_CHUNK words, verifies each, writes the AMD F0
@@ -52,9 +52,9 @@
  * WHAT DID NOT CHANGE, and must not: the append-only geometry, the record
  * layout, the DONE marker programmed last, the rule that the old record stays
  * authoritative until DONE, and the untouched first/last page words the boot
- * checksum samples. V39's append-only behaviour is PHYSICALLY PROVEN on this
+ * checksum samples. 2026-09-06's append-only behaviour is PHYSICALLY PROVEN on this
  * ECU (two burns, cells 0 and 1, generations 1 and 2, BOOTSUM 0x00E303CF
- * matching). V40 changes WHEN the programming happens, not WHAT is written.
+ * matching). 2026-09-06 changes WHEN the programming happens, not WHAT is written.
  *
  * ===========================================================================
  * 1. WHAT WAS WRONG
@@ -288,8 +288,8 @@
 #define HCNV_SRC_FLASH_B    3u
 
 /* hc_nvm_slot() is the STORE SECTOR holding the active record, 1..10, with 0
-   for "no committed record". Up to V52 the store was two sectors and this was
-   an A/B flag; V53 gave it ten, so it carries the index. HCNV_SLOT_A is kept
+   for "no committed record". Up to 2026-09-12 the store was two sectors and this was
+   an A/B flag; 2026-09-13 gave it ten, so it carries the index. HCNV_SLOT_A is kept
    as the name of sector 1 so nothing that tested "is there a record" breaks. */
 #define HCNV_SLOT_NONE      0u
 #define HCNV_SLOT_A         1u
@@ -450,14 +450,14 @@ unsigned char hc_nvm_nonvol(void);
 
 /* ================================================ THE PROGRAMMER'S DIARY ===
  *
- * V42. TWO BENCH BURNS FAILED WITH "a word would not program" AND NEITHER
+ * 2026-09-06. TWO BENCH BURNS FAILED WITH "a word would not program" AND NEITHER
  * DUMP COULD SAY WHY, so the next one says it on the screen.
  *
- * What the V40 and V41 bootmode readbacks proved, and it is not ambiguous:
+ * What the 2026-09-06 and 2026-09-06 bootmode readbacks proved, and it is not ambiguous:
  * the failing word was NEVER PULSED - all sixteen bits still erased - no word
  * was skipped, no word was partially programmed, and nothing was written
  * anywhere else in the 1 MiB device. The four-cycle command sequence was not
- * accepted, and V40 polled the word for about 35 ms before giving up, so the
+ * accepted, and 2026-09-06 polled the word for about 35 ms before giving up, so the
  * part was not merely slow. What the dump CANNOT say is which of half a dozen
  * transient reasons it was, and a 1 MiB readback will never say it either -
  * the evidence is in the microseconds, not in the bytes.
@@ -505,7 +505,7 @@ unsigned int  hc_nvm_fail_got2(void);
 unsigned int  hc_nvm_prog_flags(void);
 
 /* ------------------------------------------------- the reclaim, published --
- * V53. The store is reclaimed by erasing a sector, and that has never run on
+ * 2026-09-13. The store is reclaimed by erasing a sector, and that has never run on
  * silicon. These exist so a bench can tell "it worked", "it is still working"
  * and "it gave up, here is why" apart without a 1 MiB dump.
  *

@@ -1,5 +1,5 @@
 /*
- * hcengctl711.h - the V98 engine-control layer on ME7.1.1 (FAR, FCODE).
+ * hcengctl711.h - the 2026-10-01 engine-control layer on ME7.1.1 (FAR, FCODE).
  *
  * What hcengine.c computes from the sensors (air, base fuel, base spark) is
  * turned here into what a mature standalone ECU does with it, each piece
@@ -126,6 +126,7 @@ unsigned char far hc_fo_length(unsigned char order);
 /* Once per main-loop pass from eng_service(), after the sensors: the time
    base, the control pressure, the motorsport and DFCO states. */
 void          far hc_ec_pre(unsigned int rpm);
+unsigned int  far hc_ec_dt_ms(void);   /* the last engine-pass length, ms */
 /* The table loads (ignition, lambda) for a fuel load and the target lambda,
    x1000 - eng_service() then fuels to it. */
 unsigned int  far hc_ec_target_lambda(unsigned int rpm, unsigned int fuel_load);
@@ -136,7 +137,7 @@ unsigned int  far hc_ec_load_lag(unsigned int throttle_x10, unsigned int rpm);
    clamped -30..+60 deg and rate-limited in the advance direction. */
 int           far hc_ec_spark(int base_x10, unsigned char cranking);
 /* The dwell, 0.01 ms, from the battery curve's: while cranking a non-zero
-   crankingDwellMsX100 replaces it (V77, moved here 2026-10-14), otherwise
+   crankingDwellMsX100 replaces it (2026-09-25, moved here 2026-10-14), otherwise
    the dwell-by-rpm factor scales it (rusEFI sparkDwellRpmBins, Speeduino
    dwell map), bounded to the battery curve's own 10.00 ms. */
 unsigned int  far hc_ec_dwell(unsigned int batt_x100);
@@ -146,6 +147,7 @@ unsigned int  far hc_ec_fuel(unsigned int te_us);
 void          far hc_ec_post(unsigned int rpm, unsigned int fuel_load);
 /* The pressure the fuel uses: measured, or the MAP estimate on a fault. */
 unsigned int  far hc_ec_map_ctrl(void);
+int           far hc_ec_trim_pm(void);       /* applied fuel trim, per mille */
 /* Main loop: the key-on priming pulse. */
 void          far hc_ec_prime_service(void);
 /* A VE cell was written (Tune Analyze): closed loop holds 20 s. */

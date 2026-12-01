@@ -12,7 +12,7 @@ The pair has to be unique among ENABLED sources, and this project's own ME7.5
 target header has said so since it was written - "GLVL 2 keeps it distinct
 from CC15's 12/3, so simultaneous requests still arbitrate deterministically".
 
-THE ME7.1.1 PORT LOST THE DISTINCTION. Up to and including V57 the ASC0 drain
+THE ME7.1.1 PORT LOST THE DISTINCTION. Up to and including 2026-09-15 the ASC0 drain
 tick was `CC7IC = HC_IC(TGT_ILVL_SERIAL, 2)` and the crank capture was
 `CC15IC = HC_IC(TGT_ILVL_CRANK, 2)` - both 12/2. Measured on the real ECU
 with no Burn running at all, over a window short enough that the 16-bit
@@ -124,7 +124,7 @@ def sites(consts):
 
     # ---- THE CAPTURE ROLES, WHICH ARE NO LONGER A CODE SHAPE ------------
     #
-    # This scanner looked for `<NODE>IC = HC_IC(level, group)` and V62 stopped
+    # This scanner looked for `<NODE>IC = HC_IC(level, group)` and 2026-09-16 stopped
     # writing that: the page decides which channel carries the crank, so the
     # assignment became `CC15IC = role_ic(g_role[...])` and the pair moved into
     # one function. The regex then found NO crank assignment at all, the
@@ -198,7 +198,7 @@ def main():
 
     # ---------------------------------------------------- the control -------
     ctl = dict(consts)
-    ctl["TGT_GLVL_CRANK"] = ctl.get("TGT_GLVL_CAM1", 2)   # the V57 shape: a shared group
+    ctl["TGT_GLVL_CRANK"] = ctl.get("TGT_GLVL_CAM1", 2)   # the 2026-09-15 shape: a shared group
     ctl_bad = collisions(sites(ctl))
     check("the check REPRODUCES the V57 defect when the crank is put back "
           "on the drain's group", bool(ctl_bad),

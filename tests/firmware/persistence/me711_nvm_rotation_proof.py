@@ -7,7 +7,7 @@ WHAT IT PROVES, and none of it is modelled - the linked image executes:
   1. a store with one cell left selects the newest record and knows it is low;
   2. a Burn into the last cell fills the store;
   3. the firmware then RECLAIMS a sector by itself - it does not report
-     HCNV_ERR_FULL, which is what V52 did and what this whole change exists to
+     HCNV_ERR_FULL, which is what 2026-09-12 did and what this whole change exists to
      delete;
   4. the sector it erases is NOT the one holding the newest record, and the
      newest record is byte-identical before and after;

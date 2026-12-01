@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-r"""V50 gate: the live-Burn path may touch xxIE and NOTHING ELSE.
+r"""2026-09-12 gate: the live-Burn path may touch xxIE and NOTHING ELSE.
 
-THE DEFECT THIS EXISTS TO PREVENT is physically proven, not theoretical. V48
-and V49 saved each interrupt-control register, wrote the whole register to 0
+THE DEFECT THIS EXISTS TO PREVENT is physically proven, not theoretical. 2026-09-06
+and 2026-09-11 saved each interrupt-control register, wrote the whole register to 0
 and restored the whole stale word. The C167CR Derivatives User's Manual V3.1
 (2000-03), section 5, register xxIC, settles what that does:
 
@@ -22,14 +22,14 @@ object code read - rather than assumed from the source text.
 
 F2, inside ?PR?HCNVM (the live-Burn path):
 
-  1  no `MOV <xxIC>, #data16`     (E6 rr ll hh)  - the V48/V49 masking write
-  2  no `MOV <xxIC>, Rw` / `,mem` (F6/F2 forms)  - the V48/V49 stale restore
+  1  no `MOV <xxIC>, #data16`     (E6 rr ll hh)  - the 2026-09-06/2026-09-11 masking write
+  2  no `MOV <xxIC>, Rw` / `,mem` (F6/F2 forms)  - the 2026-09-06/2026-09-11 stale restore
   3  every masking write is `AND <xxIC>, #0FFBFH`  - keeps bit 7 and bits 5..0
      or `BFLDL <xxIC>, #40H, #00H` (bit-protected, 2026-10-30)
   4  every restoring write is `OR <xxIC>, Rw`      - OR can never clear a bit
      or `BFLDL <xxIC>, #40H, #40H`
   5  the immediates used cannot modify xxIR or ILVL/GLVL
-  6  it FAILS against the frozen V49 binary - the negative control
+  6  it FAILS against the frozen 2026-09-11 binary - the negative control
 
 F1, inside ?PR?HCMAIN_ME711:
 
@@ -37,7 +37,7 @@ F1, inside ?PR?HCMAIN_ME711:
   8  hc_tick_isr contains no write to T8 at all
   9  the period the configured reload produces is exactly 1.000 ms
 
-A gate that only grepped the C would have passed V40's five-write-cycle defect
+A gate that only grepped the C would have passed 2026-09-06's five-write-cycle defect
 too. See the project rules, "A GATE FOR THIS CLASS MUST READ BUS CYCLES, NOT SOURCE
 TEXT."
 """
@@ -58,9 +58,9 @@ import me711_image               # noqa: E402
 
 # THE NEGATIVE CONTROL IS A FIXED IN-TREE ARTEFACT.
 #
-# Both V50 gates assert an ABSENCE - "no whole-register write", "no request
+# Both 2026-09-12 gates assert an ABSENCE - "no whole-register write", "no request
 # destroyed" - and an absence is the easiest thing in this repository to
-# assert vacuously. The control is the frozen V49 binary that physically
+# assert vacuously. The control is the frozen 2026-09-11 binary that physically
 # failed on 2026-09-11, sha256 B9158BD6...F71E94. If it is missing the gate
 # FAILS rather than skipping: a run without the control proves nothing.
 CONTROL_BIN = ROOT / ("bins/hanicore/"
@@ -332,7 +332,7 @@ def check_f1(img, m66):
 
 
 def verify_control(path):
-    """The control must BE the frozen V49 binary, not just a file there."""
+    """The control must BE the frozen 2026-09-11 binary, not just a file there."""
     p = Path(path)
     if not p.exists():
         raise SystemExit("negative control missing: %s - a run without it proves nothing, refusing" % p)

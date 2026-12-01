@@ -26,7 +26,7 @@ static unsigned long profile_mul(unsigned long n, unsigned int m)
     while(m) { if(m & 1u) v += n; m >>= 1; n <<= 1; }
     return v;
 }
-/* ======================================== V92: THE TOOTH PROFILE ==========
+/* ======================================== 2026-09-27: THE TOOTH PROFILE ==========
  * See hcsched_dry.h. Task context only: the samples are the teeth this
  * module already drains from the capture ring, so the crank ISR pays
  * nothing and a tooth pays one byte test while no profile is running. */
@@ -35,7 +35,7 @@ static unsigned long profile_mul(unsigned long n, unsigned int m)
 #define tl_sum    ((unsigned long huge *)TLBUF)
 #define tl_cnt    ((unsigned int huge *)(TLBUF + 4u * TL_BINS))
 #define tl_prof   ((unsigned int huge *)(TLBUF + 6u * TL_BINS))
-/* THE SEAL - a finished profile survives a reset. The V92 operator card
+/* THE SEAL - a finished profile survives a reset. The 2026-09-27 operator card
    said: run '!K' in TunerStudio, key OFF, start the logger; the key-off
    rebooted the ECU and hc_drysched_init() zeroed the profile before anything
    could read it. tl_finish() now
@@ -189,7 +189,7 @@ void HC_COLD hc_tl_service(unsigned int tick_ms)
 }
 
 /* The extended output-channel window: 344 bytes - the latest REJECTED S5500
-   reply (TGT_RAM_ASICBAD, hcasicstart.c, 2026-10-28; this was the V49
+   reply (TGT_RAM_ASICBAD, hcasicstart.c, 2026-10-28; this was the 2026-09-11
    live-Burn record's place, so no later offset moved) - then the 60-word
    profile (big-endian, as every channel). */
 unsigned char HC_COLD hc_och_ext_byte(unsigned int offset)
@@ -247,7 +247,7 @@ unsigned char HC_COLD hc_och_ext_byte(unsigned int offset)
 void HC_COLD hc_tl_init(void)
 {
     unsigned int i;
-    /* No TEST survives a reset (nothing stays inhibited). V93: a FINISHED
+    /* No TEST survives a reset (nothing stays inhibited). 2026-09-28: a FINISHED
        profile does - a valid seal is published again as DONE | RESTORED. */
     hc_tl_inhibit = 0u; hc_tl_active = 0u; hc_tl_state = HC_TL_IDLE;
     hc_tl_revs = 0u; hc_tl_teeth = 0u; tl_mode = 0u;

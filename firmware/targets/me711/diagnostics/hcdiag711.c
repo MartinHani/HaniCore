@@ -91,7 +91,7 @@ static const unsigned char huge rst_och_map[] = {
     RST_TGT3, RST_TGT4
 };
 
-/* the reset log (552..603). OCH 470..551 and 604..609 were the V45/V49
+/* the reset log (552..603). OCH 470..551 and 604..609 were the 2026-09-06/2026-09-11
    Burn forensic records, retired 2026-10-28: nothing writes them. */
 static void pub_rstlog(void)
 {
@@ -234,7 +234,7 @@ static void pub_runtime(void)
 {
     unsigned int i;
 
-    /* ===================== the HaniCore runtime, V20 =====================
+    /* ===================== the HaniCore runtime, 2026-08 =====================
      *
      * Everything above this line is the platform - boot, serial, supervision.
      * Everything below is the ENGINE RUNTIME actually running: the same
@@ -270,13 +270,13 @@ static void pub_runtime(void)
         put16((unsigned int)(176 + 2 * i), hc_s5500_raw((unsigned char)i));
     }
 
-    /* --- generic main-power-relay subsystem, V21 ------------------------
+    /* --- generic main-power-relay subsystem, 2026-08 ------------------------
      * Command is the requested logical state. `bound` and feedback-valid
      * make the deliberately unbound Bosch HAL visible, so an ON request
      * cannot be mistaken for an electrical output. Mismatch is informational
      * only and remains clear while feedback is unavailable. */
 
-    /* --- V27 Bosch position and counting-only angle scheduler -------- */
+    /* --- 2026-09-01 Bosch position and counting-only angle scheduler -------- */
     /* ---- configuration state, in the block's own unused slots -----------
      *
      * 336..354, in the 32 bytes TGT_OCH_SIZE was grown by. 176..206 looked
@@ -355,7 +355,12 @@ static void pub_runtime(void)
      * the one that says whether the answer is worth anything: STANDBY means
      * the tune dies with the battery, NONVOL means there is a committed record
      * in the flash device. */
-    put16(430, (unsigned int)(hc_nvm_state() | (hc_nvm_phase() << 8)));
+    /* bit 15: a Burn made with the engine turning is OWED (standby page now,
+       flash at the next stop or key-on - hc_cfg_mgr_burn_defer). Until
+       2026-11-29 no lamp could show it: the car's running Burns read
+       "EDITS NOT BURNED / No Burn waiting". */
+    put16(430, (unsigned int)(hc_nvm_state() | (hc_nvm_phase() << 8)
+                              | (hc_cfg_mgr_burn_pending() ? 0x8000u : 0u)));
     put16(432, (unsigned int)(hc_nvm_error() | (hc_nvm_slot() << 8)));
     put16(434, (unsigned int)(hc_nvm_source() | (hc_cfg_persist_class() << 8)));
     put16(436, hc_nvm_generation());
@@ -406,7 +411,7 @@ static void pub_runtime(void)
     put16(466, hc_nvm_poll_min());
     put16(468, hc_nvm_poll_max());
     put16(476, (unsigned int)TGT_RELEASE_ID);
-    /* --- V75: the pump and relay PINS, read back from the port ------------
+    /* --- 2026-09-16: the pump and relay PINS, read back from the port ------------
      * bit0 the fuel pump pin is an output at the active level
      * bit1 the main relay pin is an output at the active level
      * bit2 the HAL permits the fuel pump output (armed, link up, page valid)
@@ -415,11 +420,11 @@ static void pub_runtime(void)
      * says what the CPU port is DOING. Neither is a claim about the CJ920
      * stage or a relay - that is a meter at the cavity.
      *
-     * V77, bits 4..6: the LIVE PIN LEVEL of the three capture inputs, P2.15
+     * 2026-09-25, bits 4..6: the LIVE PIN LEVEL of the three capture inputs, P2.15
      * (CC15, KWDG), P2.8 (CC8, NWDG1) and P2.9 (CC9, NWDG2), read now and not
      * latched at an edge. cam1Raw/cam2Raw only move when a capture fires, so a
      * cam input held statically by a bench driver that never pulls it low was
-     * invisible: the V77 bench saw zero cam edges on both banks and could not
+     * invisible: the 2026-09-25 bench saw zero cam edges on both banks and could not
      * say whether the pin sat HIGH, sat LOW, or was never armed. A level read
      * of an input costs no RAM and settles that. */
     put16(610, (unsigned int)((unsigned int)hc_hal_fuelpump_driven()
@@ -445,7 +450,7 @@ static void upd_publish(void);
 
 static void pub_live(void)
 {
-    /* V47 live-Burn qualification block.  Each field is producer-owned here;
+    /* 2026-09-06 live-Burn qualification block.  Each field is producer-owned here;
        the generated INI cross-checks these offsets and the final block size. */
     put16(612, hc_nvm_live_owner());
     put16(614, hc_nvm_live_admission());
@@ -485,7 +490,7 @@ static void pub_live(void)
     put16(674, hc_nvm_generation());
     put16(676, hc_nvm_commits());
     put16(678, hc_nvm_error());
-    /* V53, the reclaim. The store is erased at runtime now and that has never
+    /* 2026-09-13, the reclaim. The store is erased at runtime now and that has never
        run on this ECU; without these a bench cannot tell a slow erase from one
        that will never converge. */
     put16(680, hc_nvm_free_cells());
@@ -497,19 +502,19 @@ static void pub_live(void)
     put16(692, hc_nvm_erase_fails());
     put16(694, hc_nvm_erase_tries());
 
-    /* ---- V55: WHAT THE DECODER THINKS THE WHEEL IS -----------------------
+    /* ---- 2026-09-15: WHAT THE DECODER THINKS THE WHEEL IS -----------------------
      *
      * Thirteen channels that cost 26 bytes of the block and answer the one
      * question every previous trigger session would have had to guess at:
      * whether "no sync" means the SIGNAL is wrong or the CONFIGURATION is.
-     * Until V55 the geometry was three #defines inside hctrig_me711.c and
+     * Until 2026-09-15 the geometry was three #defines inside hctrig_me711.c and
      * there was nothing to publish.
      *
      * trigCfgGeneration is the one a bench procedure uses: it counts the
      * times the decoder re-read the page at RPM zero, so a TunerStudio edit
      * that has NOT reached the decoder is visible as a number that did not
      * move, rather than as a behaviour that did not change. */
-    /* THE OUTPUT CENSUS - V63. Built here rather than kept as two more
+    /* THE OUTPUT CENSUS - 2026-09-16. Built here rather than kept as two more
        globals: hc_hal_out_value() already holds it, and a mirror would be a
        second copy of the same fact. Sixteen far reads once per publish, on the
        path that already does hundreds. */
@@ -536,7 +541,7 @@ static void pub_live(void)
                               | hcts_link_evid()));   /* link diagnosis */
     put16(728, hc_hal_out_calls);
 
-    /* V65 - THE TWO NUMBERS THAT ONLY HARDWARE CAN ANSWER.
+    /* 2026-09-16 - THE TWO NUMBERS THAT ONLY HARDWARE CAN ANSWER.
      *
      * stackPeak is the point of the stack guard. me711_stack_proof measures
      * 176 of 256 bytes in a SIMULATOR, on a workload its own text admits runs
@@ -571,7 +576,7 @@ static void pub_tail(void)
     /* 734..763 - wideband, CJ120, heaters, N75, ASIC image, run-on -
        and 696..722, 784..840 are hc_io_publish()'s (hcio711.c), in three
        slices of their own (hc_diag_publish_step). */
-    /* --- V45 one-Burn reset forensics, 478..610 ---------------------- */
+    /* --- 2026-09-06 one-Burn reset forensics, 478..610 ---------------------- */
     /* 450 AND 452 ARE NOT WRITTEN HERE. They are the endpoint grab's verdict
        and its counter, and the '!G' handler owns them outright: put16() writes
        into external SRAM and update_live() only rewrites the offsets it knows,
@@ -1268,7 +1273,7 @@ void far hc_target_cmd_cold(unsigned char *p, unsigned int n)
     /* WHAT IS IMPLEMENTED HERE IS WHAT THE .INI MAY OFFER, and
        tests/test_ts_commands.py enforces that in both directions. Two dead
        commands used to be advertised: '!Z' and '!z' toggled `alive_on`, a flag
-       nothing had read since V23 removed banner() and step_line(). A button in
+       nothing had read since 2026-08 removed banner() and step_line(). A button in
        TunerStudio that does nothing is worse than a missing one, because a
        bench operator uses it to rule something out. */
     switch (p[1]) {
@@ -1307,7 +1312,7 @@ void far hc_target_cmd_cold(unsigned char *p, unsigned int n)
            request is recorded here; hc_dbw_service() runs the procedure on
            its own raster and publishes it at 776, and hc_preset_cmd_service()
            writes a PASS into the page. No pedal, no dbwEnable needed. */
-        /* p[2] 2 = the relay AUTOTUNE. V93: both live in hcetbcal.c. */
+        /* p[2] 2 = the relay AUTOTUNE. 2026-09-28: both live in hcetbcal.c. */
         hc_etbcal_request((unsigned char)((n >= 3) ? p[2] : 0u));
         break;
     case 'M':
@@ -1355,7 +1360,7 @@ void far hc_target_cmd_cold(unsigned char *p, unsigned int n)
                     || hcb_state == HCB_RUNNING)) ? ENG_GRAB_MOTOR
                                                   : eng_calib_grab(p[2]);
 
-            /* THE GRAB REACHES THE PAGE TUNERSTUDIO READS. Until V90
+            /* THE GRAB REACHES THE PAGE TUNERSTUDIO READS. Until 2026-09-27
                eng_calib_grab() wrote ACTIVE only (hc_cal_set_u16). A page
                READ returns DESIRED, so TunerStudio kept showing the old
                endpoints, a later DESIRED->ACTIVE apply could put them back,

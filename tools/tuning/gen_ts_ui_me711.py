@@ -103,13 +103,13 @@ ELEMENT_FIELDS = {
     "pinGenericPwm": ("Generic PWM %d pin", None),
     "pinGenericOut": ("Generic output %d pin", None),
     "pinGenericAin": ("Generic analog %d pin", None),
-    # V97 knock: one gain per sensor, one sensor per cylinder (rusEFI
+    # 2026-09-29 knock: one gain per sensor, one sensor per cylinder (rusEFI
     # knockBankCyl1..12)
     "knockGain": ("Sensor %d gain", None),
     "knockSensor": ("Cylinder %d sensor", "cylinders"),
     # 2026-10-14: per-cylinder ignition trim (rusEFI ignition trims)
     "ignTrim": ("Cylinder %d", "cylinders"),
-    # V97 VVT: per cam (rusEFI vvtMode1/2, auxPid1/2)
+    # 2026-09-29 VVT: per cam (rusEFI vvtMode1/2, auxPid1/2)
     "vvtMode": ("Cam %d control", None),
     "vvtInvert": ("Cam %d direction", None),
     "vvtKp": ("Cam %d P", None),
@@ -118,7 +118,7 @@ ELEMENT_FIELDS = {
     "vvtDutyMin": ("Cam %d min duty", None),
     "vvtDutyMax": ("Cam %d max duty", None),
     "vvtDutyOn": ("Cam %d on/off duty", None),
-    # V98: closed-loop fuel, one value per rusEFI region
+    # 2026-10-01: closed-loop fuel, one value per rusEFI region
     "stftMaxAdd": (["Idle: max add", "Overrun: max add", "Power: max add",
                     "Cruise: max add"], None),
     "stftMaxRemove": (["Idle: max remove", "Overrun: max remove",
@@ -133,11 +133,11 @@ ELEMENT_FIELDS = {
     "iatSensVal": ("Air curve point %d temperature", None),
 }
 
-# V98: SEVERAL TUNERSTUDIO FIELDS OVER ONE PAGE WORD - rusEFI's own idiom
+# 2026-10-01: SEVERAL TUNERSTUDIO FIELDS OVER ONE PAGE WORD - rusEFI's own idiom
 # (`bits, U32, off, [n:n]` per flag). The page keeps one u16/u8 with its
 # documented bits; each view is a switch a tuner reads by name.
 #   alias: (page field, bit, label, labels)
-_POL = ["Active low (on when closed to ground)", "Active high (on when open)"]
+_POL = ["Switched to ground (cam inputs 86/87)", "Switched to +12 V (inputs 38-76)"]
 BIT_VIEWS = {
     "launchEnable": ("motorsportEnable", 0, "Launch control", ["Off", "On"]),
     "flatShiftEnable": ("motorsportEnable", 1, "Flat shift", ["Off", "On"]),
@@ -145,15 +145,42 @@ BIT_VIEWS = {
     "pitLimiterEnable": ("motorsportEnable", 3, "Pit limiter", ["Off", "On"]),
     "rotIdleEnable": ("motorsportEnable", 10, "Rotational idle",
                       ["Off", "On"]),
-    # polarity: the inputs have a pull-up, so a switch to ground is the
-    # normal wiring (Active low); Active high = a normally-closed switch
-    # that OPENS to activate
+    # polarity BY WIRING (2026-11-22, bench 2.7T): 86/87 have a pull-up (a
+    # switch to ground reads low = ON), the OEM inputs 38..76 a pull-down (a
+    # switch to +12 V reads high = ON). The old "Active low (on when closed
+    # to ground)" default on cavity 38 held launch ON with the switch
+    # released. Brake light 56 reads inverted: use "ground" there.
     "launchSwitchHigh": ("msSwitchInvert", 0, "Launch input polarity", _POL),
     "flatShiftSwitchHigh": ("msSwitchInvert", 1, "Clutch input polarity",
                             _POL),
     "antiLagSwitchHigh": ("msSwitchInvert", 2, "ALS input polarity", _POL),
     "pitSwitchHigh": ("msSwitchInvert", 3, "Pit limiter input polarity",
                       _POL),
+    # 2026-11-22: bitmask settings as one switch per bit (they were numbers
+    # to add up: "Receive (1 ABS, 2 wheels, 4 gearbox, ...)")
+    "limpChkLean": ("limpEnable", 0, "Check: lean against target", ["Off", "On"]),
+    "limpChkMap": ("limpEnable", 1, "Check: manifold pressure", ["Off", "On"]),
+    "limpChkClt": ("limpEnable", 2, "Check: coolant", ["Off", "On"]),
+    "limpChkKnock": ("limpEnable", 3, "Check: knock", ["Off", "On"]),
+    # 2026-11-30 (owner): each lamp shows what the tuner wants - two plain
+    # groups. Same bits as before: 0 EPC throttle fault, 1 EPC limp,
+    # 2 codes also on EPC, 3 codes NOT on the check-engine lamp; new 4/5 =
+    # check-engine lamp on a throttle fault / in limp (hcdtc711.c, hccan711.c).
+    "canEpcEtb": ("canEpcSource", 0, "EPC lamp: throttle fault", ["Off", "On"]),
+    "canEpcLimp": ("canEpcSource", 1, "EPC lamp: limp mode", ["Off", "On"]),
+    "epcShowsCodes": ("canEpcSource", 2, "EPC lamp: trouble codes", ["Off", "On"]),
+    "celShowsCodes": ("canEpcSource", 3, "Check engine lamp: trouble codes", ["On", "Off"]),
+    "celShowsEtb": ("canEpcSource", 4, "Check engine lamp: throttle fault", ["Off", "On"]),
+    "celShowsLimp": ("canEpcSource", 5, "Check engine lamp: limp mode", ["Off", "On"]),
+    "canRxAbs": ("canRxMask", 0, "Receive ABS (Bremse_1: speed, brake, ESP)", ["Off", "On"]),
+    "canRxWheels": ("canRxMask", 1, "Receive wheel speeds (Bremse_3)", ["Off", "On"]),
+    "canRxGearbox": ("canRxMask", 2, "Receive gearbox (Getriebe_1)", ["Off", "On"]),
+    "canRxCluster": ("canRxMask", 3, "Receive cluster (Kombi_1)", ["Off", "On"]),
+    "canRxTemps": ("canRxMask", 4, "Receive oil / outside temperature (Kombi_2)", ["Off", "On"]),
+    "canRxAirbag": ("canRxMask", 5, "Receive airbag (Airbag_1)", ["Off", "On"]),
+    "canRxAc": ("canRxMask", 6, "Receive A/C (Klima_1)", ["Off", "On"]),
+    "canFrame1Intel": ("canCustomLittle", 0, "Frame 1 byte order", ["Motorola (big endian)", "Intel (little endian)"]),
+    "canFrame2Intel": ("canCustomLittle", 1, "Frame 2 byte order", ["Motorola (big endian)", "Intel (little endian)"]),
 }
 
 
@@ -162,8 +189,9 @@ def bit_view_lines(fields) -> list[str]:
     out = []
     for alias, (ts, bit, _label, labels) in BIT_VIEWS.items():
         f = by[ts]
+        lo, hi = bit if isinstance(bit, tuple) else (bit, bit)
         out.append('   %-22s = bits,   %s, %4d, [%d:%d], %s'
-                   % (alias, TS_TYPE[f.ctype], f.offset, bit, bit,
+                   % (alias, TS_TYPE[f.ctype], f.offset, lo, hi,
                       ", ".join('"%s"' % x for x in labels)))
     return out
 
@@ -196,7 +224,7 @@ def element_alias_lines(fields) -> list[str]:
                            % (nm, t, f.offset + i * w,
                               GEN._pin_labels(m.pin_needs, m.ts)))
             elif m.enum is not None:
-                # V97: an enum per element is a dropdown per element
+                # 2026-09-29: an enum per element is a dropdown per element
                 out.append('   %-22s = bits,   %s, %4d, [0:%d], %s'
                            % (nm, t, f.offset + i * w, GEN._bits_for(m.enum),
                               GEN._enum_labels(m.enum)))
@@ -211,7 +239,7 @@ def element_alias_lines(fields) -> list[str]:
 # 1a. STAGE A - SEMANTIC SELECTORS FOR PAGE CONSTANTS, INI-ONLY.
 #
 # `bits` at the same offset and the same width as the `scalar` it replaces, so
-# the PAGE LAYOUT IS BYTE-IDENTICAL and the frozen V37 binary is untouched.
+# the PAGE LAYOUT IS BYTE-IDENTICAL and the frozen 2026-09-05 binary is untouched.
 # TunerStudio maps the integer the firmware already stores; nothing is encoded
 # differently.  This is deliberately NOT done by adding `enum=` to the model,
 # because that regenerates hc_config_generated.h and would change firmware
@@ -269,8 +297,8 @@ def _preset_selectors():
     """
     import hanicore_presets as P
     out = {}
-    # V86: INDEXED BY PRESET ID, NOT BY LIST POSITION. The list is ids
-    # 0,1,2,4,3, so up to V85 the label "VAG 1.8T DBW ..." sat at VALUE 4 -
+    # 2026-09-26: INDEXED BY PRESET ID, NOT BY LIST POSITION. The list is ids
+    # 0,1,2,4,3, so up to 2026-09-25 the label "VAG 1.8T DBW ..." sat at VALUE 4 -
     # the board-default preset's id - and the 1.8T preset's own id 3 was
     # labelled as the board default. A preset for another ECU is "INVALID"
     # (TunerStudio hides those): it can only ever be refused on this board.
@@ -325,7 +353,7 @@ def page_lines(fields) -> list[str]:
                           + GEN.ts_scaling(m) + (m.digits,)))
         elif m.is_pin:
             # A CAPABILITY-FILTERED DROPDOWN, not a number to type. The labels
-            # come from the same hardware descriptor hc_validate() and the V62
+            # come from the same hardware descriptor hc_validate() and the 2026-09-16
             # runtime router use, so the list cannot offer a cavity the ECU
             # would refuse. Stored encoding unchanged.
             out.append('   %-22s = bits,   %s, %4d, [0:7], %s'
@@ -370,7 +398,7 @@ SHAPE = {
 # ==========================================================================
 #
 # AND EVERY AXIS CARRIES ITS TRACING OUTPUT CHANNEL, which is not decoration:
-# `xBins = <axis constant>` ALONE IS WHAT MADE V34 FAIL TO LOAD in real
+# `xBins = <axis constant>` ALONE IS WHAT MADE 2026-09-02 FAIL TO LOAD in real
 # TunerStudio 3.3.01 on 2026-09-03 -
 #
 #     Invalid Ini entry in Loading Tables
@@ -388,11 +416,11 @@ SHAPE = {
 #
 #   (table id, z field, x field, x tracer, y field, y tracer, title)
 #
-# V97: STORAGE IS [load][rpm] (generate_config.TABLE_ORDER): TunerStudio's
+# 2026-09-29: STORAGE IS [load][rpm] (generate_config.TABLE_ORDER): TunerStudio's
 # index for `[NxM]` is y * N + x, so with xBins = rpm and yBins = load a row
 # on screen is one load. Every z field here is stored that way.
 TABLES = [
-    # V97: VVT targets (rusEFI vvtTable1 / vvtTable2), [rpm][load]
+    # 2026-09-29: VVT targets (rusEFI vvtTable1 / vvtTable2), [rpm][load]
     ("vvtTarget1Tbl",  "vvtTarget1",   "vvtRpmAx",      "RPMValue",
      "vvtLoadAx",     "rlX10",
      "Cam 1 (intake) VVT target"),
@@ -405,9 +433,9 @@ TABLES = [
     ("veTableTbl",     "veTable",      "fuelRpmAx",     "RPMValue",
      "fuelLoadAx",    "fuelLoad",
      "VE - volumetric efficiency"),
-    # V98: each table's OWN load (rusEFI getLoadOverride): the ignition table
+    # 2026-10-01: each table's OWN load (rusEFI getLoadOverride): the ignition table
     # with ignLoad, the target lambda table on ITS OWN axes with lambdaLoad -
-    # until V98 it borrowed the ignition axes.
+    # until 2026-10-01 it borrowed the ignition axes.
     ("ignMapTbl",      "ignMap",       "ignRpmAx",      "RPMValue",
      "ignLoadAx",     "ignLoad",
      "Ignition timing"),
@@ -418,12 +446,12 @@ TABLES = [
     ("pedalMapTbl",    "pedalMap",     "pedalRpmAx",    "RPMValue",
      "pedalAx",       "dbwPedalX10",
      "Throttle target vs pedal"),
-    # V98: rusEFI mapEstimateTable - the fuel's pressure while the sensor has
+    # 2026-10-01: rusEFI mapEstimateTable - the fuel's pressure while the sensor has
     # failed (rpm x throttle).
     ("mapEstimateTbl", "mapEstimate",  "mapEstRpmAx",   "RPMValue",
      "mapEstTpsAx",   "TPSValue",
      "Pressure estimate (sensor fault)"),
-    # V98: rusEFI injectionPhase - the injection angle by rpm x fuel load.
+    # 2026-10-01: rusEFI injectionPhase - the injection angle by rpm x fuel load.
     ("injPhaseTbl",    "injPhaseTable", "injPhaseRpmAx", "RPMValue",
      "injPhaseLoadAx", "fuelLoad",
      "Injection timing"),
@@ -446,16 +474,19 @@ TABLES = [
 
 #   (curve id, x field, y field, title, x label, y label)
 CURVES = [
+    # 2026-11-30: EVAP purge duty by the VE table's load (hcxfn711.c)
+    ("purgeDutyCurve", "purgeLoadAx", "purgeDuty",
+     "EVAP purge duty", "Fuel load", "% duty"),
     ("cltEnrCurve",   "cltEnrAx",     "cltEnrVal",
      "Warm-up enrichment", "Coolant", "Enrichment %"),
-    # V97: transient fuel (firmware/engine/hctrans.c), on the warm-up coolant axis
+    # 2026-09-29: transient fuel (firmware/engine/hctrans.c), on the warm-up coolant axis
     ("wwXCurve",      "cltEnrAx",     "wwXPct",
      "Wall wetting fraction (X)", "Coolant", "% on the wall"),
     ("wwTauCurve",    "cltEnrAx",     "wwTau",
      "Wall film time constant (tau)", "Coolant", "s"),
     ("asCurve",       "cltEnrAx",     "asPct",
      "After-start extra fuel", "Coolant", "%"),
-    # V97: ignition corrections (rusEFI ignitionCltCorr / ignitionIatCorr)
+    # 2026-09-29: ignition corrections (rusEFI ignitionCltCorr / ignitionIatCorr)
     ("ignCltCorrCurve", "cltEnrAx",   "ignCltCorr",
      "CLT timing correction", "Coolant", "deg"),
     ("ignIatCorrCurve", "ignIatAx",   "ignIatCorr",
@@ -463,7 +494,7 @@ CURVES = [
     # 2026-10-16: timing by boost above ambient (Link / Haltech boost trim)
     ("ignBoostCorrCurve", "ignBoostAx", "ignBoostCorr",
      "Boost timing correction", "Boost above ambient", "deg"),
-    # V97: knock (rusEFI knockThresholdCurve / window start + duration)
+    # 2026-09-29: knock (rusEFI knockThresholdCurve / window start + duration)
     ("knockKefCurve", "knockKefRpm", "knockKef",
      "Knock threshold factor", "RPM", "x reference"),
     ("knockWinStartCurve", "knockRpmAx", "knockWinStart",
@@ -472,7 +503,7 @@ CURVES = [
      "Knock window length", "RPM", "deg"),
     ("crankPwCurve",  "crankPwAx",    "crankPwVal",
      "Cranking fuel", "Coolant", "mg / cylinder / cycle"),
-    # V98: rusEFI primeValues - the key-on priming pulse, on the same axis
+    # 2026-10-01: rusEFI primeValues - the key-on priming pulse, on the same axis
     ("primeCurve",    "crankPwAx",    "primeMgX10",
      "Priming pulse fuel", "Coolant", "mg per injector"),
     ("dwellBattCurve", "dwellBattAx", "dwellBattVal",
@@ -527,7 +558,7 @@ def table_dialog_lines() -> list[str]:
     """THE 2D CELL EDITOR IS THE PRIMARY VIEW OF EVERY MAP.
 
     A menu entry that names the map3d id opens the 3D surface and NOTHING
-    else, which is what V35 shipped: every map was a picture a tuner could
+    else, which is what 2026-09-02 shipped: every map was a picture a tuner could
     look at and not a grid a tuner could type in. Naming the TABLE id in a
     panel gives the ordinary editable cell grid. That is how rusEFI does it -
 
@@ -559,7 +590,7 @@ def table_dialog_lines() -> list[str]:
     return out
 
 
-# V97: the axis titles a tuner reads (rusEFI xyLabels). A string in braces
+# 2026-09-29: the axis titles a tuner reads (rusEFI xyLabels). A string in braces
 # is a TunerStudio expression - the VE/ignition/AFR y axis says what the
 # load source makes it (gen_ts_ini_me711.LOAD_AXIS_LISTS).
 # hcLoadAxisList (gen_ts_ini_me711.LOAD_AXIS_LISTS) = Fuel load / Pressure
@@ -601,6 +632,7 @@ CURVE_TRACER = {
     "dwellBattAx": "VBatt",                       # dwell AND dead time
     "knockKefRpm": "RPMValue", "knockRpmAx": "RPMValue",
     "dwellRpmAx": "RPMValue",
+    "purgeLoadAx": "fuelLoad",                    # EVAP purge (2026-11-30)
     "cltSensAx": "cltRawAsic", "iatSensAx": "iatRawAsic",   # raw ADC counts
     "dbwBiasAx": "etbActual",                     # throttle plate, %
     "ignBoostAx": "boostAboveAmbient",            # charge/MAP - ambient, kPa
@@ -680,13 +712,13 @@ CATEGORY_ORDER = ["Engine", "Trigger", "Sensors", "Fuel", "Load and protection",
                   "VVT", "Idle", "Starting", "Overrun and closed loop",
                   "DBW", "Throttle", "Throttle safety", "Lambda", "Boost",
                   "Motorsport", "Safety", "Limp mode", "I/O", "CAN bus",
-                  "Haldex", "Vehicle speed",
+                  "Haldex", "Vehicle speed", "Diagnostic link", "EVAP purge",
                   "Controller"]
 
 # Where the firmware is not finished, the dialog says so IN THE DIALOG. These
 # are the honest labels; they are not decoration, they are the difference
 # between a UI a tuner can trust and one that lies by omission.
-# V98: every caveat that stood here (boost "not linked", motorsport
+# 2026-10-01: every caveat that stood here (boost "not linked", motorsport
 # "interfaces only", lambda "no closed loop", DBW "not bound") described a
 # firmware that no longer exists. What is not PHYSICALLY qualified is said
 # in each workflow dialog (gen_ts_ux_me711) - implementation and

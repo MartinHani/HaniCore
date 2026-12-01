@@ -30,6 +30,9 @@
 #include "hcumkom.h"
 
 /* Bosch ME7 FR question -> answer, no fixed point. [FR UMKOM 7.10 p1489] */
+#if !TGT_BOARD_VAG_ME75_DC   /* the DC's monitor is the 68HC05 (hcme75mon.c): this
+   S5500 UMKOM dialogue is never called there - its counters stay, the
+   DC monitor reports into them (2026-11-28, NCODE reserve) */
 static const unsigned char UM_FR[16] = {
     12, 3, 8, 4, 14, 13, 15, 9, 2, 0, 7, 10, 5, 11, 6, 1
 };
@@ -44,6 +47,7 @@ static unsigned int  um_acc_hi;    /* 0x80A8 - Qcode high 6 bits accumulator  */
 static unsigned int  um_acc_lo;    /* 0x80AA - Qcode low 10 bits accumulator  */
 static unsigned char um_seed;      /* 0x8096 - last received question nibble  */
 
+#endif
 unsigned char hc_umkom_health;     /* 0x8092 */
 unsigned char hc_umkom_expect;     /* 0x8091 */
 unsigned char hc_umkom_phase;      /* 0x8094 */
@@ -52,6 +56,7 @@ unsigned int  hc_umkom_mismatch;
 unsigned int  hc_umkom_last_rx;
 unsigned int  hc_umkom_last_tx;
 
+#if !TGT_BOARD_VAG_ME75_DC
 static unsigned int  um_ans;       /* 0x809E - last computed answer (0..16)   */
 
 void hc_umkom_init(void)
@@ -170,3 +175,4 @@ void hc_umkom_service(unsigned int volatile far *frame)
     um_acc_hi = (unsigned int)(um_acc_hi + 1u);          /* [BIN] 0x8B20FC    */
     um_acc_lo = (unsigned int)(um_acc_lo + 0x00C7u);
 }
+#endif /* !TGT_BOARD_VAG_ME75_DC */

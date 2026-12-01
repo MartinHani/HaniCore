@@ -272,7 +272,7 @@ def main() -> int:
     # must notice.
     # THE CODE SECTOR IS DERIVED, NOT 0x8E. This was `start - 0x8E0000 +
     # 0x0E0000`, a hand-written CPU-address-to-file-offset translation for
-    # SA17; V53 moved the code to SA7 and it silently addressed the wrong
+    # SA17; 2026-09-13 moved the code to SA7 and it silently addressed the wrong
     # 64 KiB, so MUTATION B found "0 site(s)" and the gate failed a firmware
     # that was fine.
     off = start - GEO.code_base + (GEO.code_base - 0x800000)
@@ -298,8 +298,8 @@ def main() -> int:
     # CALLS #038H, #06000H is DA 38 00 60. NOP it out and the routine never
     # runs, so the signature is never written.
     #
-    # EVERY OCCURRENCE, NOT THE FIRST ONE. Until V40 there was exactly one call
-    # into TGT_RAM_FLASHRT and .find() was unambiguous. V40's resetless Burn
+    # EVERY OCCURRENCE, NOT THE FIRST ONE. Until 2026-09-06 there was exactly one call
+    # into TGT_RAM_FLASHRT and .find() was unambiguous. 2026-09-06's resetless Burn
     # added a second: fl_enter() CALLS the same address to run the flash
     # writer, and being in hcnvm.c ahead of hc_nvm_ramprobe it links FIRST. So
     # this mutation was neutering the flash writer - which this gate never
@@ -312,7 +312,7 @@ def main() -> int:
     callsite = bytes((0xDA, 0x38, (rt_off & 0xFF), (rt_off >> 8) & 0xFF))
     sites = []
     # THE SEARCH WINDOW IS DERIVED. It was 0x0E0200..0x0F0000, the SA17 code
-    # sector, so after V53 moved the code to SA7+SA8 this mutation searched
+    # sector, so after 2026-09-13 moved the code to SA7+SA8 this mutation searched
     # blank flash, found "0 site(s)", and failed a firmware it never looked at.
     _clo = GEO.code_base - 0x800000 + 0x200     # past the parked vector table
     _chi = GEO.code_base - 0x800000 + GEO.code_size

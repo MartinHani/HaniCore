@@ -5,7 +5,7 @@ ts_ini_scaling_proof.py - does TunerStudio SHOW the number the firmware MEANS?
     py tests\tuning\ts_ini_scaling_proof.py [ini]
 
 TunerStudio computes  user = (raw + translate) * scale   (Speeduino's own ini,
-Speeduino .../speeduino.ini lines 193-194). Until V78 the
+Speeduino .../speeduino.ini lines 193-194). Until 2026-09-25 the
 generator emitted translates written as raw*scale + translate: the ignition
 map showed 10 degrees more advance than the ECU fires and coolant read 1070 C.
 

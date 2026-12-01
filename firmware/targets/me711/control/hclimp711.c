@@ -42,7 +42,7 @@ hclimp_t     hc_limp;
 unsigned int hc_limp_duty_x10;
 static unsigned int acc_ms;
 /* THE MAIN LOOP PASSES tick_ms - THE UPTIME, not an elapsed time (every
-   service here takes now_ms, like hc_fuelpump_service()). V97 first passed
+   service here takes now_ms, like hc_fuelpump_service()). 2026-09-29 first passed
    it as elapsed ms: the controllers stepped on every pass with a huge dt,
    which me711_boot_test caught as a 34 % slower main loop. */
 static unsigned int last_ms;
@@ -65,7 +65,7 @@ void far hc_limp_init(void)
 }
 
 /* injector duty, 0.1 %: the injector's open time per 720 deg / 720 deg.
-   V97: eng_ti_base_us is the CYCLE's open time (hcengine.c); the dead time
+   2026-09-29: eng_ti_base_us is the CYCLE's open time (hcengine.c); the dead time
    is paid once per pulse - twice per cycle in batch, semi-sequential and the
    sequential fallback, once in true sequential (dry_seq_active). t*rpm is an
    inline MULU; the quotient is bounded before each (inline) DIVLU. */

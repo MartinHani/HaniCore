@@ -328,6 +328,12 @@ void far hc_rt_supervise(void)
         HC_ATOMIC_ENTER(ps);              /* read-and-clear vs CC25 */
         fresh = hc_rt_ign_fresh; hc_rt_ign_fresh = 0u;
         HC_ATOMIC_EXIT(ps);
+#if TGT_HWCMP_IGN
+        /* hardware-compare coils: a lane whose OFF toggle did not happen is
+           corrected here at the latest 2 ms after its tick (CC25 does it at
+           its next entry, up to 12.8 ms - 2026-11-27 analyser) */
+        HC_ATOMIC_ENTER(ps); hc_hal_ign_hw_service_f(); HC_ATOMIC_EXIT(ps);
+#endif
         for (b = 0u; m; b++, on >>= 1, m >>= 1) {
             if (!(m & 1u)) continue;
             if (!(on & 1u)) sup_on_ms[b] = 0u;
@@ -423,3 +429,275 @@ void far hc_rst_publish(void)
     hc_rst_progress_f(hc_tick_ms, loop_count, hc_firstvec, hc_lastvec,
                       hc_wdt_services, t);
 }
+
+#if TGT_BOARD_VAG_ME75_DC
+/* ------------------------------------------------ THE MONITOR TRACE ---
+ * 2026-11-29 (the car's random 0x1C resets). Called by the DC monitor
+ * service (asic/hcasicstart_dc.inc, CC27). Records only. Words of HC_MT_W:
+ *   0 magic 0x4D54  1 boot count  3 config crit copies (flash windows are
+ *   hcnvm.c's own writer-entry count, low byte)
+ *   8..23 THIS boot (MT_C_*), 24..39 the boot BEFORE (copied at boot),
+ *   40 ring head, 41..104 ring of 16 x 4 words:
+ *      tick_ms, value, kind << 8 | flash windows & 0xFF,
+ *      cfg copies << 8 | mp (line mode << 4 | monitor phase)
+ *   kinds: 1 service interval > 2 ms (value = interval in T1),
+ *          2 answer rise armed < 100 us ahead (value = signed T1 ahead),
+ *          3 invalid question (value = count), 4 question timeout (count),
+ *          5 answer started late (value = T1 late), 15 boot (boot count). */
+#define MT_MAGIC   0x4D54u
+#define MT_CUR     8u
+#define MT_PREV    24u
+#define MT_N       16u
+#define MT_HEAD    40u
+#define MT_RING    41u
+#define MT_C_GAPMAX  0u
+#define MT_C_GT2     1u
+#define MT_C_GT3     2u
+#define MT_C_GT4     3u
+#define MT_C_LATER   4u
+#define MT_C_RMIN    5u
+#define MT_C_ANS     6u
+#define MT_C_INV     7u
+#define MT_C_TMO     8u
+#define MT_C_TICK    9u
+#define MT_C_RPM     10u
+#define MT_C_GAPTK   11u
+#define MT_C_GAPFL   12u
+#define MT_C_CALLS   13u
+#define MT_C_LATES   14u
+#define MT_C_MODE    15u
+#define MT_T1_MS   ((unsigned int)US_TO_TICKS(1000u))
+/* 2026-11-29 (2): WHERE EACH MONITOR QUESTION STARTS in our own slot grid,
+   in monitor ticks after our TX slot start: 105 last, 106 min, 107 max,
+   108 questions (this boot); 109..112 the boot before. A position that
+   walks steadily = our free-running grid drifts against the monitor's
+   clock. Ring kind 6 every 1024 questions (value = position). */
+#define MT_QPOS    105u
+static unsigned int mt_fall;
+/* 2026-11-29 (3): HOW CLOSE EACH QUESTION'S WIDTH IS TO A BAND EDGE
+   (hcme75mon.c edge[]): a monitor clock a few % off puts a question on an
+   edge, it is read as the wrong band, answered wrong, REPEATED by the
+   monitor (FR UMKOM) - five in a row = a reset. 113 smallest margin (monitor
+   ticks), 114 its width, 115 its band, 116 questions within 2 % of an edge,
+   117 last width; 118..122 the boot before. Width = the CC5 rise capture
+   (T1 << 1 on the DC) minus the fall, taken on the first service after the
+   rise (the capture holds the rise: the next edge is >= 4 ms away). */
+#define MT_QW      113u
+static const unsigned int mt_edge[15] = {
+    0x19EBu, 0x1B6Eu, 0x1D06u, 0x1EAFu, 0x2067u, 0x2234u, 0x2410u, 0x2601u,
+    0x2806u, 0x2A1Eu, 0x2C4Fu, 0x2E97u, 0x30F8u, 0x336Du, 0x3601u
+};
+#define mt_low HC_MT_W(123)    /* in the SRAM block: near RAM is full */
+extern unsigned int hc_tick_ms;
+extern unsigned int trg_rpm;
+#include "hcme75mon.h"
+extern hcme75mon_t hc_dc_mon;
+extern unsigned char hc_dc_mon_mode;
+#define MT_MPV ((unsigned char)(((hc_dc_mon_mode & 15u) << 4) | (hc_dc_mon.phase & 15u)))
+static unsigned int  mt_last_t1;
+static unsigned char mt_armed;
+static unsigned int  mt_inv, mt_tmo;
+
+static void mt_ring(unsigned char kind, unsigned int a)
+{
+    unsigned int h = HC_MT_W(MT_HEAD);
+    unsigned int i;
+    if (h >= MT_N) h = 0u;
+    i = (unsigned int)(MT_RING + 4u * h);
+    HC_MT_W(i) = hc_tick_ms;
+    HC_MT_W(i + 1u) = a;
+    HC_MT_W(i + 2u) = (unsigned int)(((unsigned int)kind << 8)
+                      | (unsigned int)HC_MT_FLASHW());
+    HC_MT_W(i + 3u) = (unsigned int)(((HC_MT_W(HC_MT_CFGN) & 0xFFu) << 8) | MT_MPV);
+    h++;
+    if (h >= MT_N) h = 0u;
+    HC_MT_W(MT_HEAD) = h;
+}
+
+/* hc_asic_start_init()'s zeroing of the exported ASIC counters, moved out
+   of NCODE (2026-11-29: the monitor edge repair ISR needed the bytes). */
+extern unsigned char hc_asic_state, hc_asic_run_live;
+extern unsigned int hc_asic_start_tx, hc_asic_start_rx, hc_asic_start_ok,
+    hc_asic_start_csum_err, hc_asic_start_timeout, hc_asic_run_tx,
+    hc_asic_run_rx, hc_asic_run_ok, hc_asic_run_csum_err, hc_asic_run_timeout,
+    hc_asic_last_ok_ms, hc_asic_last_xfer_ms, hc_asic_retries,
+    hc_asic_reply_w0, hc_asic_reply_w1, hc_asic_ssc_errors,
+    hc_asic_pec_tx_end, hc_asic_pec_rx_end, hc_asic_busy_refusals,
+    hc_asic_reinits, hc_asic_last_calc, hc_asic_last_recv,
+    hc_asic_next_attempt;
+extern unsigned char hc_dc_hold, hc_dc_la, hc_dc_io_on;
+#if defined(TGT_MON_STRESS)
+#include "hcatomic.h"
+/* BENCH EXPERIMENT ONLY (2026-11-29): 20 CPU writes of the whole P2 word a ms,
+   each at the config-critical level so only a HARDWARE toggle can be lost. */
+void far hc_mt_stress_f(void)
+{
+    unsigned char si; unsigned int sps, sv;
+    for (si = 0u; si < 20u; si++) { HC_ATOMIC_ENTER(sps); sv = P2; P2 = sv; HC_ATOMIC_EXIT(sps); }
+}
+#endif
+void far hc_asic_zero_f(void)
+{
+    hc_asic_state = 0u;
+    hc_asic_start_tx = hc_asic_start_rx = hc_asic_start_ok = 0u;
+    hc_asic_start_csum_err = hc_asic_start_timeout = 0u;
+    hc_asic_run_tx = hc_asic_run_rx = hc_asic_run_ok = 0u;
+    hc_asic_run_live = 0u;
+    hc_asic_run_csum_err = hc_asic_run_timeout = 0u;
+    hc_asic_last_ok_ms = hc_asic_last_xfer_ms = hc_asic_retries = 0u;
+    hc_asic_reply_w0 = hc_asic_reply_w1 = 0u;
+    hc_asic_ssc_errors = hc_asic_pec_tx_end = hc_asic_pec_rx_end = 0u;
+    hc_asic_busy_refusals = hc_asic_reinits = 0u;
+    hc_asic_last_calc = hc_asic_last_recv = 0u;
+    hc_asic_next_attempt = 0u;
+    hc_dc_hold = 0u;
+    hc_dc_la = 0u;
+    hc_dc_io_on = 0u;
+}
+
+void far hc_mt_boot_f(void)
+{
+    unsigned char i;
+    /* CC13: compare mode 0 on T1 for good, its interrupt NEVER enabled
+       (CC13IC is 0 from reset; the CC13 vector is not forwarded on this
+       board). While CC5 is in compare mode 1 it is CC5's double-register
+       partner - its match is the monitor answer's rising edge
+       (asic/hcasicstart_dc.inc). CCM3 bits 7..4; hctrig keeps 0x0FFF of
+       CCM3, hcvss 0xF0FF. Called before IEN: no race. */
+    /* 2026-11-29 (later): CC13 is DISABLED again. The rising edge is CC5's
+       own second match, armed by hc_mon_isr() a few us after the fall - a
+       CC13 left in compare mode 0 would toggle P2.5 at its stale value
+       whenever CC5 is in compare mode 1 (double-register mode). */
+    CCM3 = (unsigned int)(CCM3 & 0xFF0Fu);
+    if (HC_MT_W(0) != MT_MAGIC) {
+        for (i = 0u; i < (unsigned char)(MT_RING + 4u * MT_N); i++) HC_MT_W(i) = 0u;
+        HC_MT_W(0) = MT_MAGIC;
+    }
+    for (i = 0u; i < 16u; i++) {
+        HC_MT_W(MT_PREV + i) = HC_MT_W(MT_CUR + i);
+        HC_MT_W(MT_CUR + i) = 0u;
+    }
+    HC_MT_W(MT_CUR + MT_C_RMIN) = 0x7FFFu;
+    for (i = 0u; i < 4u; i++) {
+        HC_MT_W(MT_QPOS + 4u + i) = HC_MT_W(MT_QPOS + i);
+        HC_MT_W(MT_QPOS + i) = 0u;
+    }
+    HC_MT_W(MT_QPOS + 1u) = 0xFFFFu;
+    for (i = 0u; i < 5u; i++) {
+        HC_MT_W(MT_QW + 5u + i) = HC_MT_W(MT_QW + i);
+        HC_MT_W(MT_QW + i) = 0u;
+    }
+    HC_MT_W(MT_QW) = 0xFFFFu;
+    mt_low = 0u;
+    HC_MT_W(124) = 0u;    /* the stock 0x60 write not done yet (A1CC) */
+    HC_MT_W(125) = 0xFFFFu;
+    mt_fall = hc_dc_mon.fall_t;
+    HC_MT_W(1)++;
+    mt_armed = 0u;
+    mt_inv = 0u;
+    mt_tmo = 0u;
+    mt_ring(15u, HC_MT_W(1));
+    hc_umkom_answers = 0u;
+    hc_umkom_mismatch = 0u;
+}
+
+static void mt_service(unsigned int t1)
+{
+    unsigned int dt = (unsigned int)(t1 - mt_last_t1);
+    mt_last_t1 = t1;
+    HC_MT_W(MT_CUR + MT_C_CALLS)++;
+    HC_MT_W(MT_CUR + MT_C_TICK) = hc_tick_ms;
+    if (!mt_armed) { mt_armed = 1u; return; }
+    if (dt > HC_MT_W(MT_CUR + MT_C_GAPMAX)) {
+        HC_MT_W(MT_CUR + MT_C_GAPMAX) = dt;
+        HC_MT_W(MT_CUR + MT_C_GAPTK) = hc_tick_ms;
+        HC_MT_W(MT_CUR + MT_C_GAPFL) = (unsigned int)HC_MT_FLASHW();
+        HC_MT_W(MT_CUR + MT_C_RPM) = trg_rpm;
+    }
+    if (dt > (unsigned int)(2u * MT_T1_MS)) {
+        HC_MT_W(MT_CUR + MT_C_GT2)++;
+        if (dt > (unsigned int)(3u * MT_T1_MS)) HC_MT_W(MT_CUR + MT_C_GT3)++;
+        if (dt > (unsigned int)(4u * MT_T1_MS)) HC_MT_W(MT_CUR + MT_C_GT4)++;
+        mt_ring(1u, dt);
+    }
+}
+
+extern unsigned int hc_dc_mon_end_t1;
+void far hc_mt_rise_f(void)
+{
+    unsigned int ahead_t1 = (unsigned int)(hc_dc_mon_end_t1 - (unsigned int)T1);
+    int m = (int)ahead_t1;
+    if (m < (int)HC_MT_W(MT_CUR + MT_C_RMIN))
+        HC_MT_W(MT_CUR + MT_C_RMIN) = (unsigned int)m;
+    if (m < (int)US_TO_TICKS(100u)) {
+        HC_MT_W(MT_CUR + MT_C_LATER)++;
+        mt_ring(2u, ahead_t1);
+    }
+}
+
+void far hc_mt_after_f(unsigned int t1)
+{
+    unsigned int answers = hc_dc_mon.answers, invalid = hc_dc_mon.invalid;
+    unsigned int timeouts = hc_dc_mon.timeouts;
+    /* THE STOCK CC650 0x60 WRITE (2026-11-29; 4B0906018DC 0x070B70..0x070BA0,
+       EXACT TARGET BINARY): every output refresh the stock reads CC650 reg
+       0x5A; while its bit 1 is clear and flag A1CC (cleared at the end of
+       the setup, 0x070AC6) is 0, it writes reg 0x60 = 0x08 once and sets
+       A1CC. HaniCore never wrote 0x60. Done here (the CC27 level, the same
+       context as every other CC650 access) once the CC650 runs. Words: 124
+       1 written / 2 bit 1 was set, 125 the 0x5A value read. */
+    if (hc_asic_run_live && HC_MT_W(124) == 0u) {
+        unsigned char v5a = *(unsigned char volatile huge *)(TGT_CC650_BASE + 0x5Au);
+        HC_MT_W(125) = v5a;
+        if (!(v5a & 2u)) {
+            *(unsigned char volatile huge *)(TGT_CC650_BASE + 0x60u) = 0x08u;
+            HC_MT_W(124) = 1u;
+        } else {
+            HC_MT_W(124) = 2u;    /* bit 1 set: stock skips it too */
+        }
+    }
+    hc_umkom_answers  = answers;
+    hc_umkom_mismatch = (unsigned int)(invalid + timeouts);
+    mt_service(t1);
+    if (hc_dc_mon.fall_t != mt_fall) {
+        unsigned int pos = (unsigned int)(hc_dc_mon.fall_t - hc_dc_mon.t0);
+        mt_fall = hc_dc_mon.fall_t;
+        if (hc_dc_mon.phase == HCME75MON_PH_RX)
+            pos = (unsigned int)(pos + HCME75MON_FRAME);
+        HC_MT_W(MT_QPOS) = pos;
+        if (pos < HC_MT_W(MT_QPOS + 1u)) HC_MT_W(MT_QPOS + 1u) = pos;
+        if (pos > HC_MT_W(MT_QPOS + 2u)) HC_MT_W(MT_QPOS + 2u) = pos;
+        HC_MT_W(MT_QPOS + 3u)++;
+        if ((HC_MT_W(MT_QPOS + 3u) & 1023u) == 0u) mt_ring(6u, pos);
+    }
+    if (hc_dc_mon.low) {
+        mt_low = 1u;
+    } else if (mt_low && hc_dc_mon_mode == 0u) {    /* MON_RX: a rise done */
+        unsigned int w = (unsigned int)((unsigned int)(CC5 << 1) - hc_dc_mon.fall_t);
+        unsigned int m = 0xFFFFu, d;
+        unsigned char q, qb = 0u;
+        mt_low = 0u;
+        for (q = 0u; q < 15u; q++) {
+            d = (w > mt_edge[q]) ? (unsigned int)(w - mt_edge[q])
+                                 : (unsigned int)(mt_edge[q] - w);
+            if (d < m) { m = d; qb = q; }
+        }
+        HC_MT_W(MT_QW + 4u) = w;
+        if (m < HC_MT_W(MT_QW)) {
+            HC_MT_W(MT_QW) = m;
+            HC_MT_W(MT_QW + 1u) = w;
+            HC_MT_W(MT_QW + 2u) = qb;
+        }
+        if (m < (unsigned int)(w / 50u)) {
+            HC_MT_W(MT_QW + 3u)++;
+            mt_ring(7u, w);
+        }
+    }
+    if (invalid != mt_inv) { mt_inv = invalid; mt_ring(3u, invalid); }
+    if (timeouts != mt_tmo) { mt_tmo = timeouts; mt_ring(4u, timeouts); }
+    HC_MT_W(MT_CUR + MT_C_ANS) = answers;
+    HC_MT_W(MT_CUR + MT_C_INV) = invalid;
+    HC_MT_W(MT_CUR + MT_C_TMO) = timeouts;
+    HC_MT_W(MT_CUR + MT_C_MODE) = MT_MPV;
+}
+#endif

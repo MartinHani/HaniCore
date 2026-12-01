@@ -5,7 +5,7 @@ r"""me711_vector_diary_proof.py - the trap diary survived losing its call.
 
 WHAT CHANGED AND WHY IT NEEDED A GATE.
 
-V55 needed 3.6 KiB of code that did not exist. NCODE on this target is a single
+2026-09-15 needed 3.6 KiB of code that did not exist. NCODE on this target is a single
 CGROUP and L166 refuses one over 64 KiB, so the real ceiling is 0x84FFFF - not
 the 0x85BFFF linker_me711.lnp used to claim - and there were 2.9 KiB left.
 
@@ -27,9 +27,9 @@ TWO THINGS HAVE TO STAY TRUE, and a size win is worth nothing if either broke:
      RETI, and reads the external SRAM back.
 
   2. THE HANDLERS ARE ACTUALLY SMALL AGAIN. Measured from the linked map, and
-     measured the same way against the FROZEN V54 MAP as a negative control -
-     a gate that cannot see the defect it was written for is not a gate. V54's
-     handlers must come out over the threshold and V55's under it.
+     measured the same way against the FROZEN 2026-09-14 MAP as a negative control -
+     a gate that cannot see the defect it was written for is not a gate. 2026-09-14's
+     handlers must come out over the threshold and 2026-09-15's under it.
 
 The receive path is checked too, in both directions: while hc_s0r_learn is set
 the handler is carrying serial traffic and must NOT touch the diary.
@@ -76,7 +76,7 @@ DIARY = EXTRAM + RAM_CFG + RSTLOG
 
 # The handler under test: an ordinary unclaimed trap - not the NMI, not a
 # capture, not the serial receive, not one the firmware claims - so it is a
-# catch-all and nothing else in the image references it. 0x30 until V97 made
+# catch-all and nothing else in the image references it. 0x30 until 2026-09-29 made
 # it the knock window (CC16); since 2026-10-06 the catch-alls are the
 # assembly stubs of generated/hcvecstub_me711.a66 (tools/build/gen_vector_probe.py).
 VECTOR = 0x31

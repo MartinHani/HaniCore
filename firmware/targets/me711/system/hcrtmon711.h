@@ -82,5 +82,12 @@ void far hc_rtwit_frame_start(unsigned int t7);    /* S5500 raster, per frame   
 void far hc_rtwit_stall_set(unsigned char ms, unsigned char every_ms); /* '!Z'  */
 void far hc_rtwit_stall_service(unsigned int now_ms); /* main loop, bench only   */
 void far hc_irq_disable_all(void);
+/* THE DC MONITOR TRACE (2026-11-29, hctarget.h HC_MT_W): records only.
+   DC only. */
+void far hc_mt_boot_f(void);
+void far hc_asic_zero_f(void);
+void far hc_mt_stress_f(void);  /* TGT_MON_STRESS only */
+void far hc_mt_rise_f(void);
+void far hc_mt_after_f(unsigned int t1);
 void far hc_rst_publish(void);                     /* reset-log target words   */                /* boot: every xxIC = 0     */
 #endif

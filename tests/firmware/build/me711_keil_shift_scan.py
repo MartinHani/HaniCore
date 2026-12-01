@@ -4,7 +4,7 @@ itself.
 
     py tests\firmware\build\me711_keil_shift_scan.py
 
-WHY (V97). Keil C166 V7.53 compiled, in hcsched_dry.c inj_start(),
+WHY (2026-09-29). Keil C166 V7.53 compiled, in hcsched_dry.c inj_start(),
 
     sm = (s == 0) ? 0 : (unsigned int)(1u << ((s - 1u) & 15u));
 

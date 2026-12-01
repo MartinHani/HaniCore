@@ -31,7 +31,7 @@ import sys
 import time
 from pathlib import Path
 
-RATE_CODE = {10400: 0x01, 57600: 0x02, 124800: 0x03, 115200: 0x04}  # 0x04: V96
+RATE_CODE = {10400: 0x01, 57600: 0x02, 124800: 0x03, 115200: 0x04}  # 0x04: 2026-09-28
 BIT_S = 0.2          # 5 baud; the offline test shortens it
 
 
@@ -104,7 +104,7 @@ def attempt(wire: Wire, rate: int, log) -> dict:
     r["stage"] = 1
     sync = wire.read(3, 0.4)
     r["sync"] = sync.hex()
-    if sync != b"\x55\xEF\x8F":
+    if sync not in (b"\x55\xEF\x8F", b"\x55\x01\x8A"):   # KWP-only ECU, or the AUTO setting (we always answer 0x70 = KWP)
         log("  no sync: %s" % sync.hex())
         return r
     r["stage"] = 2

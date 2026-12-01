@@ -24,7 +24,7 @@ word position bench-confirmed 2026-10-01). Checks:
      input 39 follows reply word 56 bit 4 and is OFF with the ASIC link
      down; the validator refuses a cavity with no read path (41), cam 1's
      cavity (86) and one input for two functions, and accepts 87 and 39.
-NEGATIVE CONTROL: check 3 on V97 dev (no switch runtime) must FAIL.
+NEGATIVE CONTROL: check 3 on 2026-09-29 dev (no switch runtime) must FAIL.
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def static_checks():
                      hal, re.S).group(1)
     cpu = {int(x) for x in re.findall(r"cav == (\d+)u", body)}
 
-    # V98r2: the HAL's arrays are the GENERATED macros (generate_config
+    # 2026-10-02: the HAL's arrays are the GENERATED macros (generate_config
     # from this table) - read them where they are defined, and require the
     # HAL to use them rather than a retyped list
     gen = (ROOT / "firmware/generated/hc_config_generated.h"
@@ -119,7 +119,7 @@ def runtime(stem):
         return (r.m.r8(a) << 8) | r.m.r8(a + 1)
 
     def settle(passes=12):
-        # V98r2: the function state is debounced (10 ms of T1 time in
+        # 2026-10-02: the function state is debounced (10 ms of T1 time in
         # hcengctl711.c sw_deb) - enough passes to cover it
         for _ in range(passes):           # T1 + 2 ms (the sim does not run it)
             r.m.sfr[0xFE52] = (r.m.sfr.get(0xFE52, 0) + 2500) & 0xFFFF
@@ -146,10 +146,10 @@ def runtime(stem):
         has_capture = False
 
     def frame(w56, alive=1):
-        """V98r2: THE REAL PATH - the runtime exchange (hcasicstart.c)
+        """2026-10-02: THE REAL PATH - the runtime exchange (hcasicstart.c)
         leaves the reply in the PEC frame (TGT_ASIC_FRAME 0xE100) and bumps
         hc_asic_run_ok; hc_hal_ain_service() snapshots the switch words on
-        that edge. V98 forced hcasic.c's asic_alive here, which the ME7.1.1
+        that edge. 2026-10-01 forced hcasic.c's asic_alive here, which the ME7.1.1
         runtime never sets - every ASIC input read unreadable on the bench.
         An accepted frame is what hcasicstart.c leaves behind: the runtime
         exchange live and in a RUNTIME state (hc_asic_healthy()), the frame
@@ -194,7 +194,7 @@ def runtime(stem):
     check("clutch input 39 (ASIC P3.4 = reply word 56 bit 4), active high: "
           "bit 1 -> ON, 0 -> OFF", on == 1 and of == 0,
           "1 -> %s, 0 -> %s" % (on, of))
-    # V98r2: the raw level word (OCH 1132, bit = SWITCH_INPUTS order) - 39 is
+    # 2026-10-02: the raw level word (OCH 1132, bit = SWITCH_INPUTS order) - 39 is
     # the fourth entry - follows the wire whatever the function's polarity
     import hw_descriptors as HW
     bit = 1 << list(HW.SWITCH_INPUTS).index(39)
@@ -206,7 +206,7 @@ def runtime(stem):
           bool(raw_on & bit) and not (raw_off & bit)
           and not ((raw_on | raw_off) & 0x8000),
           "high 0x%04X low 0x%04X" % (raw_on, raw_off))
-    # V98r2 debounce: a glitch shorter than 10 ms does not flip the state
+    # 2026-10-02 debounce: a glitch shorter than 10 ms does not flip the state
     asic(1)
     frame(0x0000)
     glitch = settle(passes=1)

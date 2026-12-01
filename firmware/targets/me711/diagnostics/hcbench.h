@@ -5,7 +5,7 @@
  *
  * this header used to open "the ONLY code that may drive an engine
  * output" and "the engine runtime cannot energise anything". That stopped
- * being true at V63, when hchal_me711.c gained a real output back end that
+ * being true at 2026-09-16, when hchal_me711.c gained a real output back end that
  * the angle scheduler drives. Normal engine operation is now trigger and
  * scheduler driven with no user arm; THIS module is the
  * separate, deliberate test facility.
@@ -180,7 +180,7 @@
    evaluated - so the answer names EVERY reason at once and a bench operator
    is not sent round the loop fixing them one at a time. */
 #define HCB_R_RPM         0x0001u  /* the engine is not demonstrably stopped */
-#define HCB_R_ARMED       0x0002u  /* RETIRED V84, never set (was: page arm) */
+#define HCB_R_ARMED       0x0002u  /* RETIRED 2026-09-25, never set (was: page arm) */
 #define HCB_R_CFG         0x0004u  /* hc_cfg_faults() is non-zero           */
 #define HCB_R_MODE        0x0008u  /* no proven port for that mode here     */
 #define HCB_R_CHANNEL     0x0010u  /* channel index outside the mode        */

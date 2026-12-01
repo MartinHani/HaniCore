@@ -82,7 +82,7 @@ def main() -> int:
     bad = 0
     for name, what, old, new in CONTROLS:
         assert src.count(old) == 1, "mutation point moved - update control " + name
-        mutant = Path(tempfile.gettempdir()) / ("hcldr_mutant_%s.c" % name)
+        mutant = H.TMP / ("hcldr_mutant_%s.c" % name)
         mutant.write_text(src.replace(old, new))
         exe = H.TMP / ("hc_hcldr_mutant_%s.exe" % name)
         H.build(cc, env, [mutant, TEST], H.SHARED, exe, flags=("-w",))

@@ -12,9 +12,9 @@
  * resolve the 720 degree cycle at all - IS CONFIGURATION, and it is read from
  * the calibration page.
  *
- * THAT IS NEW AT V55 AND IT IS THE POINT OF V55.
+ * THAT IS NEW AT 2026-09-15 AND IT IS THE POINT OF 2026-09-15.
  *
- * Up to V54 this file held:
+ * Up to 2026-09-14 this file held:
  *
  *     #define ME711_TEETH      60
  *     #define ME711_REAL_TEETH 58
@@ -211,7 +211,7 @@ static unsigned int  g_cam1_mask, g_cam2_mask;  /* P2 bits of the cam roles   */
 
 /* ================= WHICH CAVITY OWNS WHICH CAPTURE CHANNEL, AND ITS JOB ====
  *
- * Until V62 this file armed CC15 as the crank and CC8/CC9 as the cams, always,
+ * Until 2026-09-16 this file armed CC15 as the crank and CC8/CC9 as the cams, always,
  * while `pinCrank`, `pinCam1` and `pinCam2` were validated by hc_validation.c
  * and then read by nothing. `pinCrank = 86` validated and the firmware went on
  * capturing cavity 82.
@@ -223,7 +223,7 @@ static unsigned int  g_cam1_mask, g_cam2_mask;  /* P2 bits of the cam roles   */
  * THE DEFAULT RESOLUTION IS BIT-IDENTICAL TO WHAT THIS FILE ALWAYS DID.
  * The board default is pinCrank 82 -> CC15, pinCam1 86 -> CC8, pinCam2 87 ->
  * CC9, so a Porsche page arms exactly the channels, in exactly the modes, that
- * the physically proven V55..V61 images armed. That is deliberate: the VR
+ * the physically proven 2026-09-15..2026-09-16 images armed. That is deliberate: the VR
  * crank path is the one piece of engine input this project has actually
  * measured, and a routing rewrite is not allowed to move it. */
 #define ROLE_NONE  0u
@@ -323,7 +323,7 @@ static unsigned int disagreements, stall_mark, stall_t;
 static unsigned long stall_ticks, stall_limit, rev_ticks;
 static unsigned int min_edge_ticks, metric_num, metric_den, source_live;
 static unsigned int cam1_last_rev, cam2_last_rev, seen_active_rev;
-static unsigned char ph_last, ph_have_last;     /* V92 LEVEL method           */
+static unsigned char ph_last, ph_have_last;     /* 2026-09-27 LEVEL method           */
 static unsigned int  cam_last_fall, cam_last_rise; /* 0xFFFF = none yet       */
 
 /* THE ONE CONVERSION from the tuner's physical reference to the
@@ -331,7 +331,7 @@ static unsigned int  cam_last_fall, cam_last_rise; /* 0xFFFF = none yet       */
  * edge that ENDS the missing-tooth gap - physical 0 below) sits, in 0.1 crank
  * degrees AFTER cylinder-1 TDC, signed (Speeduino's "trigger angle"; rusEFI's
  * globalTriggerAngleOffset is minus it). Engine angle = physical + rotation,
- * so the rotation is that angle modulo 360 - the SAME number the V96 page
+ * so the rotation is that angle modulo 360 - the SAME number the 2026-09-28 page
  * called trigOffsetX10 (358.0 there is -2.0 here). Everything downstream -
  * the TDC table, spark and injection angles, cam references, knock windows -
  * is in engine degrees after cylinder-1 TDC and never sees this value.
@@ -381,7 +381,7 @@ static unsigned int slot_angle_x10(unsigned int s)
 /* THE HALF FLIPS WHERE THE ROTATED ANGLE WRAPS, NOT AT THE GAP.
  *
  * trg_engine_angle_x10() rotates the physical angle by the reference offset
- * inside one revolution and adds the half. Until V90 trg_phase flipped at the
+ * inside one revolution and adds the half. Until 2026-09-27 trg_phase flipped at the
  * gap - physical 0 - so with any offset other than 0 the published angle
  * jumped by 360 degrees twice a revolution: once at the gap (half flipped,
  * rotation had not wrapped) and once where the rotation wrapped (half had
@@ -428,9 +428,9 @@ static void slot_advance(void)
 #define longer(cand, neighbour) \
     ((((unsigned long)(cand) * 10u) > ((unsigned long)(neighbour) * g_ratio_x10)) ? 1u : 0u)
 
-/* A STALL IS NOT A SYNC LOSS, and until V77 it was counted as one.
+/* A STALL IS NOT A SYNC LOSS, and until 2026-09-25 it was counted as one.
  *
- * Measured on the bench ECU, V76, 2026-09-25: syncLossCount went up by
+ * Measured on the bench ECU, 2026-09-25, 2026-09-25: syncLossCount went up by
  * exactly one at every `signal stop`, always with syncLossReason 1 (STALL),
  * and never at 150, 1000, 3000 or 6000 rpm while the wheel turned. So every
  * increment a tuner would ever see was a key-off or a stall, and a real loss
@@ -475,8 +475,8 @@ static void trigger_hw(unsigned int on)
 {
     if (on) {
         /* Program CC8/9/15 only when real capture is explicitly selected.
-           V27 programmed them even with triggerSource=off, the only live
-           peripheral delta from the physically stable V26. T1 itself runs
+           2026-09-01 programmed them even with triggerSource=off, the only live
+           peripheral delta from the physically stable 2026-09-01. T1 itself runs
            from boot (TGT_T01CON, 2026-10-28) and is never written here: it
            is also the executor's clock and the ME7.5 DC monitor's, so a
            restart or a stop would move both under work in flight.
@@ -484,7 +484,7 @@ static void trigger_hw(unsigned int on)
            AND THE CAM CAPTURES ARE ONLY ARMED WHEN A CAM IS CONFIGURED. With
            no sensor connected a floating input generates captures; that is
            the measured reason CFG_TRIG_SOURCE exists at all, and it applies
-           to NWDG1/NWDG2 exactly as it applies to KWDG. Until V55 both cam
+           to NWDG1/NWDG2 exactly as it applies to KWDG. Until 2026-09-15 both cam
            channels were armed unconditionally whenever the crank was. */
         CC15IC = 0; CC8IC = 0; CC9IC = 0;
         /* EACH CHANNEL IS ARMED FOR THE ROLE ITS CONFIGURED CAVITY GAVE IT,
@@ -608,7 +608,7 @@ static unsigned long geometry_read(void)
     /* AN EVEN NUMBER OF EQUALLY SPACED REFERENCES PROVES NOTHING ABOUT WHICH
        REVOLUTION THIS IS. Shift the set by 360 degrees and it maps onto
        itself, so a match is equally consistent with either half of the cycle.
-       The Porsche V8 donor's four references are exactly that case, and V54
+       The Porsche V8 donor's four references are exactly that case, and 2026-09-14
        was right to refuse to claim cycle sync from them - it just said so in
        a comment instead of in a value anyone could read. An ODD count, and in
        particular the ordinary single-window Hall cam the first 1.8T will
@@ -676,7 +676,7 @@ static unsigned long geometry_read(void)
     /* One whole tooth period at the declared ceiling. An edge closer than
        that to the last VALID one cannot be a tooth of this wheel. 75e6 is
        1.25 MHz x 60 s, so this is ticks-per-tooth at max_rpm - the same
-       number V54 computed, except that it now follows the configured tooth
+       number 2026-09-14 computed, except that it now follows the configured tooth
        count instead of assuming sixty of them. */
     min_edge_ticks = (unsigned int)(((unsigned long)TGT_TICKS_PER_MS_X10 * 6000uL)
                                     / ((unsigned long)g_teeth
@@ -763,7 +763,7 @@ static unsigned long geometry_read(void)
          ^ ((unsigned long)g_ph_angle << 9)
          ^ ((unsigned long)((g_cam_mode << 4) | (g_ph_level << 3)
                             | g_ph_confirm) << 26)
-         /* V97 PATTERN: the wheels, cam 2's angle and the tolerance */
+         /* 2026-09-29 PATTERN: the wheels, cam 2's angle and the tolerance */
          ^ ((unsigned long)hc_cal_u8(CFG_U_CAM1_PATTERN) << 3)
          ^ ((unsigned long)hc_cal_u8(CFG_U_CAM2_PATTERN) << 13)
          ^ ((unsigned long)hc_cal_u16(CFG_U_CAM2_REF_X10) << 5)
@@ -810,7 +810,7 @@ void trg_init(void)
 /* WITHDRAW THE CYCLE, KEEP THE CRANK.
    A cam that disagrees, goes missing or stops alternating can take away
    what only the cam knew - which revolution this is - and nothing else.
-   V91 called lose_sync() for a cam edge outside its window, which threw
+   2026-09-27 called lose_sync() for a cam edge outside its window, which threw
    away a crank position that was still perfectly valid and counted it as a
    crank sync loss. hc_drysched_service() cancels whatever a strategy that
    needs the cycle had pending; batch and wasted strategies are untouched. */
@@ -965,7 +965,7 @@ static void crank_edge(unsigned int t)
              * treats a +/-1 disagreement at the reference mark as a tooth
              * correction (ME7.5 A2L: B_fbm "Bezugsmarkenfehler => mindestens
              * 1 Zahn zuviel oder zuwenig", counters CORTINC/CORTMX) and
-             * re-anchors. V91 dropped sync instead: on the AWT (2026-09-27)
+             * re-anchors. 2026-09-27 dropped sync instead: on the AWT (2026-09-27)
              * every crank sync loss was exactly one crank edge missing in
              * that revolution while cranking at 6-9 V - four times, each
              * withdrawing fuel and spark for a revolution.
@@ -989,7 +989,7 @@ static void crank_edge(unsigned int t)
         } else {
             if (trg_synccorr != 0xFFFFu) trg_synccorr++;
             /* A plausible but out-of-position marker invalidates position
-               immediately.  V27 retained CRANK_SYNC while rephasing here. */
+               immediately.  2026-09-01 retained CRANK_SYNC while rephasing here. */
             lose_sync(TRG_LOSS_EARLY_GAP);
             trg_state = TRG_GAP_SEEN;
         }
@@ -1010,7 +1010,7 @@ static void crank_edge(unsigned int t)
     if (trg_gap_pending) {
         /* A one-sided elongation is only a candidate. If its successor does
            not confirm it, it was an ordinary interval: retain sync, phase and
-           tooth progression. This is the frozen-V27 false-3x regression. */
+           tooth progression. This is the frozen-2026-09-01 false-3x regression. */
         trg_gap_pending = 0; gap_pending_expected = 0;
     }
 
@@ -1061,7 +1061,7 @@ static void cam_edge(unsigned int bank, unsigned int stamp)
     unsigned int a = trg_engine_deg_x10;
     unsigned int w, decides;
 
-    /* V97 PATTERN: RECORD, NEVER DECIDE, in the ISR. The crank ISR (level
+    /* 2026-09-29 PATTERN: RECORD, NEVER DECIDE, in the ISR. The crank ISR (level
        12) can preempt this one (10) between reading the tooth's angle and
        its time, so the pair is re-read once if the tooth moved under it. */
     if (g_cam_mode == CAMPH_PATTERN) {
@@ -1220,7 +1220,7 @@ static void cam_edge(unsigned int bank, unsigned int stamp)
  * default arm in these handlers is genuinely unreachable; it is written out
  * anyway because an unreachable default that does nothing is cheaper than an
  * unconnected input that makes edges nobody expected. */
-/* ===================== V98: THE TUNERSTUDIO TOOTH / COMPOSITE LOGGER =====
+/* ===================== 2026-10-01: THE TUNERSTUDIO TOOTH / COMPOSITE LOGGER =====
  *
  * rusEFI's composite_logger_s, 8 bytes per edge, written in WIRE order
  * (big-endian, "the whole order of all packet bytes is reversed"): byte 0
@@ -1398,7 +1398,7 @@ void hc_cc14_isr(void) interrupt TGT_TRAP_CC14INT using TICKBANK
  * clears MF and the integrator (KI, AN15) is read. HaniCore's CC16 runs in
  * compare mode 0 (interrupt only) against T7 and this handler drives the pin
  * with one bit instruction, so no port read-modify-write can race it (the
- * HAL's P8 group write is two single-instruction ops since V97). The main
+ * HAL's P8 group write is two single-instruction ops since 2026-09-29). The main
  * loop (hcknock711.c) arms it and samples KI; this only moves the edges. The
  * state it shares lives in external SRAM (HC_KN711). */
 sbit KN_MF = P8 ^ 0;
@@ -1542,7 +1542,7 @@ void trg_service(void)
     /* A GEOMETRY EDIT MUST REACH THE DECODER, AND ONLY WHEN IT IS SAFE.
      *
      * hc_config_manager stages the wheel bytes as RPM_ZERO_APPLY, so by the
-     * time they are in the page the engine is stopped - but until V55 nothing
+     * time they are in the page the engine is stopped - but until 2026-09-15 nothing
      * re-read them, so a tuner could change the tooth count and watch nothing
      * happen until the next power cycle.
      *
@@ -1605,7 +1605,7 @@ void trg_service(void)
                had already been switched off.
                
                This is as old as the decoder and it has never been reachable:
-               no crank signal had reached this ECU before V55, so trg_rpm had
+               no crank signal had reached this ECU before 2026-09-15, so trg_rpm had
                never been non-zero to begin with. */
             /* No snapshot needed here: have_edge was cleared above, so the
                crank ISR cannot write the period again before this does. */
@@ -1628,15 +1628,15 @@ void trg_service(void)
     }
     /* ---- ONLY A CAM THE CONFIGURATION SAYS EXISTS CAN BE MISSING ---------
      *
-     * THIS IS THE V55 BURN REGRESSION, AND IT IS WORTH THE PARAGRAPH.
+     * THIS IS THE 2026-09-15 BURN REGRESSION, AND IT IS WORTH THE PARAGRAPH.
      *
-     * Until V55 no crank signal had ever reached this ECU, so trg_state never
+     * Until 2026-09-15 no crank signal had ever reached this ECU, so trg_state never
      * got past TRG_COUNTING, this block never ran, and trg_cam_error was 0 for
      * the whole life of the project. hcnvm.c's live_admit() has rejected every
-     * flash window on `trg_cam_error != 0` since V51 and that clause had never
+     * flash window on `trg_cam_error != 0` since 2026-09-12 and that clause had never
      * once been reachable.
      *
-     * V55 is the first build whose crank actually turns. On the bench, with no
+     * 2026-09-15 is the first build whose crank actually turns. On the bench, with no
      * cam connected, the old code set bits 2 and 3 after five synced
      * revolutions - a MISSING CAM fault for a cam nobody had described - the
      * bits latched for the rest of the power cycle because nothing cleared
@@ -1659,8 +1659,8 @@ void trg_service(void)
      * deliberately not faulted here - being absent is not a failure of
      * something nobody said was present.
      *
-     * hcnvm.c IS NOT TOUCHED. The admission rule is V51's, physically
-     * qualified through V54, and it is right to refuse a flash window when the
+     * hcnvm.c IS NOT TOUCHED. The admission rule is 2026-09-12's, physically
+     * qualified through 2026-09-14, and it is right to refuse a flash window when the
      * engine position is genuinely in doubt. What was wrong was this file
      * telling it that it was. */
     if (trg_state < TRG_SYNC_CRANK) {
@@ -1672,7 +1672,7 @@ void trg_service(void)
            the two put the early post-sync revolutions through the reset as
            well, which walked cam1_last_rev forward and pushed the first
            missing-cam report from the fifth revolution out to the eighth. The
-           fault's timing is V55's; only its conditions changed. */
+           fault's timing is 2026-09-15's; only its conditions changed. */
         trg_cam_error &= 0xFFF3u;
         cam1_last_rev = trg_rev; cam2_last_rev = trg_rev;
     } else if (trg_rev > 4u) {
@@ -1685,7 +1685,7 @@ void trg_service(void)
             trg_cam_loss_reason = TRG_LOSS_CAM_MISSING;
             /* AND GIVE UP THE CYCLE, WHICH UNTIL NOW WAS THE MISSING HALF.
              *
-             * V55 raised these bits and V56 stopped them being raised for a
+             * 2026-09-15 raised these bits and 2026-09-15 stopped them being raised for a
              * cam nobody described. Neither ever DEMOTED trg_state, so a
              * decoder whose cam had been dead for ten revolutions went on
              * publishing TRG_SYNC_FULL and a 720-degree angle that nothing

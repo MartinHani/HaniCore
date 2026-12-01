@@ -107,6 +107,7 @@
 #define HCKLINE_ST_ECU_COMPL   5u   /* got it; send ECU complement (~addr)     */
 #define HCKLINE_ST_SESSION     6u   /* KWP frames                              */
 #define HCKLINE_ST_PRIVATE     7u   /* raw HaniCore mode; dormant until reset  */
+#define HCKLINE_ST_KW          9u   /* KW1281 block session (VCDS-Lite, VAG-COM, 1551/52) */
 #define HCKLINE_ST_FAST        8u   /* ISO 14230-2 fast init: the target saw the
                                        wake-up pattern (25 ms low, 25 ms high);
                                        waiting for StartCommunication at 10400 */
@@ -139,6 +140,12 @@ typedef struct {
     unsigned char  kb2;         /* keybyte 2 (0x8F)                            */
     unsigned char  ecu_addr;    /* our KWP address (target of tester frames)   */
     unsigned char  tester_addr; /* expected tester address (source)            */
+    unsigned char  kw1281;      /* 0 = the 5-baud init answers KWP2000 (key bytes EF 8F);
+                                   1 = KW1281 only (key bytes 01 8A, block protocol);
+                                   2 = AUTO: key bytes 01 8A, then the tester's complement
+                                   decides (0x75 KW1281, 0x70 KWP2000)             */
+    unsigned char  ecu_addr_alt;/* a second accepted target (VCDS and every ME7
+                                   tester address the engine ECU as 0x10), 0 = none */
 
     unsigned long  w1_us;       /* addr end -> sync   (ISO 60..300 ms)         */
     unsigned long  w2_us;       /* sync -> keybyte 1  (ISO 5..20 ms)           */
@@ -174,6 +181,10 @@ typedef struct {
     /* session */
     unsigned char identified;   /* a 0xB0 succeeded this session               */
     unsigned char retry_used;
+    unsigned char kwm;          /* this handshake / session is KW1281            */
+    unsigned char kw_s;         /* KW1281: start of the block being sent in rx[] */
+    unsigned char rsrc;         /* source byte of our replies = the address the
+                                   tester used (ecu_addr or ecu_addr_alt)      */
 
     /* deferred baud switch */
     unsigned char baud_pending; /* nonzero = a switch is queued behind the FIFO*/
@@ -194,9 +205,9 @@ typedef struct {
 
 /* A SESSION ends after this many consecutive bad frames. A tester that
    abandons the session and starts talking at another rate (TunerStudio at
-   57600 into a 10400 receiver) produces nothing BUT bad frames; before V95
+   57600 into a 10400 receiver) produces nothing BUT bad frames; before 2026-09-28
    every byte of it refreshed P3, so the session - and the line - stayed at
-   10400 for as long as the host kept retrying (bench, V94, 2026-09-28: no
+   10400 for as long as the host kept retrying (bench, 2026-09-28, 2026-09-28: no
    answer in 40 attempts / 20 s). */
 #define HCKLINE_BAD_RUN_MAX  3u
 /* ...counted once per burst: every byte after a malformed header restarts the
@@ -211,6 +222,13 @@ typedef struct {
 
 /* Fill cfg with the OEM/ISO defaults (address 0x01, EF 8F, FE ...). */
 void hckline_default_cfg(hckline_cfg_t HCKL_FAR *cfg);
+#ifdef HCKLINE_EXT
+/* implemented by the target: the data bytes of a request (sid first) in,
+   the whole positive answer out (resp holds >= 48 bytes), its length, or 0
+   when the target does not handle that service. */
+unsigned char hckline_ext(const unsigned char HCKL_FAR *d, unsigned char len,
+                          unsigned char HCKL_FAR *resp);
+#endif
 
 /* Bring the core up in IDLE with the given configuration. */
 void hckline_init(hckline_t HCKL_FAR *k, const hckline_cfg_t HCKL_FAR *cfg);

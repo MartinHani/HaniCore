@@ -1,7 +1,7 @@
 /*
  * hcfarbridge.h - how a FAR (FCODE) module reaches the NEAR (NCODE) world.
  *
- * WHY. NCODE is one 64 KiB CGROUP and V80 left it 2 bytes free
+ * WHY. NCODE is one 64 KiB CGROUP and 2026-09-25 left it 2 bytes free
  * (the maintainer's design notes). The cold setup modules - validation, the
  * config manager, the bench qualifier, analog routing - are compiled
  * MOD167 MEDIUM with DEFINE(HC_FAR_BRIDGE), so they link into FCODE
@@ -35,7 +35,6 @@
 #define hc_cal_set_u8                 hc_cal_set_u8_f
 #define hc_cal_set_u16                hc_cal_set_u16_f
 #define hc_cfg_commit                 hc_cfg_commit_f
-#define hc_cfg_faults                 hc_cfg_faults_f
 /* hcmain_me711.c */
 #define hcts_target_yield             hcts_target_yield_f
 /* hchal_me711.c */
@@ -47,14 +46,14 @@
 #define hc_hal_ain_phys               hc_hal_ain_phys_f
 #define hc_hal_dbw_sf_faulted         hc_hal_dbw_sf_faulted_f
 #define hc_hal_dbw_sf_level           hc_hal_dbw_sf_level_f
-/* hc_pin_descriptor.c: FAR itself since V98r2 - called directly, no thunk */
+/* hc_pin_descriptor.c: FAR itself since 2026-10-02 - called directly, no thunk */
 /* hc_config_generated.c */
 #define hc_cfg_slot_at                hc_cfg_slot_at_f
 /* hc_presets.c (generated, so it stays SMALL) */
-/* hc_dbw.c (V92: the bench refuses while the ETB owns the bridge) */
+/* hc_dbw.c (2026-09-27: the bench refuses while the ETB owns the bridge) */
 #define hc_dbw_state                  hc_dbw_state_f
 #define hc_dbw_clear_faults           hc_dbw_clear_faults_f
-/* hc_dbw.c (V93: hcetbcal.c borrows the bridge) */
+/* hc_dbw.c (2026-09-28: hcetbcal.c borrows the bridge) */
 #define hc_dbw_calibration_begin       hc_dbw_calibration_begin_f
 #define hc_dbw_bridge_on              hc_dbw_bridge_on_f
 #define hc_dbw_duty_x10               hc_dbw_duty_x10_f
@@ -62,7 +61,7 @@
 #define hc_dbw_shutdown               hc_dbw_shutdown_f
 #define hc_dbw_gains                  hc_dbw_gains_f
 #define hc_dbw_normalise              hc_dbw_normalise_f
-/* hc_dbw.c (V97: the commissioning verify, the DBW telemetry) */
+/* hc_dbw.c (2026-09-29: the commissioning verify, the DBW telemetry) */
 #define hc_dbw_override               hc_dbw_override_f
 #define hc_dbw_actual_x10             hc_dbw_actual_x10_f
 #define hc_dbw_target_x10             hc_dbw_target_x10_f
@@ -71,15 +70,15 @@
 #define hc_dbw_term                   hc_dbw_term_f
 #define hc_hal_outputs_live           hc_hal_outputs_live_f
 #define hc_cal_curve16                hc_cal_curve16_f
-/* hcconfig.c (V97: hcboost711.c reads the boost maps) */
+/* hcconfig.c (2026-09-29: hcboost711.c reads the boost maps) */
 #define hc_cal_map                    hc_cal_map_f
-/* hc_dbw.c (V97: hcidle711.c reads the pedal) */
+/* hc_dbw.c (2026-09-29: hcidle711.c reads the pedal) */
 #define hc_dbw_pedal_x10              hc_dbw_pedal_x10_f
-/* hc_dbw.c (V97: hcdtc711.c reads the latched throttle faults) */
+/* hc_dbw.c (2026-09-29: hcdtc711.c reads the latched throttle faults) */
 #define hc_dbw_faults                 hc_dbw_faults_f
-/* hcsched_dry.c (V97: hcknock711.c arms its window from the last tooth) */
+/* hcsched_dry.c (2026-09-29: hcknock711.c arms its window from the last tooth) */
 #define hc_drysched_snap              hc_drysched_snap_f
-/* hcts.c (V94: hckwp_me711.c transmits and sets the rate) */
+/* hcts.c (2026-09-28: hckwp_me711.c transmits and sets the rate) */
 #define hcts_tx                       hcts_tx_f
 #define hcts_tx_end                   hcts_tx_end_f
 #define hcts_link_force               hcts_link_force_f
@@ -90,6 +89,7 @@
 #define cfg_set_u16                   cfg_set_u16_f
 #define cfg_u16                       cfg_u16_f
 #define hc_hal_out                    hc_hal_out_f
+#define hc_hal_out_cold               hc_hal_out_cold_f
 #define hc_hal_out_duty               hc_hal_out_duty_f
 #define hc_hal_dbw_pwm_applied_hz     hc_hal_dbw_pwm_applied_hz_f
 #define hc_hal_out_class_live         hc_hal_out_class_live_f

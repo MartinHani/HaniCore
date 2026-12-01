@@ -226,7 +226,7 @@ def main() -> int:
         check("%6d ticks / %4d per tooth of %d -> %d" % (ticks, dt, tooth, want),
               got == want, "got %d" % got)
 
-    # ------------------------------------------ V97: pairs by firing order
+    # ------------------------------------------ 2026-09-29: pairs by firing order
     #
     # hc_plan_pair_lead(tdc, cyl, n): the cylinder whose output a paired
     # strategy uses for `cyl` - the one at firing position (pos(cyl) mod n/2).

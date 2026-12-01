@@ -6,7 +6,7 @@ unrecognised command.
 
 THE DEFECT, AND IT WAS FOUND BY REAL TUNERSTUDIO ON THE REAL ECU
 ================================================================
-`nvm_fail()` answered EVERY failed Burn with `TS_BAD_CMD` from V40 to V59.
+`nvm_fail()` answered EVERY failed Burn with `TS_BAD_CMD` from 2026-09-06 to 2026-09-15.
 
 `0x83` is TunerStudio's own `TS_RESPONSE_UNRECOGNIZED_COMMAND`
 (rusEFI firmware/integration/ts_protocol.txt:62). It does not mean
@@ -17,7 +17,7 @@ signature handshake again. The page is still dirty and still invalid when it
 comes back, so the next Burn says `0x83` again. **That is the reconnect loop
 the operator saw.**
 
-MEASURED ON THE PORSCHE ME7.1.1, 2026-09-16, V59, with nothing flashed and the
+MEASURED ON THE PORSCHE ME7.1.1, 2026-09-16, 2026-09-15, with nothing flashed and the
 failing page preserved exactly as real TunerStudio left it - `syncMode = 1`
 with `pinCrank` unassigned, which is the project's own A/B/A stimulus:
 
@@ -62,7 +62,7 @@ The page is then genuinely not runnable (`HC_VAL_FAULT_SYNC`, first bad offset
 `CFG_U_PIN_CRANK`), so the Burn MUST be refused - that part is the safety
 design and is not what changed. What changed is what the refusal is called.
 
-THE CONTROL IS THE FROZEN V59 BINARY and it is not optional: a gate that
+THE CONTROL IS THE FROZEN 2026-09-15 BINARY and it is not optional: a gate that
 cannot reproduce the defect cannot claim to have measured its absence.
 """
 from __future__ import annotations
@@ -191,7 +191,7 @@ def session(img, mapfile, label):
             if [f for _a, _e, f in BS.frames(st) if len(f) >= want_len]:
                 # AND THEN KEEP LISTENING. A gate that stops at the first
                 # frame cannot see a second, unsolicited one - which is the
-                # whole class of defect the V57 session proof exists for.
+                # whole class of defect the 2026-09-15 session proof exists for.
                 rig.run(min(ms(300), max(1, deadline - rig.cpu.steps)))
                 break
         st = bytes(v for _t, v in rig.tx[start:])

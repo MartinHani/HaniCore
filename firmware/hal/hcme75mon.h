@@ -33,7 +33,11 @@
 
 #define HCME75MON_FRAME        0x754Cu  /* 20 ms slot                      */
 #define HCME75MON_START_FRAMES 2u       /* startup silence: 2 slots ...    */
-#define HCME75MON_START_REM    0x5DD6u  /* ... + 16 ms = first answer ~56 ms */
+#define HCME75MON_START_REM    0x4954u  /* ... + 12.5 ms; the target's answer
+                                           sits 5 ms into a slot (MON_SLOT_T1,
+                                           hcasicstart_dc.inc) = first answer
+                                           ~57.5 ms as before (2026-11-29: was
+                                           16 ms + 1.5 ms) */
 #define HCME75MON_ASYNC        0x1C36u  /* ASync1, the first answer        */
 #define HCME75MON_ASYNC2       0x2150u  /* ASync2, the second              */
 #define HCME75MON_INVALID      0x17C1u  /* the 05.12 DEFAULT_RESPONSE: a

@@ -7,7 +7,7 @@
  * driven by the caller (hcmain_me711.c, near: hc_hal_out_duty), so no HAL
  * thunk is needed. Engine values are read from their globals.
  *
- * Until V97 the main loop computed open-loop duty only, in NCODE, and the
+ * Until 2026-09-29 the main loop computed open-loop duty only, in NCODE, and the
  * overboost limit only zeroed the valve: ENG_CUT_BOOST existed and nothing
  * on this board set or applied it. Now overboost is a FUEL CUT (rusEFI
  * boostCutPressure), judged whether or not boost control is enabled, and
@@ -32,7 +32,7 @@ unsigned int hc_ldr_target_x10;
 unsigned int hc_ldr_open_x10;
 static unsigned int acc_ms;
 /* THE MAIN LOOP PASSES tick_ms - THE UPTIME, not an elapsed time (every
-   service here takes now_ms, like hc_fuelpump_service()). V97 first passed
+   service here takes now_ms, like hc_fuelpump_service()). 2026-09-29 first passed
    it as elapsed ms: the controllers stepped on every pass with a huge dt,
    which me711_boot_test caught as a 34 % slower main loop. */
 static unsigned int last_ms;
@@ -71,7 +71,7 @@ unsigned int far hc_boost_service(unsigned int now_ms, unsigned char keyoff)
 {
     hcldr_cfg_t c;
     hcldr_in_t in;
-    unsigned int open;
+    unsigned int open, n;
 
     acc_ms += elapsed(now_ms);
     /* Revocation runs on every call, before the 20 ms controller cadence.
@@ -89,7 +89,14 @@ unsigned int far hc_boost_service(unsigned int now_ms, unsigned char keyoff)
         return 0u;
     }
     if (acc_ms < STEP_MS) return hc_ldr.duty_x10;
-    acc_ms = (acc_ms >= 2u * STEP_MS) ? 0u : (unsigned int)(acc_ms - STEP_MS);
+    /* THE STEPS THIS PASS OWES (2026-11-22). The gains are per 20 ms step;
+       a 60 ms main-loop pass (2.7T / 018DC near 6000 rpm) used to run ONE
+       step and drop the rest, so the integral built 3x slower at high rpm.
+       One call now does n steps: Ki x n, Kd / n (the MAP change it sees is
+       over n steps). Capped at 4: a longer gap is not caught up. */
+    n = acc_ms / STEP_MS;
+    if (n > 4u) n = 4u;
+    acc_ms = (acc_ms >= 5u * STEP_MS) ? 0u : (unsigned int)(acc_ms - n * STEP_MS);
 
     c.closed = (unsigned char)(hc_cal_u8(CAL_BOOST_MODE) == HC_BOOST_CLOSED_LOOP);
     c.min_rpm = hc_cal_u16(CAL_BOOST_MIN_RPM);
@@ -98,6 +105,11 @@ unsigned int far hc_boost_service(unsigned int now_ms, unsigned char keyoff)
     c.kp = hc_cal_u16(CAL_BOOST_KP);
     c.ki = hc_cal_u16(CAL_BOOST_KI);
     c.kd = hc_cal_u16(CAL_BOOST_KD);
+    if (n > 1u) {
+        long k = (long)(int)c.ki * (int)n;
+        c.ki = (unsigned int)(int)(k > 32767L ? 32767L : (k < -32768L ? -32768L : k));
+        c.kd = (unsigned int)((int)c.kd / (int)n);
+    }
     c.i_band_x10 = hc_cal_u16(CFG_U_BOOST_I_BAND_X10);
     c.cut_x10 = hc_cal_u16(CAL_BOOST_CUT_KPA);
     c.hyst_x10 = hc_cal_u16(CAL_BOOST_CUT_HYST);

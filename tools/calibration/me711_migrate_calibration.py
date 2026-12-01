@@ -12,7 +12,7 @@ change, field by field, by name. ACTIVE only with --i-authorize-bench-power.
 
 WHY. me711_restore_calibration.py refuses a record from another layout, on
 purpose: a byte copy would put values in the wrong fields. A new page field
-(V97 onwards) changes HC_CFG_LAYOUT_ID, so the car calibration needs this.
+(2026-09-29 onwards) changes HC_CFG_LAYOUT_ID, so the car calibration needs this.
 
 THE RULES (migrate(), pure, --selftest):
   * the SOURCE page is the newest valid store record in the dump whose layout
@@ -27,31 +27,31 @@ THE RULES (migrate(), pure, --selftest):
       bits: the value moved to the new bit position; if the labels changed,
         mapped BY LABEL TEXT, else refused (base kept, reported);
   * kind or shape changed, or only in one file: base kept / dropped, reported;
-  * V97 TABLE ORDER: every 2-D array is TRANSPOSED when the two .ini files
-    declare different `; tableOrder =` (a file without the line is V96..V97's
+  * 2026-09-29 TABLE ORDER: every 2-D array is TRANSPOSED when the two .ini files
+    declare different `; tableOrder =` (a file without the line is 2026-09-28..2026-09-29's
     "rpm-major", [rpm][load]; the current one is "load-major", [load][rpm])
     - the same runtime lookup, cell for cell;
-  * V97 PIN LABELS: a cavity selector whose label text changed ("93 TMOT" ->
+  * 2026-09-29 PIN LABELS: a cavity selector whose label text changed ("93 TMOT" ->
     "93 - Coolant temperature") keeps its value when both labels name the
     same cavity number - the value IS the cavity;
-  * V98 SEMANTICS (a source page without `firingOrder`, v98_semantics()):
+  * 2026-10-01 SEMANTICS (a source page without `firingOrder`, v98_semantics()):
       - crankPwVal: the batch pulse in us -> FUEL MASS per cylinder per
         cycle in 0.1 mg (2 pulses x open time x the source's injector flow,
         hc_af_flow_x100's 745/600 density) - the same fuel the car cranked on;
       - afrMap: AFR x 10 -> lambda x 147 by the source's stoichiometric ratio
         (the same bytes at 14.7);
       - lambdaRpmAx/lambdaLoadAx: the source's ignition axes (the lambda
-        table was looked up on them until V98);
+        table was looked up on them until 2026-10-01);
       - loadSource keeps its NUMBER (0 speed density, 1 alpha-N x inlet
-        pressure = the V97 alpha-N); a speed-density page keeps the ignition
-        and lambda tables on cylinder filling (V97's rl);
+        pressure = the 2026-09-29 alpha-N); a speed-density page keeps the ignition
+        and lambda tables on cylinder filling (2026-09-29's rl);
       - firingOrder: the named order whose TDC angles equal the page's, else
         CUSTOM (the angles stay);
-      - newly LIVE features start where V97 behaved: revlimMode = fuel cut,
+      - newly LIVE features start where 2026-09-29 behaved: revlimMode = fuel cut,
         motorsportEnable = 0, ETB rev limit off;
   * never migrated: cfgVersion, uMagic, uSchema - the page's own FORMAT
     identity, which the new firmware wrote and its validation checks
-    (HC_VAL_FAULT_SCHEMA). V97's first live run copied V96's uSchema
+    (HC_VAL_FAULT_SCHEMA). 2026-09-29's first live run copied 2026-09-28's uSchema
     (0x925A over 0x03DD) and the firmware refused the page, correctly.
 Then the live path is me711_restore_calibration.apply_page(): diffs written
 with 'W', a full read-back compare, the firmware's own validation must pass,
@@ -76,7 +76,7 @@ NEVER = {"cfgVersion", "uMagic", "uSchema"}
 
 
 def _trig_angle_from_offset(raw: int) -> int:
-    """V96 trigOffsetX10 (u16, 0.1 deg, the decoder's rotation) -> V97
+    """2026-09-28 trigOffsetX10 (u16, 0.1 deg, the decoder's rotation) -> 2026-09-29
     trigAngleX10 (s16, tooth #1 in 0.1 deg ATDC, -179.9..180.0). The SAME
     crank position: the firmware takes both modulo 360 (hc_trig_rotation_x10),
     so 3580 -> -20, 2680 -> -920."""
@@ -87,9 +87,18 @@ def _trig_angle_from_offset(raw: int) -> int:
 # a field that was RENAMED with a new encoding: new name -> (old name, the
 # conversion of the old RAW value into the new RAW value)
 RENAMED = {"trigAngleX10": ("trigOffsetX10", _trig_angle_from_offset)}
-# V98: a label RENAMED with the same meaning (old -> new)
+# 2026-10-01: a label RENAMED with the same meaning (old -> new)
 LABEL_EQUIV = {"Grounded": "Active low (closed to ground = on)",
-               "High": "Active high (open = on)"}
+               "High": "Active high (open = on)",
+               # 2026-11-26: two rewordings that dropped the owner's Grabbed
+               # correlation (value 1) and switch polarities on the first K-line
+               # update across them. Same bit, same meaning.
+               "Same after calibration - use with Grab (min = closed)":
+                   "Same after calibration - use with Grab (min is closed)",
+               "Active low (closed to ground = on)":
+                   "Switched to ground (cam inputs 86/87)",
+               "Active high (open = on)":
+                   "Switched to +12 V (inputs 38-76)"}
 TYPES = {"U08": (1, False), "S08": (1, True), "U16": (2, False),
          "S16": (2, True), "U32": (4, False), "S32": (4, True)}
 
@@ -125,7 +134,7 @@ def _num(t):
 
 
 def strip_comment(raw: str) -> str:
-    """The line up to its first ';' OUTSIDE a quoted string. V97: the
+    """The line up to its first ';' OUTSIDE a quoted string. 2026-09-29: the
     strategy labels carry a ';' ("...once the cycle is known; two halves
     ..."), TunerStudio reads them whole (rusEFI's own .ini has quoted ';'),
     and a split at the first ';' dropped injStrategy / ignStrategy from the
@@ -180,7 +189,7 @@ def parse_ini(text: str) -> dict:
 
 def table_order(text: str) -> str:
     """The page's 2-D table storage order, as the generator declares it.
-    No declaration = the order every file before V97's fix had."""
+    No declaration = the order every file before 2026-09-29's fix had."""
     m = re.search(r"^;\s*tableOrder\s*=\s*([\w-]+)", text, re.M)
     return m.group(1) if m else "rpm-major"
 
@@ -290,7 +299,7 @@ def migrate(src_page: bytes, src: dict, base_page: bytes, dst: dict,
                 phys, clamped = d.lo, True
             if d.hi is not None and phys > d.hi:
                 phys, clamped = d.hi, True
-            # half UP, not Python's half-to-even: a V97 VE of 0.5 % (one
+            # half UP, not Python's half-to-even: a 2026-09-29 VE of 0.5 % (one
             # 0.5 % count) must stay fuel (1 %), never become 0 %
             new = int(math.floor(phys / d.scale - d.translate + 0.5))
             _put(page, d.off + i * wd, wd, new)
@@ -304,7 +313,7 @@ def migrate(src_page: bytes, src: dict, base_page: bytes, dst: dict,
     return bytes(page), rep
 
 
-# ------------------------------------------------------ V98 semantics --
+# ------------------------------------------------------ 2026-10-01 semantics --
 def firing_orders() -> dict:
     """{rusEFI id: (cylinder numbers in firing order)} - parsed from the
     firmware's own table (hcengctl711.c fo_tab), so the two cannot differ."""
@@ -409,7 +418,7 @@ def v98_semantics(src_page, src, page, dst, rep):
         notes.append("firingOrder = %d (%s) from TDC %s" % (
             fid, dst["firingOrder"].labels[fid]
             if fid < len(dst["firingOrder"].labels) else "?", tdc))
-    # features that start reading their fields in V98: V97 behaviour
+    # features that start reading their fields in 2026-10-01: 2026-09-29 behaviour
     for name, v, why in (("revlimMode", 1, "fuel cut, as V93..V97"),
                          ("motorsportEnable", 0, "new runtime starts OFF"),
                          ("dbwRevlimRpm", 0, "ETB rev limit off, as V97")):
@@ -492,7 +501,7 @@ def selftest() -> int:
     check("a new field keeps the board default", page[3730] == 0x5A
           and "brandNewField" in rep["new_default"])
     check("a removed field is reported dropped (%s)" % gone, gone in rep["dropped"])
-    # V97: a ';' inside a quoted label is text, not a comment
+    # 2026-09-29: a ';' inside a quoted label is text, not a comment
     q = parse_ini('[Constants]\n   enumSemi = bits, U08, 10, [0:1], "A", '
                   '"B; still B", "C", "D" ; a real comment\n')
     check("a ';' inside a quoted label does not cut the line",
@@ -510,7 +519,7 @@ def selftest() -> int:
               and dc.labels[got] == sc.labels[v]) or enum_name in " ".join(rep["refused"])
     check("a relabelled enum maps by label text (%s)" % enum_name, lab_ok)
     check("cfgVersion is never migrated", "cfgVersion" in rep["never"])
-    # V97: the renamed trigger reference - the same crank position
+    # 2026-09-29: the renamed trigger reference - the same crank position
     for old_raw, want in ((3580, -20), (2680, -920), (0, 0), (900, 900),
                           (1800, 1800), (1801, -1799), (7199, -1)):
         check("trigOffsetX10 %d -> trigAngleX10 %d" % (old_raw, want),
@@ -530,7 +539,7 @@ def selftest() -> int:
     for n in ("uMagic", "uSchema"):
         if n in src and n in dst:
             check("%s (format identity) is never migrated" % n, n in rep["never"])
-    # V97: THE TABLE ORDER. A source page in [rpm][load] arrives [load][rpm]:
+    # 2026-09-29: THE TABLE ORDER. A source page in [rpm][load] arrives [load][rpm]:
     # cell (rpm r, load l) keeps its value; a same-order migration does not
     # transpose; a non-square 2-D array transposes by its own dimensions.
     ve = src["veTable"]
@@ -558,7 +567,7 @@ def selftest() -> int:
     pg, _r = migrate(bytes(sp), tt, bytes(PAGE), tt, "rpm-major", "load-major")
     check("a [4x2] array transposes by its own dimensions",
           list(pg[100:108]) == [0, 2, 4, 6, 1, 3, 5, 7])
-    # V97: pin labels renamed, same cavity -> same value
+    # 2026-09-29: pin labels renamed, same cavity -> same value
     pins = [k for k, c in src.items() if k.startswith("pin") and c.kind == "bits"
             and any(_cavity(lb) for lb in c.labels)]
     check("the .ini has cavity pin selectors (%d)" % len(pins), len(pins) > 5)
@@ -579,7 +588,7 @@ def selftest() -> int:
           table_order("; tableOrder = load-major\n") == "load-major"
           and table_order("[Constants]\n") == "rpm-major")
 
-    # V98 SEMANTICS: a V97 page (layout 5819ED6C, the tracked V97 .ini) into
+    # 2026-10-01 SEMANTICS: a 2026-09-29 page (layout 5819ED6C, the tracked 2026-09-29 .ini) into
     # the current layout - the meanings that changed, not just the bytes
     v97_path = ROOT / "tuning/history/hanicore_me711_v97_dev.ini"
     if v97_path.exists() and "firingOrder" in src:
@@ -604,7 +613,7 @@ def selftest() -> int:
             if ((name.startswith(("pin", "testPin")) or "Pin" in name)
                     and c.kind == "bits" and c.bits[1] - c.bits[0] == 7):
                 setbits(name, 255)
-        # the AWT's routing (V98r2: the injector / coil labels changed text,
+        # the AWT's routing (2026-10-02: the injector / coil labels changed text,
         # "96 - Injector 1" -> "96 - Injector output 1"; the cavity carries)
         for name, cav in (("injPin1", 96), ("injPin2", 89), ("injPin3", 97),
                           ("injPin4", 88), ("ignPin1", 102), ("ignPin2", 95),
@@ -663,7 +672,7 @@ def selftest() -> int:
               and [get("ignPin%d" % i) for i in range(1, 5)]
               == [102, 95, 103, 94])
 
-    # V98r2: a V98 page (layout C22837DF, VE one BYTE per 1 %) into the u16
+    # 2026-10-02: a 2026-10-01 page (layout C22837DF, VE one BYTE per 1 %) into the u16
     # 0.1 % layout. The two layouts carry different ids in the signature,
     # so neither firmware accepts the other's record; the migration reads
     # each byte with its OWN .ini's scale - 9 (9 %) becomes 90, never 9.
@@ -697,7 +706,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--dump")
-    # V98r2: a 4096-byte page file (e.g. an evidence migrated_page.bin) as
+    # 2026-10-02: a 4096-byte page file (e.g. an evidence migrated_page.bin) as
     # the source instead of the dump's newest record - for when the newest
     # Burn is not the calibration to carry (2026-10-02: gen 4 held a VE
     # Table Generator table; 2DE693C8 is the AWT one)
@@ -757,7 +766,7 @@ def main() -> int:
             name, _, val = spec.partition("=")
             c = dst[name]
             w = c.width
-            # V98: NAME=v1,v2,... writes array elements in order (raw)
+            # 2026-10-01: NAME=v1,v2,... writes array elements in order (raw)
             for i, v in enumerate(val.split(",")):
                 if i >= c.count:
                     raise SystemExit("--set %s: more than %d values"

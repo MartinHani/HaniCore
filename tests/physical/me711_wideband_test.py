@@ -5,7 +5,7 @@ one pass. Close TunerStudio first. Three modes:
 
     py tests\physical\me711_wideband_test.py --modes --i-authorize-cj120-modes
         ENGINE OFF, key on (bench or car). Holds BOTH CJ120s in each
-        INIT_REG1 mode for 1.5 s with the V96 bench command '!T 5 8..13' and
+        INIT_REG1 mode for 1.5 s with the 2026-09-28 bench command '!T 5 8..13' and
         records UR (ASIC AN12/13), UA (AN6/AN4), DIAG and the read-back:
           8 0xC8 cold   9 RA   10 LA   11 PUMP (0x88, PA=0)   12 CAL 0x9C   13 0x90
         Proves the register's bits on THIS board: RA must move UR onto the
@@ -26,7 +26,7 @@ one pass. Close TunerStudio first. Three modes:
         lambda and its validity, DIAG, faults - at the link's full rate, and
         the time from engine start to PREHEAT, RAMP, CLOSED and READY. It
         never writes; lambda must be enabled in the page by the operator.
-        V97: a VERDICT per bank. A FITTED bank (--banks, default 1 = the
+        2026-09-29: a VERDICT per bank. A FITTED bank (--banks, default 1 = the
         AWT's one pre-cat LSU) passes only if: calibration OK, no fault,
         READY within 90 s of the engine running, lambda valid >= 90 % of the
         time after READY, Ri at READY within +-15 % of 82.5 ohm, heater
@@ -75,7 +75,7 @@ FIELDS = ["rpm", "syncState", "battDv", "runOn", "lambdaStatus",
           "lam1RiX10", "lam2RiX10", "lam1UaZero", "lam2UaZero", "lam1UrCal",
           "lam2UrCal", "lamFault", "lam1UrRaw", "lam2UrRaw", "lamVeff",
           "lamMode", "hcbState", "hcbRefuse"]
-OPTIONAL = ["lam1IpUa", "lam2IpUa"]      # V97: the raw pump current
+OPTIONAL = ["lam1IpUa", "lam2IpUa"]      # 2026-09-29: the raw pump current
 
 
 def const(ini_path, name):

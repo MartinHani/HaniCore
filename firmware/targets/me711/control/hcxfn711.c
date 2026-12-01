@@ -39,6 +39,7 @@
 #include "hcfarbridge.h"
 #include <reg167.h>
 #include "hctarget.h"
+#include "hccalfast.h"   /* page reads in place */
 #include "hcconfig.h"
 #include "hc_config_generated.h"
 #include "hcfarinline.h"
@@ -70,7 +71,7 @@ static void och_x(unsigned int at, unsigned int v)
     OCH1B[at + 1u] = (unsigned char)(v & 0xFFu);
 }
 
-static unsigned int u8v(unsigned int off) { return hc_cal_u8v(off); }
+static unsigned int u8v(unsigned int off) { return HCF_U8(off); }
 
 /* a x b / c with the sign of a; the caller bounds the quotient to 16 bits */
 static int smuldiv(int a, unsigned int b, unsigned int c)
@@ -336,6 +337,102 @@ unsigned char far hc_x_tc_skip(void)
     return (unsigned char)DIV32U((unsigned long)(unsigned int)p * 255u, 100u);
 }
 
+/* ============================================ 10 EVAP canister purge ==
+   2026-11-30 (owner: the stock ECU, Ignitron and MaxxECU all drive it). The
+   valve opens only warm, after the start delay, with lambda closed loop
+   ACTIVE (the trim absorbs the vapour) and never in a cut or limp; the duty
+   comes from a 4-point curve on the VE table's load and ramps in and out.
+   018DC: cavity 64 = main CPU P7.3 / POUT3 -> CJ920 low side
+   (.scratch/me75-reverse/IO_MAP.md), the cam valves' register sequence
+   (hcvvt711.c unit_write). Other boards compute and publish the duty only. */
+#if TGT_BOARD_VAG_ME75_DC
+static void purge_out(unsigned int duty_x10)
+{
+    unsigned int f = u8v(CFG_U_PURGE_HZ);
+    unsigned int pp, pw;
+
+    if (f < 6u) f = 15u;                    /* 0 = 15 Hz; 16-bit period   */
+    pp = (unsigned int)(((unsigned int)(TGT_PWM_SLOW_HZ / 10uL) / f) * 10u);
+    pw = (unsigned int)((unsigned long)duty_x10 * pp / 1000u);
+    if (duty_x10 == 0u || pw == 0u) {
+        if (X.purge_on) {
+            PWMCON1 &= (unsigned int)~0x0008u;  /* the pin is the latch    */
+            DP7 &= (unsigned int)~0x0008u;      /* released: valve closed  */
+            PWMCON0 &= (unsigned int)~0x0008u;  /* timer stopped           */
+            X.purge_on = 0u;
+        }
+        return;
+    }
+    PP3 = (unsigned int)(pp - 1u);
+    PW3 = pw;
+    if (!X.purge_on) {
+        P7 &= (unsigned int)~0x0008u;           /* latch 0: pin = PWM      */
+        PT3 = 0u;
+        PWMCON0 |= 0x0088u;                     /* run, fCPU/64            */
+        PWMCON1 |= 0x0008u;                     /* POUT3 drives the pin    */
+        DP7 |= 0x0008u;
+        X.purge_on = 1u;
+    }
+}
+#else
+#define purge_out(d)    /* other boards: the duty is computed and published only */
+#endif
+
+static void purge_step(unsigned int ms)
+{
+    unsigned int want = 0u, ramp, d;
+    unsigned int load = (unsigned int)(eng_ve_load_x10 / 10u);
+    unsigned char i;
+
+    if (trg_rpm == 0u || eng_cranking) {
+        X.purge_ms = 0u;
+        X.purge_s = 0u;
+    } else {
+        X.purge_ms = sat_add(X.purge_ms, ms);
+        while (X.purge_ms >= 1000u) {
+            X.purge_ms -= 1000u;
+            if (X.purge_s < 255u) X.purge_s++;
+        }
+    }
+    if (u8v(CFG_U_PURGE_EN) != 0u && trg_rpm != 0u && !eng_cranking
+        && X.purge_s >= u8v(CFG_U_PURGE_DELAY)
+        && !(eng_sensor_err & ENG_ERR_CLT)
+        && eng_clt_dc >= hc_cal_u16(CFG_U_PURGE_CLT)
+        && X.stft_act_ms != 0u && !X.dfco_was && eng_fuelcut == 0u
+        && X.limp_why == 0u && X.cut_why == 0u) {
+        unsigned int a0 = u8v(CFG_U_PURGE_LOAD_AX), y0 = u8v(CFG_U_PURGE_DUTY);
+        want = y0;
+        if (load > a0) {
+            want = u8v(CFG_U_PURGE_DUTY + 3u);
+            for (i = 0u; i < 3u; i++) {
+                unsigned int a1 = u8v(CFG_U_PURGE_LOAD_AX + i + 1u);
+                unsigned int y1 = u8v(CFG_U_PURGE_DUTY + i + 1u);
+                a0 = u8v(CFG_U_PURGE_LOAD_AX + i);
+                y0 = u8v(CFG_U_PURGE_DUTY + i);
+                if (load <= a1 && a1 > a0) {
+                    want = (y1 >= y0)
+                         ? (unsigned int)(y0 + DIV32U((unsigned long)(y1 - y0) * (load - a0), a1 - a0))
+                         : (unsigned int)(y0 - DIV32U((unsigned long)(y0 - y1) * (load - a0), a1 - a0));
+                    break;
+                }
+            }
+        }
+        if (want > 100u) want = 100u;
+        want = (unsigned int)(want * 10u);
+    }
+    /* ramp: 0 -> 100 % in purgeRampS seconds, both ways */
+    ramp = u8v(CFG_U_PURGE_RAMP);
+    d = ramp ? (unsigned int)(ms / ramp) : 1000u;
+    if (d == 0u) d = 1u;
+    if (X.purge_x10 < want) {
+        X.purge_x10 = (want - X.purge_x10 > d) ? (unsigned int)(X.purge_x10 + d) : want;
+    } else if (X.purge_x10 > want) {
+        X.purge_x10 = (X.purge_x10 - want > d) ? (unsigned int)(X.purge_x10 - d) : want;
+    }
+    if (trg_rpm == 0u) X.purge_x10 = 0u;     /* a stop closes it at once   */
+    purge_out(X.purge_x10);
+}
+
 /* ======================================================= the main loop == */
 static void publish(void)
 {
@@ -358,6 +455,7 @@ static void publish(void)
     OCHX(528u, X.wu_lam);
     OCHX(530u, X.stft_act_ms);
     OCHX(532u, X.kstr);
+    OCHX(494u, X.purge_x10);         /* purgeDuty, 0.1 % (2026-11-30) */
 }
 
 void far hc_x_service(unsigned int now_ms)
@@ -376,6 +474,7 @@ void far hc_x_service(unsigned int now_ms)
 
     safety_step(ms);
     traction_step(ms);
+    purge_step(ms);
 
     /* knock adaptation gives back KADAPT_DECAY (0.1 deg/min) */
     if (u8v(CFG_U_KADAPT_DECAY) != 0u && trg_rpm != 0u) {

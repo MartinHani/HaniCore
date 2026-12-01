@@ -106,7 +106,7 @@ typedef struct {
     unsigned char pass, pass_pad;
     unsigned int  ps1, ps2;          /* the last two positions (median of 3) */
     unsigned int  k[3];
-    /* V97 verify */
+    /* 2026-09-29 verify */
     unsigned char vstep, vset;
     unsigned int  vt0, vprev, vsettle, vover, verr, vsum, vn;
     unsigned int  w_settle, w_over, w_err;
@@ -122,6 +122,10 @@ typedef struct {
     unsigned int  ipv;              /* IPV raw, the amplified TPS1     */
     hc_sweep_t sweep;
     unsigned int  raw1, raw2;       /* both tracks, uncorrected             */
+    /* '!C3' FULL CALIBRATION (2026-11-28): the step, its tries, and what
+       was kept (1 = the characterization could not finish: the curve and
+       friction term on the page stayed). */
+    unsigned char seq, tries, kept;
 } hc_etbcal_t;
 
 #define E  (*(hc_etbcal_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_ETBCAL))
@@ -214,7 +218,8 @@ static void finish(unsigned char res, unsigned char why)
         B.integral_after=B.samples ? (unsigned int)(B.integral_sum/B.samples) : 0u;
         if(res!=ETB_RES_CHARACTERIZED) B.state=BIAS_FAULT;
         else if(B.revision!=hc_cfg_desired_rev) B.state=BIAS_CHANGED;
-        else if(hc_dbw_faults() || (eng_sensor_err & (ENG_ERR_TPS1|ENG_ERR_TPS2|ENG_ERR_TPS_DIFF))) B.state=BIAS_FAULT;
+        /* the pedal is not part of it (sweep_guard ignores it too, 2026-11-28) */
+        else if((hc_dbw_faults() & (unsigned int)~(DBW_F_APP_PAIR | DBW_F_APP_RANGE)) || (eng_sensor_err & (ENG_ERR_TPS1|ENG_ERR_TPS2|ENG_ERR_TPS_DIFF))) B.state=BIAS_FAULT;
         else B.state=bias_propose(&B);
     }
     if (E.proc == ETB_PROC_SWEEP && res == ETB_RES_FAIL) {
@@ -297,16 +302,29 @@ void far hc_etbcal_init(void)
 }
 
 /* E.req: 1 autocal, 2 autotune, 4 commission, 3 abort, 5/6 the
-   direction A/B stop test. */
+   direction A/B stop test. what 3 ('!C3') = the full calibration chain;
+   what 8 = the one-shot commission (AutoCal -> autotune -> verify, no
+   characterization, no store waits) that '!C3' was until 2026-11-28. */
 void far hc_etbcal_request(unsigned char what)
 {
     if (what == 7u) { B.pending=1u; return; }
-    if (what > 7u) return;
+    if (what > 8u) return;
+    /* any other request ends a running full calibration */
+    if (E.seq != 0u) {
+        E.seq = 0u;
+        if (E.ph == ETB_CAL_IDLE) { E.res = ETB_RES_FAIL; E.why = ETB_WHY_ABORTED; }
+    }
+    if (what == 3u) {
+        extern unsigned int hc_tick_ms;
+        E.seq = 1u; E.tries = 0u; E.kept = 0u;
+        E.res = ETB_RES_RUN; E.why = ETB_WHY_NONE; E.tph = hc_tick_ms;
+        return;
+    }
     if (what == 0u && E.ph != ETB_CAL_IDLE) {
         finish(ETB_RES_FAIL, ETB_WHY_ABORTED); E.req = 0u; return;
     }
     E.req = (unsigned char)((what == 6u) ? 7u : (what == 1u) ? 1u : (what == 2u) ? 2u
-                            : (what == 3u) ? 4u : (what == 4u) ? 5u
+                            : (what == 8u) ? 4u : (what == 4u) ? 5u
                             : (what == 5u) ? 6u : 3u);
 }
 
@@ -419,7 +437,7 @@ static void evaluate(void)
     E.calok = 1u;
     hc_x_idle_adapt_clear();          /* a new throttle: learn idle again */
     if (E.proc == ETB_PROC_COMMISSION) {
-        /* V93 COMMISSION: the endpoints passed every check, so continue
+        /* 2026-09-28 COMMISSION: the endpoints passed every check, so continue
            straight into the PID autotune. It normalises with the endpoints
            just measured (E.out), not the page, so it does not wait for the
            config manager to apply them; if the autotune then fails, the
@@ -1110,6 +1128,8 @@ void far hc_etbcal_dbw_init(void)
     D.busy = 0u; D.align_pending = 0u; D.align_since = 0u;
     D.key = 1u;        /* a boot is not a key-on edge: nothing to clear */
     D.flt_rev = 0u; D.en_last = 0u;
+    D.bk = 0; D.bk_learn[0] = 0u; D.bk_learn[1] = 0u; D.bk_last = 0u;
+    D.bk_ms = 0u; D.bk_dir = 0; D.bk_flags = 0u;
     /* FORCE ONE UNCONDITIONAL RELEASE: `held` starts at whatever the last
        power cycle left; claiming it makes the release happen. */
     D.held = 1u;
@@ -1117,6 +1137,125 @@ void far hc_etbcal_dbw_init(void)
     D.st = DBW_OFF;
     D.flt = 0u;
     hc_etbcal_init();                /* calibration/autotune idle + DLR */
+}
+
+/* ---------------------------------------------- '!C3' full calibration --
+   ONE BUTTON CALIBRATES THE WHOLE THROTTLE (owner, 2026-11-28): AutoCal
+   (endpoints + direction), characterization (feed-forward curve + friction
+   band), the curve saved and the friction term derived, then PID autotune +
+   closed-loop verify. Each step is the proven standalone procedure; between
+   steps the chain waits until the ECU's own store (2026-11-03) has written
+   and the page is applied, so the next step reads what the last one found.
+   It tries everything it can: a step that ends for a reason a retry can fix
+   runs again (SEQ_TRIES), a characterization that still cannot finish keeps
+   the curve and friction term on the page and goes on; it stops only on a
+   real fault (bridge, TPS, no movement, wrong body, engine turning,
+   outputs). The verify at the end is the acceptance test of all of it. */
+#define SEQ_W_CAL   1u
+#define SEQ_CAL     2u
+#define SEQ_W_CHAR  3u
+#define SEQ_CHAR    4u
+#define SEQ_SAVE    5u
+#define SEQ_W_TUNE  6u
+#define SEQ_TUNE    7u
+#define SEQ_TRIES   3u
+#define SEQ_WAIT_MS 20000u
+
+static unsigned char seq_hard(unsigned char why)
+{
+    return (unsigned char)(why == ETB_WHY_TURNING || why == ETB_WHY_NOTLIVE
+        || why == ETB_WHY_SF || why == ETB_WHY_RAIL || why == ETB_WHY_NOMOVE_A
+        || why == ETB_WHY_NOMOVE_B || why == ETB_WHY_SPAN
+        || why == ETB_WHY_RUNNING || why == ETB_WHY_ABORTED
+        || why == ETB_WHY_NOTPS || why == ETB_WHY_UNCAL
+        || why == ETB_WHY_TRACKS || why == ETB_WHY_NOENDPTS
+        || why == ETB_WHY_V_FAULT || why == ETB_WHY_STALE
+        || why == ETB_WHY_ADC || why == ETB_WHY_ALIGN
+        || why == ETB_WHY_NOSAMPLE || why == ETB_WHY_AUTHORITY
+        || why == ETB_WHY_EXPECT);
+}
+
+/* the last step's results are stored and in force */
+static unsigned char seq_idle(void)
+{
+    unsigned int nv = hc_nvm_state();
+    return (unsigned char)(!E.newcal && !E.newtune && !B.pending && !B.busy
+        && !hc_cfg_mgr_burn_pending()
+        && nv != HCNV_ST_STAGING && nv != HCNV_ST_PENDING
+        && nv != HCNV_ST_ARMED && nv != HCNV_ST_COMMITTING
+        && (hc_cfg_dirty_groups & (unsigned int)HC_CFG_DIRTY_GROUPS) == 0u);
+}
+
+/* THE FRICTION TERM FROM THE MEASURED BAND: a quarter of the median band
+   width over 10..80 % (5 % is the limp detent). INFERENCE from one A/B on
+   the AWT body (the maintainer's records: width 31..38 %, 8.0 %
+   chosen, 12 % overshoots), bounded to 0..10 %; the verify that follows
+   grades the loop with it. 0xFFFF: too few points, the page keeps its own.
+   Written in the curve's own transaction (hc_etbcal_bias_service, main
+   loop): a write from here would re-enter this service through the
+   config manager's yield. */
+static unsigned int seq_friction(void)
+{
+    unsigned int w[BIAS_POINTS], t;
+    unsigned char j, i, n = 0u;
+    for (j = 1u; j < BIAS_POINTS; j++) {
+        if (!B.fail[j] && B.width[j] > 0) {
+            t = (unsigned int)B.width[j];
+            for (i = n; i > 0u && w[i - 1u] > t; i--) w[i] = w[i - 1u];
+            w[i] = t; n++;
+        }
+    }
+    if (n < 3u) return 0xFFFFu;
+    t = (unsigned int)(w[n >> 1] >> 2);
+    return (t > 100u) ? 100u : t;
+}
+
+static void seq_step(unsigned int now_ms)
+{
+    unsigned char s = E.seq;
+    if (s == SEQ_W_CAL || s == SEQ_W_CHAR || s == SEQ_W_TUNE) {
+        E.res = ETB_RES_RUN;
+        if (!seq_idle()) {
+            if ((unsigned int)(now_ms - E.tph) > SEQ_WAIT_MS) {
+                E.res = ETB_RES_FAIL; E.why = ETB_WHY_TIMEOUT; E.seq = 0u;
+            }
+            return;
+        }
+        E.req = (unsigned char)((s == SEQ_W_CAL) ? 1u : (s == SEQ_W_CHAR) ? 7u : 2u);
+        E.seq = (unsigned char)(s + 1u);
+        return;
+    }
+    if (s == SEQ_SAVE) {
+        if (B.pending || B.busy) return;
+        if (B.state != BIAS_SAVED || seq_friction() == 0xFFFFu) E.kept |= 1u;
+        E.res = ETB_RES_RUN; E.tries = 0u; E.tph = now_ms; E.seq = SEQ_W_TUNE;
+        return;
+    }
+    /* a step ended */
+    if (s == SEQ_CAL && E.res == ETB_RES_PASS) {
+        E.tries = 0u; E.tph = now_ms; E.seq = SEQ_W_CHAR; E.res = ETB_RES_RUN;
+        return;
+    }
+    if (s == SEQ_CHAR && E.res == ETB_RES_CHARACTERIZED) {
+        E.tries = 0u; B.pending = 1u; E.seq = SEQ_SAVE; E.res = ETB_RES_RUN;
+        return;
+    }
+    if (s == SEQ_TUNE && E.res == ETB_RES_TUNED) {
+        E.res = ETB_RES_COMMISSIONED;
+        if (E.kept) E.detail |= 0x4000u;      /* the page's curve was kept */
+        E.seq = 0u;
+        return;
+    }
+    if (E.res == ETB_RES_FAIL && !seq_hard(E.why) && ++E.tries < SEQ_TRIES) {
+        E.res = ETB_RES_RUN; E.tph = now_ms; E.seq = (unsigned char)(s - 1u);
+        return;
+    }
+    if (s == SEQ_CHAR && E.res == ETB_RES_FAIL && !seq_hard(E.why)) {
+        E.kept |= 1u;                         /* go on with the page's curve */
+        E.res = ETB_RES_RUN; E.tries = 0u; E.tph = now_ms; E.seq = SEQ_W_TUNE;
+        return;
+    }
+    E.seq = 0u;                   /* E.res / E.why: the step's own verdict */
 }
 
 unsigned char far hc_etbcal_service(unsigned int now_ms, unsigned int rpm,
@@ -1130,6 +1269,14 @@ unsigned char far hc_etbcal_service(unsigned int now_ms, unsigned int rpm,
         if (D.held || D.on) hc_dbw_shutdown(0u);
         if (D.st == DBW_RUN) D.st = DBW_INIT;
         return 1u;
+    }
+    if (E.seq != 0u && E.ph == ETB_CAL_IDLE && E.req == 0u) {
+        if (rpm != 0u || trg_state != TRG_NO_SIGNAL) {
+            E.res = ETB_RES_FAIL; E.why = ETB_WHY_TURNING; E.seq = 0u;
+        } else {
+            seq_step(now_ms);
+        }
+        if (E.req == 0u) return 1u;          /* waiting: nobody drives it */
     }
     if (E.req != 0u) {
         unsigned char q = E.req;
@@ -1359,12 +1506,18 @@ void far hc_etbcal_bias_service(unsigned int now)
     unsigned int f;
     if(!B.pending || B.busy) return;
     B.pending=0u;
-    if(E.ph!=ETB_CAL_IDLE || E.res!=ETB_RES_CHARACTERIZED || B.state!=BIAS_READY) return;
+    /* a refused proposal is saved on the tuner's say too (2026-11-28) -
+       when the run produced one (bias_raw) and it is not stale / failed */
+    if(E.ph!=ETB_CAL_IDLE || (E.res!=ETB_RES_CHARACTERIZED && E.seq!=SEQ_SAVE)) return;
+    if(B.state!=BIAS_READY && !(B.changed && B.state!=BIAS_CHANGED
+        && B.state!=BIAS_VALIDATE && B.state!=BIAS_SAVED && B.state!=BIAS_RUN
+        && B.state!=BIAS_EMPTY)) return;
     if(B.revision!=hc_cfg_desired_rev) {B.state=BIAS_CHANGED;return;}
     if(trg_rpm || trg_state!=TRG_NO_SIGNAL || hc_dbw_bridge_on()
         || !hc_hal_ain_ok(HC_AIN_TPS1) || !hc_hal_ain_ok(HC_AIN_TPS2)
         || hc_etbcal_rail_faults(1u) || hc_etbcal_tps_pair_fault()
-        || hc_dbw_faults() || (eng_sensor_err & (ENG_ERR_TPS1|ENG_ERR_TPS2|ENG_ERR_TPS_DIFF))) {
+        || (hc_dbw_faults() & (unsigned int)~(DBW_F_APP_PAIR | DBW_F_APP_RANGE))
+        || (eng_sensor_err & (ENG_ERR_TPS1|ENG_ERR_TPS2|ENG_ERR_TPS_DIFF))) {
         B.state=BIAS_FAULT;return;
     }
     f=hc_nvm_state();
@@ -1376,6 +1529,13 @@ void far hc_etbcal_bias_service(unsigned int now)
         hc_cfg_mgr_txn_put_u8(CAL_DBW_BIAS_AX+2u*j+1u,(unsigned char)B.pax[j]);
         hc_cfg_mgr_txn_put_u8(CAL_DBW_BIAS_VAL+2u*j,(unsigned char)(B.proposed[j]>>8));
         hc_cfg_mgr_txn_put_u8(CAL_DBW_BIAS_VAL+2u*j+1u,(unsigned char)B.proposed[j]);
+    }
+    if(E.seq==SEQ_SAVE) {             /* '!C3': the friction term with it */
+        unsigned int t=seq_friction();
+        if(t!=0xFFFFu) {
+            hc_cfg_mgr_txn_put_u8(CFG_U_DBW_FRICTION_X10,(unsigned char)(t>>8));
+            hc_cfg_mgr_txn_put_u8(CFG_U_DBW_FRICTION_X10+1u,(unsigned char)t);
+        }
     }
     f=hc_cfg_mgr_txn_commit(0u);
     B.busy=0u;
@@ -1452,6 +1612,80 @@ int far hc_etbcal_friction(int err)
     return err * c / FCOMP_ZONE;        /* |err| < 15, c <= 300: int */
 }
 
+/* THE BREAK-AWAY TERM (2026-11-29, 018DC car at idle: target steps of
+   0.1..0.5 % ignored for 2-3 s, then a jump; closing to idle 0.9-1.2 s).
+   The car log shows WHY: at 2.5..3.1 % the plate holds anywhere between
+   -28 % and -9 % duty - a 19 % static-friction band - and every reversal
+   had to be crossed by the integrator alone (Ki x 0.3 % error = 5 %/s);
+   P, the bias slope and the friction term's linear zone add 2-3 %.
+   Bosch ADVE 3.60 (FR 3.7, "I-Kleinanteil ... zum Losreissen der DK aus der
+   Haftreibung", WDKREIB, WDKBEWS; MED9 ADVE "initialization of small
+   I-quota") keeps a second, fast integral for exactly this: it starts on a
+   small error, PRELOADED with a share of the push that broke the plate free
+   last time, ramps until the plate moves, and is dropped when the error
+   reaches zero or changes sign. Here: it starts after the error kept its
+   sign for BK_PERSIST fresh TPS pairs (one noisy count does not fire it),
+   preload BK_KEEP/4 of the last break-away in that direction, ramps
+   BK_RATE per control step while the newest pair shows no progress, holds
+   while the plate moves, is zero inside the deadband. dbwFrictionX10 = 0
+   switches it off together with the friction term. Stock 4B0906018DC calibration:
+   DLRIKLPAR 0 / WDKREIB 0 (I-Klein off) - its DLR runs every 1 ms with
+   <= 0.2 ms ADC-to-PWM delay and P ~42 %/% below the limp point; HaniCore's
+   loop sees a TPS pair every 16 ms, so it cannot be that stiff and needs
+   the break-away term instead. */
+#define BK_RATE     3       /* 0.3 % duty per control step (5 ms): 60 %/s  */
+#define BK_KEEP     3u      /* preload = 3/4 of the last break-away        */
+#define BK_MAX      250     /* +-25 % duty                                 */
+#define BK_PERSIST  2u      /* fresh pairs with one error sign first       */
+int far hc_etbcal_breakaway(int err, unsigned char entry)
+{
+    unsigned char fresh = (unsigned char)(D.prev_sample_ms != D.bk_ms);
+    unsigned char pos = (unsigned char)(err > 0);
+    int prog;
+    D.bk_ms = D.prev_sample_ms;
+    if (entry || err == 0 || hc_cal_u16(CFG_U_DBW_FRICTION_X10) == 0u
+        || (D.bk_dir != 0 && (D.bk_dir > 0) != (err > 0))) {
+        D.bk = 0; D.bk_dir = 0; D.bk_flags = 0u; D.bk_last = D.act;
+        return 0;
+    }
+    if (D.bk_dir == 0) {                 /* waiting: persistence first */
+        if (!fresh) return 0;
+        if ((unsigned char)((D.bk_flags & 2u) != 0u) != pos)
+            D.bk_flags = (unsigned char)(pos ? 2u : 0u);
+        D.bk_flags = (unsigned char)(D.bk_flags + 0x10u);
+        if ((unsigned char)(D.bk_flags >> 4) < BK_PERSIST) return 0;
+        D.bk_dir = (signed char)(pos ? 1 : -1);
+        D.bk_flags = 0u;
+        D.bk = (int)((D.bk_learn[pos] * BK_KEEP) >> 2);
+        if (!pos) D.bk = -D.bk;
+        D.bk_last = D.act;
+        return D.bk;
+    }
+    if (fresh) {
+        prog = (int)D.act - (int)D.bk_last;
+        D.bk_last = D.act;
+        if (!pos) prog = -prog;
+        if (prog > 0) {
+            if (!(D.bk_flags & 1u)) {    /* broke free: learn the push */
+                D.bk_flags |= 1u;
+                D.bk_learn[pos] = (unsigned int)(D.bk < 0 ? -D.bk : D.bk);
+            }
+        } else {
+            D.bk_flags = (unsigned char)(D.bk_flags & 0xFEu);
+        }
+    }
+    if (!(D.bk_flags & 1u)) {
+        if (pos) { if (D.bk < BK_MAX) D.bk += BK_RATE; }
+        else     { if (D.bk > -BK_MAX) D.bk -= BK_RATE; }
+    }
+    return D.bk;
+}
+
+int far hc_etbcal_ff(int err, unsigned char entry)
+{
+    return (int)(hc_etbcal_friction(err) + hc_etbcal_breakaway(err, entry));
+}
+
 int far hc_etbcal_derivative(unsigned int sample_ms, unsigned char entry,
                              unsigned int gain)
 {
@@ -1519,6 +1753,25 @@ unsigned int far hc_etbcal_config_faults(unsigned char override)
     return 0u;
 }
 
+
+/* THE PAGE'S PLAUSIBILITY, ONCE PER PAGE CHANGE (2026-11-28, hc_dbw.c
+   cfg_bad() on the 5 ms throttle step): recomputed when either page
+   revision moves, while a procedure or an override runs, and at least every
+   100 calls (0.5 s at the throttle raster) whatever happens. Far code: the
+   near class needed the room. */
+static struct { unsigned int f, ra, rd; unsigned char ovr, n, ok; } HC_C4FAR cfgq;
+unsigned int far hc_etbcal_config_faults_cached(unsigned char override)
+{
+    if (cfgq.ok && cfgq.ra == hc_cfg_active_rev && cfgq.rd == hc_cfg_desired_rev
+        && cfgq.ovr == override && cfgq.n < 100u && !hc_etbcal_active()) {
+        cfgq.n++;
+        return cfgq.f;
+    }
+    cfgq.f = hc_etbcal_config_faults(override);
+    cfgq.ra = hc_cfg_active_rev; cfgq.rd = hc_cfg_desired_rev;
+    cfgq.ovr = override; cfgq.n = 0u; cfgq.ok = 1u;
+    return cfgq.f;
+}
 
 unsigned int far hc_etbcal_rail_faults(unsigned char override)
 {
@@ -1601,7 +1854,7 @@ unsigned char far hc_etbcal_tps_pair_fault(void)
  *                        shutdown request B_dveesh pulses, its edge
  *                        re-enables the CJ220).
  * All of it only with the battery OK (B_ubdve, hysteresis SY_UBDEDIS /
- * SY_UBDEEN). HaniCore V83..2026-10-11 latched DBW_F_SF on the FIRST status
+ * SY_UBDEEN). HaniCore 2026-09-25..2026-10-11 latched DBW_F_SF on the FIRST status
  * read and a "not shrinking" deviation after dbwDevMs (200 ms): the car's
  * "CEL and DBW off at start" and the idle bridge-fault limp (2026-10-11).
  *
@@ -1640,6 +1893,17 @@ unsigned char far hc_etbcal_dlr_ska(void)
    is staged/committing and the engine is stopped the closed loop lets go
    (the plate rests on its spring - nothing to control with the engine
    stopped) and resumes through DBW_INIT when the store is idle. */
+/* 1 while hc_etbcal_service() would act or own the bridge - exactly its
+   "IDLE, no request, no inhibit, no Burn hold -> 0" case negated. The 5 ms
+   throttle slot steps only while this is 0; otherwise the main loop runs the
+   whole service (hc_dbw.c hc_dbw_slot_step). */
+unsigned char far hc_etbcal_active(void)
+{
+    if (E.ph != ETB_CAL_IDLE || E.req != 0u || E.seq != 0u) return 1u;
+    if (E.sweep.inhibit || TGT_ETB_DIAGNOSTIC_BENCH) return 1u;
+    return hc_etbcal_burn_hold();
+}
+
 unsigned char far hc_etbcal_burn_hold(void)
 {
     unsigned int s;

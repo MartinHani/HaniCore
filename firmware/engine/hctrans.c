@@ -174,6 +174,13 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
                 out = DIV32U(m, den);
             }
         }
+        /* THE TIP-OUT SHARE (hctrans.h out_pm): a release takes only that
+           share of what the model would remove. The film is then stepped
+           with what was really injected, so the mass balance stays true. */
+        if (out < want && in->out_pm != 0u && in->out_pm < 1000u) {
+            out = (unsigned int)(want - DIV32U((unsigned long)(unsigned int)(want - out)
+                                               * in->out_pm, 1000u));
+        }
     }
     s->out = out;
     s->corr = (int)((long)out - (long)want);
@@ -182,11 +189,15 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
     {
         unsigned int acc = (unsigned int)(s->acc_ms + in->dt_ms);
         if (acc < s->acc_ms) acc = 0xFFFFu;
-        for (k = 0u; k < 4u && acc >= tc; k++) {
+        /* up to 16 cycles a call (2026-11-28): it was 4, and a main-loop
+           pass of 100..180 ms above 3000 rpm (the 018DC car) holds 5..9
+           cycles - the rest were dropped, the film evaporated too slowly
+           in the model and a release took too much fuel away (lambda 3+) */
+        for (k = 0u; k < 16u && acc >= tc; k++) {
             film_cycle(s, x, out);
             acc = (unsigned int)(acc - tc);
         }
-        s->acc_ms = (k >= 4u) ? 0u : acc;
+        s->acc_ms = (k >= 16u) ? 0u : acc;
     }
     return out;
 }

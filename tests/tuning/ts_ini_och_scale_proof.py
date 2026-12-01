@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""
 ts_ini_och_scale_proof.py - every output channel's declared scale matches
-the fixed-point unit the firmware writes there. Bugs B1/B2 (V97): the target
+the fixed-point unit the firmware writes there. Bugs B1/B2 (2026-09-29): the target
 lambda was published x1000 and declared scale 1 (TunerStudio showed 1000,
 the vehicle logger logged 1000, every VE-evidence cell read 99.9 % rich);
 thirteen x10 channels showed ten times their value.
@@ -19,7 +19,7 @@ ALLOWED (each with its reason): a channel that PACKS two values, whose
 suffix describes one byte of it.
 
 NEGATIVE CONTROL: the same check on a copy of the .ini with lambdaTarget's
-0.001 removed must FAIL - the V97 defect, recreated.
+0.001 removed must FAIL - the 2026-09-29 defect, recreated.
 """
 from __future__ import annotations
 

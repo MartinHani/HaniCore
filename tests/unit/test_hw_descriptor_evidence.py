@@ -170,7 +170,7 @@ def test_every_me711_capability_names_its_source(me711):
                     or "me7_port.xls" in prop.source
                     or "Porsche" in prop.source
                     or "the project rules" in prop.source
-                    # THE FOURTH SOURCE, added at V62 and stronger than the
+                    # THE FOURTH SOURCE, added at 2026-09-16 and stronger than the
                     # first: the ME7.1.1 sheet itself, read at 330 dpi. It is
                     # what the project rules asked for when it locked
                     # cavities 18..24 - "until the descriptor is regenerated
@@ -190,7 +190,7 @@ def test_the_v8_injector_pins_are_bosch_own_EV1_to_EV8(me711, connector):
     5..8 on connector pins 15/14/13/12, which this same sheet assigns to
     LS2VK_IP, LS2VK_IA, LS2VK_S and LS2VK_MA - the four wires of the second
     wideband lambda sensor."""
-    # EV8 IS CAVITY 19, AND THIS TABLE SAID 23 UNTIL V62.
+    # EV8 IS CAVITY 19, AND THIS TABLE SAID 23 UNTIL 2026-09-16.
     #
     # 23 came from the ME7.1 C4 family workbook. `the ME7.1.1 schematic`, the ME7.1.1
     # sheet, draws `A_T_EV8` on cavity **19** and `A_S_HR` - the DME main relay
@@ -283,7 +283,7 @@ def test_no_me711_connector_claim_is_rated_verified(me711):
     a target harness. the maintainer's design records already says so
     about connector pin 43, and the same caution applies to all of them until
     somebody measures continuity on the actual board."""
-    # THE LOCKED SET SHRANK AT V62, and only these are still refusals.
+    # THE LOCKED SET SHRANK AT 2026-09-16, and only these are still refusals.
     #
     # It was `range(18, 25)`, because cavities 18..24 were locked wholesale
     # pending ME7.1.1 evidence. That evidence arrived - `hw_descriptors`

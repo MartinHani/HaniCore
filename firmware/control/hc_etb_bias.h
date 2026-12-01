@@ -145,7 +145,7 @@ static void bias_shape(hc_bias_t HC_SWEEP_PTR *b, unsigned char first, unsigned 
         b->wn++;
     }
 }
-static unsigned char bias_propose(hc_bias_t HC_SWEEP_PTR *b)
+static unsigned char bias_propose_strict(hc_bias_t HC_SWEEP_PTR *b)
 {
     unsigned char j,k,r,dir,first=0u,last=BIAS_POINTS-1u;
     unsigned char reason[BIAS_POINTS];
@@ -202,5 +202,49 @@ static unsigned char bias_propose(hc_bias_t HC_SWEEP_PTR *b)
     }
     if(!b->changed) return BIAS_UNSUPPORTED;
     return BIAS_READY;
+}
+/* WHAT THE RUN MEASURED, ALSO WHEN A CHECK REFUSES IT (2026-11-28, owner:
+   "it should show me the values it got, it should be my decision"). Every
+   position with at least one break-away edge each way gives its midpoint;
+   the longest run of adjacent such positions (>= 2) becomes the proposed
+   curve exactly as bias_shape() builds a ready one. Bounded at +-80 % duty,
+   nothing extrapolated, the current points outside the range kept. The
+   refusal stays the reported state; Save takes it on the tuner's say. */
+static void bias_raw(hc_bias_t HC_SWEEP_PTR *b)
+{
+    unsigned char j,r,dir,first=0u,last=0u,bf=0u,bl=0u,run=0u,best=0u,k;
+    long s; int m[2];
+    for(j=0u;j<BIAS_POINTS;j++) {
+        unsigned char ok=1u;
+        for(dir=0u;dir<2u;dir++) {
+            if(!b->got[j][dir]) {ok=0u; break;}
+            s=0L; for(r=0u;r<b->got[j][dir];r++) s+=b->edge[j][dir][r];
+            m[dir]=bias_mean(s,b->got[j][dir]);
+        }
+        if(ok) {
+            int v=(m[0]+m[1])/2;
+            if(v>800) v=800;
+            if(v<-800) v=-800;
+            b->mid[j]=v; b->width[j]=m[1]-m[0];
+            if(!run) first=j;
+            run++; last=j;
+            if(run>best) {best=run; bf=first; bl=last;}
+        } else run=0u;
+    }
+    if(best<2u) return;
+    bias_shape(b,bf,bl);
+    b->changed=0u;
+    for(k=0u;k<8u;k++) {
+        b->pax[k]=b->wx[k]; b->proposed[k]=(unsigned int)(b->wv[k]+1000);
+        if(b->pax[k]!=b->axis[k] || b->proposed[k]!=b->current[k]) b->changed++;
+    }
+    if(!b->changed) b->changed=1u;      /* the values are there to see */
+    b->valid_min=bias_positions[bf]; b->valid_max=bias_positions[bl];
+}
+static unsigned char bias_propose(hc_bias_t HC_SWEEP_PTR *b)
+{
+    unsigned char st=bias_propose_strict(b);
+    if(st!=BIAS_READY) bias_raw(b);
+    return st;
 }
 #endif

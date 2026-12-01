@@ -54,6 +54,36 @@ extern unsigned int hc_lastvec;
 
 unsigned int boot_stage;
 unsigned int loop_count;
+/* THE SLOW LANE (2026-11-28, the 018DC car: 30 ms a main-loop pass at idle,
+   90..180 ms above 3000 rpm - the throttle, the fuel and the tacho all wait
+   for the pass). Services that step on their own clock (20 ms and slower,
+   each takes the real elapsed time, bounded) run one group per pass in turn
+   instead of all of them every pass. TGT_SLOW_LANE groups; 0 = every pass. */
+/* FIXED RATES, THE BOSCH WAY (2026-11-28, second car round: the main loop
+   ran every service every pass, so the CPU was always 100 % busy and a pass
+   was simply the sum of everything - 10..50 ms, worst 50+ ms at idle with a
+   tool polling). Bosch runs this class of work in 10 ms / 20 ms / 100 ms
+   tasks (ME7 OS, the FR's "10ms" / "20ms" / "100ms" process rasters); the
+   fast part (crank, sparks, injection, the S5500 frame, the throttle) is
+   interrupt-driven here as there. Each service below now runs only when its
+   raster is due; every other pass does the cheap per-pass work (K-line,
+   Burn, configuration) and finds nothing to do - that is the headroom. A
+   late raster runs at once and never twice: the services take their own
+   elapsed time (each keeps its own last value). */
+#if TGT_BOARD_VAG_ME75_DC
+#define TGT_LOOP_RASTER 1
+static unsigned int  rs_mark[3];
+static unsigned char rs_due[3];
+static const unsigned char rs_ms[3] = { 10u, 20u, 100u };
+static void raster_tick(void);
+#define R10   (rs_due[0] != 0u)
+#define R20   (rs_due[1] != 0u)
+#define R100  (rs_due[2] != 0u)
+#else
+#define R10   1
+#define R20   1
+#define R100  1
+#endif
 unsigned int frames;
 /* NOT static: the catch-all trap handlers timestamp themselves with it, so an
    NMI that is followed by a reset before the next 10 ms raster still records
@@ -142,9 +172,9 @@ sbit NLEN_FR_DIR   = DP3 ^ TGT_NLEN_FR_PORT_BIT;
  * ME7.5 board MEASURED it there on the bench, so this is a datasheet value
  * with an independent confirmation rather than a guess.
  *
- * V50 F1: THE HARDWARE RELOADS T8, NOT THIS ISR.
+ * 2026-09-12 F1: THE HARDWARE RELOADS T8, NOT THIS ISR.
  *
- * Up to V49 this routine wrote T8 = 0 - TGT_TICK_RELOAD on every entry, with
+ * Up to 2026-09-11 this routine wrote T8 = 0 - TGT_TICK_RELOAD on every entry, with
  * T8REL left at 0. That made a single lost T8 request catastrophic rather than
  * merely late: if the ISR does not run, nothing reloads T8, so the next
  * overflow is a FULL period away - 65536 ticks at 1.25 MHz = 51.4 ms, not
@@ -178,7 +208,7 @@ sbit NLEN_FR_DIR   = DP3 ^ TGT_NLEN_FR_PORT_BIT;
  * something it did not understand.
  */
 /* NMI: trap 2 and its time into the reset log (big-endian, the order
-   hcconfig.c's rst_u16() reads), then back. Nothing else: the V49 snapshot
+   hcconfig.c's rst_u16() reads), then back. Nothing else: the 2026-09-11 snapshot
    that ran here is retired (2026-10-28), and the common trap stub would
    cost 36 B more of the system stack at the deepest nest. */
 #define NMI_RSTLOG ((unsigned char volatile far *)                     (TGT_EXTRAM_BASE + TGT_RAM_CFG + TGT_RAM_RSTLOG))
@@ -224,7 +254,59 @@ void hc_tick_isr(void) interrupt TGT_TRAP_T8INT using CRANKBANK
         TGT_ASICX_IR = 1;
     }
     TGT_SLOWTICK_IR = 1;
+#if defined(TGT_DBW_SLOT)
+    /* every 5th millisecond: the step's own raster (DBW_STEP_MS). Requested
+       every ms the slot ran its 30 us entry every ms whenever the step was
+       not stepping (DBW off advances no mark) - 3 % of the CPU for nothing */
+    if (yield_armed && (unsigned int)(tick_ms % 5u) == 0u) {
+        TGT_DBWSLOT_IR = 1;    /* the throttle step, when due (below) */
+    }
+#endif
 }
+
+#if defined(TGT_TACHO_CMP)
+/* THE TACHO EDGE (hctarget.h TGT_TACHO_CMP, the stock 018DC's method on
+   CC30/T7): one bit write at the compare, the next half-period added.
+   A late entry (a flash word masks it) restarts from now, never 87 ms on. */
+sbit TACHO_PIN_CC = P2 ^ TGT_TACHO_BIT;
+void hc_tacho_isr(void) interrupt TGT_TRAP_TACHO
+{
+    unsigned int h = HC_TACHO.half;
+    HC_PROBE_CLAIM(TGT_TRAP_TACHO);
+    if (!HC_TACHO.on || h == 0u) {
+        CC30IE = 0;
+        return;
+    }
+    if (HC_TACHO.lvl) {
+        TACHO_PIN_CC = 0;
+        HC_TACHO.lvl = 0u;
+    } else {
+        TACHO_PIN_CC = 1;
+        HC_TACHO.lvl = 1u;
+    }
+    if ((int)(unsigned int)((unsigned int)(CC30 + h) - (unsigned int)T7) <= 0) {
+        CC30 = (unsigned int)(T7 + h);
+    } else {
+        CC30 = (unsigned int)(CC30 + h);
+    }
+}
+#endif
+
+#if defined(TGT_DBW_SLOT)
+/* THE THROTTLE SLOT (hctarget.h TGT_DBW_SLOT): the DBW step on its own 5 ms
+   raster, whatever the main loop is doing. hc_dbw_service() refuses to
+   re-enter (D.busy), so a step the main loop is in the middle of (a bench
+   command, the boot) is never doubled. */
+void hc_dbwslot_isr(void) interrupt TGT_TRAP_DBWSLOT using TICKBANK
+{
+    HC_PROBE_CLAIM(TGT_TRAP_DBWSLOT);
+    if (hc_dbw_due(tick_ms)) {
+        (void)hc_dbw_slot_step(tick_ms, trg_rpm,
+                               (unsigned char)(hc_dbw_allowed != 0u
+                                               && hcb_state != HCB_RUNNING));
+    }
+}
+#endif
 
 /* THE TICK'S BODY, unchanged, at the old tick level 8 (CC28 requested by
    hc_tick_isr): a late or merged request costs this work, never the ms. */
@@ -238,6 +320,9 @@ void hc_slowtick_isr(void) interrupt TGT_TRAP_SLOWTICK using TICKBANK
         adc_service();   /* the main ADC's only owner (above) */
     }
     hc_rt_supervise();   /* CC25 liveness, stack guard (hcsafety.h) */
+#if defined(TGT_MON_STRESS)   /* BENCH EXPERIMENT ONLY: 20 CPU writes to P2 a ms */
+    hc_mt_stress_f();
+#endif
     hc_tacho_tick();     /* re-arm the CC13 toggle after a match */
     if (rx_irq_mode) {
         hc_pecrx_tick(); /* K-line bytes PEC6 stored -> hcts ring */
@@ -423,7 +508,7 @@ void hcts_target_cmd(unsigned char *p, unsigned int n) { hc_target_cmd_cold(p, n
    everything else: this startup runs no ?C_INIT. */
 unsigned int stack_scan_ms;
 
-/* V79. The run-on verdict of this pass and the N75 request, for the OCH. */
+/* 2026-09-25. The run-on verdict of this pass and the N75 request, for the OCH. */
 static unsigned char io_ro;
 unsigned int io_boost_req;
 
@@ -440,7 +525,7 @@ unsigned int io_boost_req;
  *
  * against a 10 ms S5500 supervision raster serviced ONLY from the main loop.
  * A single routine TunerStudio poll would starve hc_asic_start_service() for
- * several rasters, which is exactly the V15 defect that reset this ECU at
+ * several rasters, which is exactly the 2026-08 defect that reset this ECU at
  * ~140 ms every boot (the maintainer's design notes).
  *
  * So the shared server calls this from every bounded wait it has, and here it
@@ -482,11 +567,21 @@ static void service_boundary(void);
 static void dbw_poll(void)
 {
     wdt_main();
+#if defined(TGT_DBW_SLOT)
+    /* the slot owns the control step; a commissioning procedure stays here */
+    if (hc_etbcal_active() && hc_dbw_due(tick_ms)) {
+#else
     if (hc_dbw_due(tick_ms)) {
+#endif
         hc_dbw_service(tick_ms, trg_rpm,
                        (unsigned char)(hc_dbw_allowed != 0u
                                        && hcb_state != HCB_RUNNING));
     }
+}
+/* hctarget.h TGT_ENG_YIELD: the throttle polled inside eng_calculate */
+void hc_eng_yield(void)
+{
+    dbw_poll();
 }
 /* the pass profile (stability issue 03, hcrtmon711.h TGT_RAM_PASSREC):
    end segment `id` - its worst, and this pass's longest segment */
@@ -525,7 +620,7 @@ static void service_boundary(void)
  * The boot path calls update_live() BEFORE hc_asic_start_init() runs, and it
  * reaches this function through put16() and hcts_tx() (put16() only touches
  * RAM, but hcts_target_yield() runs from inside hcts_tx() too, called by
- * whatever DOES transmit early in boot). V23 removed the two functions that
+ * whatever DOES transmit early in boot). 2026-08 removed the two functions that
  * used to run here as well (reset_report(), banner() - see their old
  * definition site), but the guard below is unrelated to what transmits and
  * stays exactly as measured. start_me711.a66 never runs Keil's
@@ -534,10 +629,10 @@ static void service_boundary(void)
  * HC_ASIC_ST_SSC_INIT, an unguarded yield would call asic_init() - bringing
  * the SSC up before hc_power_hold_assert().
  *
- * That is precisely the ordering the V12 salvage fix exists to protect (see
+ * That is precisely the ordering the 2026-08 salvage fix exists to protect (see
  * the comment at the salvage call site) and precisely the "do not reorder the
- * platform bring-up" rule this target has held since V17. The boot sequence
- * is therefore byte-for-byte V19's until the state machine owns itself. */
+ * platform bring-up" rule this target has held since 2026-08. The boot sequence
+ * is therefore byte-for-byte 2026-08's until the state machine owns itself. */
 void hcts_target_yield(void)
 {
     if (!yield_armed) {
@@ -553,7 +648,7 @@ void hcts_target_yield(void)
        reply would otherwise skip windows); it never converts - KI is a
        request the tick's adc_service() serves. */
     hc_knock_arm();
-    /* V52. THE WATCHDOG IS THE OTHER DEADLINE, AND THIS PRIMITIVE OWNED ONLY
+    /* 2026-09-12. THE WATCHDOG IS THE OTHER DEADLINE, AND THIS PRIMITIVE OWNED ONLY
      * ONE OF THEM.
      *
      * This function exists so that a long operation can hold the main loop
@@ -573,7 +668,7 @@ void hcts_target_yield(void)
      * nvm_select()'s 4096-byte page copy, cfg_sum(), and hcts.c's long-reply
      * transmit paths.
      *
-     * V51 WAS FLASHED AND IT IS WHAT PROVED THIS.  Its Burn committed
+     * 2026-09-12 WAS FLASHED AND IT IS WHAT PROVED THIS.  Its Burn committed
      * perfectly - 2060 of 2060 words, zero retries, the record complete in
      * cell 0 ending in DONE, and the rebooted ECU selected it with
      * idlePad = 0x02 - and then the ECU reset with rstRawReset = 0x0006 =
@@ -590,14 +685,14 @@ void hcts_target_yield(void)
      *
      * IT STAYS BEHIND THE TICK GATE, DELIBERATELY.  If the millisecond tick
      * ever dies the yield stops servicing and the watchdog resets the ECU,
-     * which is the correct fail-safe and is exactly the V49 fault this project
+     * which is the correct fail-safe and is exactly the 2026-09-11 fault this project
      * spent weeks on.  Servicing unconditionally here would MASK a frozen
      * tick, and a watchdog that cannot fire is not a watchdog. */
     hc_srvwdt();
     /* hc_asic_start_service() is NOT here any more: the 1 ms tick clocks the
        S5500 exchange (2026-10-13, hc_tick_isr). */
     /* a DUE bench pulse ends here too, so a TunerStudio reply cannot
-       stretch it (measured 605 ms for 500 on V76). Only the end - see
+       stretch it (measured 605 ms for 500 on 2026-09-25). Only the end - see
        hcbench_yield_service(). */
     hcbench_yield_service(tick_ms);
     /* The rev-limit decision and the fuel-cut release, once a millisecond. */
@@ -616,6 +711,11 @@ void hcts_target_yield(void)
     wdt_main();
     /* The main loop's own predicate: disarmed while a bench test runs. Not
        through dbw_poll(): one call level less on the deepest stack chain. */
+#if defined(TGT_DBW_SLOT)
+    /* with the throttle slot only a commissioning procedure steps here: the
+       slot owns the control loop */
+    if (hc_etbcal_active())
+#endif
     hc_dbw_service(tick_ms, trg_rpm,
                    (unsigned char)(hc_dbw_allowed != 0u && hcb_state != HCB_RUNNING));
 }
@@ -719,9 +819,9 @@ unsigned char hcts_cfg_burn(void)
     return TS_REFUSED;
 }
 
-/* ============================================ V86: ENGINE PRESET APPLY ====
+/* ============================================ 2026-09-26: ENGINE PRESET APPLY ====
  *
- * THE MISSING HALF OF THE PRESET SYSTEM. Until V86 hc_preset_apply_engine()
+ * THE MISSING HALF OF THE PRESET SYSTEM. Until 2026-09-26 hc_preset_apply_engine()
  * was linked into the image and called by nothing: selecting a preset in
  * TunerStudio wrote the one enginePreset byte and populated no other field.
  *
@@ -866,7 +966,7 @@ static void stage(unsigned int s)
 
 /* ============================================ the non-blocking heartbeat ===
  *
- * V17 deleted alive_line() because it blocked the main loop for ~127 ms per
+ * 2026-08 deleted alive_line() because it blocked the main loop for ~127 ms per
  * call and starved hc_asic_start_service() - the runtime ASIC exchange's own
  * state machine, serviced only from this loop - which is what let the S5500
  * reset us at ~140 ms regardless of UMKOM answer content
@@ -882,7 +982,7 @@ static void stage(unsigned int s)
  * REQUEST LATCH, not a "buffer free" level: hardware sets it once per
  * S0TBUF->shifter transfer and hcts_tx() clears it (S0TIC &= 0x7F) at the end
  * of every call, so after the boot banner it stays 0 and never re-asserts on
- * its own. V18 gated the emit on `S0TIC & 0x80` and therefore never
+ * its own. 2026-08 gated the emit on `S0TIC & 0x80` and therefore never
  * transmitted a single heartbeat on hardware. This version does not touch
  * S0TIC at all - it writes S0TBUF only once after a complete serial byte time
  * has elapsed on T7 since the
@@ -916,12 +1016,28 @@ static void stage(unsigned int s)
    function nobody calls is exactly the kind of dead code the boot-contract
    build already refuses to carry silently. The mechanism (T7-paced,
    one-byte-per-pass, never blocking) is described in full in
-   the maintainer's design notes and in the V19 archive
+   the maintainer's design notes and in the 2026-08 archive
    (the maintainer's hardware-session record) if it is ever
    reinstated as an interrupt-driven facility instead of unsolicited K-line
    traffic. */
 
 /* ------------------------------------------------------------------- main */
+#if defined(TGT_LOOP_RASTER)
+static void raster_tick(void)
+{
+    unsigned char i;
+    for (i = 0u; i < 3u; i++) {
+        unsigned int el = (unsigned int)(tick_ms - rs_mark[i]);
+        if (el >= rs_ms[i]) {
+            rs_due[i] = 1u;
+            rs_mark[i] = tick_ms;   /* from now: never a burst */
+        } else {
+            rs_due[i] = 0u;
+        }
+    }
+}
+#endif
+
 void main(void)
 {
     /* OEM ME7.1.1 boot block saves WDTCON in T0 at 0x807766 before its first
@@ -951,6 +1067,10 @@ void main(void)
        straight to main() and never runs Keil's ?C_INIT. */
     boot_stage = 0;
     loop_count = 0;
+    io_boost_req = 0u;    /* the slow lane applies it before its first step */
+#if TGT_BOARD_VAG_ME75_DC
+    HC_PUB_RXN = HC_KLSTAT(0); HC_PUB_RXMS = tick_ms;   /* publish from boot */
+#endif
     frames = 0;
     tick_ms = 0;
     tick_ok = 0;
@@ -1012,7 +1132,7 @@ void main(void)
     T78CON = TGT_T78CON;
     T01CON = TGT_T01CON;
     T7 = 0;
-    /* V50 F1: T8REL is the hardware reload the CAPCOM unit applies on every
+    /* 2026-09-12 F1: T8REL is the hardware reload the CAPCOM unit applies on every
        overflow, so hc_tick_isr() no longer has to - and a lost tick costs 1 ms
        instead of a full 51.4 ms period. T8 gets the same value so the FIRST
        period is 1 ms too; every period after that comes from T8REL. */
@@ -1057,7 +1177,7 @@ void main(void)
        takes the DESIRED copy, because on a cold ECU this is what puts the
        burned calibration into the page the manager is about to copy.
      *
-     * V40 MOVED THE COMMIT OUT OF HERE AND THIS IS NOW THE RECOVERY PATH ONLY.
+     * 2026-09-06 MOVED THE COMMIT OUT OF HERE AND THIS IS NOW THE RECOVERY PATH ONLY.
      * An ordinary Burn programs live, in bounded chunks, from
      * hc_nvm_service() in the main loop below, and RETURNS AN ACKNOWLEDGEMENT
      * INSTEAD OF RESETTING - there is no SRST on a successful Burn and no
@@ -1082,6 +1202,9 @@ void main(void)
     hc_nvm_lkg_walkback();
 
     hc_cfg_mgr_init();
+    /* a Burn whose write a reset or a key-off cut is owed again (2026-11-27,
+       hc_config_manager.c hc_cfg_mgr_burn_boot) */
+    hc_cfg_mgr_burn_boot();
     /* THE PRESET WORDS START AT ZERO, EVERY BOOT. They live in
        battery-backed SRAM and nothing else writes them, so without this a
        power-up read whatever the SRAM held - MEASURED on the bench ECU:
@@ -1108,6 +1231,8 @@ void main(void)
 #endif
     stage(BOOT_CONFIG);
     cfg_fault_cache = hc_cfg_faults();
+    HC_CFG_GATE = (unsigned int)(cfg_fault_cache
+                                 | (hc_cfg_validation ? HC_CFG_GATE_REFUSED : 0u));
     cfg_fault_gen = 0;
     cfg_settle_gen = 0;
     cfg_settle_t = 0;
@@ -1163,6 +1288,9 @@ void main(void)
        startup. Only now. */
     hc_rst_marker(DIAG_BEFORE_IEN);
     TGT_SLOWTICK_IC = HC_IC(TGT_ILVL_TICK, 0);          /* the tick's body */
+#if defined(TGT_DBW_SLOT)
+    TGT_DBWSLOT_IC = HC_IC(TGT_ILVL_TICK, TGT_GLVL_DBWSLOT); /* the throttle */
+#endif
     T8IC = HC_IC(TGT_ILVL_MSTICK, TGT_GLVL_MSTICK);     /* the millisecond */
     hcts_rx_arm();
     IEN = 1;
@@ -1227,6 +1355,12 @@ void main(void)
     HC_PASSREC[6] = (unsigned int)T7;   /* the profile starts here, */
     HC_PASSREC[7] = tick_ms;            /* not at init (the boot)   */
 
+#if defined(TGT_LOOP_RASTER)
+    {   /* no ?C_INIT on this target: the raster marks are set here */
+        unsigned char i;
+        for (i = 0u; i < 3u; i++) { rs_mark[i] = tick_ms; rs_due[i] = 1u; }
+    }
+#endif
     for (;;) {
         wdt_main();
         HC_RT_MAX(pass_max, (unsigned int)(T7 - pass_t));
@@ -1235,6 +1369,9 @@ void main(void)
         pass_cp(0u);
         hc_pass_begin(tick_ms, (unsigned int)(T7 - pass_t));
         pass_t = T7;
+#if defined(TGT_LOOP_RASTER)
+        raster_tick();
+#endif
 
         /* hb_service() is NOT called any more. The unsolicited "H\n"
            bench heartbeat it emitted once per second (added in HEARTBEAT_V19)
@@ -1264,7 +1401,12 @@ void main(void)
         hc_kwp_service(tick_ms);   /* the tick samples the pin */
         pass_cp(3u);
 
-        hc_knock_service(tick_ms);  /* V97; KI via the tick (hc_ki_req) */
+#if TGT_BOARD_VAG_ME75_DC
+        /* knock is not driven on this board (hcknock711.c forces it OFF):
+           only its OFF bookkeeping and telemetry run - the 100 ms raster */
+        if (R100)
+#endif
+        hc_knock_service(tick_ms);  /* 2026-09-29; KI via the tick (hc_ki_req) */
         wdt_main();
         pass_cp(18u);
 
@@ -1297,6 +1439,22 @@ void main(void)
                     cfg_fault_gen = gen;
                     hc_cfg_stable = 1;
                     cfg_fault_cache = hc_cfg_faults();
+                    /* THE STANDBY PAGE FOLLOWS THE EDITS (2026-11-29, 018DC
+                       car): its checksum covers the whole page, so an edit
+                       after a Burn made it fail at the next boot and the
+                       ECU came up on the OLDER flash record - a Burn made
+                       with the engine running (owed until the stop) and
+                       every edit since were lost at a reset. Re-sealed here,
+                       once per settled edit burst and only for a valid
+                       page; flash is still written only by a Burn. */
+                    hc_cfg_mgr_reseal(cfg_fault_cache);   /* far */
+                    /* a REFUSED verdict is re-asked once the page settles:
+                       a LIVE edit never re-validates, so a fix typed after a
+                       refused Burn stayed refused - the engine would not
+                       start until the next Burn (me711_live_edit_proof C) */
+                    if (hc_cfg_validation != 0u) {
+                        (void)hc_cfg_mgr_validate();
+                    }
                 }
             }
         }
@@ -1337,6 +1495,7 @@ void main(void)
         hc_tl_service(tick_ms);              /* tooth profile test */
         hc_drysched_overdwell_service(T1);   /* max dwell, 1 ms gated */
         pass_cp(4u);
+        if (R10) {              /* sensors, fuel and ignition: 10 ms */
         SVC_BEGIN();
         eng_acquire();
         SVC_END(svc_eng);
@@ -1344,16 +1503,17 @@ void main(void)
         SVC_BEGIN();
         eng_calculate();
         SVC_END(svc_eng);
+        }
         pass_cp(6u);
-        /* YIELD POINTS INSIDE THE PASS. The V97 services (idle, limp,
+        /* YIELD POINTS INSIDE THE PASS. The 2026-09-29 services (idle, limp,
            DTC, boost, both wideband banks) made one main-loop pass up to
            8.6 ms between two S5500 services - over the 6.5 ms share of the
-           10 ms raster (me711_preset_gap_proof; V96 5.8 ms). The fix is the
+           10 ms raster (me711_preset_gap_proof; 2026-09-28 5.8 ms). The fix is the
            project's one primitive for long work, not a slower service:
            hcts_target_yield() is tick-gated, so it services the S5500, the
            watchdog and the bench only when a millisecond has passed, and is
            two compares otherwise. Profiled on c167sim: eng_service 1.8 ms,
-           the V97 block ~1.3 ms, hc_boost_service 0.8 ms of it. */
+           the 2026-09-29 block ~1.3 ms, hc_boost_service 0.8 ms of it. */
         hcts_target_yield();
         pass_cp(7u);
 
@@ -1398,6 +1558,7 @@ void main(void)
         }
         SVC_END(svc_other);
         pass_cp(9u);
+        if (R10) {              /* key-off, safety, relay, pump, tacho: 10 ms */
         /* THE CONTROLLED KEY-OFF. KL15 is the CJ910's own ST/IGN line
            (P6.2). With the native main relay routed (bound = 2) the far
            module asserts run-on the pass KL15 drops, and until it releases
@@ -1417,8 +1578,15 @@ void main(void)
                                            | (1u << HCNV_ST_STAGING)))),
                     hc_cal_u16(CFG_U_MAIN_RELAY_HOLD_MS),
                     eng_batt_dv);
+        /* THE PAGE VERDICT, LATCHED AT STANDSTILL (hctarget.h CFGGATE): a
+           refused or unrunnable page keeps the engine from starting; an edit
+           or a Burn while it turns never stops it. */
+        if (trg_rpm == 0u) {
+            HC_CFG_GATE = (unsigned int)(cfg_fault_cache
+                                         | (hc_cfg_validation ? HC_CFG_GATE_REFUSED : 0u));
+        }
         hc_safety_service((unsigned int)hc_asic_healthy(),
-                          (unsigned int)(cfg_fault_cache == 0),
+                          (unsigned int)(HC_CFG_GATE == 0u),
                           (unsigned int)(trg_state >= TRG_SYNC_CRANK),
                           (unsigned int)(trg_state >= TRG_SYNC_FULL),
                           /* KEY-ON, NOT A USER ARM. CFG_OUTPUTS_ARMED
@@ -1431,13 +1599,13 @@ void main(void)
            a tuner routes and selects it.
 
            run_request IS 1 AND THAT IS A MEASURED FACT, NOT A GUESS. Until
-           V75 it was 0 - "no proven ignition input" - which made AUTO a mode
+           2026-09-16 it was 0 - "no proven ignition input" - which made AUTO a mode
            that could never request anything. But on this board the CPU runs
            ONLY while KL15 is on: KL15 is CJ910 EIN, removing +12 V from
            cavity 21 takes the ECU offline (PHYSICAL EXACT, the project rules),
            and run-on is asserted ONLY when MAIN_RELAY is the native stage
            (bound = 2) - which the CJ910 switches itself, so nothing here
-           drives it (V80, measured with P6.2 LOW under run-on). For a CPU-
+           drives it (2026-09-25, measured with P6.2 LOW under run-on). For a CPU-
            driven relay (bound = 1) NLEN_FR stays vetoed and the CPU dies at
            key-off. "This CPU is executing" therefore IS "the ignition is on" for
            every relay this request can reach - the
@@ -1446,14 +1614,14 @@ void main(void)
            fault is the SETTLED page verdict and it LATCHES the relay off.
            The permission layer (arming, S5500 link, a valid page) is NOT a
            fault: it gates the pin inside the HAL and clears when it clears.
-           Until V75 BOTH lifecycles were handed hc_safety_inhibits != 0 -
+           Until 2026-09-16 BOTH lifecycles were handed hc_safety_inhibits != 0 -
            which includes NO_CRANK and NO_CYCLE, set whenever the engine is
            not synchronised, and which hc_safety_init() seeds to 0x3F - so
            on the first pass after every boot the relay and the pump LATCHED
            FAULT and nothing short of a reset could clear it. hcsafety.h
            already said a pump and a relay take the ALWAYS set only. */
         hc_main_relay_service(tick_ms, 1u,
-                              (unsigned char)(cfg_fault_cache != 0u));
+                              (unsigned char)((HC_CFG_GATE & (unsigned int)~HC_CFG_GATE_REFUSED) != 0u));
 
         /* THE FUEL PUMP LIFECYCLE. Mode, prime time and cavity are the
            page's (TunerStudio: Fuel pump mode / Fuel pump prime / Fuel pump
@@ -1466,7 +1634,7 @@ void main(void)
 
            ign_on IS KL15_STAT, P6.2, through the run-on service's debounced
            key-off flag. P6.2 IS A READABLE INPUT on this board - MEASURED on
-           the real ECU on V80 (2026-09-25):
+           the real ECU on 2026-09-25 (2026-09-25):
            it reads 1 with the rig's KL15 on and 0 after it drops, while the
            CPU keeps executing under run-on. (An older comment here called it
            CS2 and unreadable; that was never measured and it is wrong.) With
@@ -1476,11 +1644,12 @@ void main(void)
         hc_fuelpump_service(tick_ms,
                             (unsigned char)((io_ro & HC_RO_F_KEYOFF) ? 0u : 1u),
                             trg_rpm, trg_state,
-                            (unsigned char)((cfg_fault_cache != 0u
+                            (unsigned char)(((HC_CFG_GATE & (unsigned int)~HC_CFG_GATE_REFUSED) != 0u
                                              ? FP_FAULT_CFG : 0u)
                                             | (hc_can_crash()
                                                ? FP_FAULT_RUNTIME : 0u)));
         hc_tacho_service();   /* cavity 37: rpm x cylinders / 120 Hz */
+        }
 
         /* THE CLOSED-LOOP THROTTLE. Its permission is hc_dbw_allowed - the
            ALWAYS set: page valid, S5500 link, not keyed off, and NOT the
@@ -1493,24 +1662,30 @@ void main(void)
         hc_hal_dbw_pwm_poll();
         pass_cp(10u);
         SVC_BEGIN();
-        hc_idle_service(tick_ms);   /* the throttle floor hc_dbw uses */
-        hc_vvt_service(tick_ms);    /* cam phase control */
+        if (R10) hc_idle_service(tick_ms);   /* the throttle floor hc_dbw uses */
+        if (R20) hc_vvt_service(tick_ms);    /* cam phase control */
         SVC_END(svc_other);
         pass_cp(11u);
         SVC_BEGIN();
-        hc_limp_service(tick_ms);   /* engine protection fuel cuts */
-        hc_x_service(tick_ms);      /* throttle safety, limp mode, traction */
-        hc_dtc_service(tick_ms);    /* trouble codes + MIL request */
-        hc_cel_service(tick_ms,     /* lamp test + MIL (policy only) */
-                       (unsigned char)((io_ro & HC_RO_F_KEYOFF) == 0u));
-        hc_vss_service(tick_ms);    /* vehicle speed + gear, 20 ms grid */
-        hc_can_service(tick_ms);    /* VAG engine frames, 10 ms slots */
+        if (R20) hc_limp_service(tick_ms);   /* engine protection fuel cuts */
+        /* the anti-stall and the idle kick: with the fuel, 10 ms */
+        if (R10) hc_x_service(tick_ms);      /* throttle safety, limp mode, traction */
+        if (R100) {
+            hc_dtc_service(tick_ms);    /* trouble codes + MIL request */
+            hc_cel_service(tick_ms,     /* lamp test + MIL (policy only) */
+                           (unsigned char)((io_ro & HC_RO_F_KEYOFF) == 0u));
+        }
+        if (R20) hc_vss_service(tick_ms);    /* vehicle speed + gear, 20 ms grid */
+        if (R10) hc_can_service(tick_ms);    /* VAG engine frames, 10 ms slots */
         SVC_END(svc_other);
         pass_cp(12u);
         hcts_target_yield();          /* the services above are one
                                          stretch - me711_preset_gap_proof */
-        hc_dbw_key((unsigned char)((io_ro & HC_RO_F_KEYOFF) == 0u), trg_rpm);
+        if (R10) hc_dbw_key((unsigned char)((io_ro & HC_RO_F_KEYOFF) == 0u), trg_rpm);
         SVC_BEGIN();
+#if defined(TGT_DBW_SLOT)
+        if (hc_etbcal_active())
+#endif
         hc_dbw_service(tick_ms, trg_rpm,
                        (unsigned char)(hc_dbw_allowed != 0u
                                        && hcb_state != HCB_RUNNING));
@@ -1526,6 +1701,7 @@ void main(void)
            map, and ZERO without boost enabled, below its rpm/throttle floor,
            above the overboost cut, on a MAP fault or at key-off. */
         SVC_BEGIN();
+        if (R10)
         hc_io_lambda_service(tick_ms, hc_hal_ain(HC_AIN_O2_1_PRE),
                              hc_hal_ain(HC_AIN_O2_2_PRE),
                              hc_hal_asic_an(12u), hc_hal_asic_an(13u),
@@ -1542,10 +1718,12 @@ void main(void)
                                          single service in this stretch  */
         wdt_main();
         hc_serial_boundary();
-        io_boost_req = hc_boost_service(tick_ms,
-                           (unsigned char)((io_ro & HC_RO_F_KEYOFF) != 0u));
+        if (R20) {
+            io_boost_req = hc_boost_service(tick_ms,
+                               (unsigned char)((io_ro & HC_RO_F_KEYOFF) != 0u));
+            hc_io_test_service(tick_ms);
+        }
         hc_hal_out_duty(HC_OUT_BOOST, io_boost_req);
-        hc_io_test_service(tick_ms);
         hcts_target_yield();          /* see the yield after eng_service() */
         hc_serial_boundary();
         pass_cp(15u);
@@ -1563,9 +1741,16 @@ void main(void)
          * Each pass programs only a small RAM-resident chunk and returns to
          * this loop. The deferred Burn reply is not sent until the DONE record
          * has been read back, scanned and selected live; there is no SRST or
-         * TunerStudio reconnect on a successful V40 Burn. Read hcnvm.h. */
+         * TunerStudio reconnect on a successful 2026-09-06 Burn. Read hcnvm.h. */
         if (hc_cfg_mgr_burn_due(tick_ms, (unsigned char)(trg_rpm == 0u
-                                    && trg_state == TRG_NO_SIGNAL))) {
+                                    && trg_state == TRG_NO_SIGNAL),
+                                (unsigned char)(hc_nvm_word_owned()
+                                    || hc_nvm_phase() != HCNV_PH_NONE
+                                    || ((1u << hc_nvm_state())
+                                        & ((1u << HCNV_ST_PENDING)
+                                           | (1u << HCNV_ST_ARMED)
+                                           | (1u << HCNV_ST_COMMITTING)
+                                           | (1u << HCNV_ST_STAGING)))))) {
             (void)hc_nvm_request();  /* the Burn owed since the engine ran */
         }
 #if HC_UPDATER
@@ -1619,20 +1804,32 @@ void main(void)
             och_mark = tick_ms;
             och_cycle = 1u;
         }
+#if TGT_BOARD_VAG_ME75_DC
+        /* LIVE DATA ONLY WHILE A TOOL TALKS (2026-11-28): the publication
+           is ~2500 instructions a pass and nothing reads it without a
+           tuning tool or logger on the K-line - the normal car. Any received
+           byte (HC_KLSTAT 0) restarts a 3 s window; a tool that connects
+           gets data at most one publication cycle old. */
+        {
+            unsigned int n = HC_KLSTAT(0);
+            if (n != HC_PUB_RXN) { HC_PUB_RXN = n; HC_PUB_RXMS = tick_ms; }
+            if ((unsigned int)(tick_ms - HC_PUB_RXMS) >= 3000u) och_cycle = 0u;
+        }
+#endif
         if (och_cycle) {
             SVC_BEGIN();
             if (hc_diag_publish_step()) och_cycle = 0u;
             SVC_END(svc_diag);
         }
         pass_cp(17u);
-        hc_rtmon_service(tick_ms);
+        if (R10) hc_rtmon_service(tick_ms);
         HC_RT.dbw_gap_max = hc_dbw_gap_max();
         pass_cp(21u);
         /* alive_line() IS NOT CALLED HERE ANY MORE. See the paragraph above
            the function's definition for why, and do not resurrect a call to
            it from this loop without a non-blocking replacement.
 
-           V16's first attempt at this fix (2026-08-30) gated the call on
+           2026-08's first attempt at this fix (2026-08-30) gated the call on
            `hc_asic_run_ok >= 4u || tick_ms >= 500u`, on the theory that
            waiting for a few real UMKOM answers before the print would keep
            it clear of the exchange's critical window. MEASURED, that gate
@@ -1640,7 +1837,7 @@ void main(void)
            reaches 4 by roughly T=58 ms (frame 1 completes at the
            hardware-measured T=28 ms; TGT_ASIC_RUN_PERIOD_MS is 10 ms, so
            frames 2/3/4 land at ~38/48/58 ms) - comfortably BEFORE
-           `alive_line()`'s own first deadline, which the V15 hardware log
+           `alive_line()`'s own first deadline, which the 2026-08 hardware log
            (hanicore_2026-08-30_12-54-09.log) puts at T~107-128 ms (`alive_mark`
            set at main-loop entry, `alive_period()` = 100 ms for the first
            second). So by the time the print's own timer is due, the gate

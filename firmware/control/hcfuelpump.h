@@ -56,7 +56,7 @@
 #ifndef HCFUELPUMP_H
 #define HCFUELPUMP_H
 
-#include "hctarget.h"   /* HC_COLD: far on ME7.1.1 (FCODE, V97), empty elsewhere */
+#include "hctarget.h"   /* HC_COLD: far on ME7.1.1 (FCODE, 2026-09-29), empty elsewhere */
 #ifndef HC_COLD
 #define HC_COLD
 #endif

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The V97 physical trigger angle drives the SAME crank events as V96's offset.
+"""The 2026-09-29 physical trigger angle drives the SAME crank events as 2026-09-28's offset.
 
-V96 stored the crank reference as trigOffsetX10, the decoder's internal
-rotation (0..719.9; the AWT ran on 358.0). V97 stores the same slot as
+2026-09-28 stored the crank reference as trigOffsetX10, the decoder's internal
+rotation (0..719.9; the AWT ran on 358.0). 2026-09-29 stores the same slot as
 trigAngleX10: where tooth #1 - the edge that ENDS the missing-tooth gap - is,
 in 0.1 deg AFTER cylinder-1 TDC, signed (Speeduino's trigger angle; rusEFI's
 globalTriggerAngleOffset is minus it). The one conversion is
@@ -18,10 +18,10 @@ On the LINKED image, in c167sim:
   B  the published angle in force (OCH 706, trg_cfg_angle_x10) is the signed
      normalisation -179.9..180.0 of whatever was stored;
   C  EQUIVALENCE: an AWT-shaped 4-cylinder 60-2 (wasted spark, batch) run
-     tooth by tooth with the stored value 3580 (V96 page, migrated verbatim by
-     an old tool) and with -20 (the V97 preset) gives the IDENTICAL sequence of
+     tooth by tooth with the stored value 3580 (2026-09-28 page, migrated verbatim by
+     an old tool) and with -20 (the 2026-09-29 preset) gives the IDENTICAL sequence of
      coil and injector transitions, clock for clock; the same for 2680 / -920
-     (the V89 value that did not start), and for 36-1 and 60-2 with 900 / -2700;
+     (the 2026-09-26 value that did not start), and for 36-1 and 60-2 with 900 / -2700;
   D  the sparks land where the car's record says 358.0 put them: TDC at
      physical 2.0 (tooth #1 is 2.0 deg before TDC), so advance 10 fires at
      physical 352 (mod 180, wasted COP) - and with -92.0 at physical 82;
@@ -38,7 +38,7 @@ On the LINKED image, in c167sim:
      at 2540, scale 0.1, -359.9..359.9; the AWT preset's bytes in
      hc_presets.c are the s16 two's complement of its value;
   I  hc_validate() on the AWT page accepts -359.9 / +359.9 / -2.0 and
-     REFUSES +360.0, -360.0 and V96's 719.9, naming trigAngleX10;
+     REFUSES +360.0, -360.0 and 2026-09-28's 719.9, naming trigAngleX10;
   J  PER PIN, mod 360 (D is mod 180 and cannot see a pair swap): with the
      class permissions granted, the P2 PINS themselves (DP2 driven + latch
      LOW = dwell, release = spark) put cavity 102/94 (P2.0/P2.2, cylinders
@@ -46,7 +46,7 @@ On the LINKED image, in c167sim:
      cylinders 3/2) 180 deg later, for -78.0 and -2.0; and a MUTATION that
      swaps ignPin 102 <-> 103 moves P2.0 by 180 (the check sees wiring).
 
---control runs V96 (`HaniCore_ME711_v96_wideband`, frozen): it has no
+--control runs 2026-09-28 (`HaniCore_ME711_v96_wideband`, frozen): it has no
 hc_trig_rotation_x10, and stored -20 (0xFFEC) is 65516 % 3600 = 71.6 deg
 there, so C must fail.
 """
@@ -241,7 +241,7 @@ def main_one(stem: str) -> int:
 
     # ---- C/D: equivalence and position of the executed events ----
     # The "new" value is what the MIGRATION TOOL makes of the old one, so C
-    # proves that migrating a V96 page preserves its timing, end to end.
+    # proves that migrating a 2026-09-28 page preserves its timing, end to end.
     import me711_migrate_calibration as MIG
     pairs = [(old, MIG._trig_angle_from_offset(old)) for old in (3580, 2680)]
     check("C  migration: 3580 -> %d, 2680 -> %d (V96 page -> V97)" % (pairs[0][1], pairs[1][1]),

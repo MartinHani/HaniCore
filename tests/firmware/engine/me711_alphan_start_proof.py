@@ -10,7 +10,7 @@ BEFORE the throttle (A2L), so speed density on it cannot see throttling. The
 "VAG 1.8T DBW (AWT)" preset therefore selects load source THROTTLE - rusEFI's
 LM_ALPHA_N concept (VE by rpm x TPS, VE = cylinder filling relative to ideal;
 ignition/AFR follow the same load) - with a VE table solved from the stock ME7
-throttle model (hanicore_presets.py, V89 block).
+throttle model (hanicore_presets.py, 2026-09-26 block).
 
 WHAT THIS RUNS, against the image under test:
   1. the preset through the real '!E' path (hcts_target_cmd + service);
@@ -18,7 +18,7 @@ WHAT THIS RUNS, against the image under test:
   3. eng_service() at cranking, idle and part load with the pressure
      before the throttle VALID (~100 kPa - the density term);
   4. the pressure forced INVALID: it READS 0 kPa (the fault value), and
-     V98 fuels from the MAP ESTIMATE table (rusEFI mapEstimateTable; the
+     2026-10-01 fuels from the MAP ESTIMATE table (rusEFI mapEstimateTable; the
      AWT's is 100 kPa off boost) - the same fuel as a valid ~100 kPa, never
      zero and never displayed (me711_sensor_fallback_proof owns the rule);
      cranking fuels from the cranking mass curve;
@@ -77,7 +77,7 @@ def tps_raw(pct):
 
 def window(r, ch, raw):
     """An ASIC-tagged S5500 sample (CLT AN0 / IAT AN1), as the fallback
-    proof writes it. V97: an ABSENT coolant sensor reads -40 C (cold-start
+    proof writes it. 2026-09-29: an ABSENT coolant sensor reads -40 C (cold-start
     enrichment), so this gate feeds a WARM, valid one - it tests the alpha-N
     air model, not the warm-up curve."""
     i = 4 + ch - r.g8("hc_s5500_base")

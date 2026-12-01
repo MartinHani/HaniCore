@@ -1,5 +1,5 @@
 /*
- * hcdtc.h - diagnostic trouble codes and the MIL request (V97, SFR-free,
+ * hcdtc.h - diagnostic trouble codes and the MIL request (2026-09-29, SFR-free,
  * host-tested). The target supplies a table of fault PATHS (code, debounce,
  * MIL class) and, every service pass, the raw condition of each path; this
  * core debounces, keeps history and says whether the MIL should be lit.
@@ -83,7 +83,7 @@ unsigned int HCDTC_FAR hcdtc_code(const hcdtc_t HCDTC_MEM *d, const hcdtc_def_t 
    and the first `k_n` STORED codes into sto[], zero-filled. Equal to calling
    hcdtc_code() 2 x k_n times, at the cost of ONE walk of the paths - the
    eight separate scans cost a whole millisecond of the main loop on the
-   C167 (me711_preset_gap_proof, V97). */
+   C167 (me711_preset_gap_proof, 2026-09-29). */
 void HCDTC_FAR hcdtc_lists(const hcdtc_t HCDTC_MEM *d, const hcdtc_def_t HCDTC_CMEM *defs,
                            unsigned char n, unsigned int *act,
                            unsigned int *sto, unsigned char k_n);

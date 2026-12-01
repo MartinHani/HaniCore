@@ -42,6 +42,9 @@ typedef char hc_cel_fits[(sizeof(hccel_t) <= TGT_RAM_CEL_LIMIT) ? 1 : -1];
 #include "hcengctl711.h"     /* the rail pressure sensor (HC_EC.inj_st) */
 #include "hcdtc.h"
 #include "hcdtc711.h"
+#if TGT_BOARD_VAG_ME75_DC
+#include "hcxfn711.h"        /* the limp reason for the EPC lamp */
+#endif
 #include "hcxfn711.h"     /* 2026-11-03: limp mode, throttle safety */
 #include "hcfarinline.h"  /* hc_cal_u8v */
 
@@ -111,7 +114,7 @@ static unsigned int acc_ms;
 static unsigned int last_sync, last_cycle, last_asic;
 static unsigned char have_last;
 /* THE MAIN LOOP PASSES tick_ms - THE UPTIME, not an elapsed time (every
-   service here takes now_ms, like hc_fuelpump_service()). V97 first passed
+   service here takes now_ms, like hc_fuelpump_service()). 2026-09-29 first passed
    it as elapsed ms: the controllers stepped on every pass with a huge dt,
    which me711_boot_test caught as a 34 % slower main loop. */
 static unsigned int last_ms;
@@ -276,8 +279,30 @@ void far hc_dtc_service(unsigned int now_ms)
                 &hc_dtc_list[4], 4u);
 }
 
-/* ------------------------------------------------ V97: the lamp policy --
+/* ------------------------------------------------ 2026-09-29: the lamp policy --
    State in external SRAM (TGT_RAM_CEL): the far modules' XRAM is full. */
+
+/* THE BURN-WAITING BLINK (owner, 2026-11-29). A Burn made with the engine
+   running is owed to the next stop or key-on (hc_cfg_mgr_burn_defer); until
+   it is in flash the trouble-code lamp - whichever one shows the codes:
+   the check engine lamp, the EPC (canEpcSource bits 2/3), wired or CAN -
+   blinks twice, pauses, and repeats: 400 on, 400 off, 400 on, 1600 off -
+   cluster lamps are slow (owner: 300..500 ms; the OBD flashing MIL is
+   about once a second). Every step is a multiple of the 100 ms lamp raster. A FAULT
+   WINS: a lit lamp (a trouble code, the key-on test) stays steadily ON. */
+#define CEL_BLINK_PERIOD_MS 2800u
+extern unsigned int hc_tick_ms;
+unsigned char far hc_cel_lamp_req(unsigned char req)
+{
+    unsigned int ph;
+    if (req || !hc_cfg_mgr_burn_pending()) {
+        return req;
+    }
+    /* ponytail: the 16-bit uptime wraps every 65.5 s, which is not a whole
+       period - one cycle in 23 comes out short; harmless for a lamp */
+    ph = (unsigned int)(hc_tick_ms % CEL_BLINK_PERIOD_MS);
+    return (unsigned char)(ph < 400u || (ph >= 800u && ph < 1200u));
+}
 
 void far hc_cel_service(unsigned int now_ms, unsigned char key_on)
 {
@@ -286,12 +311,47 @@ void far hc_cel_service(unsigned int now_ms, unsigned char key_on)
                  hc_cal_u16(CFG_U_CEL_TEST_ON_MS),
                  hc_cal_u16(CFG_U_CEL_TEST_GAP_MS));
     cmd = hccel_step(&CEL, now_ms, key_on, (unsigned char)(hc_dtc.mil != 0u));
+    if (key_on) {
+        cmd = hc_cel_lamp_req(cmd);
+    }
     /* THE LAMP ITSELF - only on the one stage that can (cavity 47,
        ASIC P7.0, validated in hc_validation.c), only when enabled, and only
        while no bench test owns the ASIC channel (hcio711.c gives the test
        priority). OFF is the resting state: the image bit stays SET. */
     cel_driven = (unsigned char)(hc_cal_u8(CFG_U_CEL_ENABLE) == 1u
                                  && hc_cal_u8(CFG_U_PIN_MIL) == TGT_MIL_CAV);
+#if TGT_BOARD_VAG_ME75_DC
+    /* THE WIRED EPC LAMP (2026-11-28, owner: some clusters have only the
+       EPC lamp, and it is wired to the ECU - cavity 48, CC650 0x3A.2).
+       The same choices as the CAN EPC bit (canEpcSource): bit 0 a throttle
+       fault, bit 1 limp mode, bit 2 the check-engine request (with its
+       key-on test), bit 3 the check-engine request NOT on the MIL lamp. */
+    {
+        unsigned char src = hc_cal_u8(CFG_U_CAN_EPC_SRC);
+        unsigned char epc = 0u;
+        if ((src & 1u) && hc_cal_u8(CAL_DBW_ENABLE) != 0u && hc_dbw_faults() != 0u) epc = 1u;
+        if ((src & 2u) && hc_x_limp_why() != 0u) epc = 1u;
+        /* the codes on the EPC need only the lamp policy ON - not cavity
+           47: a cluster with ONLY an EPC lamp has nothing on 47 (owner,
+           2026-11-29) */
+        if ((src & 4u) && hc_cal_u8(CFG_U_CEL_ENABLE) == 1u && cmd) epc = 1u;
+        HC_DC_EPC = epc;
+        if (src & 8u) cmd = 0u;
+    }
+#endif
+    /* 2026-11-30 (owner: CEL and EPC each show what the tuner wants): the
+       check-engine lamp can also show a throttle fault (canEpcSource bit 4)
+       and limp mode (bit 5), like the EPC's bits 0 and 1. A fault wins over
+       the Burn blink. CEL.cmd = the lamp as finally commanded (celState
+       bit 8, the LibreTune badge). */
+    if (key_on) {
+        unsigned char srcc = hc_cal_u8(CFG_U_CAN_EPC_SRC);
+        if (((srcc & 0x10u) && hc_cal_u8(CAL_DBW_ENABLE) != 0u && hc_dbw_faults() != 0u)
+            || ((srcc & 0x20u) && hc_x_limp_why() != 0u)) {
+            cmd = 1u;
+        }
+        CEL.cmd = cmd;
+    }
     hc_io_duty(HC_IO_MIL, (cel_driven && cmd) ? 1000u : 0u);
 }
 
@@ -299,5 +359,9 @@ unsigned int far hc_cel_state(void)
 {
     return (unsigned int)(CEL.mode | ((unsigned int)CEL.cmd << 8)
                           | ((hc_dtc.mil != 0u) ? 0x0200u : 0u)
-                          | (cel_driven ? 0x0400u : 0u));
+                          | (cel_driven ? 0x0400u : 0u)
+#if TGT_BOARD_VAG_ME75_DC
+                          | (HC_DC_EPC ? 0x0800u : 0u)   /* the wired EPC lamp */
+#endif
+                          );
 }

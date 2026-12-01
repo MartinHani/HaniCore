@@ -25,7 +25,7 @@
 #define HCCC650_SH_44   5u      /* bit 2 run-on (keep-alive)               */
 #define HCCC650_SH_30   6u      /* knock control (test pulse / zero test)  */
 #define HCCC650_SH_34   7u      /* knock band (low nibble) + gain          */
-#define HCCC650_N_SH    8u
+#define HCCC650_N_SH    8u      /* a power of two: hccc650_next() masks */
 
 /* logical outputs (polarity handled by the core) */
 #define HCCC650_OUT_N249        0u  /* 0x3A.0, active LOW - diverter valve */
@@ -66,9 +66,17 @@ unsigned char hccc650_next(hccc650_t *c, unsigned char *reg, unsigned char *val)
 /* Logical ON/OFF of an output; marks its shadow dirty only on a change. */
 void hccc650_out(hccc650_t *c, unsigned char out, unsigned char on);
 
-/* Knock evaluation: band code (0..15, ME711_KNOCK.md table: 14 kHz = 3)
-   and gain step (0..7). */
-void hccc650_knock(hccc650_t *c, unsigned char band, unsigned char gain);
+/* THE KNOCK DRIVER'S REQUESTS (hcknock711.c, 2026-11-29). It writes regs
+   0x30 (sensor select) and 0x32 (gain) straight to the bus before each
+   window; the shadow refresh must write the SAME 0x30, or it would switch
+   the sensor back within 8 ms. In the RUN phase the core copies them into
+   the shadows (dirty on a change):
+     hccc650_kn30  sensor select code << 4 (bits 4..5; 0 = sensor 1, stock)
+     hccc650_kn34  0x80 | band code (0 = the stock 0x83, 14 kHz); bits 4..6
+                   of reg 0x34 are the TMCC650 test mux, never written
+   hccc650_init() clears both. Written by the main loop, read at CC27. */
+extern volatile unsigned char hccc650_kn30;
+extern volatile unsigned char hccc650_kn34;
 
 /* Ordered power-down: run-on off, then the CC650 mode off. */
 void hccc650_shutdown(hccc650_t *c);

@@ -35,9 +35,9 @@ import me711_vehicle_capture as V      # noqa: E402
 # (toothCorrections, cycleSync*, toothLogState).
 import me711_image as _PI    # noqa: E402
 INI = _PI.INI  # both boards: <stem>.ini (hanicore_me711_dev / hanicore_me71_27t_dev)
-# V87: run the same cases against another image's .ini / version text, e.g.
+# 2026-09-26: run the same cases against another image's .ini / version text, e.g.
 #   set HC_CAPTURE_INI=tuning\history\hanicore_me711_v87_preset_apply.ini
-#   set HC_CAPTURE_VER=HaniCore V87 PRESET APPLY / Bosch ME7.1.1
+#   set HC_CAPTURE_VER=HaniCore 2026-09-26 PRESET APPLY / Bosch ME7.1.1
 if os.environ.get("HC_CAPTURE_INI"):
     INI = Path(os.environ["HC_CAPTURE_INI"])
 # the fake ECU announces the version text of the image built in this tree, so
@@ -445,7 +445,7 @@ def main() -> int:
              max(V.aux_window(big, k)[1] for k in range(V.AUX_SPLIT))]
     wire = sum(n + 18 for n in reads if n)
     cyc = wire * 10 / 115200.0
-    # V1.8: the V98 fast block (88 bytes) is read every row too; at 57600
+    # V1.8: the 2026-10-01 fast block (88 bytes) is read every row too; at 57600
     # that is ~7 Hz, so the budget is stated at the plugin's 115200
     # (measured on the bench: 83 fast-block reads/s)
     check("one FAST+FAST2+FAST3+lambda+AUX cycle fits ~14 Hz at 115200 "

@@ -30,7 +30,7 @@ void HC_COLD hc_cal_defaults711(void)
         hc_cal_set_u16((unsigned int)(CAL_IGN_LOAD_AX + 2u * i), load);
     }
 
-    /* r = rpm index, c = load index. THE CELL IS [load][rpm] (V97,
+    /* r = rpm index, c = load index. THE CELL IS [load][rpm] (2026-09-29,
        hc_cal_map): TunerStudio's order, so a row on screen is one load. */
     for (r = 0; r < CAL_AXIS_N; r++) {
         for (c = 0; c < CAL_AXIS_N; c++) {
@@ -171,7 +171,7 @@ void HC_COLD hc_cal_defaults711(void)
     hc_cal_set_u16(CAL_DBW_LIMP_X10, 60u);     /* 6 %, a fast idle */
 
     /* Intake air. No channel by default, because on this board the sensor is
-       on the ASIC and the ASIC cannot be read. V97: a fault reads -40 degC
+       on the ASIC and the ASIC cannot be read. 2026-09-29: a fault reads -40 degC
        (ENG_FAULT_TEMP_DC, hcengine.h); CAL_IAT_DEFAULT is stored but no
        longer read, and seeded with the same -40 so the page cannot say
        otherwise. */

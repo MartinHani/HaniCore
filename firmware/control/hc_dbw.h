@@ -135,6 +135,9 @@ void hc_dbw_init(void);
  * Never blocks, never allocates, bounded in every path.
  */
 void hc_dbw_service(unsigned int now_ms, unsigned int rpm, unsigned char armed);
+/* the 5 ms throttle slot (TGT_DBW_SLOT): the control step only, never a
+   commissioning procedure; 0 = not stepped (busy, or a procedure active) */
+unsigned char hc_dbw_slot_step(unsigned int now_ms, unsigned int rpm, unsigned char armed);
 
 /* Force the safe state now: duty 0, direction cleared, bridge disabled,
    integrator zeroed. Safe from any state, including OFF. */

@@ -4,10 +4,10 @@ me711_preset_apply_proof.py - the engine preset ACTUALLY APPLIES, through the
 same path TunerStudio's "APPLY ENGINE PRESET" button uses, and it lands whole
 or not at all.
 
-    py tests\firmware\config\me711_preset_apply_proof.py            the image under test (V86+)
-    py tests\firmware\config\me711_preset_apply_proof.py --control  also run the V85 control
+    py tests\firmware\config\me711_preset_apply_proof.py            the image under test (2026-09-26+)
+    py tests\firmware\config\me711_preset_apply_proof.py --control  also run the 2026-09-25 control
 
-WHY. Real TunerStudio, 2026-09-26, V85: the operator selected "VAG 1.8T DBW
+WHY. Real TunerStudio, 2026-09-26, 2026-09-25: the operator selected "VAG 1.8T DBW
 on the Bosch ME7.1.1 board" and NOT ONE ordinary field changed - displacement
 0, coil pins NONE, MAP/IAT/CLT NONE, main relay OFF. Three defects in a chain:
 
@@ -180,7 +180,7 @@ def press_apply(r, preset_id=None):
 
 def service(r):
     """One main-loop pass's worth of configuration work. An image WITHOUT the
-    V86 service (the V85 control) gets what its own main loop runs instead."""
+    2026-09-26 service (the 2026-09-25 control) gets what its own main loop runs instead."""
     try:
         T.sym("hc_preset_cmd_service")
     except SystemExit:
@@ -391,7 +391,7 @@ def main() -> int:
     print("\n  %d/%d checks passed" % (CHECKS - FAILS, CHECKS))
 
     if "--control" in sys.argv:
-        # THE SAME CHECKS AGAINST THE FROZEN V85 IMAGE, WHICH MUST FAIL: it has
+        # THE SAME CHECKS AGAINST THE FROZEN 2026-09-25 IMAGE, WHICH MUST FAIL: it has
         # no '!E' case and no service, so pressing APPLY populates nothing -
         # the operator's observation, reproduced in the simulator.
         print("\n=== CONTROL: the V85 image must FAIL - it has no apply path ===")

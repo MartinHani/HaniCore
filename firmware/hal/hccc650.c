@@ -3,6 +3,12 @@
  */
 #include "hccc650.h"
 
+#ifndef HC_CC650_KNOCK
+#define HC_CC650_KNOCK 1    /* the knock driver's select/band (2026-11-29 on) */
+#endif
+volatile unsigned char hccc650_kn30;     /* hccc650.h: the knock driver's */
+volatile unsigned char hccc650_kn34;
+
 static const unsigned char sh_reg[HCCC650_N_SH] = {
     0x3Au, 0x38u, 0x40u, 0x3Eu, 0x46u, 0x44u, 0x30u, 0x34u
 };
@@ -52,6 +58,8 @@ void hccc650_init(hccc650_t *c, unsigned char setup_3e)
     c->sh[HCCC650_SH_30] = 0x00u;
     c->sh[HCCC650_SH_34] = 0x83u;   /* band code 3 = 14 kHz, as the stock */
     c->setup_3e = setup_3e;
+    hccc650_kn30 = 0u;
+    hccc650_kn34 = 0u;
     c->dirty = 0u;
     c->phase = HCCC650_PH_BOOT;
     c->cur = 0u;
@@ -84,8 +92,24 @@ unsigned char hccc650_next(hccc650_t *c, unsigned char *reg, unsigned char *val)
         return 1u;
 
     case HCCC650_PH_RUN:
-        /* a changed shadow goes out first, lowest index first */
-        for (i = 0u; i < HCCC650_N_SH; i++) {
+#if HC_CC650_KNOCK
+        /* the knock driver's sensor select and band follow into the shadows
+           (hccc650.h): the refresh then rewrites what it set, never 0.
+           OFF until the DC knock path is bench-tested (2026-11-29: the
+           release image had no NCODE for it; knock is forced OFF in
+           hcknock711.c) */
+        /* not marked dirty (NCODE, 2026-11-29): the round-robin below writes
+           both within 8 ms, and the driver writes 0x30/0x32 to the bus itself
+           before each window - the refresh only has to agree with it */
+        /* 0x30: only the select bits 4..5 - HaniCore never sets the test
+           pulse / zero test bits 3 and 6 */
+        c->sh[HCCC650_SH_30] = (unsigned char)(hccc650_kn30 & 0x30u);
+        c->sh[HCCC650_SH_34] = (unsigned char)(hccc650_kn34
+                               ? (0x80u | (hccc650_kn34 & 0x0Fu)) : 0x83u);
+#endif
+        /* a changed shadow goes out first, lowest index first (the scan only
+           when something is dirty: this runs every millisecond, 2026-11-28) */
+        if (c->dirty) for (i = 0u; i < HCCC650_N_SH; i++) {
             if (c->dirty & (1u << i)) {
                 c->dirty = (unsigned char)(c->dirty & ~(1u << i));
                 *reg = sh_reg[i];
@@ -96,7 +120,7 @@ unsigned char hccc650_next(hccc650_t *c, unsigned char *reg, unsigned char *val)
         /* otherwise refresh one shadow per call (the stock rewrites them
            every pass: a lost or corrupted bus write heals itself) */
         i = c->cur;
-        c->cur = (unsigned char)((c->cur + 1u) % HCCC650_N_SH);
+        c->cur = (unsigned char)((c->cur + 1u) & (HCCC650_N_SH - 1u));
         *reg = sh_reg[i];
         *val = c->sh[i];
         return 1u;
@@ -127,16 +151,6 @@ void hccc650_out(hccc650_t *c, unsigned char out, unsigned char on)
     if ((on != 0u) == (out_high[out] != 0u)) c->sh[i] = (unsigned char)(old | m);
     else                                      c->sh[i] = (unsigned char)(old & ~m);
     if (c->sh[i] != old) c->dirty = (unsigned char)(c->dirty | (1u << i));
-}
-
-void hccc650_knock(hccc650_t *c, unsigned char band, unsigned char gain)
-{
-    unsigned char v = (unsigned char)(0x80u | ((gain & 7u) << 4) | (band & 15u));
-    if (c->phase >= HCCC650_PH_SHUTDOWN) return;
-    if (c->sh[HCCC650_SH_34] != v) {
-        c->sh[HCCC650_SH_34] = v;
-        c->dirty = (unsigned char)(c->dirty | (1u << HCCC650_SH_34));
-    }
 }
 
 void hccc650_shutdown(hccc650_t *c)

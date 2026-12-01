@@ -3,13 +3,13 @@
 
 WHAT THIS GATE IS, AND WHAT IT IS NOT. It reads the C and the linker map. It
 cannot see bus cycles, and the project rules record exactly what that costs: this file
-"grepped the C for CALL and passed V40 happily" while V40 was issuing a fifth
+"grepped the C for CALL and passed 2026-09-06 happily" while 2026-09-06 was issuing a fifth
 write cycle per word that killed a bench Burn. The gate that MEASURES is
 tests/firmware/persistence/me711_flash_bus_proof.py, which executes the linked image against a
 modelled AM29F800BB. This one catches the coarse structural mistakes early and
 cheaply, and it is kept for that and nothing more.
 
-V53 SPLIT THE ROUTINE IN TWO. hc_nvm_payload() programs and hc_nvm_eraser()
+2026-09-13 SPLIT THE ROUTINE IN TWO. hc_nvm_payload() programs and hc_nvm_eraser()
 erases, they SHARE one relocation slot, and the properties differ:
 
     the writer must contain NO erase command at all
@@ -53,7 +53,7 @@ def body_of(name):
 
 def main():
     # THE SLOT SIZE IS DERIVED, NOT WRITTEN DOWN AGAIN. It was the literal 1024
-    # until V53; the two routines now share the whole TGT_RAM_FLASHRT
+    # until 2026-09-13; the two routines now share the whole TGT_RAM_FLASHRT
     # reservation because only one is ever loaded at a time.
     m = re.search(r"#define\s+TGT_RAM_FLASHRT_LIMIT\s+(0x[0-9A-Fa-f]+)", HDR)
     slot = int(m.group(1), 16)

@@ -24,6 +24,20 @@
 #include "hchal.h"
 #include "hc_dbw.h"
 #include "hcengine.h"
+/* THE THROTTLE SLOT (2026-11-28, hctarget.h TGT_DBW_SLOT): the control step
+   runs in a 5 ms interrupt (level TGT_ILVL_TICK), no longer in the main loop.
+   Every entry the main loop still makes - a shutdown, the key edge, a fault
+   clear, an override - holds that level for its few instructions, so a step
+   never sees half of one. Inside the step the lock costs one compare. */
+#if defined(TGT_DBW_SLOT)
+#include <reg167.h>
+#include <intrins.h>
+#define DBW_LOCK(s) do { (s) = (unsigned int)(PSW & 0xF000u);                        if ((s) < ((unsigned int)TGT_ILVL_TICK << 12)) {                                 _bfld_(PSW, 0xF000u, (unsigned int)TGT_ILVL_TICK << 12);                     _nop_(); _nop_(); } } while (0)
+#define DBW_UNLOCK(s) do { PSW = (unsigned int)((PSW & 0x0FFFu) | ((s) & 0xF000u)); } while (0)
+#else
+#define DBW_LOCK(s)   do { (s) = 0u; } while (0)
+#define DBW_UNLOCK(s) do { } while (0)
+#endif
 #if defined(TGT_ETBCAL_FAR)
 #define dbw_cal_u16 hc_etbcal_u16
 #define dbw_cal_u8(field) ((unsigned char)hc_etbcal_u16(field))
@@ -41,7 +55,7 @@ unsigned int far hc_x_dbw_gain(unsigned int pos_x10);
 #define dbw_cal_u8 hc_cal_u8
 #endif
 
-/* V47 is deliberately a zero-output live-persistence qualification target.
+/* 2026-09-06 is deliberately a zero-output live-persistence qualification target.
  * Its caller has always passed armed=0, so retaining a complete PID, ADC
  * plausibility and bridge-control implementation only adds code that cannot
  * affect the qualification.  These explicit safe stubs preserve the public
@@ -208,7 +222,22 @@ unsigned int hc_dbw_normalise(unsigned int raw, unsigned int lo,
     if (span < (long)MIN_SPAN_COUNTS) {
         return 0u;
     }
-    v = v * (long)DBW_FULL_X10 / span;
+    /* |v| * 1000 / span WITHOUT the library's 32-bit helpers (2026-11-28,
+       ~2 % of the CPU on the 018DC at 200 steps a second): magnitudes are
+       10-bit ADC counts, the product a 16x16 MULU, and the quotient fits 16
+       bits whenever |v| < 65 x span - checked, else the old long path. Same
+       truncation toward zero as the signed long division it replaces. */
+    {
+        unsigned int av = (unsigned int)(v < 0L ? -v : v);
+        unsigned int sp = (unsigned int)span;
+        unsigned long pr = (unsigned long)av * (unsigned int)DBW_FULL_X10;
+        if ((unsigned int)(pr >> 16) < sp) {
+            unsigned int q = (unsigned int)(pr / sp);
+            v = (v < 0L) ? -(long)q : (long)q;
+        } else {
+            v = v * (long)DBW_FULL_X10 / span;
+        }
+    }
     if (v < -(long)RANGE_MARGIN_X10
         || v > (long)(DBW_FULL_X10 + RANGE_MARGIN_X10)) {
         return (unsigned int)clampi(v, 0, DBW_FULL_X10);
@@ -248,8 +277,26 @@ static unsigned char pair_bad(unsigned int a, unsigned int b,
 /* Everything that must be true of the page before a motor may turn. Checked
    on EVERY step, not once: a tuner can edit these live. */
 #if defined(TGT_ETBCAL_FAR)
+#if defined(TGT_DBW_SLOT) && TGT_BOARD_VAG_ME71_C4
+/* THE PAGE'S PLAUSIBILITY, ONCE PER PAGE CHANGE (2026-11-28). It ran on every
+   5 ms step - spans, correlations, limits, ~20 page reads - against a page
+   that changes only when a tuner edits it. Recomputed when either page
+   revision moves, while a commissioning procedure or an override runs, and
+   at least every 100 steps (0.5 s) whatever happens. */
+static struct { unsigned int want; unsigned char ph, pv; } HC_C4FAR cfgc;
+/* THE PEDAL EVERY 10 ms (2026-11-28): Bosch reads the driver's demand in the
+   10 ms raster and closes the position loop in 1 ms (FR ME7 1.8T, DLR p.1341:
+   "im 10 ms Raster erfasst" / "1 ms - Raster des DLR"). In RUN, without an
+   override, every second step reuses the last demand: the two pedal tracks,
+   their pair check, the pedal map and the idle compression. The throttle
+   position, every TPS check, the PID and the drive stay on every step. */
+#define DBW_PEDAL_10MS 1
+static unsigned int cfg_bad(void)
+{ return hc_etbcal_config_faults_cached((unsigned char)(D.ovr != 0xFFFFu)); }
+#else
 static unsigned int cfg_bad(void)
 { return hc_etbcal_config_faults((unsigned char)(D.ovr != 0xFFFFu)); }
+#endif
 #else
 static unsigned char span_bad(unsigned int a, unsigned int b)
 {
@@ -306,7 +353,15 @@ static void apply(unsigned char on, unsigned char dir, unsigned int duty)
 #endif
 }
 
+static void dbw_shutdown_u(unsigned int fault_bits);
 void hc_dbw_shutdown(unsigned int fault_bits)
+{
+    unsigned int s;
+    DBW_LOCK(s);
+    dbw_shutdown_u(fault_bits);
+    DBW_UNLOCK(s);
+}
+static void dbw_shutdown_u(unsigned int fault_bits)
 {
     /* RELEASE WHAT WE HOLD, AND DO NOT TOUCH WHAT WE DO NOT - the project rules
      * 12O/9a.
@@ -511,7 +566,15 @@ void hc_dbw_init(void)
 #endif
 
 
+static void dbw_clear_faults_u(void);
 void hc_dbw_clear_faults(void)
+{
+    unsigned int s;
+    DBW_LOCK(s);
+    dbw_clear_faults_u();
+    DBW_UNLOCK(s);
+}
+static void dbw_clear_faults_u(void)
 {
     /* The bridge is already down in DBW_FAULT (every entry to it ran
        hc_dbw_shutdown()); the settle restarts from zero. */
@@ -530,7 +593,15 @@ void hc_dbw_clear_faults(void)
     }
 }
 
+static void dbw_key_u(unsigned char key_on, unsigned int rpm);
 void hc_dbw_key(unsigned char key_on, unsigned int rpm)
+{
+    unsigned int s;
+    DBW_LOCK(s);
+    dbw_key_u(key_on, rpm);
+    DBW_UNLOCK(s);
+}
+static void dbw_key_u(unsigned char key_on, unsigned int rpm)
 {
     if (key_on && !D.key && rpm == 0u) {
         hc_dbw_clear_faults();
@@ -538,6 +609,8 @@ void hc_dbw_key(unsigned char key_on, unsigned int rpm)
     D.key = key_on;
 }
 
+/* NO SLOT LOCK HERE: only a commissioning procedure overrides, and while
+   one is requested or running the 5 ms slot steps nothing (hc_etbcal_active) */
 void hc_dbw_override(unsigned int target_x10)
 {
     D.ovr = target_x10;
@@ -568,15 +641,10 @@ static void sensor_fault(unsigned int bits, unsigned int now_ms)
     D.st = DBW_INIT;
 }
 
+static void dbw_ctl(unsigned int now_ms, unsigned int rpm, unsigned char armed);
 static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
 {
-    unsigned int f, tol, lo, hi, want, maxd, rate, dead, sb;
-    unsigned int raw1, raw2, pair_ms, prev_t, gpct;
-    unsigned char ok1, ok2, corr, sf, entry, ovr;
-    long p, i, d, out, mag;
-    int err, step;
-
-    /* THE ETB CALIBRATION / AUTOTUNE (V93: hcetbcal.c, FCODE). A request
+    /* THE ETB CALIBRATION / AUTOTUNE (2026-09-28: hcetbcal.c, FCODE). A request
        starts it unless the closed loop is running; while it runs it owns the
        bridge and nothing below executes - no pedal, no dbwEnable, no pair
        check on uncalibrated tracks. A latched controller fault does not block
@@ -589,6 +657,43 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
         return;
     }
 #endif
+    dbw_ctl(now_ms, rpm, armed);
+}
+
+/* the control step alone - what the 5 ms throttle slot runs (TGT_DBW_SLOT) */
+/* THE PID TEMPORARIES OFF THE USER STACK (2026-11-28): the 5 ms throttle
+   slot nests on top of the main loop, and these five longs (20 B) were the
+   largest frame on its deepest chain (me711_stack_budget_proof). Only one
+   context ever runs this function (D.busy), so one copy in the spare SRAM
+   block is safe. The C4 boards (2.7T, 018DC) keep their far data in that
+   block (FDATA0): there it is one more far object. */
+#if defined(TGT_DBW_SLOT)
+#define DBW_SCRATCH 1
+struct dbw_scr { long p, i, d, out, mag; };
+#if TGT_BOARD_VAG_ME71_C4
+static struct dbw_scr HC_C4FAR dbw_scr;
+#define DS dbw_scr
+#else
+#define DS (*(struct dbw_scr huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_A))
+#endif
+#define p   DS.p
+#define i   DS.i
+#define d   DS.d
+#define out DS.out
+#define mag DS.mag
+#endif
+static void dbw_ctl(unsigned int now_ms, unsigned int rpm, unsigned char armed)
+{
+    unsigned int f, tol, lo, hi, want, maxd, rate, dead, sb;
+    unsigned int raw1, raw2, pair_ms, prev_t, gpct;
+    unsigned char ok1, ok2, corr, sf, entry, ovr;
+    unsigned char pskip = 0u;
+#if defined(DBW_SCRATCH)
+    /* p, i, d, out, mag: in DBW_SCRATCH (external SRAM), not on the stack */
+#else
+    long p, i, d, out, mag;
+#endif
+    int err, step;
 
     /* THE TUNER'S WAY OUT, ENGINE STOPPED ONLY (2026-11-05, testers + the owner's
        car: dbwEnable on with an uncalibrated pedal or stale TPS endpoints latched
@@ -705,6 +810,11 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
     sb = hc_etbcal_rail_faults(ovr);
     if (sb) { hc_dbw_shutdown(sb); return; }
 #endif
+#if defined(DBW_PEDAL_10MS)
+    cfgc.ph ^= 1u;
+    pskip = (unsigned char)(!ovr && D.st == DBW_RUN && cfgc.pv && cfgc.ph);
+    if (!pskip) {
+#endif
     raw1 = hc_hal_ain(HC_AIN_APP1);
     raw2 = hc_hal_ain(HC_AIN_APP2);
 #if defined(TGT_ETBCAL_FAR)
@@ -731,6 +841,9 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
             }
         }
     }
+#if defined(DBW_PEDAL_10MS)
+    }
+#endif
 
 #if defined(TGT_ETBCAL_FAR)
     if (!hc_fresh_tps_pair(&raw1, &raw2, &pair_ms)) {
@@ -772,7 +885,7 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
     D.pend = 0u;
 
     /* THE BRIDGE'S OWN OPINION, and it outranks ours - BUT ONLY WHILE WE
-       HAVE IT ENABLED. V83: a CJ220 whose DI is inactive reports SF LOW by
+       HAVE IT ENABLED. 2026-09-25: a CJ220 whose DI is inactive reports SF LOW by
        design (truth table rows 5, 6, 9), so reading SF in DBW_INIT - bridge
        down, as INIT requires - latched DBW_F_SF on every correctly working
        board before the first enable. It is judged from the step AFTER a step
@@ -790,7 +903,7 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
 
     /* ============================ DBW_INIT ==============================
      *
-     * EVERY CHECK ABOVE HAS NOW PASSED ON THIS PASS, AND UNTIL V73 THAT WAS
+     * EVERY CHECK ABOVE HAS NOW PASSED ON THIS PASS, AND UNTIL 2026-09-16 THAT WAS
      * ENOUGH TO COMMAND THE MOTOR. `DBW_INIT` was defined in hc_dbw.h from the
      * day the module was written, the TunerStudio `.ini` has always decoded
      * dbwState as "0 OFF 1 INIT 2 RUN 3 FAULT", and **nothing ever assigned
@@ -807,7 +920,7 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
      * through hc_dbw_shutdown(), and the reset below is what makes the settle
      * have to be clean throughout rather than merely eventually.
      *
-     * WHY THE SHUTDOWN CALL HERE IS NOT A REGRESSION OF 12P. V66 made
+     * WHY THE SHUTDOWN CALL HERE IS NOT A REGRESSION OF 12P. 2026-09-16 made
      * hc_dbw_shutdown() release only what the controller HOLDS, so on the
      * second and later INIT passes this is a no-op: nothing is held, no port
      * is touched, and an unarmed or settling controller still cannot re-assert
@@ -843,6 +956,10 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
     D.pedal = (ovr && (D.ovr & 0x8000u)) ? (D.ovr & 0x03FFu) : D.a1;
     if (ovr && !(D.ovr & 0x8000u)) {
         want = D.ovr;
+#if defined(DBW_PEDAL_10MS)
+    } else if (pskip) {
+        want = cfgc.want;               /* the demand of the last 10 ms step */
+#endif
     } else {
     want = (unsigned int)hc_cal_map(CAL_PEDAL_MAP, CAL_PEDAL_RPM_AX,
                                     CAL_PEDAL_AX, rpm, D.pedal);
@@ -856,7 +973,7 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
     /* IDLE. The idle speed controller (hcidle711.c) publishes a
        throttle floor - base by coolant + a bounded rpm trim, 0 when idle
        control is off - and the demand never goes below it.
-       V98 (ME7.1.1): OR rusEFI's compression (getSetpointEtb): with
+       2026-10-01 (ME7.1.1): OR rusEFI's compression (getSetpointEtb): with
        etbIdleRange set, the idle position is the bottom of the pedal map's
        range - target = idle + map x (100 % - idle) - so the first
        millimetre of pedal already opens the throttle (no dead zone).
@@ -892,6 +1009,10 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
     if (want < hc_idle_floor_x10) {
         want = hc_idle_floor_x10;
     }
+#endif
+#if defined(DBW_PEDAL_10MS)
+    cfgc.want = want;
+    cfgc.pv = (unsigned char)!ovr;
 #endif
     }
 
@@ -1029,7 +1150,7 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
         long ff = (long)hc_cal_curve16(CAL_DBW_BIAS_AX, CAL_DBW_BIAS_VAL, 8u,
                                        D.tgt) - (long)DBW_BIAS_ZERO;
 #if defined(TGT_ETBCAL_FAR)
-        ff += hc_etbcal_friction(err);
+        ff += hc_etbcal_ff(err, entry);   /* friction + break-away (far) */
 #endif
         out = p + D.integ + d + ff;
         D.p_t = clampi(p, -32000L, 32000L);
@@ -1056,7 +1177,7 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
     /* THE BOSCH DLR SETTING-RANGE MONITOR (FR DLR 3.60, hcetbcal.c): the
        output beyond the configured duty ceiling (DLRPIDMAX) is what counts,
        the status flag only matters while it is - restart the power stage,
-       latch only after DLRPID2T. Replaces V99's "not shrinking" timer. */
+       latch only after DLRPID2T. Replaces 2026-10-02's "not shrinking" timer. */
     f = hc_etbcal_dlr_monitor((unsigned char)((out < 0L ? -out : out)
                                               > (long)maxd), sf, D.step_dt);
     if (f & DBW_DLR_RESTART) {
@@ -1085,13 +1206,13 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
     }
 #else
     /* --------------------------------------- the deviation supervisor ---- */
-    /* A PLATE THAT IS GETTING THERE IS NOT JAMMED. V83..V98 timed any
+    /* A PLATE THAT IS GETTING THERE IS NOT JAMMED. 2026-09-25..2026-10-01 timed any
        error above dbwDevX10 against the RAW target, so a sharp pedal step
        (6 -> 60 %) on a plate that needs more than dbwDevMs (AWT 200 ms) to
        come within the window latched DBW_F_DEV: the bridge dropped to the
        limp opening AND hclimp cut the fuel above etbLimpRpm (0 = 1500 rpm)
        until the next key-on - the car's "dies on a sharp throttle as if the
-       ignition were cut" (2026-10-02, V98r2). rusEFI's jam detector
+       ignition were cut" (2026-10-02, 2026-10-02). rusEFI's jam detector
        (EtbController::checkJam) is 10 % for etbJamTimeout - default OFF, 1 s
        when set. The time now runs only while the error is NOT shrinking by
        at least DBW_DEV_PROGRESS per control step (0.2 % / 5 ms = 40 %/s):
@@ -1121,6 +1242,13 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
 
     if (D.on) D.st = DBW_RUN;
 }
+#if defined(DBW_SCRATCH)
+#undef p
+#undef i
+#undef d
+#undef out
+#undef mag
+#endif
 
 void hc_dbw_service(unsigned int now_ms, unsigned int rpm, unsigned char armed)
 {
@@ -1129,6 +1257,22 @@ void hc_dbw_service(unsigned int now_ms, unsigned int rpm, unsigned char armed)
     dbw_step(now_ms, rpm, armed);
     D.busy = 0u;
 }
+
+#if defined(TGT_DBW_SLOT) && defined(TGT_ETBCAL_FAR)
+/* THE 5 MS THROTTLE SLOT'S STEP (hctarget.h TGT_DBW_SLOT): the control step
+   without the commissioning procedures. While one of those is requested or
+   running (hc_etbcal_active), the main loop runs hc_dbw_service() exactly
+   as before and this does nothing - the procedures and their deep stack
+   stay in the main loop. Returns 1 when it stepped. */
+unsigned char hc_dbw_slot_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
+{
+    if (D.busy || hc_etbcal_active()) return 0u;
+    D.busy = 1u;
+    dbw_ctl(now_ms, rpm, armed);
+    D.busy = 0u;
+    return 1u;
+}
+#endif
 
 /* -------------------------------------------------------- telemetry ------ */
 unsigned char hc_dbw_state(void)      { return D.st; }

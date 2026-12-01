@@ -21,7 +21,7 @@ seed_universal_defaults() set every physical-pin field to HC_PIN_NONE and
 stopped there, on the principle that "nothing here invents a pin". The
 principle is right and the outcome was not: hc_validate() refuses any syncMode
 above NONE whose crank pin is unassigned, so a defaulted ECU could not run
-until an operator typed 82 into TunerStudio - and V60's real-TunerStudio
+until an operator typed 82 into TunerStudio - and 2026-09-16's real-TunerStudio
 acceptance run is exactly that, a person typing 82.
 
 The seed now applies the preset marked `board_default` for THIS image's
@@ -47,8 +47,8 @@ Measured on the ECU 2026-09-16, both directions, no reflash:
 
 THE NEGATIVE CONTROL IS THE RELEASE THAT HAD THE DEFECT
 =======================================================
-Every check below is re-run against the frozen V60 binary, where the seed did
-NOT apply a board default. V60 must fail exactly the checks V61 passes - an
+Every check below is re-run against the frozen 2026-09-16 binary, where the seed did
+NOT apply a board default. 2026-09-16 must fail exactly the checks 2026-09-16 passes - an
 unassigned crank pin, a zero window base, and a refused validation. A gate that
 only ever sees the fixed image cannot tell "the fix works" from "the harness
 reads a constant", and this project has shipped that mistake more than once.
@@ -95,7 +95,7 @@ def off(name):
 # actually hold, read back out of the ACTIVE page.
 # NOTE ON WHAT IS *NOT* HERE: pinVbat.
 #
-# V61 seeded cavity 26 as the battery sense. the ME7.1.1 schematic draws cavity 26 as
+# 2026-09-16 seeded cavity 26 as the battery sense. the ME7.1.1 schematic draws cavity 26 as
 # E_A_TANS into TANS_PXA51 - the peripheral ASIC - while the main CPU's own
 # analog block reads UBAT_PA55 on AN5, an INTERNAL RAIL with no connector
 # cavity at all. Battery sense therefore has no routing field on this board and
@@ -122,8 +122,8 @@ class using_image:
 
     THE MAP IS THE POINT. me711_config_state_test's rig calls firmware
     functions by address, resolved out of the map of the CURRENT build. Running
-    the frozen V60 binary against V61's map would call whatever happens to live
-    at V61's addresses - not a control, just noise that would probably still
+    the frozen 2026-09-16 binary against 2026-09-16's map would call whatever happens to live
+    at 2026-09-16's addresses - not a control, just noise that would probably still
     print PASS. So the image, the map, the symbol cache and the stack top all
     move together, and the manifest check is disabled because the control has
     a different sha by construction."""
@@ -223,19 +223,19 @@ def main():
                cgot["CFG_U_S5500_BASE"] == 0,
                "read %d - and 0 is what made BARO 1264 hPa"
                % cgot["CFG_U_S5500_BASE"])
-            # AND V60's FRESH PAGE VALIDATES - WHICH IS NOT A CONTRADICTION.
+            # AND 2026-09-16's FRESH PAGE VALIDATES - WHICH IS NOT A CONTRADICTION.
             #
             # This check originally required a SYNC fault and got rc = 0x0000.
             # The reason is the first rule in hc_validate()'s sync section: a
             # page whose syncMode is NONE returns 0 immediately, because "a
-            # bench configuration is a perfectly valid configuration". V60's
+            # bench configuration is a perfectly valid configuration". 2026-09-16's
             # seed left syncMode at NONE *and* the crank pin unassigned, so the
             # page is consistent - it simply describes no engine at all.
             #
             # So the difference the board default makes is not valid vs
             # invalid. It is INERT vs RUNNABLE, and the sharp control is what
-            # happens when the operator does the one thing V60's acceptance
-            # run required them to do: select a sync mode. On V60 that page is
+            # happens when the operator does the one thing 2026-09-16's acceptance
+            # run required them to do: select a sync mode. On 2026-09-16 that page is
             # REFUSED until they also find and type 82.
             ck("V60's fresh page validates only because it is INERT",
                crc == T.VAL["HC_VAL_OK"]

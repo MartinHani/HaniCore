@@ -12,7 +12,7 @@ log showed the consequence: with the supervisor's deadline collapsed to 68 ms,
 startup #1 at 41 ms and startup #2 at 64 ms leave the first runtime frame at
 87 ms - 19 ms after the reset.
 
-Before changing that, V10 has to establish that the 20 ms is HaniCore's own
+Before changing that, 2026-08 has to establish that the 20 ms is HaniCore's own
 invention and not something the OEM also does. This walks the OEM ME7.1.1 exchange and
 classifies every wait and every write on the success path.
 

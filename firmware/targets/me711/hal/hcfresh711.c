@@ -4,6 +4,7 @@
 #include "hchal.h"
 #include "hc_route.h"
 #include "hc_pin_descriptor.h"
+#include "hcio711.h"
 #include "hcfresh711.h"
 #include "hcasicstart.h"
 #include "hchal_me711.h"
@@ -48,6 +49,8 @@ typedef struct {
     /* each PEDAL track's previous sample (raw, tick ms), for
        hc_fresh_app_pair() */
     unsigned int app_raw[2], app_ms[2];
+    /* hc_fresh_service() runs once per tick millisecond (2026-11-28) */
+    unsigned int svc_ms; unsigned char svc_seen;
 } hc_tps_history_t;
 #define H (*(hc_tps_history_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_TPS_HISTORY))
 typedef char history_fits[(sizeof(hc_tps_history_t) <= TGT_RAM_TPS_HISTORY_LIMIT) ? 1 : -1];
@@ -67,6 +70,7 @@ void far hc_fresh_init(void)
     H.seq[0] = 0u; H.seq[1] = 0u; H.pair[0] = 0u; H.pair[1] = 0u;
     H.pair_ms = 0u; H.valid = 0u;
     H.app_raw[0] = 0u; H.app_raw[1] = 0u; H.app_ms[0] = 0u; H.app_ms[1] = 0u;
+    H.svc_ms = 0u; H.svc_seen = 0u;
     for (i = 0u; i < 8u; i++) {
         H.raw[0][i] = 0u; H.raw[1][i] = 0u;
         H.ms[0][i] = 0u; H.ms[1][i] = 0u;
@@ -78,13 +82,34 @@ void far hc_fresh_service(void)
 {
     unsigned char i;
     unsigned int ps;
-    for (i = 0u; i < TGT_ADC_CH_COUNT; i++) {
-        HC_ATOMIC_ENTER(ps);
-        if ((MAIN_LIVE & (unsigned int)(1u << i))
-            && (unsigned int)(hc_tick_ms - ADC_META[2u * i]) > TGT_ADC_FRESH_MS) {
-            MAIN_LIVE &= (unsigned int)~(1u << i);
+    /* ONCE PER MILLISECOND (2026-11-28, the 018DC car: the main loop took
+       30 ms a pass at idle and 90..180 ms above 3000 rpm). Every serial
+       yield and service boundary called this - 4..5 times a pass, ~900
+       instructions each, a tenth of the pass. It only expires samples older
+       than their millisecond limits and drops the bridge on a stale one, so
+       a second call inside the same tick millisecond decides nothing new. */
+    /* every 5 ms: the limits it judges are 100 ms (main ADC) and 50 ms
+       (ASIC window), so 5 ms later decides nothing differently */
+    if (H.svc_seen && (unsigned int)(hc_tick_ms - H.svc_ms) < 5u) return;
+    H.svc_ms = hc_tick_ms; H.svc_seen = 1u;
+    /* The critical section only around an actual expiry (2026-11-28): one
+       per channel on every call was most of this function's ~900
+       instructions, 4..5 times a pass. The unlocked look is single words
+       (MAIN_LIVE, the stamp); the decision is re-taken under the lock, so a
+       sample the tick stamps in between is never dropped. */
+    {
+        unsigned int live = MAIN_LIVE, m = 1u;
+        for (i = 0u; i < TGT_ADC_CH_COUNT; i++, m <<= 1) {
+            if ((live & m)
+                && (unsigned int)(hc_tick_ms - ADC_META[2u * i]) > TGT_ADC_FRESH_MS) {
+                HC_ATOMIC_ENTER(ps);
+                if ((MAIN_LIVE & m)
+                    && (unsigned int)(hc_tick_ms - ADC_META[2u * i]) > TGT_ADC_FRESH_MS) {
+                    MAIN_LIVE &= (unsigned int)~m;
+                }
+                HC_ATOMIC_EXIT(ps);
+            }
         }
-        HC_ATOMIC_EXIT(ps);
     }
     /* the S5500 reply is stamped by the CC27 exchange level since
        2026-10-13: read the clock and the stamp as one, like the main ADC */
@@ -98,7 +123,7 @@ void far hc_fresh_service(void)
        while serial work delays the ordinary control raster. */
     /* This service also runs from serial yields. It only releases existing
        ownership; main-loop and serial yields share the guarded control raster. */
-    if (!TGT_KL15_ON()) {
+    if (hc_io_keyoff()) {       /* debounced: a starter dip keeps the throttle */
         if (!hc_etbcal_supervise(ETB_WHY_NOTLIVE)
             && (hc_dbw_bridge_on_f() || hc_dbw_state() != DBW_OFF)) hc_dbw_shutdown(0u);
     } else if (!hc_fresh_ok(HC_AIN_TPS1) || !hc_fresh_ok(HC_AIN_TPS2)) {

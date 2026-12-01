@@ -117,7 +117,7 @@ def main() -> int:
                       for e in F.get("ve_evidence", [])))
     check("the DBW fault is decoded by name",
           any("throttle pair" in e["text"] for e in F.get("dbw_fault", [])))
-    # V97: the wideband per bank - why, faults, the SSC, a flat lambda
+    # 2026-09-29: the wideband per bank - why, faults, the SSC, a flat lambda
     WCOLS = COLS + ["lamWhy", "lamFault", "cjTmo"]
     rows = [base_row(i) for i in range(400)]
     for r in rows:
@@ -163,7 +163,7 @@ def main() -> int:
           any(e["t"] == 9.0 for e in F.get("cj120_ssc_timeout", [])))
     check("wideband: a lambda flat to 0.005 while the throttle moved",
           bool(F.get("lambda_flat")), str(F.get("lambda_flat", ""))[:80])
-    # V97: knock and VVT
+    # 2026-09-29: knock and VVT
     KCOLS = COLS + ["knockState", "knockRetardX10", "knockSelFault",
                     "vvt1State", "vvt1Err", "celState"] + [
         "knock%s%d" % (k, c) for k in ("Cnt", "Level", "Ret", "Ref")
@@ -226,7 +226,7 @@ def main() -> int:
           any(e["t"] == 24.0 for e in F.get("cel_not_driven", [])))
     check("analysis.md written beside the capture",
           (tmp / "events" / "analysis.md").exists())
-    # V98r2 tune check: the car page's VE Table Generator signature (load
+    # 2026-10-02 tune check: the car page's VE Table Generator signature (load
     # axis 15..160 on an alpha-N page, cells at the limit) vs a clean page
     import me711_migrate_calibration as M
     ini_text = (hcpaths.TUNING / "hanicore_me711.ini").read_text(errors="replace")
@@ -290,8 +290,8 @@ V100_CFG = {
 
 
 def v100_session(d: Path, bad=True, profile="max"):
-    """A V100 multi-rate session folder. `bad` injects, in one capture, every
-    defect class the V100 subject checks exist to name; `bad=False` is the
+    """A 2026-10-03 multi-rate session folder. `bad` injects, in one capture, every
+    defect class the 2026-10-03 subject checks exist to name; `bad=False` is the
     negative control - the same shape, a healthy car."""
     N = 200
     fast = []
@@ -329,7 +329,7 @@ def v100_session(d: Path, bad=True, profile="max"):
         if bad:
             r["schedulerLate"] = 2 * i
             r["schedulerMissed"] = i // 10
-            r["schedulerMaxLatency"] = 2642          # 2.11 ms, the V99 worst
+            r["schedulerMaxLatency"] = 2642          # 2.11 ms, the 2026-10-02 worst
             if i >= 100:
                 r["toothCorrections"] = 3
             if i >= 120:
@@ -448,7 +448,7 @@ def v100_session(d: Path, bad=True, profile="max"):
 
 
 def v100_checks():
-    """V100: the multi-rate layout, every subject check, and the negative
+    """2026-10-03: the multi-rate layout, every subject check, and the negative
     control - the same session shape with a healthy car must stay quiet."""
     tmp = Path(tempfile.mkdtemp(prefix="hc_v100_"))
     bad = v100_session(tmp / "bad", bad=True)
@@ -550,7 +550,7 @@ def v100_checks():
     v100_session(ab, bad=True)
     wcsv(ab / "autocal.csv", [
         {"t": round(i * 0.03, 3), "test": "AUTOCAL ETB (full)",
-         # Historical V100 column spelling is accepted without reviving
+         # Historical 2026-10-03 column spelling is accepted without reviving
          # its false interpretation. A complementary TPS2 is independent.
          "adc02_TPSREF": min(1023, round(4.16*(157+7*i))),
          "adc01_TPS1": 157+7*i, "adc03_TPS2": 864-7*i}
@@ -631,9 +631,9 @@ def v100_checks():
 
 
 def session_checks():
-    """V99 BACKWARD COMPATIBILITY: a V99 me711_vehicle_test.py session folder
+    """2026-10-02 BACKWARD COMPATIBILITY: a 2026-10-02 me711_vehicle_test.py session folder
     (fast.csv + events.csv + etb_events.csv + kline.csv, no medium.csv and no
-    V100 metadata) must still analyse, with the V100 fixes intact."""
+    2026-10-03 metadata) must still analyse, with the 2026-10-03 fixes intact."""
     d = Path(tempfile.mkdtemp(prefix="hc_sess_"))
     (d / "metadata.json").write_text(json.dumps({
         "tool": "me711_vehicle_test",

@@ -83,6 +83,41 @@ static void test_steady_and_steps(void)
     printf("tip-out 9 -> 3 ms: under the want, cylinder within %.3f %%\n", w * 100);
 }
 
+/* 2026-11-27, 018DC car: the tip-out share (out_pm). From the same state,
+   a release 9 -> 3 ms with out_pm 500 takes HALF of what the full model
+   takes; out_pm 0 and 1000 are the full model; a tip-in is not touched. */
+static unsigned int first_pulse(unsigned int from_us, unsigned int to_us,
+                                unsigned int out_pm)
+{
+    hctrans_t s;
+    plant_t p = {0.0};
+    hctrans_in_t in = in_of(from_us, 2000u);
+    double cyl;
+    hctrans_reset(&s);
+    s.was_crank = 0u;
+    run(&s, &p, &in, 300, 0, &cyl);       /* steady film at from_us       */
+    in.base_us = to_us;
+    in.out_pm = out_pm;
+    run(&s, &p, &in, 1, 0, &cyl);
+    return s.out;
+}
+
+static void test_tipout_share(void)
+{
+    unsigned int full = first_pulse(9000u, 3000u, 0u);
+    unsigned int full2 = first_pulse(9000u, 3000u, 1000u);
+    unsigned int half = first_pulse(9000u, 3000u, 500u);
+    unsigned int in_full = first_pulse(5000u, 9000u, 0u);
+    unsigned int in_half = first_pulse(5000u, 9000u, 500u);
+    unsigned int expect = (unsigned int)(3000u - (3000u - full) / 2u);
+    printf("tip-out share: release 9 -> 3 ms first pulse %u us (full), %u (50 %%, "
+           "expected %u); tip-in 5 -> 9 ms %u / %u (untouched)\n",
+           full, half, expect, in_full, in_half);
+    assert(full < 3000u && full == full2);
+    assert(half > full && (half + 1u >= expect && half <= expect + 1u));
+    assert(in_half == in_full);
+}
+
 static void test_cut_and_reentry(void)
 {
     hctrans_t s;
@@ -135,7 +170,7 @@ static void test_after_start(void)
         }
     }
     assert(s.as_pm == 0u && s.out == 4000u);
-    /* V98r2: +150 % on a 20 ms pulse is 50 ms, exact - the product passes
+    /* 2026-10-02: +150 % on a 20 ms pulse is 50 ms, exact - the product passes
        the 16-bit quotient the C167's DIVLU can return */
     hctrans_reset(&s);
     in = in_of(20000u, 1000u);
@@ -206,6 +241,7 @@ int main(void)
 {
     test_steady_and_steps();
     test_cut_and_reentry();
+    test_tipout_share();
     test_after_start();
     test_bounds();
     printf("hctrans: ALL PASS\n");

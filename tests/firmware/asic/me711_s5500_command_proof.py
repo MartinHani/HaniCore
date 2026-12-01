@@ -4,11 +4,11 @@ me711_s5500_command_proof.py - does the '!W' window command actually reach the
 firmware and move the window, in the image that will be flashed?
 
     py tests\firmware\asic\me711_s5500_command_proof.py
-    py tests\firmware\asic\me711_s5500_command_proof.py --image <path>      # e.g. frozen V29
+    py tests\firmware\asic\me711_s5500_command_proof.py --image <path>      # e.g. frozen 2026-09-02
 
 WHY THIS EXISTS - THE BENCH, 2026-09-02.
 
-The frozen V29 image was running on the real Cayenne ECU at 57600 with its own
+The frozen 2026-09-02 image was running on the real Cayenne ECU at 57600 with its own
 frozen .ini, and TunerStudio stayed online. Pressing "window at word 12" in the
 S5500 dialog changed nothing: the window base stayed at 4, and NOTHING
 IDENTIFIABLE WENT OUT ON THE WIRE.
@@ -63,7 +63,7 @@ if _DEV:
     LIVE_INI = _DEV[-1]
 
 # Where the window base and the decode index sit in the output-channel block.
-# READ FROM THE .INI, never typed here: that is the whole lesson of the V29
+# READ FROM THE .INI, never typed here: that is the whole lesson of the 2026-09-02
 # contract failure. The .ini is itself generated from the firmware's put16()
 # calls and cross-checked against them by gen_ts_ini_me711.crosscheck().
 FAILS = 0
@@ -129,7 +129,7 @@ def run(image: Path, sends, steps=6_000_000):
     """Feed a sequence of enveloped requests and return the reply payloads."""
     rig = HB.Rig(image, HB.ENTRY_CURRENT, HB.TICK_CURRENT, echo=False)
     # The first request goes in AFTER boot, not at a literal 750 000 steps -
-    # see PI.BOOT_STEPS. V39's append-only store made hc_nvm_boot() cost
+    # see PI.BOOT_STEPS. 2026-09-06's append-only store made hc_nvm_boot() cost
     # 1 187 437 instructions before the supervision link is up, so the old
     # injection point handed these commands to an ECU that was still booting.
     t = PI.BOOT_STEPS

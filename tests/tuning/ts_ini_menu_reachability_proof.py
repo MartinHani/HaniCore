@@ -8,7 +8,7 @@ does not exist.
 
 WHY THIS EXISTS, and it is the third .ini gate written after real hardware.
 
-V37 was flashed. Its `.ini` loaded in real TunerStudio 3.3.01, the main UI
+2026-09-05 was flashed. Its `.ini` loaded in real TunerStudio 3.3.01, the main UI
 opened, the menus worked and every one of 47 gates was green. And the ONE test
 that must be run before this ECU is ever asked to erase a flash sector -
 `hc_nvm_ramtest()`, P0a - could not be reached, because
@@ -49,7 +49,7 @@ WHAT IS PROVEN
   5. and the SRAM execution probe specifically, as a named chain:
 
          top-level "Controller" (Developer diagnostics; "Diagnostics" before
-         the V89 rusEFI-alignment pass)
+         the 2026-09-26 rusEFI-alignment pass)
              -> a menu entry naming hcDiagRamProbe
              -> the hcDiagRamProbe dialog
              -> four commandButtons, one per seed in RAM_PROBE_SEEDS
@@ -97,10 +97,10 @@ import gen_ts_ini_me711 as G           # noqa: E402
 import ts_ini_command_shape_proof as SHAPE   # noqa: E402
 
 REQUIRED_DIAG = [did for did, _t, _c, _n in G.DIAG_DIALOGS]
-# the channels each required dialog shows: a FROZEN .ini (a V89/V91 pair
+# the channels each required dialog shows: a FROZEN .ini (a 2026-09-26/2026-09-27 pair
 # proof) predates dialogs the generator added later, and a dialog whose
 # channels the file does not declare is not a requirement ON THAT FILE - a
-# LEVEL condition read from the file, not a version list (V97: hcDiagDtc)
+# LEVEL condition read from the file, not a version list (2026-09-29: hcDiagDtc)
 REQUIRED_DIAG_CHANNELS = {did: list(chans) for did, _t, _c, chans in G.DIAG_DIALOGS}
 
 
@@ -110,9 +110,9 @@ def declares_channel(text, name):
 PROBE_DIALOG = "hcDiagRamProbe"
 PROBE_SEEDS = list(G.RAM_PROBE_SEEDS)
 PROBE_GAUGES = ("ramProbe", "ramProbeSeed", "ramProbeResult")
-# V89 UI (rusEFI pass): the developer forensics - this probe among them -
+# 2026-09-26 UI (rusEFI pass): the developer forensics - this probe among them -
 # moved to rusEFI's &Controller menu, group "Developer diagnostics".
-# Either home is legitimate; the frozen V37..V89_UI packages carry it under
+# Either home is legitimate; the frozen 2026-09-05..V89_UI packages carry it under
 # Diagnostics and must stay re-provable.
 PROBE_TOP_MENUS = ("Controller", "Diagnostics")
 
@@ -187,7 +187,7 @@ class Model:
 
             # A DECLARATION carries a quoted title and sits at the outer
             # indent; a reference to one is `panel =`. All 43 dialogs, 11
-            # curves and 6 tables in the V37 file follow this exactly.
+            # curves and 6 tables in the 2026-09-05 file follow this exactly.
             m = re.match(r"^\s{0,4}(dialog|curve|table|indicatorPanel|"
                          r"readoutPanel)\s*=\s*(\w+)\s*,", ln)
             if m:
@@ -210,7 +210,7 @@ class Model:
                 self.buttons[cur].append(m.group(1))
                 continue
 
-            # V89 UI: a live value may be a `readout` in a readoutPanel as
+            # 2026-09-26 UI: a live value may be a `readout` in a readoutPanel as
             # well as a `gauge` widget - the same [GaugeConfigurations] entry.
             m = re.match(r"^\s*(?:gauge|readout)\s*=\s*(\w+)", ln)
             if m and cur:
@@ -260,7 +260,7 @@ class Model:
     def within(self, did, table):
         """Everything of `table` (buttons or gauges) a human SEES on dialog
         `did`, following its panels transitively - TunerStudio draws a nested
-        panel inside the dialog that names it. V89 split dialogs into column
+        panel inside the dialog that names it. 2026-09-26 split dialogs into column
         panels; a check that read only the dialog's own lines would call a
         button in its second column missing."""
         out, seen, work = [], set(), [did]
@@ -322,8 +322,8 @@ def check(text, verbose=True, user=False):
             continue
         chans = REQUIRED_DIAG_CHANNELS.get(did, [])
         # 2026-10-12: its DEFINING (first) channel, not any of them - the
-        # V102 fuel-model page lists airMgX10 too, which every frozen release
-        # declares, so V89/V91 were held to a page that did not exist yet.
+        # 2026-10-04 fuel-model page lists airMgX10 too, which every frozen release
+        # declares, so 2026-09-26/2026-09-27 were held to a page that did not exist yet.
         if chans and not declares_channel(text, chans[0]):
             continue                 # this file predates the page
         if did not in m.decl:
@@ -408,7 +408,7 @@ def self_test(text):
         print("             That IS the defect; see the failures above.")
         return False
     line = ents[0]
-    # The entry may be a top-level subMenu or (since the V89 rusEFI pass, in
+    # The entry may be a top-level subMenu or (since the 2026-09-26 rusEFI pass, in
     # Controller / Developer diagnostics) a groupChildMenu: mutate the line
     # that is really there, whatever its keyword and indent.
     found = re.search(r'^[ \t]*(?:subMenu|groupChildMenu)[ \t]*=[ \t]*%s[ \t]*,'

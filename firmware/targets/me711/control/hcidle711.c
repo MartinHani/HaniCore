@@ -6,7 +6,7 @@
  * COMPILED MOD167 MEDIUM (FCODE) WITH hcfarbridge.h FIRST (page reads and
  * hc_dbw_pedal_x10 through the far thunks in hcfar_me711.c).
  *
- * Until V97 nothing read CAL_IDLE_*: idle air was the pedal map at 0 %
+ * Until 2026-09-29 nothing read CAL_IDLE_*: idle air was the pedal map at 0 %
  * pedal, floored by dbwMinX10. With idleEnable 0 (every preset) the floor
  * is 0 and hc_dbw.c behaves exactly as before.
  *
@@ -57,7 +57,7 @@ unsigned int hc_idle_target_rpm;
 static unsigned int acc_ms;
 static unsigned int tim_run_ms;     /* running since start, for idle spark */
 /* THE MAIN LOOP PASSES tick_ms - THE UPTIME, not an elapsed time (every
-   service here takes now_ms, like hc_fuelpump_service()). V97 first passed
+   service here takes now_ms, like hc_fuelpump_service()). 2026-09-29 first passed
    it as elapsed ms: the controllers stepped on every pass with a huge dt,
    which me711_boot_test caught as a 34 % slower main loop. */
 static unsigned int last_ms;
@@ -252,8 +252,10 @@ void far hc_idle_service(unsigned int now_ms)
     }
     {
         hcidle_tcfg_t tc;
+        /* hcidle_closed_arg(): 1 closed, 2 the catch (CLOSED | DASH, a
+           falling engine under the dashpot - no soft entry), 0 otherwise */
         unsigned char idling = c.enabled
-            ? (unsigned char)((hc_idl.state & HCIDLE_S_CLOSED) != 0u)
+            ? hcidle_closed_arg(hc_idl.state)
             : (unsigned char)(in.rpm != 0u && !in.cranking
                               && tim_run_ms >= c.start_ms
                               && in.pedal_x10 <= c.pedal_x10

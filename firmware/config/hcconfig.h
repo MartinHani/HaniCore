@@ -240,7 +240,11 @@
 #define CFG_FAULT_REV           0x0040  /* rev limits inconsistent          */
 #define CFG_FAULT_VERSION       0x0080
 
+#if defined(__C166__)
+unsigned int  far hc_cfg_faults(void);   /* FCODE: hc_config_manager.c */
+#else
 unsigned int  hc_cfg_faults(void);
+#endif
 
 /* ================================ the tables ============================
  *
@@ -303,7 +307,7 @@ unsigned int  hc_cfg_faults(void);
  * read path for the ASIC and the stock image gave no evidence of one, so
  * rather than guess at a peripheral protocol this is a CHANNEL SELECTOR:
  *
- *   0xFF  no sensor - the error bit is set and IAT reads -40 C (V97;
+ *   0xFF  no sensor - the error bit is set and IAT reads -40 C (2026-09-29;
  *         CAL_IAT_DEFAULT is stored but no longer read)
  *   0..15 the analog channel the sensor is actually wired to
  *
@@ -501,7 +505,7 @@ unsigned int  hc_cfg_faults(void);
  *
  * ONE reserved region, generated. Everything above this line is the layout
  * this firmware has always had, and NOT ONE BYTE OF IT MOVES: every image
- * already flashed, the frozen V26 bench bundle and every .ini shipped with
+ * already flashed, the frozen 2026-09-01 bench bundle and every .ini shipped with
  * them keep working exactly as they did.
  *
  * What lives here is the part of the configuration that describes the ENGINE

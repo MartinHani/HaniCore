@@ -97,7 +97,7 @@
 /* ITEM { 2575u,   101u, 1u } pinMap */
 /* ITEM { 2577u,    93u, 1u } pinClt */
 /* ITEM { 2578u,    85u, 1u } pinIat */
-/* ITEM { 2536u,     0u, 1u } injStrategy */
+/* ITEM { 2536u,     2u, 1u } injStrategy */
 /* ITEM { 2537u,     1u, 1u } ignStrategy */
 /* ITEM { 2730u,     1u, 1u } injTimingMode */
 /* ITEM {   58u,  4400u, 2u } injStartDegX10 */
@@ -172,18 +172,18 @@
 /* ITEM { 1316u,  9602u, 2u } iatSensVal[15] */
 /* ITEM { 2593u,   104u, 1u } pinBoost */
 /* ITEM { 2510u,  1781u, 2u } displacementCc */
-/* ITEM { 2638u,   301u, 2u } injFlowCcMin */
+/* ITEM { 2638u,   290u, 2u } injFlowCcMin */
 /* ITEM { 2640u,   300u, 2u } injRefPressureKpa */
 /* ITEM { 3833u,     1u, 1u } injPressMode */
-/* ITEM { 3834u,   300u, 2u } fuelRegKpa */
-/* ITEM { 1136u,  1877u, 2u } deadtimeVal[0] */
-/* ITEM { 1138u,  1850u, 2u } deadtimeVal[1] */
-/* ITEM { 1140u,  1085u, 2u } deadtimeVal[2] */
-/* ITEM { 1142u,   685u, 2u } deadtimeVal[3] */
-/* ITEM { 1144u,   557u, 2u } deadtimeVal[4] */
-/* ITEM { 1146u,   437u, 2u } deadtimeVal[5] */
-/* ITEM { 1148u,   267u, 2u } deadtimeVal[6] */
-/* ITEM { 1150u,   267u, 2u } deadtimeVal[7] */
+/* ITEM { 3834u,   400u, 2u } fuelRegKpa */
+/* ITEM { 1136u,  2029u, 2u } deadtimeVal[0] */
+/* ITEM { 1138u,  2002u, 2u } deadtimeVal[1] */
+/* ITEM { 1140u,  1237u, 2u } deadtimeVal[2] */
+/* ITEM { 1142u,   837u, 2u } deadtimeVal[3] */
+/* ITEM { 1144u,   709u, 2u } deadtimeVal[4] */
+/* ITEM { 1146u,   589u, 2u } deadtimeVal[5] */
+/* ITEM { 1148u,   419u, 2u } deadtimeVal[6] */
+/* ITEM { 1150u,   419u, 2u } deadtimeVal[7] */
 /* ITEM { 1120u,  1000u, 2u } dwellBattVal[0] */
 /* ITEM { 1122u,   800u, 2u } dwellBattVal[1] */
 /* ITEM { 1124u,   420u, 2u } dwellBattVal[2] */
@@ -239,282 +239,282 @@
 /* ITEM {  698u,   400u, 2u } fuelLoadAx[13] */
 /* ITEM {  700u,   500u, 2u } fuelLoadAx[14] */
 /* ITEM {  702u,  1000u, 2u } fuelLoadAx[15] */
-/* ITEM {  128u,    90u, 2u } veTable[0] */
-/* ITEM {  130u,    48u, 2u } veTable[1] */
-/* ITEM {  132u,    32u, 2u } veTable[2] */
+/* ITEM {  128u,    88u, 2u } veTable[0] */
+/* ITEM {  130u,    47u, 2u } veTable[1] */
+/* ITEM {  132u,    31u, 2u } veTable[2] */
 /* ITEM {  134u,    24u, 2u } veTable[3] */
 /* ITEM {  136u,    20u, 2u } veTable[4] */
-/* ITEM {  138u,    16u, 2u } veTable[5] */
+/* ITEM {  138u,    15u, 2u } veTable[5] */
 /* ITEM {  140u,    14u, 2u } veTable[6] */
 /* ITEM {  142u,    12u, 2u } veTable[7] */
 /* ITEM {  144u,    11u, 2u } veTable[8] */
 /* ITEM {  146u,    10u, 2u } veTable[9] */
-/* ITEM {  148u,     9u, 2u } veTable[10] */
+/* ITEM {  148u,     8u, 2u } veTable[10] */
 /* ITEM {  150u,     8u, 2u } veTable[11] */
 /* ITEM {  152u,     8u, 2u } veTable[12] */
 /* ITEM {  154u,     7u, 2u } veTable[13] */
 /* ITEM {  156u,     7u, 2u } veTable[14] */
 /* ITEM {  158u,     6u, 2u } veTable[15] */
-/* ITEM {  160u,   181u, 2u } veTable[16] */
-/* ITEM {  162u,    95u, 2u } veTable[17] */
-/* ITEM {  164u,    64u, 2u } veTable[18] */
-/* ITEM {  166u,    48u, 2u } veTable[19] */
-/* ITEM {  168u,    39u, 2u } veTable[20] */
-/* ITEM {  170u,    32u, 2u } veTable[21] */
-/* ITEM {  172u,    28u, 2u } veTable[22] */
+/* ITEM {  160u,   156u, 2u } veTable[16] */
+/* ITEM {  162u,    80u, 2u } veTable[17] */
+/* ITEM {  164u,    63u, 2u } veTable[18] */
+/* ITEM {  166u,    47u, 2u } veTable[19] */
+/* ITEM {  168u,    38u, 2u } veTable[20] */
+/* ITEM {  170u,    31u, 2u } veTable[21] */
+/* ITEM {  172u,    27u, 2u } veTable[22] */
 /* ITEM {  174u,    24u, 2u } veTable[23] */
-/* ITEM {  176u,    22u, 2u } veTable[24] */
+/* ITEM {  176u,    21u, 2u } veTable[24] */
 /* ITEM {  178u,    20u, 2u } veTable[25] */
 /* ITEM {  180u,    18u, 2u } veTable[26] */
-/* ITEM {  182u,    16u, 2u } veTable[27] */
-/* ITEM {  184u,    15u, 2u } veTable[28] */
+/* ITEM {  182u,    15u, 2u } veTable[27] */
+/* ITEM {  184u,    14u, 2u } veTable[28] */
 /* ITEM {  186u,    14u, 2u } veTable[29] */
 /* ITEM {  188u,    13u, 2u } veTable[30] */
 /* ITEM {  190u,    12u, 2u } veTable[31] */
-/* ITEM {  192u,   301u, 2u } veTable[32] */
-/* ITEM {  194u,   159u, 2u } veTable[33] */
-/* ITEM {  196u,   106u, 2u } veTable[34] */
-/* ITEM {  198u,    79u, 2u } veTable[35] */
-/* ITEM {  200u,    64u, 2u } veTable[36] */
-/* ITEM {  202u,    53u, 2u } veTable[37] */
-/* ITEM {  204u,    46u, 2u } veTable[38] */
-/* ITEM {  206u,    40u, 2u } veTable[39] */
+/* ITEM {  192u,   201u, 2u } veTable[32] */
+/* ITEM {  194u,   120u, 2u } veTable[33] */
+/* ITEM {  196u,   104u, 2u } veTable[34] */
+/* ITEM {  198u,    77u, 2u } veTable[35] */
+/* ITEM {  200u,    63u, 2u } veTable[36] */
+/* ITEM {  202u,    52u, 2u } veTable[37] */
+/* ITEM {  204u,    45u, 2u } veTable[38] */
+/* ITEM {  206u,    39u, 2u } veTable[39] */
 /* ITEM {  208u,    36u, 2u } veTable[40] */
-/* ITEM {  210u,    32u, 2u } veTable[41] */
-/* ITEM {  212u,    29u, 2u } veTable[42] */
-/* ITEM {  214u,    27u, 2u } veTable[43] */
+/* ITEM {  210u,    31u, 2u } veTable[41] */
+/* ITEM {  212u,    28u, 2u } veTable[42] */
+/* ITEM {  214u,    26u, 2u } veTable[43] */
 /* ITEM {  216u,    25u, 2u } veTable[44] */
 /* ITEM {  218u,    23u, 2u } veTable[45] */
-/* ITEM {  220u,    21u, 2u } veTable[46] */
+/* ITEM {  220u,    20u, 2u } veTable[46] */
 /* ITEM {  222u,    20u, 2u } veTable[47] */
-/* ITEM {  224u,   444u, 2u } veTable[48] */
-/* ITEM {  226u,   234u, 2u } veTable[49] */
-/* ITEM {  228u,   157u, 2u } veTable[50] */
-/* ITEM {  230u,   118u, 2u } veTable[51] */
-/* ITEM {  232u,    95u, 2u } veTable[52] */
-/* ITEM {  234u,    79u, 2u } veTable[53] */
-/* ITEM {  236u,    68u, 2u } veTable[54] */
-/* ITEM {  238u,    60u, 2u } veTable[55] */
-/* ITEM {  240u,    53u, 2u } veTable[56] */
-/* ITEM {  242u,    48u, 2u } veTable[57] */
-/* ITEM {  244u,    44u, 2u } veTable[58] */
-/* ITEM {  246u,    40u, 2u } veTable[59] */
+/* ITEM {  224u,   310u, 2u } veTable[48] */
+/* ITEM {  226u,   180u, 2u } veTable[49] */
+/* ITEM {  228u,   144u, 2u } veTable[50] */
+/* ITEM {  230u,   116u, 2u } veTable[51] */
+/* ITEM {  232u,    94u, 2u } veTable[52] */
+/* ITEM {  234u,    77u, 2u } veTable[53] */
+/* ITEM {  236u,    67u, 2u } veTable[54] */
+/* ITEM {  238u,    59u, 2u } veTable[55] */
+/* ITEM {  240u,    52u, 2u } veTable[56] */
+/* ITEM {  242u,    47u, 2u } veTable[57] */
+/* ITEM {  244u,    43u, 2u } veTable[58] */
+/* ITEM {  246u,    39u, 2u } veTable[59] */
 /* ITEM {  248u,    37u, 2u } veTable[60] */
-/* ITEM {  250u,    34u, 2u } veTable[61] */
-/* ITEM {  252u,    32u, 2u } veTable[62] */
+/* ITEM {  250u,    33u, 2u } veTable[61] */
+/* ITEM {  252u,    31u, 2u } veTable[62] */
 /* ITEM {  254u,    30u, 2u } veTable[63] */
-/* ITEM {  256u,   557u, 2u } veTable[64] */
-/* ITEM {  258u,   309u, 2u } veTable[65] */
-/* ITEM {  260u,   209u, 2u } veTable[66] */
-/* ITEM {  262u,   157u, 2u } veTable[67] */
-/* ITEM {  264u,   126u, 2u } veTable[68] */
-/* ITEM {  266u,   105u, 2u } veTable[69] */
-/* ITEM {  268u,    90u, 2u } veTable[70] */
-/* ITEM {  270u,    79u, 2u } veTable[71] */
-/* ITEM {  272u,    71u, 2u } veTable[72] */
-/* ITEM {  274u,    64u, 2u } veTable[73] */
-/* ITEM {  276u,    58u, 2u } veTable[74] */
-/* ITEM {  278u,    53u, 2u } veTable[75] */
-/* ITEM {  280u,    49u, 2u } veTable[76] */
-/* ITEM {  282u,    46u, 2u } veTable[77] */
-/* ITEM {  284u,    43u, 2u } veTable[78] */
-/* ITEM {  286u,    40u, 2u } veTable[79] */
-/* ITEM {  288u,   680u, 2u } veTable[80] */
-/* ITEM {  290u,   448u, 2u } veTable[81] */
-/* ITEM {  292u,   302u, 2u } veTable[82] */
-/* ITEM {  294u,   226u, 2u } veTable[83] */
+/* ITEM {  256u,   531u, 2u } veTable[64] */
+/* ITEM {  258u,   280u, 2u } veTable[65] */
+/* ITEM {  260u,   171u, 2u } veTable[66] */
+/* ITEM {  262u,   143u, 2u } veTable[67] */
+/* ITEM {  264u,   120u, 2u } veTable[68] */
+/* ITEM {  266u,   103u, 2u } veTable[69] */
+/* ITEM {  268u,    88u, 2u } veTable[70] */
+/* ITEM {  270u,    77u, 2u } veTable[71] */
+/* ITEM {  272u,    70u, 2u } veTable[72] */
+/* ITEM {  274u,    63u, 2u } veTable[73] */
+/* ITEM {  276u,    57u, 2u } veTable[74] */
+/* ITEM {  278u,    52u, 2u } veTable[75] */
+/* ITEM {  280u,    48u, 2u } veTable[76] */
+/* ITEM {  282u,    45u, 2u } veTable[77] */
+/* ITEM {  284u,    42u, 2u } veTable[78] */
+/* ITEM {  286u,    39u, 2u } veTable[79] */
+/* ITEM {  288u,   739u, 2u } veTable[80] */
+/* ITEM {  290u,   427u, 2u } veTable[81] */
+/* ITEM {  292u,   226u, 2u } veTable[82] */
+/* ITEM {  294u,   206u, 2u } veTable[83] */
 /* ITEM {  296u,   181u, 2u } veTable[84] */
-/* ITEM {  298u,   152u, 2u } veTable[85] */
-/* ITEM {  300u,   130u, 2u } veTable[86] */
-/* ITEM {  302u,   113u, 2u } veTable[87] */
-/* ITEM {  304u,   100u, 2u } veTable[88] */
-/* ITEM {  306u,    90u, 2u } veTable[89] */
-/* ITEM {  308u,    83u, 2u } veTable[90] */
-/* ITEM {  310u,    76u, 2u } veTable[91] */
-/* ITEM {  312u,    70u, 2u } veTable[92] */
-/* ITEM {  314u,    65u, 2u } veTable[93] */
-/* ITEM {  316u,    61u, 2u } veTable[94] */
-/* ITEM {  318u,    57u, 2u } veTable[95] */
-/* ITEM {  320u,   741u, 2u } veTable[96] */
-/* ITEM {  322u,   559u, 2u } veTable[97] */
-/* ITEM {  324u,   395u, 2u } veTable[98] */
-/* ITEM {  326u,   296u, 2u } veTable[99] */
-/* ITEM {  328u,   237u, 2u } veTable[100] */
-/* ITEM {  330u,   198u, 2u } veTable[101] */
-/* ITEM {  332u,   169u, 2u } veTable[102] */
+/* ITEM {  298u,   150u, 2u } veTable[85] */
+/* ITEM {  300u,   128u, 2u } veTable[86] */
+/* ITEM {  302u,   110u, 2u } veTable[87] */
+/* ITEM {  304u,    98u, 2u } veTable[88] */
+/* ITEM {  306u,    88u, 2u } veTable[89] */
+/* ITEM {  308u,    82u, 2u } veTable[90] */
+/* ITEM {  310u,    75u, 2u } veTable[91] */
+/* ITEM {  312u,    69u, 2u } veTable[92] */
+/* ITEM {  314u,    64u, 2u } veTable[93] */
+/* ITEM {  316u,    60u, 2u } veTable[94] */
+/* ITEM {  318u,    56u, 2u } veTable[95] */
+/* ITEM {  320u,   817u, 2u } veTable[96] */
+/* ITEM {  322u,   542u, 2u } veTable[97] */
+/* ITEM {  324u,   339u, 2u } veTable[98] */
+/* ITEM {  326u,   227u, 2u } veTable[99] */
+/* ITEM {  328u,   183u, 2u } veTable[100] */
+/* ITEM {  330u,   162u, 2u } veTable[101] */
+/* ITEM {  332u,   158u, 2u } veTable[102] */
 /* ITEM {  334u,   146u, 2u } veTable[103] */
-/* ITEM {  336u,   129u, 2u } veTable[104] */
-/* ITEM {  338u,   117u, 2u } veTable[105] */
-/* ITEM {  340u,   108u, 2u } veTable[106] */
-/* ITEM {  342u,    99u, 2u } veTable[107] */
-/* ITEM {  344u,    91u, 2u } veTable[108] */
-/* ITEM {  346u,    85u, 2u } veTable[109] */
-/* ITEM {  348u,    79u, 2u } veTable[110] */
-/* ITEM {  350u,    74u, 2u } veTable[111] */
-/* ITEM {  352u,   799u, 2u } veTable[112] */
-/* ITEM {  354u,   695u, 2u } veTable[113] */
-/* ITEM {  356u,   567u, 2u } veTable[114] */
-/* ITEM {  358u,   444u, 2u } veTable[115] */
-/* ITEM {  360u,   358u, 2u } veTable[116] */
-/* ITEM {  362u,   302u, 2u } veTable[117] */
-/* ITEM {  364u,   260u, 2u } veTable[118] */
-/* ITEM {  366u,   228u, 2u } veTable[119] */
-/* ITEM {  368u,   203u, 2u } veTable[120] */
-/* ITEM {  370u,   181u, 2u } veTable[121] */
-/* ITEM {  372u,   163u, 2u } veTable[122] */
+/* ITEM {  336u,   127u, 2u } veTable[104] */
+/* ITEM {  338u,   115u, 2u } veTable[105] */
+/* ITEM {  340u,   106u, 2u } veTable[106] */
+/* ITEM {  342u,    97u, 2u } veTable[107] */
+/* ITEM {  344u,    89u, 2u } veTable[108] */
+/* ITEM {  346u,    83u, 2u } veTable[109] */
+/* ITEM {  348u,    77u, 2u } veTable[110] */
+/* ITEM {  350u,    72u, 2u } veTable[111] */
+/* ITEM {  352u,   872u, 2u } veTable[112] */
+/* ITEM {  354u,   757u, 2u } veTable[113] */
+/* ITEM {  356u,   532u, 2u } veTable[114] */
+/* ITEM {  358u,   419u, 2u } veTable[115] */
+/* ITEM {  360u,   339u, 2u } veTable[116] */
+/* ITEM {  362u,   234u, 2u } veTable[117] */
+/* ITEM {  364u,   243u, 2u } veTable[118] */
+/* ITEM {  366u,   213u, 2u } veTable[119] */
+/* ITEM {  368u,   209u, 2u } veTable[120] */
+/* ITEM {  370u,   185u, 2u } veTable[121] */
+/* ITEM {  372u,   164u, 2u } veTable[122] */
 /* ITEM {  374u,   148u, 2u } veTable[123] */
-/* ITEM {  376u,   136u, 2u } veTable[124] */
-/* ITEM {  378u,   126u, 2u } veTable[125] */
-/* ITEM {  380u,   117u, 2u } veTable[126] */
-/* ITEM {  382u,   110u, 2u } veTable[127] */
-/* ITEM {  384u,   820u, 2u } veTable[128] */
-/* ITEM {  386u,   758u, 2u } veTable[129] */
-/* ITEM {  388u,   671u, 2u } veTable[130] */
-/* ITEM {  390u,   578u, 2u } veTable[131] */
-/* ITEM {  392u,   492u, 2u } veTable[132] */
-/* ITEM {  394u,   423u, 2u } veTable[133] */
-/* ITEM {  396u,   369u, 2u } veTable[134] */
-/* ITEM {  398u,   325u, 2u } veTable[135] */
-/* ITEM {  400u,   290u, 2u } veTable[136] */
-/* ITEM {  402u,   260u, 2u } veTable[137] */
-/* ITEM {  404u,   235u, 2u } veTable[138] */
-/* ITEM {  406u,   212u, 2u } veTable[139] */
-/* ITEM {  408u,   192u, 2u } veTable[140] */
-/* ITEM {  410u,   178u, 2u } veTable[141] */
-/* ITEM {  412u,   166u, 2u } veTable[142] */
-/* ITEM {  414u,   156u, 2u } veTable[143] */
-/* ITEM {  416u,   833u, 2u } veTable[144] */
-/* ITEM {  418u,   799u, 2u } veTable[145] */
-/* ITEM {  420u,   745u, 2u } veTable[146] */
-/* ITEM {  422u,   684u, 2u } veTable[147] */
-/* ITEM {  424u,   611u, 2u } veTable[148] */
-/* ITEM {  426u,   541u, 2u } veTable[149] */
-/* ITEM {  428u,   479u, 2u } veTable[150] */
-/* ITEM {  430u,   428u, 2u } veTable[151] */
-/* ITEM {  432u,   387u, 2u } veTable[152] */
-/* ITEM {  434u,   351u, 2u } veTable[153] */
-/* ITEM {  436u,   322u, 2u } veTable[154] */
-/* ITEM {  438u,   291u, 2u } veTable[155] */
-/* ITEM {  440u,   264u, 2u } veTable[156] */
-/* ITEM {  442u,   244u, 2u } veTable[157] */
-/* ITEM {  444u,   228u, 2u } veTable[158] */
-/* ITEM {  446u,   214u, 2u } veTable[159] */
-/* ITEM {  448u,   841u, 2u } veTable[160] */
-/* ITEM {  450u,   826u, 2u } veTable[161] */
-/* ITEM {  452u,   798u, 2u } veTable[162] */
-/* ITEM {  454u,   767u, 2u } veTable[163] */
-/* ITEM {  456u,   718u, 2u } veTable[164] */
-/* ITEM {  458u,   665u, 2u } veTable[165] */
-/* ITEM {  460u,   613u, 2u } veTable[166] */
-/* ITEM {  462u,   561u, 2u } veTable[167] */
-/* ITEM {  464u,   514u, 2u } veTable[168] */
-/* ITEM {  466u,   473u, 2u } veTable[169] */
-/* ITEM {  468u,   437u, 2u } veTable[170] */
-/* ITEM {  470u,   397u, 2u } veTable[171] */
-/* ITEM {  472u,   363u, 2u } veTable[172] */
-/* ITEM {  474u,   337u, 2u } veTable[173] */
-/* ITEM {  476u,   315u, 2u } veTable[174] */
-/* ITEM {  478u,   295u, 2u } veTable[175] */
-/* ITEM {  480u,   845u, 2u } veTable[176] */
-/* ITEM {  482u,   841u, 2u } veTable[177] */
-/* ITEM {  484u,   829u, 2u } veTable[178] */
-/* ITEM {  486u,   819u, 2u } veTable[179] */
-/* ITEM {  488u,   796u, 2u } veTable[180] */
-/* ITEM {  490u,   773u, 2u } veTable[181] */
-/* ITEM {  492u,   750u, 2u } veTable[182] */
-/* ITEM {  494u,   715u, 2u } veTable[183] */
-/* ITEM {  496u,   678u, 2u } veTable[184] */
-/* ITEM {  498u,   640u, 2u } veTable[185] */
-/* ITEM {  500u,   596u, 2u } veTable[186] */
-/* ITEM {  502u,   551u, 2u } veTable[187] */
-/* ITEM {  504u,   509u, 2u } veTable[188] */
-/* ITEM {  506u,   474u, 2u } veTable[189] */
-/* ITEM {  508u,   443u, 2u } veTable[190] */
-/* ITEM {  510u,   416u, 2u } veTable[191] */
-/* ITEM {  512u,   847u, 2u } veTable[192] */
-/* ITEM {  514u,   846u, 2u } veTable[193] */
-/* ITEM {  516u,   840u, 2u } veTable[194] */
-/* ITEM {  518u,   838u, 2u } veTable[195] */
-/* ITEM {  520u,   825u, 2u } veTable[196] */
-/* ITEM {  522u,   814u, 2u } veTable[197] */
-/* ITEM {  524u,   804u, 2u } veTable[198] */
-/* ITEM {  526u,   778u, 2u } veTable[199] */
-/* ITEM {  528u,   752u, 2u } veTable[200] */
-/* ITEM {  530u,   732u, 2u } veTable[201] */
-/* ITEM {  532u,   708u, 2u } veTable[202] */
-/* ITEM {  534u,   669u, 2u } veTable[203] */
-/* ITEM {  536u,   632u, 2u } veTable[204] */
-/* ITEM {  538u,   599u, 2u } veTable[205] */
-/* ITEM {  540u,   569u, 2u } veTable[206] */
-/* ITEM {  542u,   540u, 2u } veTable[207] */
-/* ITEM {  544u,   848u, 2u } veTable[208] */
-/* ITEM {  546u,   852u, 2u } veTable[209] */
-/* ITEM {  548u,   851u, 2u } veTable[210] */
-/* ITEM {  550u,   857u, 2u } veTable[211] */
-/* ITEM {  552u,   856u, 2u } veTable[212] */
-/* ITEM {  554u,   860u, 2u } veTable[213] */
-/* ITEM {  556u,   868u, 2u } veTable[214] */
-/* ITEM {  558u,   859u, 2u } veTable[215] */
-/* ITEM {  560u,   851u, 2u } veTable[216] */
-/* ITEM {  562u,   854u, 2u } veTable[217] */
-/* ITEM {  564u,   854u, 2u } veTable[218] */
-/* ITEM {  566u,   826u, 2u } veTable[219] */
-/* ITEM {  568u,   798u, 2u } veTable[220] */
-/* ITEM {  570u,   776u, 2u } veTable[221] */
-/* ITEM {  572u,   755u, 2u } veTable[222] */
-/* ITEM {  574u,   734u, 2u } veTable[223] */
-/* ITEM {  576u,   849u, 2u } veTable[224] */
-/* ITEM {  578u,   853u, 2u } veTable[225] */
-/* ITEM {  580u,   854u, 2u } veTable[226] */
-/* ITEM {  582u,   863u, 2u } veTable[227] */
-/* ITEM {  584u,   864u, 2u } veTable[228] */
-/* ITEM {  586u,   872u, 2u } veTable[229] */
-/* ITEM {  588u,   885u, 2u } veTable[230] */
-/* ITEM {  590u,   881u, 2u } veTable[231] */
-/* ITEM {  592u,   879u, 2u } veTable[232] */
-/* ITEM {  594u,   891u, 2u } veTable[233] */
-/* ITEM {  596u,   899u, 2u } veTable[234] */
-/* ITEM {  598u,   876u, 2u } veTable[235] */
-/* ITEM {  600u,   853u, 2u } veTable[236] */
-/* ITEM {  602u,   836u, 2u } veTable[237] */
-/* ITEM {  604u,   822u, 2u } veTable[238] */
-/* ITEM {  606u,   806u, 2u } veTable[239] */
-/* ITEM {  608u,   850u, 2u } veTable[240] */
-/* ITEM {  610u,   856u, 2u } veTable[241] */
-/* ITEM {  612u,   858u, 2u } veTable[242] */
-/* ITEM {  614u,   869u, 2u } veTable[243] */
-/* ITEM {  616u,   874u, 2u } veTable[244] */
-/* ITEM {  618u,   888u, 2u } veTable[245] */
-/* ITEM {  620u,   909u, 2u } veTable[246] */
-/* ITEM {  622u,   912u, 2u } veTable[247] */
-/* ITEM {  624u,   919u, 2u } veTable[248] */
-/* ITEM {  626u,   943u, 2u } veTable[249] */
-/* ITEM {  628u,   967u, 2u } veTable[250] */
-/* ITEM {  630u,   952u, 2u } veTable[251] */
-/* ITEM {  632u,   938u, 2u } veTable[252] */
-/* ITEM {  634u,   932u, 2u } veTable[253] */
-/* ITEM {  636u,   929u, 2u } veTable[254] */
-/* ITEM {  638u,   926u, 2u } veTable[255] */
+/* ITEM {  376u,   134u, 2u } veTable[124] */
+/* ITEM {  378u,   123u, 2u } veTable[125] */
+/* ITEM {  380u,   115u, 2u } veTable[126] */
+/* ITEM {  382u,   108u, 2u } veTable[127] */
+/* ITEM {  384u,   904u, 2u } veTable[128] */
+/* ITEM {  386u,   834u, 2u } veTable[129] */
+/* ITEM {  388u,   738u, 2u } veTable[130] */
+/* ITEM {  390u,   609u, 2u } veTable[131] */
+/* ITEM {  392u,   508u, 2u } veTable[132] */
+/* ITEM {  394u,   461u, 2u } veTable[133] */
+/* ITEM {  396u,   402u, 2u } veTable[134] */
+/* ITEM {  398u,   352u, 2u } veTable[135] */
+/* ITEM {  400u,   314u, 2u } veTable[136] */
+/* ITEM {  402u,   280u, 2u } veTable[137] */
+/* ITEM {  404u,   252u, 2u } veTable[138] */
+/* ITEM {  406u,   227u, 2u } veTable[139] */
+/* ITEM {  408u,   205u, 2u } veTable[140] */
+/* ITEM {  410u,   190u, 2u } veTable[141] */
+/* ITEM {  412u,   176u, 2u } veTable[142] */
+/* ITEM {  414u,   165u, 2u } veTable[143] */
+/* ITEM {  416u,   918u, 2u } veTable[144] */
+/* ITEM {  418u,   880u, 2u } veTable[145] */
+/* ITEM {  420u,   820u, 2u } veTable[146] */
+/* ITEM {  422u,   752u, 2u } veTable[147] */
+/* ITEM {  424u,   671u, 2u } veTable[148] */
+/* ITEM {  426u,   593u, 2u } veTable[149] */
+/* ITEM {  428u,   524u, 2u } veTable[150] */
+/* ITEM {  430u,   467u, 2u } veTable[151] */
+/* ITEM {  432u,   422u, 2u } veTable[152] */
+/* ITEM {  434u,   381u, 2u } veTable[153] */
+/* ITEM {  436u,   350u, 2u } veTable[154] */
+/* ITEM {  438u,   315u, 2u } veTable[155] */
+/* ITEM {  440u,   285u, 2u } veTable[156] */
+/* ITEM {  442u,   263u, 2u } veTable[157] */
+/* ITEM {  444u,   245u, 2u } veTable[158] */
+/* ITEM {  446u,   229u, 2u } veTable[159] */
+/* ITEM {  448u,   927u, 2u } veTable[160] */
+/* ITEM {  450u,   910u, 2u } veTable[161] */
+/* ITEM {  452u,   879u, 2u } veTable[162] */
+/* ITEM {  454u,   845u, 2u } veTable[163] */
+/* ITEM {  456u,   790u, 2u } veTable[164] */
+/* ITEM {  458u,   731u, 2u } veTable[165] */
+/* ITEM {  460u,   673u, 2u } veTable[166] */
+/* ITEM {  462u,   615u, 2u } veTable[167] */
+/* ITEM {  464u,   563u, 2u } veTable[168] */
+/* ITEM {  466u,   517u, 2u } veTable[169] */
+/* ITEM {  468u,   478u, 2u } veTable[170] */
+/* ITEM {  470u,   432u, 2u } veTable[171] */
+/* ITEM {  472u,   395u, 2u } veTable[172] */
+/* ITEM {  474u,   366u, 2u } veTable[173] */
+/* ITEM {  476u,   342u, 2u } veTable[174] */
+/* ITEM {  478u,   320u, 2u } veTable[175] */
+/* ITEM {  480u,   931u, 2u } veTable[176] */
+/* ITEM {  482u,   927u, 2u } veTable[177] */
+/* ITEM {  484u,   913u, 2u } veTable[178] */
+/* ITEM {  486u,   903u, 2u } veTable[179] */
+/* ITEM {  488u,   877u, 2u } veTable[180] */
+/* ITEM {  490u,   852u, 2u } veTable[181] */
+/* ITEM {  492u,   826u, 2u } veTable[182] */
+/* ITEM {  494u,   787u, 2u } veTable[183] */
+/* ITEM {  496u,   746u, 2u } veTable[184] */
+/* ITEM {  498u,   703u, 2u } veTable[185] */
+/* ITEM {  500u,   654u, 2u } veTable[186] */
+/* ITEM {  502u,   604u, 2u } veTable[187] */
+/* ITEM {  504u,   558u, 2u } veTable[188] */
+/* ITEM {  506u,   518u, 2u } veTable[189] */
+/* ITEM {  508u,   484u, 2u } veTable[190] */
+/* ITEM {  510u,   454u, 2u } veTable[191] */
+/* ITEM {  512u,   933u, 2u } veTable[192] */
+/* ITEM {  514u,   932u, 2u } veTable[193] */
+/* ITEM {  516u,   926u, 2u } veTable[194] */
+/* ITEM {  518u,   924u, 2u } veTable[195] */
+/* ITEM {  520u,   909u, 2u } veTable[196] */
+/* ITEM {  522u,   897u, 2u } veTable[197] */
+/* ITEM {  524u,   885u, 2u } veTable[198] */
+/* ITEM {  526u,   856u, 2u } veTable[199] */
+/* ITEM {  528u,   827u, 2u } veTable[200] */
+/* ITEM {  530u,   805u, 2u } veTable[201] */
+/* ITEM {  532u,   779u, 2u } veTable[202] */
+/* ITEM {  534u,   735u, 2u } veTable[203] */
+/* ITEM {  536u,   694u, 2u } veTable[204] */
+/* ITEM {  538u,   658u, 2u } veTable[205] */
+/* ITEM {  540u,   624u, 2u } veTable[206] */
+/* ITEM {  542u,   592u, 2u } veTable[207] */
+/* ITEM {  544u,   934u, 2u } veTable[208] */
+/* ITEM {  546u,   939u, 2u } veTable[209] */
+/* ITEM {  548u,   938u, 2u } veTable[210] */
+/* ITEM {  550u,   945u, 2u } veTable[211] */
+/* ITEM {  552u,   943u, 2u } veTable[212] */
+/* ITEM {  554u,   948u, 2u } veTable[213] */
+/* ITEM {  556u,   957u, 2u } veTable[214] */
+/* ITEM {  558u,   946u, 2u } veTable[215] */
+/* ITEM {  560u,   938u, 2u } veTable[216] */
+/* ITEM {  562u,   941u, 2u } veTable[217] */
+/* ITEM {  564u,   941u, 2u } veTable[218] */
+/* ITEM {  566u,   910u, 2u } veTable[219] */
+/* ITEM {  568u,   879u, 2u } veTable[220] */
+/* ITEM {  570u,   854u, 2u } veTable[221] */
+/* ITEM {  572u,   831u, 2u } veTable[222] */
+/* ITEM {  574u,   808u, 2u } veTable[223] */
+/* ITEM {  576u,   935u, 2u } veTable[224] */
+/* ITEM {  578u,   940u, 2u } veTable[225] */
+/* ITEM {  580u,   941u, 2u } veTable[226] */
+/* ITEM {  582u,   952u, 2u } veTable[227] */
+/* ITEM {  584u,   953u, 2u } veTable[228] */
+/* ITEM {  586u,   961u, 2u } veTable[229] */
+/* ITEM {  588u,   976u, 2u } veTable[230] */
+/* ITEM {  590u,   971u, 2u } veTable[231] */
+/* ITEM {  592u,   969u, 2u } veTable[232] */
+/* ITEM {  594u,   983u, 2u } veTable[233] */
+/* ITEM {  596u,   991u, 2u } veTable[234] */
+/* ITEM {  598u,   966u, 2u } veTable[235] */
+/* ITEM {  600u,   940u, 2u } veTable[236] */
+/* ITEM {  602u,   921u, 2u } veTable[237] */
+/* ITEM {  604u,   905u, 2u } veTable[238] */
+/* ITEM {  606u,   888u, 2u } veTable[239] */
+/* ITEM {  608u,   936u, 2u } veTable[240] */
+/* ITEM {  610u,   943u, 2u } veTable[241] */
+/* ITEM {  612u,   946u, 2u } veTable[242] */
+/* ITEM {  614u,   958u, 2u } veTable[243] */
+/* ITEM {  616u,   963u, 2u } veTable[244] */
+/* ITEM {  618u,   979u, 2u } veTable[245] */
+/* ITEM {  620u,  1003u, 2u } veTable[246] */
+/* ITEM {  622u,  1006u, 2u } veTable[247] */
+/* ITEM {  624u,  1013u, 2u } veTable[248] */
+/* ITEM {  626u,  1040u, 2u } veTable[249] */
+/* ITEM {  628u,  1067u, 2u } veTable[250] */
+/* ITEM {  630u,  1050u, 2u } veTable[251] */
+/* ITEM {  632u,  1035u, 2u } veTable[252] */
+/* ITEM {  634u,  1028u, 2u } veTable[253] */
+/* ITEM {  636u,  1025u, 2u } veTable[254] */
+/* ITEM {  638u,  1021u, 2u } veTable[255] */
 /* ITEM { 1240u,     0u, 1u } dbwEnable */
 /* ITEM { 2636u,  1470u, 2u } stoichAfrX100 */
-/* ITEM { 1242u,  5120u, 2u } dbwKp */
-/* ITEM { 1244u, 47000u, 2u } dbwKi */
-/* ITEM { 1322u, 17600u, 2u } dbwKd */
+/* ITEM { 1242u,  1330u, 2u } dbwKp */
+/* ITEM { 1244u, 17927u, 2u } dbwKi */
+/* ITEM { 1322u,  6446u, 2u } dbwKd */
 /* ITEM { 1332u,     0u, 2u } dbwBiasAx[0] */
-/* ITEM { 1334u,    10u, 2u } dbwBiasAx[1] */
-/* ITEM { 1336u,    50u, 2u } dbwBiasAx[2] */
-/* ITEM { 1338u,    70u, 2u } dbwBiasAx[3] */
-/* ITEM { 1340u,   140u, 2u } dbwBiasAx[4] */
-/* ITEM { 1342u,   650u, 2u } dbwBiasAx[5] */
-/* ITEM { 1344u,   660u, 2u } dbwBiasAx[6] */
+/* ITEM { 1334u,    50u, 2u } dbwBiasAx[1] */
+/* ITEM { 1336u,   100u, 2u } dbwBiasAx[2] */
+/* ITEM { 1338u,   200u, 2u } dbwBiasAx[3] */
+/* ITEM { 1340u,   400u, 2u } dbwBiasAx[4] */
+/* ITEM { 1342u,   600u, 2u } dbwBiasAx[5] */
+/* ITEM { 1344u,   800u, 2u } dbwBiasAx[6] */
 /* ITEM { 1346u,  1000u, 2u } dbwBiasAx[7] */
 /* ITEM { 1348u,   850u, 2u } dbwBiasVal[0] */
-/* ITEM { 1350u,   850u, 2u } dbwBiasVal[1] */
-/* ITEM { 1352u,   900u, 2u } dbwBiasVal[2] */
-/* ITEM { 1354u,  1000u, 2u } dbwBiasVal[3] */
-/* ITEM { 1356u,  1190u, 2u } dbwBiasVal[4] */
-/* ITEM { 1358u,  1200u, 2u } dbwBiasVal[5] */
-/* ITEM { 1360u,  1260u, 2u } dbwBiasVal[6] */
+/* ITEM { 1350u,   942u, 2u } dbwBiasVal[1] */
+/* ITEM { 1352u,  1132u, 2u } dbwBiasVal[2] */
+/* ITEM { 1354u,  1129u, 2u } dbwBiasVal[3] */
+/* ITEM { 1356u,  1144u, 2u } dbwBiasVal[4] */
+/* ITEM { 1358u,  1172u, 2u } dbwBiasVal[5] */
+/* ITEM { 1360u,  1196u, 2u } dbwBiasVal[6] */
 /* ITEM { 1362u,  1280u, 2u } dbwBiasVal[7] */
 /* ITEM { 2620u,     1u, 1u } tpsCorrelation */
 /* ITEM { 2621u,     1u, 1u } appCorrelation */
@@ -666,75 +666,75 @@
 /* ITEM { 3467u,   150u, 1u } mapEstimate[61] */
 /* ITEM { 3468u,   145u, 1u } mapEstimate[62] */
 /* ITEM { 3469u,   135u, 1u } mapEstimate[63] */
-/* ITEM { 3493u,     0u, 1u } stftEnable */
-/* ITEM { 3506u,    10u, 1u } stftMaxAdd[0] */
+/* ITEM { 3493u,     1u, 1u } stftEnable */
+/* ITEM { 3506u,    25u, 1u } stftMaxAdd[0] */
 /* ITEM { 3507u,     0u, 1u } stftMaxAdd[1] */
-/* ITEM { 3508u,     5u, 1u } stftMaxAdd[2] */
-/* ITEM { 3509u,    10u, 1u } stftMaxAdd[3] */
-/* ITEM { 3510u,    10u, 1u } stftMaxRemove[0] */
+/* ITEM { 3508u,     0u, 1u } stftMaxAdd[2] */
+/* ITEM { 3509u,     0u, 1u } stftMaxAdd[3] */
+/* ITEM { 3510u,    25u, 1u } stftMaxRemove[0] */
 /* ITEM { 3511u,     0u, 1u } stftMaxRemove[1] */
 /* ITEM { 3512u,     0u, 1u } stftMaxRemove[2] */
-/* ITEM { 3513u,    10u, 1u } stftMaxRemove[3] */
+/* ITEM { 3513u,     0u, 1u } stftMaxRemove[3] */
 /* ITEM { 3500u,     2u, 1u } stftOverrunLoad */
 /* ITEM { 3501u,    40u, 1u } stftPowerLoad */
-/* ITEM { 2418u,  2000u, 2u } overrunRpm */
-/* ITEM { 2422u,  1600u, 2u } overrunResume */
+/* ITEM { 2418u,  2300u, 2u } overrunRpm */
+/* ITEM { 2422u,  1900u, 2u } overrunResume */
 /* ITEM { 2420u,    20u, 2u } overrunTpsX10 */
 /* ITEM { 2670u, 11150u, 2u } cltMaxDegX10 */
 /* ITEM { 2426u,     1u, 1u } idleEnable */
-/* ITEM { 2476u,    75u, 2u } idleBaseVal[0] */
-/* ITEM { 2478u,    68u, 2u } idleBaseVal[1] */
-/* ITEM { 2480u,    52u, 2u } idleBaseVal[2] */
-/* ITEM { 2482u,    37u, 2u } idleBaseVal[3] */
-/* ITEM { 2484u,    30u, 2u } idleBaseVal[4] */
-/* ITEM { 2486u,    26u, 2u } idleBaseVal[5] */
-/* ITEM { 2488u,    26u, 2u } idleBaseVal[6] */
+/* ITEM { 2476u,    52u, 2u } idleBaseVal[0] */
+/* ITEM { 2478u,    47u, 2u } idleBaseVal[1] */
+/* ITEM { 2480u,    40u, 2u } idleBaseVal[2] */
+/* ITEM { 2482u,    35u, 2u } idleBaseVal[3] */
+/* ITEM { 2484u,    31u, 2u } idleBaseVal[4] */
+/* ITEM { 2486u,    30u, 2u } idleBaseVal[5] */
+/* ITEM { 2488u,    28u, 2u } idleBaseVal[6] */
 /* ITEM { 2490u,    26u, 2u } idleBaseVal[7] */
-/* ITEM { 2498u,   300u, 2u } idleRpmBand */
+/* ITEM { 2498u,   150u, 2u } idleRpmBand */
 /* ITEM { 2496u,    20u, 2u } idleRangeX10 */
-/* ITEM { 2492u,     3u, 2u } idleKp */
-/* ITEM { 2494u,     2u, 2u } idleKi */
+/* ITEM { 2492u,     1u, 2u } idleKp */
+/* ITEM { 2494u,     0u, 2u } idleKi */
 /* ITEM { 2710u,    20u, 2u } idlePedalX10 */
 /* ITEM { 2712u,  1000u, 2u } idleStartMs */
-/* ITEM { 3838u,    64u, 1u } ignMap[0] */
+/* ITEM { 3838u,    70u, 1u } ignMap[0] */
 /* ITEM { 3839u,    64u, 1u } ignMap[1] */
 /* ITEM { 3840u,    64u, 1u } ignMap[2] */
 /* ITEM { 3841u,    64u, 1u } ignMap[3] */
 /* ITEM { 3842u,    66u, 1u } ignMap[4] */
-/* ITEM { 3843u,    72u, 1u } ignMap[5] */
-/* ITEM { 3844u,    80u, 1u } ignMap[6] */
-/* ITEM { 3845u,    95u, 1u } ignMap[7] */
-/* ITEM { 3846u,    97u, 1u } ignMap[8] */
-/* ITEM { 3847u,    97u, 1u } ignMap[9] */
-/* ITEM { 3848u,    96u, 1u } ignMap[10] */
-/* ITEM { 3849u,    96u, 1u } ignMap[11] */
-/* ITEM { 3850u,   100u, 1u } ignMap[12] */
-/* ITEM { 3851u,   107u, 1u } ignMap[13] */
-/* ITEM { 3852u,   114u, 1u } ignMap[14] */
-/* ITEM { 3853u,   120u, 1u } ignMap[15] */
-/* ITEM { 3854u,    64u, 1u } ignMap[16] */
+/* ITEM { 3843u,    78u, 1u } ignMap[5] */
+/* ITEM { 3844u,    92u, 1u } ignMap[6] */
+/* ITEM { 3845u,   107u, 1u } ignMap[7] */
+/* ITEM { 3846u,   115u, 1u } ignMap[8] */
+/* ITEM { 3847u,   116u, 1u } ignMap[9] */
+/* ITEM { 3848u,   118u, 1u } ignMap[10] */
+/* ITEM { 3849u,   111u, 1u } ignMap[11] */
+/* ITEM { 3850u,   109u, 1u } ignMap[12] */
+/* ITEM { 3851u,   108u, 1u } ignMap[13] */
+/* ITEM { 3852u,   111u, 1u } ignMap[14] */
+/* ITEM { 3853u,   114u, 1u } ignMap[15] */
+/* ITEM { 3854u,    70u, 1u } ignMap[16] */
 /* ITEM { 3855u,    64u, 1u } ignMap[17] */
 /* ITEM { 3856u,    64u, 1u } ignMap[18] */
 /* ITEM { 3857u,    64u, 1u } ignMap[19] */
 /* ITEM { 3858u,    66u, 1u } ignMap[20] */
-/* ITEM { 3859u,    72u, 1u } ignMap[21] */
-/* ITEM { 3860u,    80u, 1u } ignMap[22] */
-/* ITEM { 3861u,    95u, 1u } ignMap[23] */
-/* ITEM { 3862u,    97u, 1u } ignMap[24] */
-/* ITEM { 3863u,    97u, 1u } ignMap[25] */
-/* ITEM { 3864u,    96u, 1u } ignMap[26] */
-/* ITEM { 3865u,    96u, 1u } ignMap[27] */
-/* ITEM { 3866u,   100u, 1u } ignMap[28] */
-/* ITEM { 3867u,   107u, 1u } ignMap[29] */
-/* ITEM { 3868u,   114u, 1u } ignMap[30] */
-/* ITEM { 3869u,   120u, 1u } ignMap[31] */
-/* ITEM { 3870u,    64u, 1u } ignMap[32] */
+/* ITEM { 3859u,    78u, 1u } ignMap[21] */
+/* ITEM { 3860u,    92u, 1u } ignMap[22] */
+/* ITEM { 3861u,   111u, 1u } ignMap[23] */
+/* ITEM { 3862u,   119u, 1u } ignMap[24] */
+/* ITEM { 3863u,   120u, 1u } ignMap[25] */
+/* ITEM { 3864u,   122u, 1u } ignMap[26] */
+/* ITEM { 3865u,   115u, 1u } ignMap[27] */
+/* ITEM { 3866u,   113u, 1u } ignMap[28] */
+/* ITEM { 3867u,   112u, 1u } ignMap[29] */
+/* ITEM { 3868u,   115u, 1u } ignMap[30] */
+/* ITEM { 3869u,   118u, 1u } ignMap[31] */
+/* ITEM { 3870u,    70u, 1u } ignMap[32] */
 /* ITEM { 3871u,    64u, 1u } ignMap[33] */
 /* ITEM { 3872u,    64u, 1u } ignMap[34] */
 /* ITEM { 3873u,    64u, 1u } ignMap[35] */
 /* ITEM { 3874u,    66u, 1u } ignMap[36] */
-/* ITEM { 3875u,    72u, 1u } ignMap[37] */
-/* ITEM { 3876u,    80u, 1u } ignMap[38] */
+/* ITEM { 3875u,    78u, 1u } ignMap[37] */
+/* ITEM { 3876u,    92u, 1u } ignMap[38] */
 /* ITEM { 3877u,   115u, 1u } ignMap[39] */
 /* ITEM { 3878u,   123u, 1u } ignMap[40] */
 /* ITEM { 3879u,   124u, 1u } ignMap[41] */
@@ -744,13 +744,13 @@
 /* ITEM { 3883u,   116u, 1u } ignMap[45] */
 /* ITEM { 3884u,   119u, 1u } ignMap[46] */
 /* ITEM { 3885u,   122u, 1u } ignMap[47] */
-/* ITEM { 3886u,    61u, 1u } ignMap[48] */
+/* ITEM { 3886u,    70u, 1u } ignMap[48] */
 /* ITEM { 3887u,    64u, 1u } ignMap[49] */
 /* ITEM { 3888u,    64u, 1u } ignMap[50] */
 /* ITEM { 3889u,    64u, 1u } ignMap[51] */
-/* ITEM { 3890u,    66u, 1u } ignMap[52] */
-/* ITEM { 3891u,    72u, 1u } ignMap[53] */
-/* ITEM { 3892u,    80u, 1u } ignMap[54] */
+/* ITEM { 3890u,    68u, 1u } ignMap[52] */
+/* ITEM { 3891u,    78u, 1u } ignMap[53] */
+/* ITEM { 3892u,    90u, 1u } ignMap[54] */
 /* ITEM { 3893u,   112u, 1u } ignMap[55] */
 /* ITEM { 3894u,   119u, 1u } ignMap[56] */
 /* ITEM { 3895u,   121u, 1u } ignMap[57] */
@@ -760,13 +760,13 @@
 /* ITEM { 3899u,   114u, 1u } ignMap[61] */
 /* ITEM { 3900u,   117u, 1u } ignMap[62] */
 /* ITEM { 3901u,   121u, 1u } ignMap[63] */
-/* ITEM { 3902u,    54u, 1u } ignMap[64] */
+/* ITEM { 3902u,    70u, 1u } ignMap[64] */
 /* ITEM { 3903u,    64u, 1u } ignMap[65] */
 /* ITEM { 3904u,    64u, 1u } ignMap[66] */
-/* ITEM { 3905u,    64u, 1u } ignMap[67] */
-/* ITEM { 3906u,    66u, 1u } ignMap[68] */
-/* ITEM { 3907u,    72u, 1u } ignMap[69] */
-/* ITEM { 3908u,    80u, 1u } ignMap[70] */
+/* ITEM { 3905u,    68u, 1u } ignMap[67] */
+/* ITEM { 3906u,    72u, 1u } ignMap[68] */
+/* ITEM { 3907u,    80u, 1u } ignMap[69] */
+/* ITEM { 3908u,    90u, 1u } ignMap[70] */
 /* ITEM { 3909u,   107u, 1u } ignMap[71] */
 /* ITEM { 3910u,   114u, 1u } ignMap[72] */
 /* ITEM { 3911u,   115u, 1u } ignMap[73] */
@@ -776,13 +776,13 @@
 /* ITEM { 3915u,   111u, 1u } ignMap[77] */
 /* ITEM { 3916u,   115u, 1u } ignMap[78] */
 /* ITEM { 3917u,   120u, 1u } ignMap[79] */
-/* ITEM { 3918u,    49u, 1u } ignMap[80] */
+/* ITEM { 3918u,    70u, 1u } ignMap[80] */
 /* ITEM { 3919u,    70u, 1u } ignMap[81] */
-/* ITEM { 3920u,    79u, 1u } ignMap[82] */
-/* ITEM { 3921u,    85u, 1u } ignMap[83] */
-/* ITEM { 3922u,    87u, 1u } ignMap[84] */
-/* ITEM { 3923u,    92u, 1u } ignMap[85] */
-/* ITEM { 3924u,    94u, 1u } ignMap[86] */
+/* ITEM { 3920u,    74u, 1u } ignMap[82] */
+/* ITEM { 3921u,    79u, 1u } ignMap[83] */
+/* ITEM { 3922u,    82u, 1u } ignMap[84] */
+/* ITEM { 3923u,    85u, 1u } ignMap[85] */
+/* ITEM { 3924u,    90u, 1u } ignMap[86] */
 /* ITEM { 3925u,   102u, 1u } ignMap[87] */
 /* ITEM { 3926u,   108u, 1u } ignMap[88] */
 /* ITEM { 3927u,   109u, 1u } ignMap[89] */
@@ -792,8 +792,8 @@
 /* ITEM { 3931u,   106u, 1u } ignMap[93] */
 /* ITEM { 3932u,   110u, 1u } ignMap[94] */
 /* ITEM { 3933u,   115u, 1u } ignMap[95] */
-/* ITEM { 3934u,    44u, 1u } ignMap[96] */
-/* ITEM { 3935u,    62u, 1u } ignMap[97] */
+/* ITEM { 3934u,    70u, 1u } ignMap[96] */
+/* ITEM { 3935u,    70u, 1u } ignMap[97] */
 /* ITEM { 3936u,    71u, 1u } ignMap[98] */
 /* ITEM { 3937u,    77u, 1u } ignMap[99] */
 /* ITEM { 3938u,    80u, 1u } ignMap[100] */
@@ -808,9 +808,9 @@
 /* ITEM { 3947u,   102u, 1u } ignMap[109] */
 /* ITEM { 3948u,   106u, 1u } ignMap[110] */
 /* ITEM { 3949u,   110u, 1u } ignMap[111] */
-/* ITEM { 3950u,    40u, 1u } ignMap[112] */
-/* ITEM { 3951u,    53u, 1u } ignMap[113] */
-/* ITEM { 3952u,    60u, 1u } ignMap[114] */
+/* ITEM { 3950u,    70u, 1u } ignMap[112] */
+/* ITEM { 3951u,    70u, 1u } ignMap[113] */
+/* ITEM { 3952u,    70u, 1u } ignMap[114] */
 /* ITEM { 3953u,    69u, 1u } ignMap[115] */
 /* ITEM { 3954u,    73u, 1u } ignMap[116] */
 /* ITEM { 3955u,    77u, 1u } ignMap[117] */
@@ -824,10 +824,10 @@
 /* ITEM { 3963u,    99u, 1u } ignMap[125] */
 /* ITEM { 3964u,   103u, 1u } ignMap[126] */
 /* ITEM { 3965u,   106u, 1u } ignMap[127] */
-/* ITEM { 3966u,    40u, 1u } ignMap[128] */
-/* ITEM { 3967u,    45u, 1u } ignMap[129] */
-/* ITEM { 3968u,    49u, 1u } ignMap[130] */
-/* ITEM { 3969u,    57u, 1u } ignMap[131] */
+/* ITEM { 3966u,    63u, 1u } ignMap[128] */
+/* ITEM { 3967u,    63u, 1u } ignMap[129] */
+/* ITEM { 3968u,    63u, 1u } ignMap[130] */
+/* ITEM { 3969u,    60u, 1u } ignMap[131] */
 /* ITEM { 3970u,    61u, 1u } ignMap[132] */
 /* ITEM { 3971u,    66u, 1u } ignMap[133] */
 /* ITEM { 3972u,    69u, 1u } ignMap[134] */
@@ -840,13 +840,13 @@
 /* ITEM { 3979u,    93u, 1u } ignMap[141] */
 /* ITEM { 3980u,    99u, 1u } ignMap[142] */
 /* ITEM { 3981u,   102u, 1u } ignMap[143] */
-/* ITEM { 3982u,    40u, 1u } ignMap[144] */
-/* ITEM { 3983u,    41u, 1u } ignMap[145] */
-/* ITEM { 3984u,    44u, 1u } ignMap[146] */
-/* ITEM { 3985u,    49u, 1u } ignMap[147] */
-/* ITEM { 3986u,    55u, 1u } ignMap[148] */
-/* ITEM { 3987u,    59u, 1u } ignMap[149] */
-/* ITEM { 3988u,    62u, 1u } ignMap[150] */
+/* ITEM { 3982u,    63u, 1u } ignMap[144] */
+/* ITEM { 3983u,    63u, 1u } ignMap[145] */
+/* ITEM { 3984u,    63u, 1u } ignMap[146] */
+/* ITEM { 3985u,    60u, 1u } ignMap[147] */
+/* ITEM { 3986u,    61u, 1u } ignMap[148] */
+/* ITEM { 3987u,    65u, 1u } ignMap[149] */
+/* ITEM { 3988u,    68u, 1u } ignMap[150] */
 /* ITEM { 3989u,    74u, 1u } ignMap[151] */
 /* ITEM { 3990u,    82u, 1u } ignMap[152] */
 /* ITEM { 3991u,    88u, 1u } ignMap[153] */
@@ -856,13 +856,13 @@
 /* ITEM { 3995u,    90u, 1u } ignMap[157] */
 /* ITEM { 3996u,    96u, 1u } ignMap[158] */
 /* ITEM { 3997u,    98u, 1u } ignMap[159] */
-/* ITEM { 3998u,    40u, 1u } ignMap[160] */
-/* ITEM { 3999u,    40u, 1u } ignMap[161] */
-/* ITEM { 4000u,    42u, 1u } ignMap[162] */
-/* ITEM { 4001u,    46u, 1u } ignMap[163] */
-/* ITEM { 4002u,    50u, 1u } ignMap[164] */
-/* ITEM { 4003u,    54u, 1u } ignMap[165] */
-/* ITEM { 4004u,    57u, 1u } ignMap[166] */
+/* ITEM { 3998u,    62u, 1u } ignMap[160] */
+/* ITEM { 3999u,    62u, 1u } ignMap[161] */
+/* ITEM { 4000u,    62u, 1u } ignMap[162] */
+/* ITEM { 4001u,    60u, 1u } ignMap[163] */
+/* ITEM { 4002u,    60u, 1u } ignMap[164] */
+/* ITEM { 4003u,    63u, 1u } ignMap[165] */
+/* ITEM { 4004u,    64u, 1u } ignMap[166] */
 /* ITEM { 4005u,    68u, 1u } ignMap[167] */
 /* ITEM { 4006u,    76u, 1u } ignMap[168] */
 /* ITEM { 4007u,    81u, 1u } ignMap[169] */
@@ -872,13 +872,13 @@
 /* ITEM { 4011u,    85u, 1u } ignMap[173] */
 /* ITEM { 4012u,    90u, 1u } ignMap[174] */
 /* ITEM { 4013u,    93u, 1u } ignMap[175] */
-/* ITEM { 4014u,    40u, 1u } ignMap[176] */
-/* ITEM { 4015u,    40u, 1u } ignMap[177] */
-/* ITEM { 4016u,    40u, 1u } ignMap[178] */
-/* ITEM { 4017u,    40u, 1u } ignMap[179] */
-/* ITEM { 4018u,    43u, 1u } ignMap[180] */
-/* ITEM { 4019u,    45u, 1u } ignMap[181] */
-/* ITEM { 4020u,    48u, 1u } ignMap[182] */
+/* ITEM { 4014u,    60u, 1u } ignMap[176] */
+/* ITEM { 4015u,    60u, 1u } ignMap[177] */
+/* ITEM { 4016u,    60u, 1u } ignMap[178] */
+/* ITEM { 4017u,    60u, 1u } ignMap[179] */
+/* ITEM { 4018u,    58u, 1u } ignMap[180] */
+/* ITEM { 4019u,    60u, 1u } ignMap[181] */
+/* ITEM { 4020u,    60u, 1u } ignMap[182] */
 /* ITEM { 4021u,    61u, 1u } ignMap[183] */
 /* ITEM { 4022u,    66u, 1u } ignMap[184] */
 /* ITEM { 4023u,    70u, 1u } ignMap[185] */
@@ -888,13 +888,13 @@
 /* ITEM { 4027u,    76u, 1u } ignMap[189] */
 /* ITEM { 4028u,    81u, 1u } ignMap[190] */
 /* ITEM { 4029u,    83u, 1u } ignMap[191] */
-/* ITEM { 4030u,    40u, 1u } ignMap[192] */
-/* ITEM { 4031u,    40u, 1u } ignMap[193] */
-/* ITEM { 4032u,    40u, 1u } ignMap[194] */
-/* ITEM { 4033u,    40u, 1u } ignMap[195] */
-/* ITEM { 4034u,    40u, 1u } ignMap[196] */
-/* ITEM { 4035u,    42u, 1u } ignMap[197] */
-/* ITEM { 4036u,    44u, 1u } ignMap[198] */
+/* ITEM { 4030u,    54u, 1u } ignMap[192] */
+/* ITEM { 4031u,    54u, 1u } ignMap[193] */
+/* ITEM { 4032u,    54u, 1u } ignMap[194] */
+/* ITEM { 4033u,    50u, 1u } ignMap[195] */
+/* ITEM { 4034u,    50u, 1u } ignMap[196] */
+/* ITEM { 4035u,    52u, 1u } ignMap[197] */
+/* ITEM { 4036u,    54u, 1u } ignMap[198] */
 /* ITEM { 4037u,    56u, 1u } ignMap[199] */
 /* ITEM { 4038u,    60u, 1u } ignMap[200] */
 /* ITEM { 4039u,    64u, 1u } ignMap[201] */
@@ -904,13 +904,13 @@
 /* ITEM { 4043u,    72u, 1u } ignMap[205] */
 /* ITEM { 4044u,    76u, 1u } ignMap[206] */
 /* ITEM { 4045u,    78u, 1u } ignMap[207] */
-/* ITEM { 4046u,    40u, 1u } ignMap[208] */
-/* ITEM { 4047u,    40u, 1u } ignMap[209] */
-/* ITEM { 4048u,    40u, 1u } ignMap[210] */
-/* ITEM { 4049u,    40u, 1u } ignMap[211] */
-/* ITEM { 4050u,    40u, 1u } ignMap[212] */
-/* ITEM { 4051u,    40u, 1u } ignMap[213] */
-/* ITEM { 4052u,    40u, 1u } ignMap[214] */
+/* ITEM { 4046u,    54u, 1u } ignMap[208] */
+/* ITEM { 4047u,    54u, 1u } ignMap[209] */
+/* ITEM { 4048u,    54u, 1u } ignMap[210] */
+/* ITEM { 4049u,    50u, 1u } ignMap[211] */
+/* ITEM { 4050u,    50u, 1u } ignMap[212] */
+/* ITEM { 4051u,    50u, 1u } ignMap[213] */
+/* ITEM { 4052u,    50u, 1u } ignMap[214] */
 /* ITEM { 4053u,    51u, 1u } ignMap[215] */
 /* ITEM { 4054u,    54u, 1u } ignMap[216] */
 /* ITEM { 4055u,    59u, 1u } ignMap[217] */
@@ -920,14 +920,14 @@
 /* ITEM { 4059u,    68u, 1u } ignMap[221] */
 /* ITEM { 4060u,    72u, 1u } ignMap[222] */
 /* ITEM { 4061u,    74u, 1u } ignMap[223] */
-/* ITEM { 4062u,    40u, 1u } ignMap[224] */
-/* ITEM { 4063u,    40u, 1u } ignMap[225] */
-/* ITEM { 4064u,    40u, 1u } ignMap[226] */
-/* ITEM { 4065u,    40u, 1u } ignMap[227] */
-/* ITEM { 4066u,    40u, 1u } ignMap[228] */
-/* ITEM { 4067u,    40u, 1u } ignMap[229] */
-/* ITEM { 4068u,    40u, 1u } ignMap[230] */
-/* ITEM { 4069u,    45u, 1u } ignMap[231] */
+/* ITEM { 4062u,    54u, 1u } ignMap[224] */
+/* ITEM { 4063u,    54u, 1u } ignMap[225] */
+/* ITEM { 4064u,    54u, 1u } ignMap[226] */
+/* ITEM { 4065u,    50u, 1u } ignMap[227] */
+/* ITEM { 4066u,    50u, 1u } ignMap[228] */
+/* ITEM { 4067u,    50u, 1u } ignMap[229] */
+/* ITEM { 4068u,    50u, 1u } ignMap[230] */
+/* ITEM { 4069u,    50u, 1u } ignMap[231] */
 /* ITEM { 4070u,    48u, 1u } ignMap[232] */
 /* ITEM { 4071u,    54u, 1u } ignMap[233] */
 /* ITEM { 4072u,    57u, 1u } ignMap[234] */
@@ -1098,72 +1098,72 @@
 /* ITEM {  911u,   147u, 1u } afrMap[143] */
 /* ITEM {  912u,   147u, 1u } afrMap[144] */
 /* ITEM {  913u,   147u, 1u } afrMap[145] */
-/* ITEM {  914u,   147u, 1u } afrMap[146] */
-/* ITEM {  915u,   147u, 1u } afrMap[147] */
-/* ITEM {  916u,   147u, 1u } afrMap[148] */
-/* ITEM {  917u,   147u, 1u } afrMap[149] */
-/* ITEM {  918u,   147u, 1u } afrMap[150] */
-/* ITEM {  919u,   147u, 1u } afrMap[151] */
-/* ITEM {  920u,   147u, 1u } afrMap[152] */
-/* ITEM {  921u,   147u, 1u } afrMap[153] */
-/* ITEM {  922u,   147u, 1u } afrMap[154] */
-/* ITEM {  923u,   147u, 1u } afrMap[155] */
-/* ITEM {  924u,   147u, 1u } afrMap[156] */
-/* ITEM {  925u,   147u, 1u } afrMap[157] */
-/* ITEM {  926u,   147u, 1u } afrMap[158] */
-/* ITEM {  927u,   147u, 1u } afrMap[159] */
+/* ITEM {  914u,   140u, 1u } afrMap[146] */
+/* ITEM {  915u,   140u, 1u } afrMap[147] */
+/* ITEM {  916u,   140u, 1u } afrMap[148] */
+/* ITEM {  917u,   140u, 1u } afrMap[149] */
+/* ITEM {  918u,   140u, 1u } afrMap[150] */
+/* ITEM {  919u,   140u, 1u } afrMap[151] */
+/* ITEM {  920u,   140u, 1u } afrMap[152] */
+/* ITEM {  921u,   140u, 1u } afrMap[153] */
+/* ITEM {  922u,   140u, 1u } afrMap[154] */
+/* ITEM {  923u,   140u, 1u } afrMap[155] */
+/* ITEM {  924u,   140u, 1u } afrMap[156] */
+/* ITEM {  925u,   140u, 1u } afrMap[157] */
+/* ITEM {  926u,   140u, 1u } afrMap[158] */
+/* ITEM {  927u,   140u, 1u } afrMap[159] */
 /* ITEM {  928u,   147u, 1u } afrMap[160] */
 /* ITEM {  929u,   147u, 1u } afrMap[161] */
-/* ITEM {  930u,   147u, 1u } afrMap[162] */
-/* ITEM {  931u,   147u, 1u } afrMap[163] */
-/* ITEM {  932u,   147u, 1u } afrMap[164] */
-/* ITEM {  933u,   147u, 1u } afrMap[165] */
-/* ITEM {  934u,   147u, 1u } afrMap[166] */
-/* ITEM {  935u,   147u, 1u } afrMap[167] */
-/* ITEM {  936u,   147u, 1u } afrMap[168] */
-/* ITEM {  937u,   147u, 1u } afrMap[169] */
-/* ITEM {  938u,   147u, 1u } afrMap[170] */
-/* ITEM {  939u,   147u, 1u } afrMap[171] */
-/* ITEM {  940u,   147u, 1u } afrMap[172] */
-/* ITEM {  941u,   147u, 1u } afrMap[173] */
-/* ITEM {  942u,   147u, 1u } afrMap[174] */
-/* ITEM {  943u,   147u, 1u } afrMap[175] */
+/* ITEM {  930u,   135u, 1u } afrMap[162] */
+/* ITEM {  931u,   135u, 1u } afrMap[163] */
+/* ITEM {  932u,   135u, 1u } afrMap[164] */
+/* ITEM {  933u,   135u, 1u } afrMap[165] */
+/* ITEM {  934u,   135u, 1u } afrMap[166] */
+/* ITEM {  935u,   135u, 1u } afrMap[167] */
+/* ITEM {  936u,   135u, 1u } afrMap[168] */
+/* ITEM {  937u,   135u, 1u } afrMap[169] */
+/* ITEM {  938u,   135u, 1u } afrMap[170] */
+/* ITEM {  939u,   135u, 1u } afrMap[171] */
+/* ITEM {  940u,   135u, 1u } afrMap[172] */
+/* ITEM {  941u,   135u, 1u } afrMap[173] */
+/* ITEM {  942u,   135u, 1u } afrMap[174] */
+/* ITEM {  943u,   135u, 1u } afrMap[175] */
 /* ITEM {  944u,   147u, 1u } afrMap[176] */
 /* ITEM {  945u,   147u, 1u } afrMap[177] */
-/* ITEM {  946u,   147u, 1u } afrMap[178] */
-/* ITEM {  947u,   147u, 1u } afrMap[179] */
-/* ITEM {  948u,   147u, 1u } afrMap[180] */
-/* ITEM {  949u,   147u, 1u } afrMap[181] */
-/* ITEM {  950u,   147u, 1u } afrMap[182] */
-/* ITEM {  951u,   147u, 1u } afrMap[183] */
-/* ITEM {  952u,   147u, 1u } afrMap[184] */
-/* ITEM {  953u,   147u, 1u } afrMap[185] */
-/* ITEM {  954u,   147u, 1u } afrMap[186] */
-/* ITEM {  955u,   147u, 1u } afrMap[187] */
-/* ITEM {  956u,   147u, 1u } afrMap[188] */
-/* ITEM {  957u,   147u, 1u } afrMap[189] */
-/* ITEM {  958u,   147u, 1u } afrMap[190] */
-/* ITEM {  959u,   147u, 1u } afrMap[191] */
+/* ITEM {  946u,   132u, 1u } afrMap[178] */
+/* ITEM {  947u,   132u, 1u } afrMap[179] */
+/* ITEM {  948u,   132u, 1u } afrMap[180] */
+/* ITEM {  949u,   132u, 1u } afrMap[181] */
+/* ITEM {  950u,   132u, 1u } afrMap[182] */
+/* ITEM {  951u,   132u, 1u } afrMap[183] */
+/* ITEM {  952u,   132u, 1u } afrMap[184] */
+/* ITEM {  953u,   132u, 1u } afrMap[185] */
+/* ITEM {  954u,   132u, 1u } afrMap[186] */
+/* ITEM {  955u,   132u, 1u } afrMap[187] */
+/* ITEM {  956u,   132u, 1u } afrMap[188] */
+/* ITEM {  957u,   132u, 1u } afrMap[189] */
+/* ITEM {  958u,   132u, 1u } afrMap[190] */
+/* ITEM {  959u,   132u, 1u } afrMap[191] */
 /* ITEM {  960u,   147u, 1u } afrMap[192] */
 /* ITEM {  961u,   147u, 1u } afrMap[193] */
-/* ITEM {  962u,   147u, 1u } afrMap[194] */
-/* ITEM {  963u,   147u, 1u } afrMap[195] */
-/* ITEM {  964u,   147u, 1u } afrMap[196] */
-/* ITEM {  965u,   147u, 1u } afrMap[197] */
-/* ITEM {  966u,   147u, 1u } afrMap[198] */
-/* ITEM {  967u,   147u, 1u } afrMap[199] */
-/* ITEM {  968u,   147u, 1u } afrMap[200] */
-/* ITEM {  969u,   147u, 1u } afrMap[201] */
-/* ITEM {  970u,   147u, 1u } afrMap[202] */
-/* ITEM {  971u,   147u, 1u } afrMap[203] */
-/* ITEM {  972u,   147u, 1u } afrMap[204] */
-/* ITEM {  973u,   147u, 1u } afrMap[205] */
-/* ITEM {  974u,   147u, 1u } afrMap[206] */
-/* ITEM {  975u,   147u, 1u } afrMap[207] */
+/* ITEM {  962u,   129u, 1u } afrMap[194] */
+/* ITEM {  963u,   129u, 1u } afrMap[195] */
+/* ITEM {  964u,   129u, 1u } afrMap[196] */
+/* ITEM {  965u,   129u, 1u } afrMap[197] */
+/* ITEM {  966u,   129u, 1u } afrMap[198] */
+/* ITEM {  967u,   129u, 1u } afrMap[199] */
+/* ITEM {  968u,   129u, 1u } afrMap[200] */
+/* ITEM {  969u,   129u, 1u } afrMap[201] */
+/* ITEM {  970u,   129u, 1u } afrMap[202] */
+/* ITEM {  971u,   129u, 1u } afrMap[203] */
+/* ITEM {  972u,   129u, 1u } afrMap[204] */
+/* ITEM {  973u,   129u, 1u } afrMap[205] */
+/* ITEM {  974u,   129u, 1u } afrMap[206] */
+/* ITEM {  975u,   129u, 1u } afrMap[207] */
 /* ITEM {  976u,   140u, 1u } afrMap[208] */
 /* ITEM {  977u,   140u, 1u } afrMap[209] */
-/* ITEM {  978u,   140u, 1u } afrMap[210] */
-/* ITEM {  979u,   140u, 1u } afrMap[211] */
+/* ITEM {  978u,   129u, 1u } afrMap[210] */
+/* ITEM {  979u,   129u, 1u } afrMap[211] */
 /* ITEM {  980u,   129u, 1u } afrMap[212] */
 /* ITEM {  981u,   129u, 1u } afrMap[213] */
 /* ITEM {  982u,   121u, 1u } afrMap[214] */
@@ -1178,8 +1178,8 @@
 /* ITEM {  991u,   121u, 1u } afrMap[223] */
 /* ITEM {  992u,   140u, 1u } afrMap[224] */
 /* ITEM {  993u,   140u, 1u } afrMap[225] */
-/* ITEM {  994u,   140u, 1u } afrMap[226] */
-/* ITEM {  995u,   140u, 1u } afrMap[227] */
+/* ITEM {  994u,   129u, 1u } afrMap[226] */
+/* ITEM {  995u,   129u, 1u } afrMap[227] */
 /* ITEM {  996u,   129u, 1u } afrMap[228] */
 /* ITEM {  997u,   129u, 1u } afrMap[229] */
 /* ITEM {  998u,   121u, 1u } afrMap[230] */
@@ -1194,8 +1194,8 @@
 /* ITEM { 1007u,   121u, 1u } afrMap[239] */
 /* ITEM { 1008u,   140u, 1u } afrMap[240] */
 /* ITEM { 1009u,   140u, 1u } afrMap[241] */
-/* ITEM { 1010u,   140u, 1u } afrMap[242] */
-/* ITEM { 1011u,   140u, 1u } afrMap[243] */
+/* ITEM { 1010u,   129u, 1u } afrMap[242] */
+/* ITEM { 1011u,   129u, 1u } afrMap[243] */
 /* ITEM { 1012u,   129u, 1u } afrMap[244] */
 /* ITEM { 1013u,   129u, 1u } afrMap[245] */
 /* ITEM { 1014u,   121u, 1u } afrMap[246] */
@@ -1224,18 +1224,18 @@
 /* ITEM { 1050u, 11000u, 2u } cltEnrAx[13] */
 /* ITEM { 1052u, 11100u, 2u } cltEnrAx[14] */
 /* ITEM { 1054u, 11200u, 2u } cltEnrAx[15] */
-/* ITEM { 1056u,   150u, 1u } cltEnrVal[0] */
-/* ITEM { 1057u,   143u, 1u } cltEnrVal[1] */
-/* ITEM { 1058u,   136u, 1u } cltEnrVal[2] */
-/* ITEM { 1059u,   130u, 1u } cltEnrVal[3] */
+/* ITEM { 1056u,   159u, 1u } cltEnrVal[0] */
+/* ITEM { 1057u,   145u, 1u } cltEnrVal[1] */
+/* ITEM { 1058u,   133u, 1u } cltEnrVal[2] */
+/* ITEM { 1059u,   127u, 1u } cltEnrVal[3] */
 /* ITEM { 1060u,   125u, 1u } cltEnrVal[4] */
-/* ITEM { 1061u,   120u, 1u } cltEnrVal[5] */
-/* ITEM { 1062u,   115u, 1u } cltEnrVal[6] */
-/* ITEM { 1063u,   110u, 1u } cltEnrVal[7] */
-/* ITEM { 1064u,   106u, 1u } cltEnrVal[8] */
-/* ITEM { 1065u,   103u, 1u } cltEnrVal[9] */
-/* ITEM { 1066u,   101u, 1u } cltEnrVal[10] */
-/* ITEM { 1067u,   100u, 1u } cltEnrVal[11] */
+/* ITEM { 1061u,   125u, 1u } cltEnrVal[5] */
+/* ITEM { 1062u,   123u, 1u } cltEnrVal[6] */
+/* ITEM { 1063u,   123u, 1u } cltEnrVal[7] */
+/* ITEM { 1064u,   120u, 1u } cltEnrVal[8] */
+/* ITEM { 1065u,   118u, 1u } cltEnrVal[9] */
+/* ITEM { 1066u,   116u, 1u } cltEnrVal[10] */
+/* ITEM { 1067u,   110u, 1u } cltEnrVal[11] */
 /* ITEM { 1068u,   100u, 1u } cltEnrVal[12] */
 /* ITEM { 1069u,   100u, 1u } cltEnrVal[13] */
 /* ITEM { 1070u,   100u, 1u } cltEnrVal[14] */
@@ -1273,14 +1273,14 @@
 /* ITEM { 2765u,    15u, 1u } wwTau[13] */
 /* ITEM { 2766u,    15u, 1u } wwTau[14] */
 /* ITEM { 2767u,    15u, 1u } wwTau[15] */
-/* ITEM { 2768u,   100u, 1u } asPct[0] */
-/* ITEM { 2769u,    90u, 1u } asPct[1] */
-/* ITEM { 2770u,    75u, 1u } asPct[2] */
-/* ITEM { 2771u,    55u, 1u } asPct[3] */
-/* ITEM { 2772u,    38u, 1u } asPct[4] */
-/* ITEM { 2773u,    25u, 1u } asPct[5] */
-/* ITEM { 2774u,    17u, 1u } asPct[6] */
-/* ITEM { 2775u,    12u, 1u } asPct[7] */
+/* ITEM { 2768u,    45u, 1u } asPct[0] */
+/* ITEM { 2769u,    40u, 1u } asPct[1] */
+/* ITEM { 2770u,    35u, 1u } asPct[2] */
+/* ITEM { 2771u,    30u, 1u } asPct[3] */
+/* ITEM { 2772u,    28u, 1u } asPct[4] */
+/* ITEM { 2773u,    19u, 1u } asPct[5] */
+/* ITEM { 2774u,    13u, 1u } asPct[6] */
+/* ITEM { 2775u,     9u, 1u } asPct[7] */
 /* ITEM { 2776u,     9u, 1u } asPct[8] */
 /* ITEM { 2777u,     6u, 1u } asPct[9] */
 /* ITEM { 2778u,     4u, 1u } asPct[10] */
@@ -1304,8 +1304,8 @@
 /* ITEM { 2806u,     0u, 2u } ignCltCorr[11] */
 /* ITEM { 2808u,     0u, 2u } ignCltCorr[12] */
 /* ITEM { 2810u,     0u, 2u } ignCltCorr[13] */
-/* ITEM { 2812u, 65516u, 2u } ignCltCorr[14] = -20 */
-/* ITEM { 2814u, 65486u, 2u } ignCltCorr[15] = -50 */
+/* ITEM { 2812u,     0u, 2u } ignCltCorr[14] */
+/* ITEM { 2814u,     0u, 2u } ignCltCorr[15] */
 /* ITEM { 2816u,  9800u, 2u } ignIatAx[0] */
 /* ITEM { 2818u, 10000u, 2u } ignIatAx[1] */
 /* ITEM { 2820u, 10200u, 2u } ignIatAx[2] */
@@ -1318,22 +1318,22 @@
 /* ITEM { 2834u,     0u, 2u } ignIatCorr[1] */
 /* ITEM { 2836u,     0u, 2u } ignIatCorr[2] */
 /* ITEM { 2838u,     0u, 2u } ignIatCorr[3] */
-/* ITEM { 2840u, 65526u, 2u } ignIatCorr[4] = -10 */
+/* ITEM { 2840u, 65521u, 2u } ignIatCorr[4] = -15 */
 /* ITEM { 2842u, 65506u, 2u } ignIatCorr[5] = -30 */
 /* ITEM { 2844u, 65486u, 2u } ignIatCorr[6] = -50 */
-/* ITEM { 2846u, 65466u, 2u } ignIatCorr[7] = -70 */
+/* ITEM { 2846u, 65476u, 2u } ignIatCorr[7] = -60 */
 /* ITEM { 2848u,     1u, 1u } idleTimingEnable */
-/* ITEM { 2850u,   100u, 2u } idleTimingKp */
+/* ITEM { 2850u,    40u, 2u } idleTimingKp */
 /* ITEM { 2852u, 65436u, 2u } idleTimingMinX10 = -100 */
 /* ITEM { 2854u,   100u, 2u } idleTimingMaxX10 */
 /* ITEM { 2856u,  1000u, 2u } idleTimingSoftMs */
 /* ITEM { 2858u,    15u, 2u } idleDashX10 */
-/* ITEM { 2860u,  1000u, 2u } idleDashHoldMs */
-/* ITEM { 2862u,  1500u, 2u } idleDashDecayMs */
+/* ITEM { 2860u,  2000u, 2u } idleDashHoldMs */
+/* ITEM { 2862u,  3000u, 2u } idleDashDecayMs */
 /* ITEM { 2716u,  3000u, 2u } etbLimpRpm */
 /* ITEM { 2592u,    37u, 1u } pinTacho */
 /* ITEM { 2865u,    47u, 1u } pinMil */
-/* ITEM { 2864u,     0u, 1u } celEnable */
+/* ITEM { 2864u,     1u, 1u } celEnable */
 /* ITEM { 2866u,     1u, 1u } celTestEnable */
 /* ITEM { 2868u,  3000u, 2u } celTestOnMs */
 /* ITEM { 2870u,  1000u, 2u } celTestGapMs */
@@ -1341,7 +1341,7 @@
 /* ITEM { 2977u,     0u, 1u } vvtMode[1] */
 /* ITEM { 2594u,   115u, 1u } pinCam1Sol */
 /* ITEM { 2980u,   250u, 2u } vvtFreqHz */
-/* ITEM { 2872u,     0u, 1u } knockMode */
+/* ITEM { 2872u,     1u, 1u } knockMode */
 /* ITEM { 2975u,   100u, 1u } knockDiagN */
 /* ITEM { 2974u,    48u, 1u } knockSafeQ */
 /* ITEM { 2973u,    51u, 1u } knockMaxQ */
@@ -1456,166 +1456,166 @@
 /* ITEM { 1383u,     0u, 1u } pedalMap[13] */
 /* ITEM { 1384u,     0u, 1u } pedalMap[14] */
 /* ITEM { 1385u,     0u, 1u } pedalMap[15] */
-/* ITEM { 1386u,    12u, 1u } pedalMap[16] */
-/* ITEM { 1387u,    12u, 1u } pedalMap[17] */
-/* ITEM { 1388u,    12u, 1u } pedalMap[18] */
-/* ITEM { 1389u,    12u, 1u } pedalMap[19] */
-/* ITEM { 1390u,    12u, 1u } pedalMap[20] */
-/* ITEM { 1391u,    12u, 1u } pedalMap[21] */
-/* ITEM { 1392u,    12u, 1u } pedalMap[22] */
-/* ITEM { 1393u,    12u, 1u } pedalMap[23] */
-/* ITEM { 1394u,    12u, 1u } pedalMap[24] */
-/* ITEM { 1395u,    12u, 1u } pedalMap[25] */
-/* ITEM { 1396u,    12u, 1u } pedalMap[26] */
-/* ITEM { 1397u,    12u, 1u } pedalMap[27] */
-/* ITEM { 1398u,    12u, 1u } pedalMap[28] */
-/* ITEM { 1399u,    12u, 1u } pedalMap[29] */
-/* ITEM { 1400u,    12u, 1u } pedalMap[30] */
-/* ITEM { 1401u,    12u, 1u } pedalMap[31] */
-/* ITEM { 1402u,    16u, 1u } pedalMap[32] */
-/* ITEM { 1403u,    16u, 1u } pedalMap[33] */
-/* ITEM { 1404u,    16u, 1u } pedalMap[34] */
-/* ITEM { 1405u,    16u, 1u } pedalMap[35] */
-/* ITEM { 1406u,    16u, 1u } pedalMap[36] */
-/* ITEM { 1407u,    16u, 1u } pedalMap[37] */
-/* ITEM { 1408u,    16u, 1u } pedalMap[38] */
-/* ITEM { 1409u,    16u, 1u } pedalMap[39] */
-/* ITEM { 1410u,    16u, 1u } pedalMap[40] */
-/* ITEM { 1411u,    16u, 1u } pedalMap[41] */
-/* ITEM { 1412u,    16u, 1u } pedalMap[42] */
-/* ITEM { 1413u,    16u, 1u } pedalMap[43] */
-/* ITEM { 1414u,    16u, 1u } pedalMap[44] */
-/* ITEM { 1415u,    16u, 1u } pedalMap[45] */
-/* ITEM { 1416u,    16u, 1u } pedalMap[46] */
-/* ITEM { 1417u,    16u, 1u } pedalMap[47] */
-/* ITEM { 1418u,    21u, 1u } pedalMap[48] */
-/* ITEM { 1419u,    21u, 1u } pedalMap[49] */
-/* ITEM { 1420u,    21u, 1u } pedalMap[50] */
-/* ITEM { 1421u,    21u, 1u } pedalMap[51] */
-/* ITEM { 1422u,    21u, 1u } pedalMap[52] */
-/* ITEM { 1423u,    21u, 1u } pedalMap[53] */
-/* ITEM { 1424u,    21u, 1u } pedalMap[54] */
-/* ITEM { 1425u,    21u, 1u } pedalMap[55] */
-/* ITEM { 1426u,    21u, 1u } pedalMap[56] */
-/* ITEM { 1427u,    21u, 1u } pedalMap[57] */
-/* ITEM { 1428u,    21u, 1u } pedalMap[58] */
-/* ITEM { 1429u,    21u, 1u } pedalMap[59] */
-/* ITEM { 1430u,    21u, 1u } pedalMap[60] */
-/* ITEM { 1431u,    21u, 1u } pedalMap[61] */
-/* ITEM { 1432u,    21u, 1u } pedalMap[62] */
-/* ITEM { 1433u,    21u, 1u } pedalMap[63] */
-/* ITEM { 1434u,    27u, 1u } pedalMap[64] */
-/* ITEM { 1435u,    27u, 1u } pedalMap[65] */
-/* ITEM { 1436u,    27u, 1u } pedalMap[66] */
-/* ITEM { 1437u,    27u, 1u } pedalMap[67] */
-/* ITEM { 1438u,    27u, 1u } pedalMap[68] */
-/* ITEM { 1439u,    27u, 1u } pedalMap[69] */
-/* ITEM { 1440u,    27u, 1u } pedalMap[70] */
-/* ITEM { 1441u,    27u, 1u } pedalMap[71] */
-/* ITEM { 1442u,    27u, 1u } pedalMap[72] */
-/* ITEM { 1443u,    27u, 1u } pedalMap[73] */
-/* ITEM { 1444u,    27u, 1u } pedalMap[74] */
-/* ITEM { 1445u,    27u, 1u } pedalMap[75] */
-/* ITEM { 1446u,    27u, 1u } pedalMap[76] */
-/* ITEM { 1447u,    27u, 1u } pedalMap[77] */
-/* ITEM { 1448u,    27u, 1u } pedalMap[78] */
-/* ITEM { 1449u,    27u, 1u } pedalMap[79] */
-/* ITEM { 1450u,    33u, 1u } pedalMap[80] */
-/* ITEM { 1451u,    33u, 1u } pedalMap[81] */
-/* ITEM { 1452u,    33u, 1u } pedalMap[82] */
-/* ITEM { 1453u,    33u, 1u } pedalMap[83] */
-/* ITEM { 1454u,    33u, 1u } pedalMap[84] */
-/* ITEM { 1455u,    33u, 1u } pedalMap[85] */
-/* ITEM { 1456u,    33u, 1u } pedalMap[86] */
-/* ITEM { 1457u,    33u, 1u } pedalMap[87] */
-/* ITEM { 1458u,    33u, 1u } pedalMap[88] */
-/* ITEM { 1459u,    33u, 1u } pedalMap[89] */
-/* ITEM { 1460u,    33u, 1u } pedalMap[90] */
-/* ITEM { 1461u,    33u, 1u } pedalMap[91] */
-/* ITEM { 1462u,    33u, 1u } pedalMap[92] */
-/* ITEM { 1463u,    33u, 1u } pedalMap[93] */
-/* ITEM { 1464u,    33u, 1u } pedalMap[94] */
-/* ITEM { 1465u,    33u, 1u } pedalMap[95] */
-/* ITEM { 1466u,    40u, 1u } pedalMap[96] */
-/* ITEM { 1467u,    40u, 1u } pedalMap[97] */
-/* ITEM { 1468u,    40u, 1u } pedalMap[98] */
-/* ITEM { 1469u,    40u, 1u } pedalMap[99] */
-/* ITEM { 1470u,    40u, 1u } pedalMap[100] */
-/* ITEM { 1471u,    40u, 1u } pedalMap[101] */
-/* ITEM { 1472u,    40u, 1u } pedalMap[102] */
-/* ITEM { 1473u,    40u, 1u } pedalMap[103] */
-/* ITEM { 1474u,    40u, 1u } pedalMap[104] */
-/* ITEM { 1475u,    40u, 1u } pedalMap[105] */
-/* ITEM { 1476u,    40u, 1u } pedalMap[106] */
-/* ITEM { 1477u,    40u, 1u } pedalMap[107] */
-/* ITEM { 1478u,    40u, 1u } pedalMap[108] */
-/* ITEM { 1479u,    40u, 1u } pedalMap[109] */
-/* ITEM { 1480u,    40u, 1u } pedalMap[110] */
-/* ITEM { 1481u,    40u, 1u } pedalMap[111] */
-/* ITEM { 1482u,    56u, 1u } pedalMap[112] */
-/* ITEM { 1483u,    56u, 1u } pedalMap[113] */
-/* ITEM { 1484u,    56u, 1u } pedalMap[114] */
-/* ITEM { 1485u,    56u, 1u } pedalMap[115] */
-/* ITEM { 1486u,    56u, 1u } pedalMap[116] */
-/* ITEM { 1487u,    56u, 1u } pedalMap[117] */
-/* ITEM { 1488u,    56u, 1u } pedalMap[118] */
-/* ITEM { 1489u,    56u, 1u } pedalMap[119] */
-/* ITEM { 1490u,    56u, 1u } pedalMap[120] */
-/* ITEM { 1491u,    56u, 1u } pedalMap[121] */
-/* ITEM { 1492u,    56u, 1u } pedalMap[122] */
-/* ITEM { 1493u,    56u, 1u } pedalMap[123] */
-/* ITEM { 1494u,    56u, 1u } pedalMap[124] */
-/* ITEM { 1495u,    56u, 1u } pedalMap[125] */
-/* ITEM { 1496u,    56u, 1u } pedalMap[126] */
-/* ITEM { 1497u,    56u, 1u } pedalMap[127] */
-/* ITEM { 1498u,    74u, 1u } pedalMap[128] */
-/* ITEM { 1499u,    74u, 1u } pedalMap[129] */
-/* ITEM { 1500u,    74u, 1u } pedalMap[130] */
-/* ITEM { 1501u,    74u, 1u } pedalMap[131] */
-/* ITEM { 1502u,    74u, 1u } pedalMap[132] */
-/* ITEM { 1503u,    74u, 1u } pedalMap[133] */
-/* ITEM { 1504u,    74u, 1u } pedalMap[134] */
-/* ITEM { 1505u,    74u, 1u } pedalMap[135] */
-/* ITEM { 1506u,    74u, 1u } pedalMap[136] */
-/* ITEM { 1507u,    74u, 1u } pedalMap[137] */
-/* ITEM { 1508u,    74u, 1u } pedalMap[138] */
-/* ITEM { 1509u,    74u, 1u } pedalMap[139] */
-/* ITEM { 1510u,    74u, 1u } pedalMap[140] */
-/* ITEM { 1511u,    74u, 1u } pedalMap[141] */
-/* ITEM { 1512u,    74u, 1u } pedalMap[142] */
-/* ITEM { 1513u,    74u, 1u } pedalMap[143] */
-/* ITEM { 1514u,    94u, 1u } pedalMap[144] */
-/* ITEM { 1515u,    94u, 1u } pedalMap[145] */
-/* ITEM { 1516u,    94u, 1u } pedalMap[146] */
-/* ITEM { 1517u,    94u, 1u } pedalMap[147] */
-/* ITEM { 1518u,    94u, 1u } pedalMap[148] */
-/* ITEM { 1519u,    94u, 1u } pedalMap[149] */
-/* ITEM { 1520u,    94u, 1u } pedalMap[150] */
-/* ITEM { 1521u,    94u, 1u } pedalMap[151] */
-/* ITEM { 1522u,    94u, 1u } pedalMap[152] */
-/* ITEM { 1523u,    94u, 1u } pedalMap[153] */
-/* ITEM { 1524u,    94u, 1u } pedalMap[154] */
-/* ITEM { 1525u,    94u, 1u } pedalMap[155] */
-/* ITEM { 1526u,    94u, 1u } pedalMap[156] */
-/* ITEM { 1527u,    94u, 1u } pedalMap[157] */
-/* ITEM { 1528u,    94u, 1u } pedalMap[158] */
-/* ITEM { 1529u,    94u, 1u } pedalMap[159] */
-/* ITEM { 1530u,   116u, 1u } pedalMap[160] */
-/* ITEM { 1531u,   116u, 1u } pedalMap[161] */
-/* ITEM { 1532u,   116u, 1u } pedalMap[162] */
-/* ITEM { 1533u,   116u, 1u } pedalMap[163] */
-/* ITEM { 1534u,   116u, 1u } pedalMap[164] */
-/* ITEM { 1535u,   116u, 1u } pedalMap[165] */
-/* ITEM { 1536u,   116u, 1u } pedalMap[166] */
-/* ITEM { 1537u,   116u, 1u } pedalMap[167] */
-/* ITEM { 1538u,   116u, 1u } pedalMap[168] */
-/* ITEM { 1539u,   116u, 1u } pedalMap[169] */
-/* ITEM { 1540u,   116u, 1u } pedalMap[170] */
-/* ITEM { 1541u,   116u, 1u } pedalMap[171] */
-/* ITEM { 1542u,   116u, 1u } pedalMap[172] */
-/* ITEM { 1543u,   116u, 1u } pedalMap[173] */
-/* ITEM { 1544u,   116u, 1u } pedalMap[174] */
-/* ITEM { 1545u,   116u, 1u } pedalMap[175] */
+/* ITEM { 1386u,     4u, 1u } pedalMap[16] */
+/* ITEM { 1387u,     4u, 1u } pedalMap[17] */
+/* ITEM { 1388u,     4u, 1u } pedalMap[18] */
+/* ITEM { 1389u,     4u, 1u } pedalMap[19] */
+/* ITEM { 1390u,     4u, 1u } pedalMap[20] */
+/* ITEM { 1391u,     4u, 1u } pedalMap[21] */
+/* ITEM { 1392u,     4u, 1u } pedalMap[22] */
+/* ITEM { 1393u,     4u, 1u } pedalMap[23] */
+/* ITEM { 1394u,     4u, 1u } pedalMap[24] */
+/* ITEM { 1395u,     4u, 1u } pedalMap[25] */
+/* ITEM { 1396u,     4u, 1u } pedalMap[26] */
+/* ITEM { 1397u,     4u, 1u } pedalMap[27] */
+/* ITEM { 1398u,     4u, 1u } pedalMap[28] */
+/* ITEM { 1399u,     4u, 1u } pedalMap[29] */
+/* ITEM { 1400u,     4u, 1u } pedalMap[30] */
+/* ITEM { 1401u,     4u, 1u } pedalMap[31] */
+/* ITEM { 1402u,     7u, 1u } pedalMap[32] */
+/* ITEM { 1403u,     7u, 1u } pedalMap[33] */
+/* ITEM { 1404u,     7u, 1u } pedalMap[34] */
+/* ITEM { 1405u,     7u, 1u } pedalMap[35] */
+/* ITEM { 1406u,     7u, 1u } pedalMap[36] */
+/* ITEM { 1407u,     7u, 1u } pedalMap[37] */
+/* ITEM { 1408u,     7u, 1u } pedalMap[38] */
+/* ITEM { 1409u,     7u, 1u } pedalMap[39] */
+/* ITEM { 1410u,     7u, 1u } pedalMap[40] */
+/* ITEM { 1411u,     7u, 1u } pedalMap[41] */
+/* ITEM { 1412u,     7u, 1u } pedalMap[42] */
+/* ITEM { 1413u,     7u, 1u } pedalMap[43] */
+/* ITEM { 1414u,     7u, 1u } pedalMap[44] */
+/* ITEM { 1415u,     7u, 1u } pedalMap[45] */
+/* ITEM { 1416u,     7u, 1u } pedalMap[46] */
+/* ITEM { 1417u,     7u, 1u } pedalMap[47] */
+/* ITEM { 1418u,     8u, 1u } pedalMap[48] */
+/* ITEM { 1419u,     8u, 1u } pedalMap[49] */
+/* ITEM { 1420u,     8u, 1u } pedalMap[50] */
+/* ITEM { 1421u,     8u, 1u } pedalMap[51] */
+/* ITEM { 1422u,     8u, 1u } pedalMap[52] */
+/* ITEM { 1423u,     8u, 1u } pedalMap[53] */
+/* ITEM { 1424u,     8u, 1u } pedalMap[54] */
+/* ITEM { 1425u,     8u, 1u } pedalMap[55] */
+/* ITEM { 1426u,     8u, 1u } pedalMap[56] */
+/* ITEM { 1427u,     8u, 1u } pedalMap[57] */
+/* ITEM { 1428u,     8u, 1u } pedalMap[58] */
+/* ITEM { 1429u,     8u, 1u } pedalMap[59] */
+/* ITEM { 1430u,     8u, 1u } pedalMap[60] */
+/* ITEM { 1431u,     8u, 1u } pedalMap[61] */
+/* ITEM { 1432u,     8u, 1u } pedalMap[62] */
+/* ITEM { 1433u,     8u, 1u } pedalMap[63] */
+/* ITEM { 1434u,     9u, 1u } pedalMap[64] */
+/* ITEM { 1435u,     9u, 1u } pedalMap[65] */
+/* ITEM { 1436u,     9u, 1u } pedalMap[66] */
+/* ITEM { 1437u,     9u, 1u } pedalMap[67] */
+/* ITEM { 1438u,     9u, 1u } pedalMap[68] */
+/* ITEM { 1439u,     9u, 1u } pedalMap[69] */
+/* ITEM { 1440u,     9u, 1u } pedalMap[70] */
+/* ITEM { 1441u,     9u, 1u } pedalMap[71] */
+/* ITEM { 1442u,     9u, 1u } pedalMap[72] */
+/* ITEM { 1443u,     9u, 1u } pedalMap[73] */
+/* ITEM { 1444u,     9u, 1u } pedalMap[74] */
+/* ITEM { 1445u,     9u, 1u } pedalMap[75] */
+/* ITEM { 1446u,     9u, 1u } pedalMap[76] */
+/* ITEM { 1447u,     9u, 1u } pedalMap[77] */
+/* ITEM { 1448u,     9u, 1u } pedalMap[78] */
+/* ITEM { 1449u,     9u, 1u } pedalMap[79] */
+/* ITEM { 1450u,    11u, 1u } pedalMap[80] */
+/* ITEM { 1451u,    11u, 1u } pedalMap[81] */
+/* ITEM { 1452u,    11u, 1u } pedalMap[82] */
+/* ITEM { 1453u,    11u, 1u } pedalMap[83] */
+/* ITEM { 1454u,    11u, 1u } pedalMap[84] */
+/* ITEM { 1455u,    11u, 1u } pedalMap[85] */
+/* ITEM { 1456u,    11u, 1u } pedalMap[86] */
+/* ITEM { 1457u,    11u, 1u } pedalMap[87] */
+/* ITEM { 1458u,    11u, 1u } pedalMap[88] */
+/* ITEM { 1459u,    11u, 1u } pedalMap[89] */
+/* ITEM { 1460u,    11u, 1u } pedalMap[90] */
+/* ITEM { 1461u,    11u, 1u } pedalMap[91] */
+/* ITEM { 1462u,    11u, 1u } pedalMap[92] */
+/* ITEM { 1463u,    11u, 1u } pedalMap[93] */
+/* ITEM { 1464u,    11u, 1u } pedalMap[94] */
+/* ITEM { 1465u,    11u, 1u } pedalMap[95] */
+/* ITEM { 1466u,    13u, 1u } pedalMap[96] */
+/* ITEM { 1467u,    13u, 1u } pedalMap[97] */
+/* ITEM { 1468u,    13u, 1u } pedalMap[98] */
+/* ITEM { 1469u,    13u, 1u } pedalMap[99] */
+/* ITEM { 1470u,    13u, 1u } pedalMap[100] */
+/* ITEM { 1471u,    13u, 1u } pedalMap[101] */
+/* ITEM { 1472u,    13u, 1u } pedalMap[102] */
+/* ITEM { 1473u,    13u, 1u } pedalMap[103] */
+/* ITEM { 1474u,    13u, 1u } pedalMap[104] */
+/* ITEM { 1475u,    13u, 1u } pedalMap[105] */
+/* ITEM { 1476u,    13u, 1u } pedalMap[106] */
+/* ITEM { 1477u,    13u, 1u } pedalMap[107] */
+/* ITEM { 1478u,    13u, 1u } pedalMap[108] */
+/* ITEM { 1479u,    13u, 1u } pedalMap[109] */
+/* ITEM { 1480u,    13u, 1u } pedalMap[110] */
+/* ITEM { 1481u,    13u, 1u } pedalMap[111] */
+/* ITEM { 1482u,    19u, 1u } pedalMap[112] */
+/* ITEM { 1483u,    19u, 1u } pedalMap[113] */
+/* ITEM { 1484u,    19u, 1u } pedalMap[114] */
+/* ITEM { 1485u,    19u, 1u } pedalMap[115] */
+/* ITEM { 1486u,    19u, 1u } pedalMap[116] */
+/* ITEM { 1487u,    19u, 1u } pedalMap[117] */
+/* ITEM { 1488u,    19u, 1u } pedalMap[118] */
+/* ITEM { 1489u,    19u, 1u } pedalMap[119] */
+/* ITEM { 1490u,    19u, 1u } pedalMap[120] */
+/* ITEM { 1491u,    19u, 1u } pedalMap[121] */
+/* ITEM { 1492u,    19u, 1u } pedalMap[122] */
+/* ITEM { 1493u,    19u, 1u } pedalMap[123] */
+/* ITEM { 1494u,    19u, 1u } pedalMap[124] */
+/* ITEM { 1495u,    19u, 1u } pedalMap[125] */
+/* ITEM { 1496u,    19u, 1u } pedalMap[126] */
+/* ITEM { 1497u,    19u, 1u } pedalMap[127] */
+/* ITEM { 1498u,    28u, 1u } pedalMap[128] */
+/* ITEM { 1499u,    28u, 1u } pedalMap[129] */
+/* ITEM { 1500u,    28u, 1u } pedalMap[130] */
+/* ITEM { 1501u,    28u, 1u } pedalMap[131] */
+/* ITEM { 1502u,    28u, 1u } pedalMap[132] */
+/* ITEM { 1503u,    28u, 1u } pedalMap[133] */
+/* ITEM { 1504u,    28u, 1u } pedalMap[134] */
+/* ITEM { 1505u,    28u, 1u } pedalMap[135] */
+/* ITEM { 1506u,    28u, 1u } pedalMap[136] */
+/* ITEM { 1507u,    28u, 1u } pedalMap[137] */
+/* ITEM { 1508u,    28u, 1u } pedalMap[138] */
+/* ITEM { 1509u,    28u, 1u } pedalMap[139] */
+/* ITEM { 1510u,    28u, 1u } pedalMap[140] */
+/* ITEM { 1511u,    28u, 1u } pedalMap[141] */
+/* ITEM { 1512u,    28u, 1u } pedalMap[142] */
+/* ITEM { 1513u,    28u, 1u } pedalMap[143] */
+/* ITEM { 1514u,    40u, 1u } pedalMap[144] */
+/* ITEM { 1515u,    40u, 1u } pedalMap[145] */
+/* ITEM { 1516u,    40u, 1u } pedalMap[146] */
+/* ITEM { 1517u,    40u, 1u } pedalMap[147] */
+/* ITEM { 1518u,    40u, 1u } pedalMap[148] */
+/* ITEM { 1519u,    40u, 1u } pedalMap[149] */
+/* ITEM { 1520u,    40u, 1u } pedalMap[150] */
+/* ITEM { 1521u,    40u, 1u } pedalMap[151] */
+/* ITEM { 1522u,    40u, 1u } pedalMap[152] */
+/* ITEM { 1523u,    40u, 1u } pedalMap[153] */
+/* ITEM { 1524u,    40u, 1u } pedalMap[154] */
+/* ITEM { 1525u,    40u, 1u } pedalMap[155] */
+/* ITEM { 1526u,    40u, 1u } pedalMap[156] */
+/* ITEM { 1527u,    40u, 1u } pedalMap[157] */
+/* ITEM { 1528u,    40u, 1u } pedalMap[158] */
+/* ITEM { 1529u,    40u, 1u } pedalMap[159] */
+/* ITEM { 1530u,    74u, 1u } pedalMap[160] */
+/* ITEM { 1531u,    74u, 1u } pedalMap[161] */
+/* ITEM { 1532u,    74u, 1u } pedalMap[162] */
+/* ITEM { 1533u,    74u, 1u } pedalMap[163] */
+/* ITEM { 1534u,    74u, 1u } pedalMap[164] */
+/* ITEM { 1535u,    74u, 1u } pedalMap[165] */
+/* ITEM { 1536u,    74u, 1u } pedalMap[166] */
+/* ITEM { 1537u,    74u, 1u } pedalMap[167] */
+/* ITEM { 1538u,    74u, 1u } pedalMap[168] */
+/* ITEM { 1539u,    74u, 1u } pedalMap[169] */
+/* ITEM { 1540u,    74u, 1u } pedalMap[170] */
+/* ITEM { 1541u,    74u, 1u } pedalMap[171] */
+/* ITEM { 1542u,    74u, 1u } pedalMap[172] */
+/* ITEM { 1543u,    74u, 1u } pedalMap[173] */
+/* ITEM { 1544u,    74u, 1u } pedalMap[174] */
+/* ITEM { 1545u,    74u, 1u } pedalMap[175] */
 /* ITEM { 1546u,   140u, 1u } pedalMap[176] */
 /* ITEM { 1547u,   140u, 1u } pedalMap[177] */
 /* ITEM { 1548u,   140u, 1u } pedalMap[178] */
@@ -1707,178 +1707,192 @@
 /* ITEM { 2684u,   800u, 2u } dbwMaxDutyX10 */
 /* ITEM { 2726u,   140u, 2u } dbwFaultDebounceMs */
 /* ITEM { 3746u,  2000u, 2u } dbwPwmHz */
-/* ITEM { 3748u,    80u, 2u } dbwFrictionX10 */
+/* ITEM { 3748u,    43u, 2u } dbwFrictionX10 */
 /* ITEM { 2688u,     2u, 2u } dbwDeadbandX10 */
 /* ITEM { 1320u,     1u, 2u } dbwSfMode */
-/* ITEM {   50u,  7000u, 2u } revLimit */
+/* ITEM {   50u,  6000u, 2u } revLimit */
 /* ITEM { 2583u,    26u, 1u } pinVbat */
 /* ITEM { 2681u,     1u, 1u } lambdaHeatPolicy */
-/* ITEM { 4345u,     0u, 1u } canEnable */
-/* ITEM { 4346u,     1u, 1u } canVag */
-/* ITEM { 4347u,    10u, 1u } canVers */
-/* ITEM { 4348u,    34u, 1u } canEngineCode */
-/* ITEM { 4349u,    15u, 1u } canGearboxCode */
-/* ITEM { 4350u,     4u, 1u } canEngineType */
+/* ITEM { 4347u,     1u, 1u } canEnable */
+/* ITEM { 4348u,     1u, 1u } canVag */
+/* ITEM { 4349u,    10u, 1u } canVers */
+/* ITEM { 4350u,    34u, 1u } canEngineCode */
+/* ITEM { 4351u,    15u, 1u } canGearboxCode */
+/* ITEM { 4352u,     4u, 1u } canEngineType */
 /* ITEM { 4128u,   400u, 2u } canTorqueNorm */
 /* ITEM { 4130u,   230u, 2u } canTorqueMax */
 /* ITEM { 4132u,  2000u, 2u } canTorqueMaxRpm */
 /* ITEM { 4134u,   780u, 2u } canConsumptionNorm */
-/* ITEM { 4352u,     3u, 1u } canEpcSource */
-/* ITEM { 4136u, 11200u, 2u } canHotClt */
-/* ITEM { 4176u,    20u, 1u } etbDevCutPct */
-/* ITEM { 4177u,    50u, 1u } etbDevCutTime */
-/* ITEM { 4178u,     1u, 1u } etbPairAction */
-/* ITEM { 4184u,    10u, 1u } idleIgnKi */
-/* ITEM { 4185u,    30u, 1u } idleIgnFade */
-/* ITEM { 4186u,    70u, 1u } idleCorrThr */
-/* ITEM { 4187u,    20u, 1u } idleCorrPeriod */
-/* ITEM { 4188u,     5u, 1u } idleCorrStep */
-/* ITEM { 4189u,    30u, 1u } idleCorrMax */
-/* ITEM { 4190u,     6u, 1u } idleKickDrop[0] */
-/* ITEM { 4191u,    12u, 1u } idleKickDrop[1] */
-/* ITEM { 4192u,    20u, 1u } idleKickDrop[2] */
-/* ITEM { 4193u,     3u, 1u } idleKickStep[0] */
-/* ITEM { 4194u,     6u, 1u } idleKickStep[1] */
-/* ITEM { 4195u,    10u, 1u } idleKickStep[2] */
-/* ITEM { 4196u,     5u, 1u } idleKickReset */
-/* ITEM { 4197u,     1u, 1u } idleAdaptRate */
-/* ITEM { 4198u,    20u, 1u } idleAdaptMax */
+/* ITEM { 4354u,     4u, 1u } canEpcSource */
+/* ITEM { 4136u,  9600u, 2u } canHotClt */
+/* ITEM { 4407u,     0u, 1u } purgeEnable */
+/* ITEM { 4176u, 10700u, 2u } purgeCltMin */
+/* ITEM { 4409u,    60u, 1u } purgeDelayS */
+/* ITEM { 4410u,     5u, 1u } purgeRampS */
+/* ITEM { 4408u,    15u, 1u } purgeFreqHz */
+/* ITEM { 4411u,    20u, 1u } purgeLoadAx[0] */
+/* ITEM { 4412u,    40u, 1u } purgeLoadAx[1] */
+/* ITEM { 4413u,    60u, 1u } purgeLoadAx[2] */
+/* ITEM { 4414u,    90u, 1u } purgeLoadAx[3] */
+/* ITEM { 4415u,    30u, 1u } purgeDuty[0] */
+/* ITEM { 4416u,    20u, 1u } purgeDuty[1] */
+/* ITEM { 4417u,     8u, 1u } purgeDuty[2] */
+/* ITEM { 4418u,     0u, 1u } purgeDuty[3] */
+/* ITEM { 4158u,  4131u, 2u } vssPulsesPerKm */
+/* ITEM { 4178u,    20u, 1u } etbDevCutPct */
+/* ITEM { 4179u,    50u, 1u } etbDevCutTime */
+/* ITEM { 4180u,     1u, 1u } etbPairAction */
+/* ITEM { 4186u,    10u, 1u } idleIgnKi */
+/* ITEM { 4187u,    30u, 1u } idleIgnFade */
+/* ITEM { 4188u,    70u, 1u } idleCorrThr */
+/* ITEM { 4189u,   100u, 1u } idleCorrPeriod */
+/* ITEM { 4190u,    20u, 1u } idleCorrStep */
+/* ITEM { 4191u,    15u, 1u } idleCorrMax */
+/* ITEM { 4192u,    15u, 1u } idleKickDrop[0] */
+/* ITEM { 4193u,    25u, 1u } idleKickDrop[1] */
+/* ITEM { 4194u,    35u, 1u } idleKickDrop[2] */
+/* ITEM { 4195u,     4u, 1u } idleKickStep[0] */
+/* ITEM { 4196u,     6u, 1u } idleKickStep[1] */
+/* ITEM { 4197u,     8u, 1u } idleKickStep[2] */
+/* ITEM { 4198u,     5u, 1u } idleKickReset */
+/* ITEM { 4199u,     1u, 1u } idleAdaptRate */
+/* ITEM { 4200u,    20u, 1u } idleAdaptMax */
 /* ITEM { 4096u, 10750u, 2u } idleAdaptClt */
-/* ITEM { 4199u,    15u, 1u } stallRpm */
-/* ITEM { 4200u,    20u, 1u } stallGain */
-/* ITEM { 4201u,    50u, 1u } stallMax */
-/* ITEM { 4210u,    30u, 1u } crankFuelHold */
-/* ITEM { 4211u,    50u, 1u } crankFuelDecay */
-/* ITEM { 4212u,    60u, 1u } crankFuelFloor */
-/* ITEM { 4213u,    25u, 1u } firstRevsAdd */
-/* ITEM { 4214u,     3u, 1u } firstRevsN */
-/* ITEM { 4215u,    20u, 1u } aseHold */
-/* ITEM { 4216u,     0u, 1u } wuLambdaEnable */
+/* ITEM { 4201u,     5u, 1u } stallRpm */
+/* ITEM { 4202u,     4u, 1u } stallGain */
+/* ITEM { 4203u,    15u, 1u } stallMax */
+/* ITEM { 4212u,    10u, 1u } crankFuelHold */
+/* ITEM { 4213u,    40u, 1u } crankFuelDecay */
+/* ITEM { 4214u,    50u, 1u } crankFuelFloor */
+/* ITEM { 4215u,     2u, 1u } firstRevsAdd */
+/* ITEM { 4216u,    20u, 1u } firstRevsN */
+/* ITEM { 4217u,    20u, 1u } aseHold */
+/* ITEM { 4218u,     0u, 1u } wuLambdaEnable */
 /* ITEM { 4098u,  9800u, 2u } wuLambdaClt[0] */
 /* ITEM { 4100u, 10000u, 2u } wuLambdaClt[1] */
 /* ITEM { 4102u, 10200u, 2u } wuLambdaClt[2] */
 /* ITEM { 4104u, 10400u, 2u } wuLambdaClt[3] */
 /* ITEM { 4106u, 10600u, 2u } wuLambdaClt[4] */
 /* ITEM { 4108u, 10700u, 2u } wuLambdaClt[5] */
-/* ITEM { 4217u,    30u, 1u } wuLambdaVal[0] */
-/* ITEM { 4218u,    34u, 1u } wuLambdaVal[1] */
-/* ITEM { 4219u,    40u, 1u } wuLambdaVal[2] */
-/* ITEM { 4220u,    48u, 1u } wuLambdaVal[3] */
-/* ITEM { 4221u,    56u, 1u } wuLambdaVal[4] */
-/* ITEM { 4222u,    60u, 1u } wuLambdaVal[5] */
-/* ITEM { 4225u,    20u, 1u } dfcoCutTime */
-/* ITEM { 4226u,    20u, 1u } dfcoRestoreTime */
-/* ITEM { 4227u,    10u, 1u } dfcoRestoreAdd */
-/* ITEM { 4228u,    30u, 1u } o2SatLambda */
-/* ITEM { 4229u,    10u, 1u } o2SatRecLambda */
-/* ITEM { 4230u,    15u, 1u } o2SatRecTime */
-/* ITEM { 4231u,    15u, 1u } o2SatTps */
-/* ITEM { 4232u,    15u, 1u } stftLeanLock */
-/* ITEM { 4233u,     0u, 1u } stftKp[0] */
-/* ITEM { 4234u,     0u, 1u } stftKp[1] */
-/* ITEM { 4235u,    10u, 1u } stftKp[2] */
-/* ITEM { 4236u,    10u, 1u } stftKp[3] */
-/* ITEM { 4237u,     0u, 1u } knockAmpEnable */
-/* ITEM { 4238u,    20u, 1u } knockAmpRpmAx[0] */
-/* ITEM { 4239u,    35u, 1u } knockAmpRpmAx[1] */
-/* ITEM { 4240u,    50u, 1u } knockAmpRpmAx[2] */
-/* ITEM { 4241u,    65u, 1u } knockAmpRpmAx[3] */
-/* ITEM { 4242u,    15u, 1u } knockAmpAx[0] */
-/* ITEM { 4243u,    20u, 1u } knockAmpAx[1] */
-/* ITEM { 4244u,    30u, 1u } knockAmpAx[2] */
-/* ITEM { 4245u,    40u, 1u } knockAmpAx[3] */
-/* ITEM { 4246u,     6u, 1u } knockAmpMap[0] */
-/* ITEM { 4247u,     6u, 1u } knockAmpMap[1] */
-/* ITEM { 4248u,     6u, 1u } knockAmpMap[2] */
-/* ITEM { 4249u,     6u, 1u } knockAmpMap[3] */
-/* ITEM { 4250u,     8u, 1u } knockAmpMap[4] */
-/* ITEM { 4251u,     8u, 1u } knockAmpMap[5] */
-/* ITEM { 4252u,     8u, 1u } knockAmpMap[6] */
-/* ITEM { 4253u,     8u, 1u } knockAmpMap[7] */
-/* ITEM { 4254u,    10u, 1u } knockAmpMap[8] */
-/* ITEM { 4255u,    10u, 1u } knockAmpMap[9] */
-/* ITEM { 4256u,    10u, 1u } knockAmpMap[10] */
-/* ITEM { 4257u,    10u, 1u } knockAmpMap[11] */
-/* ITEM { 4258u,    14u, 1u } knockAmpMap[12] */
-/* ITEM { 4259u,    14u, 1u } knockAmpMap[13] */
-/* ITEM { 4260u,    12u, 1u } knockAmpMap[14] */
-/* ITEM { 4261u,    12u, 1u } knockAmpMap[15] */
-/* ITEM { 4262u,     0u, 1u } knockAdaptMode */
-/* ITEM { 4263u,     2u, 1u } knockAdaptCyl */
-/* ITEM { 4264u,    50u, 1u } knockAdaptAttack */
-/* ITEM { 4265u,     5u, 1u } knockAdaptDecay */
-/* ITEM { 4266u,    24u, 1u } knockAdaptMax */
-/* ITEM { 4267u,    20u, 1u } knockAdaptLoadAx[0] */
-/* ITEM { 4268u,    40u, 1u } knockAdaptLoadAx[1] */
-/* ITEM { 4269u,    60u, 1u } knockAdaptLoadAx[2] */
-/* ITEM { 4270u,    80u, 1u } knockAdaptLoadAx[3] */
-/* ITEM { 4271u,    20u, 1u } boostIRpmAx[0] */
-/* ITEM { 4272u,    30u, 1u } boostIRpmAx[1] */
-/* ITEM { 4273u,    40u, 1u } boostIRpmAx[2] */
-/* ITEM { 4274u,    50u, 1u } boostIRpmAx[3] */
-/* ITEM { 4275u,    60u, 1u } boostIRpmAx[4] */
-/* ITEM { 4276u,    70u, 1u } boostIRpmAx[5] */
-/* ITEM { 4277u,    20u, 1u } boostIMin[0] */
-/* ITEM { 4278u,    20u, 1u } boostIMin[1] */
-/* ITEM { 4279u,    20u, 1u } boostIMin[2] */
-/* ITEM { 4280u,    20u, 1u } boostIMin[3] */
-/* ITEM { 4281u,    20u, 1u } boostIMin[4] */
-/* ITEM { 4282u,    20u, 1u } boostIMin[5] */
-/* ITEM { 4283u,    30u, 1u } boostIMax[0] */
-/* ITEM { 4284u,    30u, 1u } boostIMax[1] */
-/* ITEM { 4285u,    30u, 1u } boostIMax[2] */
-/* ITEM { 4286u,    25u, 1u } boostIMax[3] */
-/* ITEM { 4287u,    25u, 1u } boostIMax[4] */
-/* ITEM { 4288u,    25u, 1u } boostIMax[5] */
+/* ITEM { 4219u,    30u, 1u } wuLambdaVal[0] */
+/* ITEM { 4220u,    34u, 1u } wuLambdaVal[1] */
+/* ITEM { 4221u,    40u, 1u } wuLambdaVal[2] */
+/* ITEM { 4222u,    48u, 1u } wuLambdaVal[3] */
+/* ITEM { 4223u,    56u, 1u } wuLambdaVal[4] */
+/* ITEM { 4224u,    60u, 1u } wuLambdaVal[5] */
+/* ITEM { 4227u,    20u, 1u } dfcoCutTime */
+/* ITEM { 4228u,    20u, 1u } dfcoRestoreTime */
+/* ITEM { 4229u,    10u, 1u } dfcoRestoreAdd */
+/* ITEM { 4230u,    30u, 1u } o2SatLambda */
+/* ITEM { 4231u,    10u, 1u } o2SatRecLambda */
+/* ITEM { 4232u,    15u, 1u } o2SatRecTime */
+/* ITEM { 4233u,    15u, 1u } o2SatTps */
+/* ITEM { 4234u,    15u, 1u } stftLeanLock */
+/* ITEM { 4235u,     0u, 1u } stftKp[0] */
+/* ITEM { 4236u,     0u, 1u } stftKp[1] */
+/* ITEM { 4237u,    10u, 1u } stftKp[2] */
+/* ITEM { 4238u,    10u, 1u } stftKp[3] */
+/* ITEM { 4239u,     0u, 1u } knockAmpEnable */
+/* ITEM { 4240u,    20u, 1u } knockAmpRpmAx[0] */
+/* ITEM { 4241u,    35u, 1u } knockAmpRpmAx[1] */
+/* ITEM { 4242u,    50u, 1u } knockAmpRpmAx[2] */
+/* ITEM { 4243u,    65u, 1u } knockAmpRpmAx[3] */
+/* ITEM { 4244u,    15u, 1u } knockAmpAx[0] */
+/* ITEM { 4245u,    20u, 1u } knockAmpAx[1] */
+/* ITEM { 4246u,    30u, 1u } knockAmpAx[2] */
+/* ITEM { 4247u,    40u, 1u } knockAmpAx[3] */
+/* ITEM { 4248u,     6u, 1u } knockAmpMap[0] */
+/* ITEM { 4249u,     6u, 1u } knockAmpMap[1] */
+/* ITEM { 4250u,     6u, 1u } knockAmpMap[2] */
+/* ITEM { 4251u,     6u, 1u } knockAmpMap[3] */
+/* ITEM { 4252u,     8u, 1u } knockAmpMap[4] */
+/* ITEM { 4253u,     8u, 1u } knockAmpMap[5] */
+/* ITEM { 4254u,     8u, 1u } knockAmpMap[6] */
+/* ITEM { 4255u,     8u, 1u } knockAmpMap[7] */
+/* ITEM { 4256u,    10u, 1u } knockAmpMap[8] */
+/* ITEM { 4257u,    10u, 1u } knockAmpMap[9] */
+/* ITEM { 4258u,    10u, 1u } knockAmpMap[10] */
+/* ITEM { 4259u,    10u, 1u } knockAmpMap[11] */
+/* ITEM { 4260u,    14u, 1u } knockAmpMap[12] */
+/* ITEM { 4261u,    14u, 1u } knockAmpMap[13] */
+/* ITEM { 4262u,    12u, 1u } knockAmpMap[14] */
+/* ITEM { 4263u,    12u, 1u } knockAmpMap[15] */
+/* ITEM { 4264u,     0u, 1u } knockAdaptMode */
+/* ITEM { 4265u,     2u, 1u } knockAdaptCyl */
+/* ITEM { 4266u,    50u, 1u } knockAdaptAttack */
+/* ITEM { 4267u,     5u, 1u } knockAdaptDecay */
+/* ITEM { 4268u,    24u, 1u } knockAdaptMax */
+/* ITEM { 4269u,    20u, 1u } knockAdaptLoadAx[0] */
+/* ITEM { 4270u,    40u, 1u } knockAdaptLoadAx[1] */
+/* ITEM { 4271u,    60u, 1u } knockAdaptLoadAx[2] */
+/* ITEM { 4272u,    80u, 1u } knockAdaptLoadAx[3] */
+/* ITEM { 4273u,    20u, 1u } boostIRpmAx[0] */
+/* ITEM { 4274u,    30u, 1u } boostIRpmAx[1] */
+/* ITEM { 4275u,    40u, 1u } boostIRpmAx[2] */
+/* ITEM { 4276u,    50u, 1u } boostIRpmAx[3] */
+/* ITEM { 4277u,    60u, 1u } boostIRpmAx[4] */
+/* ITEM { 4278u,    70u, 1u } boostIRpmAx[5] */
+/* ITEM { 4279u,    20u, 1u } boostIMin[0] */
+/* ITEM { 4280u,    20u, 1u } boostIMin[1] */
+/* ITEM { 4281u,    20u, 1u } boostIMin[2] */
+/* ITEM { 4282u,    20u, 1u } boostIMin[3] */
+/* ITEM { 4283u,    20u, 1u } boostIMin[4] */
+/* ITEM { 4284u,    20u, 1u } boostIMin[5] */
+/* ITEM { 4285u,    30u, 1u } boostIMax[0] */
+/* ITEM { 4286u,    30u, 1u } boostIMax[1] */
+/* ITEM { 4287u,    30u, 1u } boostIMax[2] */
+/* ITEM { 4288u,    25u, 1u } boostIMax[3] */
+/* ITEM { 4289u,    25u, 1u } boostIMax[4] */
+/* ITEM { 4290u,    25u, 1u } boostIMax[5] */
 /* ITEM { 4110u, 10400u, 2u } boostLimIatAx[0] */
 /* ITEM { 4112u, 10600u, 2u } boostLimIatAx[1] */
 /* ITEM { 4114u, 10800u, 2u } boostLimIatAx[2] */
 /* ITEM { 4116u, 11000u, 2u } boostLimIatAx[3] */
-/* ITEM { 4289u,   125u, 1u } boostLimIat[0] */
-/* ITEM { 4290u,   120u, 1u } boostLimIat[1] */
-/* ITEM { 4291u,   100u, 1u } boostLimIat[2] */
-/* ITEM { 4292u,    80u, 1u } boostLimIat[3] */
+/* ITEM { 4291u,   125u, 1u } boostLimIat[0] */
+/* ITEM { 4292u,   120u, 1u } boostLimIat[1] */
+/* ITEM { 4293u,   100u, 1u } boostLimIat[2] */
+/* ITEM { 4294u,    80u, 1u } boostLimIat[3] */
 /* ITEM { 4118u, 10000u, 2u } boostLimCltAx[0] */
 /* ITEM { 4120u, 10600u, 2u } boostLimCltAx[1] */
 /* ITEM { 4122u, 11050u, 2u } boostLimCltAx[2] */
 /* ITEM { 4124u, 11150u, 2u } boostLimCltAx[3] */
-/* ITEM { 4293u,    85u, 1u } boostLimClt[0] */
-/* ITEM { 4294u,   125u, 1u } boostLimClt[1] */
-/* ITEM { 4295u,   125u, 1u } boostLimClt[2] */
-/* ITEM { 4296u,    80u, 1u } boostLimClt[3] */
-/* ITEM { 4297u,     6u, 1u } limpEnable */
-/* ITEM { 4298u,    30u, 1u } limpThrottle */
-/* ITEM { 4299u,    15u, 1u } limpLean */
-/* ITEM { 4300u,    50u, 1u } limpLeanTps */
-/* ITEM { 4301u,    20u, 1u } limpLeanTime */
-/* ITEM { 4302u,   130u, 1u } limpMap */
-/* ITEM { 4303u,    10u, 1u } limpMapTime */
+/* ITEM { 4295u,    85u, 1u } boostLimClt[0] */
+/* ITEM { 4296u,   125u, 1u } boostLimClt[1] */
+/* ITEM { 4297u,   125u, 1u } boostLimClt[2] */
+/* ITEM { 4298u,    80u, 1u } boostLimClt[3] */
+/* ITEM { 4299u,     6u, 1u } limpEnable */
+/* ITEM { 4300u,    30u, 1u } limpThrottle */
+/* ITEM { 4301u,    15u, 1u } limpLean */
+/* ITEM { 4302u,    50u, 1u } limpLeanTps */
+/* ITEM { 4303u,    20u, 1u } limpLeanTime */
+/* ITEM { 4304u,   130u, 1u } limpMap */
+/* ITEM { 4305u,    10u, 1u } limpMapTime */
 /* ITEM { 4126u, 11150u, 2u } limpClt */
-/* ITEM { 4304u,    24u, 1u } limpKnock */
-/* ITEM { 4305u,     3u, 1u } limpKnockCyl */
-/* ITEM { 4322u,     3u, 1u } dbwSpeedAx[0] */
-/* ITEM { 4323u,    10u, 1u } dbwSpeedAx[1] */
-/* ITEM { 4324u,    50u, 1u } dbwSpeedAx[2] */
-/* ITEM { 4325u,   100u, 1u } dbwSpeedAx[3] */
-/* ITEM { 4330u,    10u, 1u } dbwSpeedClose[0] */
-/* ITEM { 4331u,    30u, 1u } dbwSpeedClose[1] */
-/* ITEM { 4332u,    60u, 1u } dbwSpeedClose[2] */
-/* ITEM { 4333u,    60u, 1u } dbwSpeedClose[3] */
-/* ITEM { 4334u,     8u, 1u } dbwOverrunRpmAx[0] */
-/* ITEM { 4335u,    15u, 1u } dbwOverrunRpmAx[1] */
-/* ITEM { 4336u,    25u, 1u } dbwOverrunRpmAx[2] */
-/* ITEM { 4337u,    40u, 1u } dbwOverrunRpmAx[3] */
-/* ITEM { 4338u,    70u, 1u } dbwOverrunMax[0] */
-/* ITEM { 4339u,    45u, 1u } dbwOverrunMax[1] */
-/* ITEM { 4340u,    30u, 1u } dbwOverrunMax[2] */
-/* ITEM { 4341u,    30u, 1u } dbwOverrunMax[3] */
-/* ITEM { 4343u,     5u, 1u } tcRetard */
-/* ITEM { 4344u,    30u, 1u } tcCut */
-/* ITEM { 4179u,    25u, 1u } tpsExpected[0] */
-/* ITEM { 4180u,   233u, 1u } tpsExpected[1] */
-/* ITEM { 4181u,   225u, 1u } tpsExpected[2] */
-/* ITEM { 4182u,    17u, 1u } tpsExpected[3] */
-/* ITEM { 4183u,    25u, 1u } tpsExpTol */
+/* ITEM { 4306u,    24u, 1u } limpKnock */
+/* ITEM { 4307u,     3u, 1u } limpKnockCyl */
+/* ITEM { 4324u,     3u, 1u } dbwSpeedAx[0] */
+/* ITEM { 4325u,    10u, 1u } dbwSpeedAx[1] */
+/* ITEM { 4326u,    50u, 1u } dbwSpeedAx[2] */
+/* ITEM { 4327u,   100u, 1u } dbwSpeedAx[3] */
+/* ITEM { 4332u,    10u, 1u } dbwSpeedClose[0] */
+/* ITEM { 4333u,    30u, 1u } dbwSpeedClose[1] */
+/* ITEM { 4334u,    60u, 1u } dbwSpeedClose[2] */
+/* ITEM { 4335u,    60u, 1u } dbwSpeedClose[3] */
+/* ITEM { 4336u,     8u, 1u } dbwOverrunRpmAx[0] */
+/* ITEM { 4337u,    15u, 1u } dbwOverrunRpmAx[1] */
+/* ITEM { 4338u,    25u, 1u } dbwOverrunRpmAx[2] */
+/* ITEM { 4339u,    40u, 1u } dbwOverrunRpmAx[3] */
+/* ITEM { 4340u,    70u, 1u } dbwOverrunMax[0] */
+/* ITEM { 4341u,    45u, 1u } dbwOverrunMax[1] */
+/* ITEM { 4342u,    30u, 1u } dbwOverrunMax[2] */
+/* ITEM { 4343u,    30u, 1u } dbwOverrunMax[3] */
+/* ITEM { 4345u,     5u, 1u } tcRetard */
+/* ITEM { 4346u,    30u, 1u } tcCut */
+/* ITEM { 4181u,    25u, 1u } tpsExpected[0] */
+/* ITEM { 4182u,   233u, 1u } tpsExpected[1] */
+/* ITEM { 4183u,   225u, 1u } tpsExpected[2] */
+/* ITEM { 4184u,    17u, 1u } tpsExpected[3] */
+/* ITEM { 4185u,    25u, 1u } tpsExpTol */
 /* ITEM { 1072u,  9700u, 2u } crankPwAx[0] */
 /* ITEM { 1074u,  9900u, 2u } crankPwAx[1] */
 /* ITEM { 1076u, 10100u, 2u } crankPwAx[2] */
@@ -1887,15 +1901,15 @@
 /* ITEM { 1082u, 10700u, 2u } crankPwAx[5] */
 /* ITEM { 1084u, 10900u, 2u } crankPwAx[6] */
 /* ITEM { 1086u, 11100u, 2u } crankPwAx[7] */
-/* ITEM { 1088u,  1287u, 2u } crankPwVal[0] */
-/* ITEM { 1090u,  1033u, 2u } crankPwVal[1] */
-/* ITEM { 1092u,   536u, 2u } crankPwVal[2] */
-/* ITEM { 1094u,   344u, 2u } crankPwVal[3] */
-/* ITEM { 1096u,   264u, 2u } crankPwVal[4] */
-/* ITEM { 1098u,   241u, 2u } crankPwVal[5] */
-/* ITEM { 1100u,   232u, 2u } crankPwVal[6] */
-/* ITEM { 1102u,   228u, 2u } crankPwVal[7] */
-/* ITEM {   52u,   550u, 2u } crankRpmMax */
+/* ITEM { 1088u,  1700u, 2u } crankPwVal[0] */
+/* ITEM { 1090u,  1500u, 2u } crankPwVal[1] */
+/* ITEM { 1092u,  1000u, 2u } crankPwVal[2] */
+/* ITEM { 1094u,   900u, 2u } crankPwVal[3] */
+/* ITEM { 1096u,   700u, 2u } crankPwVal[4] */
+/* ITEM { 1098u,   400u, 2u } crankPwVal[5] */
+/* ITEM { 1100u,   300u, 2u } crankPwVal[6] */
+/* ITEM { 1102u,   213u, 2u } crankPwVal[7] */
+/* ITEM {   52u,   300u, 2u } crankRpmMax */
 /* ITEM { 2428u,  9800u, 2u } idleTargetAx[0] */
 /* ITEM { 2430u, 10000u, 2u } idleTargetAx[1] */
 /* ITEM { 2432u, 10200u, 2u } idleTargetAx[2] */
@@ -1904,14 +1918,31 @@
 /* ITEM { 2438u, 10800u, 2u } idleTargetAx[5] */
 /* ITEM { 2440u, 11000u, 2u } idleTargetAx[6] */
 /* ITEM { 2442u, 11200u, 2u } idleTargetAx[7] */
-/* ITEM { 2444u,  1250u, 2u } idleTargetVal[0] */
-/* ITEM { 2446u,  1200u, 2u } idleTargetVal[1] */
-/* ITEM { 2448u,  1150u, 2u } idleTargetVal[2] */
-/* ITEM { 2450u,  1050u, 2u } idleTargetVal[3] */
-/* ITEM { 2452u,   900u, 2u } idleTargetVal[4] */
-/* ITEM { 2454u,   850u, 2u } idleTargetVal[5] */
-/* ITEM { 2456u,   850u, 2u } idleTargetVal[6] */
-/* ITEM { 2458u,   850u, 2u } idleTargetVal[7] */
+/* ITEM { 2444u,  1300u, 2u } idleTargetVal[0] */
+/* ITEM { 2446u,  1300u, 2u } idleTargetVal[1] */
+/* ITEM { 2448u,  1200u, 2u } idleTargetVal[2] */
+/* ITEM { 2450u,  1100u, 2u } idleTargetVal[3] */
+/* ITEM { 2452u,   950u, 2u } idleTargetVal[4] */
+/* ITEM { 2454u,   840u, 2u } idleTargetVal[5] */
+/* ITEM { 2456u,   840u, 2u } idleTargetVal[6] */
+/* ITEM { 2458u,   840u, 2u } idleTargetVal[7] */
+/* ITEM { 1368u,   200u, 2u } dbwTuneAmp */
+/* ITEM { 1690u,     1u, 1u } boostEnable */
+/* ITEM { 2724u,   800u, 2u } floodClearX10 */
+/* ITEM { 3470u,   300u, 2u } primeMgX10[0] */
+/* ITEM { 3472u,   300u, 2u } primeMgX10[1] */
+/* ITEM { 3474u,   200u, 2u } primeMgX10[2] */
+/* ITEM { 3476u,   200u, 2u } primeMgX10[3] */
+/* ITEM { 3478u,   200u, 2u } primeMgX10[4] */
+/* ITEM { 3480u,   150u, 2u } primeMgX10[5] */
+/* ITEM { 3482u,   150u, 2u } primeMgX10[6] */
+/* ITEM { 3484u,   150u, 2u } primeMgX10[7] */
+/* ITEM { 3514u,    20u, 1u } stftTimeConst[0] */
+/* ITEM { 3515u,    10u, 1u } stftTimeConst[1] */
+/* ITEM { 3516u,    10u, 1u } stftTimeConst[2] */
+/* ITEM { 3517u,    10u, 1u } stftTimeConst[3] */
+/* ITEM { 4405u,     2u, 1u } diagProtocol */
+/* ITEM { 4406u,    50u, 1u } wwOutPct */
 static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
     0x00u, 0x02u, 10u, /* offset 2 */
         0x04u, 0x04u, 0x00u, 0x00u, 0x15u, 0x18u, 0x07u, 0x08u, 0x0Eu, 0x10u,
@@ -1945,7 +1976,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
     0x0Au, 0x11u, 2u, /* offset 2577 */
         0x5Du, 0x55u,
     0x09u, 0xE8u, 2u, /* offset 2536 */
-        0x00u, 0x01u,
+        0x02u, 0x01u,
     0x0Au, 0xAAu, 1u, /* offset 2730 */
         0x01u,
     0x00u, 0x3Au, 2u, /* offset 58 */
@@ -1977,12 +2008,12 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
     0x09u, 0xCEu, 2u, /* offset 2510 */
         0x06u, 0xF5u,
     0x0Au, 0x4Eu, 4u, /* offset 2638 */
-        0x01u, 0x2Du, 0x01u, 0x2Cu,
+        0x01u, 0x22u, 0x01u, 0x2Cu,
     0x0Eu, 0xF9u, 3u, /* offset 3833 */
-        0x01u, 0x01u, 0x2Cu,
+        0x01u, 0x01u, 0x90u,
     0x04u, 0x70u, 16u, /* offset 1136 */
-        0x07u, 0x55u, 0x07u, 0x3Au, 0x04u, 0x3Du, 0x02u, 0xADu, 0x02u, 0x2Du, 0x01u, 0xB5u,
-        0x01u, 0x0Bu, 0x01u, 0x0Bu,
+        0x07u, 0xEDu, 0x07u, 0xD2u, 0x04u, 0xD5u, 0x03u, 0x45u, 0x02u, 0xC5u, 0x02u, 0x4Du,
+        0x01u, 0xA3u, 0x01u, 0xA3u,
     0x04u, 0x60u, 16u, /* offset 1120 */
         0x03u, 0xE8u, 0x03u, 0x20u, 0x01u, 0xA4u, 0x01u, 0x40u, 0x01u, 0x22u, 0x01u, 0x0Eu,
         0x00u, 0xF0u, 0x00u, 0xC8u,
@@ -2007,65 +2038,65 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
         0x00u, 0x82u, 0x00u, 0xA0u, 0x00u, 0xC8u, 0x00u, 0xFAu, 0x01u, 0x2Cu, 0x01u, 0x90u,
         0x01u, 0xF4u, 0x03u, 0xE8u,
     0x00u, 0x80u, 254u, /* offset 128 */
-        0x00u, 0x5Au, 0x00u, 0x30u, 0x00u, 0x20u, 0x00u, 0x18u, 0x00u, 0x14u, 0x00u, 0x10u,
-        0x00u, 0x0Eu, 0x00u, 0x0Cu, 0x00u, 0x0Bu, 0x00u, 0x0Au, 0x00u, 0x09u, 0x00u, 0x08u,
-        0x00u, 0x08u, 0x00u, 0x07u, 0x00u, 0x07u, 0x00u, 0x06u, 0x00u, 0xB5u, 0x00u, 0x5Fu,
-        0x00u, 0x40u, 0x00u, 0x30u, 0x00u, 0x27u, 0x00u, 0x20u, 0x00u, 0x1Cu, 0x00u, 0x18u,
-        0x00u, 0x16u, 0x00u, 0x14u, 0x00u, 0x12u, 0x00u, 0x10u, 0x00u, 0x0Fu, 0x00u, 0x0Eu,
-        0x00u, 0x0Du, 0x00u, 0x0Cu, 0x01u, 0x2Du, 0x00u, 0x9Fu, 0x00u, 0x6Au, 0x00u, 0x4Fu,
-        0x00u, 0x40u, 0x00u, 0x35u, 0x00u, 0x2Eu, 0x00u, 0x28u, 0x00u, 0x24u, 0x00u, 0x20u,
-        0x00u, 0x1Du, 0x00u, 0x1Bu, 0x00u, 0x19u, 0x00u, 0x17u, 0x00u, 0x15u, 0x00u, 0x14u,
-        0x01u, 0xBCu, 0x00u, 0xEAu, 0x00u, 0x9Du, 0x00u, 0x76u, 0x00u, 0x5Fu, 0x00u, 0x4Fu,
-        0x00u, 0x44u, 0x00u, 0x3Cu, 0x00u, 0x35u, 0x00u, 0x30u, 0x00u, 0x2Cu, 0x00u, 0x28u,
-        0x00u, 0x25u, 0x00u, 0x22u, 0x00u, 0x20u, 0x00u, 0x1Eu, 0x02u, 0x2Du, 0x01u, 0x35u,
-        0x00u, 0xD1u, 0x00u, 0x9Du, 0x00u, 0x7Eu, 0x00u, 0x69u, 0x00u, 0x5Au, 0x00u, 0x4Fu,
-        0x00u, 0x47u, 0x00u, 0x40u, 0x00u, 0x3Au, 0x00u, 0x35u, 0x00u, 0x31u, 0x00u, 0x2Eu,
-        0x00u, 0x2Bu, 0x00u, 0x28u, 0x02u, 0xA8u, 0x01u, 0xC0u, 0x01u, 0x2Eu, 0x00u, 0xE2u,
-        0x00u, 0xB5u, 0x00u, 0x98u, 0x00u, 0x82u, 0x00u, 0x71u, 0x00u, 0x64u, 0x00u, 0x5Au,
-        0x00u, 0x53u, 0x00u, 0x4Cu, 0x00u, 0x46u, 0x00u, 0x41u, 0x00u, 0x3Du, 0x00u, 0x39u,
-        0x02u, 0xE5u, 0x02u, 0x2Fu, 0x01u, 0x8Bu, 0x01u, 0x28u, 0x00u, 0xEDu, 0x00u, 0xC6u,
-        0x00u, 0xA9u, 0x00u, 0x92u, 0x00u, 0x81u, 0x00u, 0x75u, 0x00u, 0x6Cu, 0x00u, 0x63u,
-        0x00u, 0x5Bu, 0x00u, 0x55u, 0x00u, 0x4Fu, 0x00u, 0x4Au, 0x03u, 0x1Fu, 0x02u, 0xB7u,
-        0x02u, 0x37u, 0x01u, 0xBCu, 0x01u, 0x66u, 0x01u, 0x2Eu, 0x01u, 0x04u, 0x00u, 0xE4u,
-        0x00u, 0xCBu, 0x00u, 0xB5u, 0x00u, 0xA3u, 0x00u, 0x94u, 0x00u, 0x88u, 0x00u, 0x7Eu,
-        0x00u, 0x75u,
+        0x00u, 0x58u, 0x00u, 0x2Fu, 0x00u, 0x1Fu, 0x00u, 0x18u, 0x00u, 0x14u, 0x00u, 0x0Fu,
+        0x00u, 0x0Eu, 0x00u, 0x0Cu, 0x00u, 0x0Bu, 0x00u, 0x0Au, 0x00u, 0x08u, 0x00u, 0x08u,
+        0x00u, 0x08u, 0x00u, 0x07u, 0x00u, 0x07u, 0x00u, 0x06u, 0x00u, 0x9Cu, 0x00u, 0x50u,
+        0x00u, 0x3Fu, 0x00u, 0x2Fu, 0x00u, 0x26u, 0x00u, 0x1Fu, 0x00u, 0x1Bu, 0x00u, 0x18u,
+        0x00u, 0x15u, 0x00u, 0x14u, 0x00u, 0x12u, 0x00u, 0x0Fu, 0x00u, 0x0Eu, 0x00u, 0x0Eu,
+        0x00u, 0x0Du, 0x00u, 0x0Cu, 0x00u, 0xC9u, 0x00u, 0x78u, 0x00u, 0x68u, 0x00u, 0x4Du,
+        0x00u, 0x3Fu, 0x00u, 0x34u, 0x00u, 0x2Du, 0x00u, 0x27u, 0x00u, 0x24u, 0x00u, 0x1Fu,
+        0x00u, 0x1Cu, 0x00u, 0x1Au, 0x00u, 0x19u, 0x00u, 0x17u, 0x00u, 0x14u, 0x00u, 0x14u,
+        0x01u, 0x36u, 0x00u, 0xB4u, 0x00u, 0x90u, 0x00u, 0x74u, 0x00u, 0x5Eu, 0x00u, 0x4Du,
+        0x00u, 0x43u, 0x00u, 0x3Bu, 0x00u, 0x34u, 0x00u, 0x2Fu, 0x00u, 0x2Bu, 0x00u, 0x27u,
+        0x00u, 0x25u, 0x00u, 0x21u, 0x00u, 0x1Fu, 0x00u, 0x1Eu, 0x02u, 0x13u, 0x01u, 0x18u,
+        0x00u, 0xABu, 0x00u, 0x8Fu, 0x00u, 0x78u, 0x00u, 0x67u, 0x00u, 0x58u, 0x00u, 0x4Du,
+        0x00u, 0x46u, 0x00u, 0x3Fu, 0x00u, 0x39u, 0x00u, 0x34u, 0x00u, 0x30u, 0x00u, 0x2Du,
+        0x00u, 0x2Au, 0x00u, 0x27u, 0x02u, 0xE3u, 0x01u, 0xABu, 0x00u, 0xE2u, 0x00u, 0xCEu,
+        0x00u, 0xB5u, 0x00u, 0x96u, 0x00u, 0x80u, 0x00u, 0x6Eu, 0x00u, 0x62u, 0x00u, 0x58u,
+        0x00u, 0x52u, 0x00u, 0x4Bu, 0x00u, 0x45u, 0x00u, 0x40u, 0x00u, 0x3Cu, 0x00u, 0x38u,
+        0x03u, 0x31u, 0x02u, 0x1Eu, 0x01u, 0x53u, 0x00u, 0xE3u, 0x00u, 0xB7u, 0x00u, 0xA2u,
+        0x00u, 0x9Eu, 0x00u, 0x92u, 0x00u, 0x7Fu, 0x00u, 0x73u, 0x00u, 0x6Au, 0x00u, 0x61u,
+        0x00u, 0x59u, 0x00u, 0x53u, 0x00u, 0x4Du, 0x00u, 0x48u, 0x03u, 0x68u, 0x02u, 0xF5u,
+        0x02u, 0x14u, 0x01u, 0xA3u, 0x01u, 0x53u, 0x00u, 0xEAu, 0x00u, 0xF3u, 0x00u, 0xD5u,
+        0x00u, 0xD1u, 0x00u, 0xB9u, 0x00u, 0xA4u, 0x00u, 0x94u, 0x00u, 0x86u, 0x00u, 0x7Bu,
+        0x00u, 0x73u,
     0x01u, 0x7Eu, 254u, /* offset 382 */
-        0x00u, 0x6Eu, 0x03u, 0x34u, 0x02u, 0xF6u, 0x02u, 0x9Fu, 0x02u, 0x42u, 0x01u, 0xECu,
-        0x01u, 0xA7u, 0x01u, 0x71u, 0x01u, 0x45u, 0x01u, 0x22u, 0x01u, 0x04u, 0x00u, 0xEBu,
-        0x00u, 0xD4u, 0x00u, 0xC0u, 0x00u, 0xB2u, 0x00u, 0xA6u, 0x00u, 0x9Cu, 0x03u, 0x41u,
-        0x03u, 0x1Fu, 0x02u, 0xE9u, 0x02u, 0xACu, 0x02u, 0x63u, 0x02u, 0x1Du, 0x01u, 0xDFu,
-        0x01u, 0xACu, 0x01u, 0x83u, 0x01u, 0x5Fu, 0x01u, 0x42u, 0x01u, 0x23u, 0x01u, 0x08u,
-        0x00u, 0xF4u, 0x00u, 0xE4u, 0x00u, 0xD6u, 0x03u, 0x49u, 0x03u, 0x3Au, 0x03u, 0x1Eu,
-        0x02u, 0xFFu, 0x02u, 0xCEu, 0x02u, 0x99u, 0x02u, 0x65u, 0x02u, 0x31u, 0x02u, 0x02u,
-        0x01u, 0xD9u, 0x01u, 0xB5u, 0x01u, 0x8Du, 0x01u, 0x6Bu, 0x01u, 0x51u, 0x01u, 0x3Bu,
-        0x01u, 0x27u, 0x03u, 0x4Du, 0x03u, 0x49u, 0x03u, 0x3Du, 0x03u, 0x33u, 0x03u, 0x1Cu,
-        0x03u, 0x05u, 0x02u, 0xEEu, 0x02u, 0xCBu, 0x02u, 0xA6u, 0x02u, 0x80u, 0x02u, 0x54u,
-        0x02u, 0x27u, 0x01u, 0xFDu, 0x01u, 0xDAu, 0x01u, 0xBBu, 0x01u, 0xA0u, 0x03u, 0x4Fu,
-        0x03u, 0x4Eu, 0x03u, 0x48u, 0x03u, 0x46u, 0x03u, 0x39u, 0x03u, 0x2Eu, 0x03u, 0x24u,
-        0x03u, 0x0Au, 0x02u, 0xF0u, 0x02u, 0xDCu, 0x02u, 0xC4u, 0x02u, 0x9Du, 0x02u, 0x78u,
-        0x02u, 0x57u, 0x02u, 0x39u, 0x02u, 0x1Cu, 0x03u, 0x50u, 0x03u, 0x54u, 0x03u, 0x53u,
-        0x03u, 0x59u, 0x03u, 0x58u, 0x03u, 0x5Cu, 0x03u, 0x64u, 0x03u, 0x5Bu, 0x03u, 0x53u,
-        0x03u, 0x56u, 0x03u, 0x56u, 0x03u, 0x3Au, 0x03u, 0x1Eu, 0x03u, 0x08u, 0x02u, 0xF3u,
-        0x02u, 0xDEu, 0x03u, 0x51u, 0x03u, 0x55u, 0x03u, 0x56u, 0x03u, 0x5Fu, 0x03u, 0x60u,
-        0x03u, 0x68u, 0x03u, 0x75u, 0x03u, 0x71u, 0x03u, 0x6Fu, 0x03u, 0x7Bu, 0x03u, 0x83u,
-        0x03u, 0x6Cu, 0x03u, 0x55u, 0x03u, 0x44u, 0x03u, 0x36u, 0x03u, 0x26u, 0x03u, 0x52u,
-        0x03u, 0x58u, 0x03u, 0x5Au, 0x03u, 0x65u, 0x03u, 0x6Au, 0x03u, 0x78u, 0x03u, 0x8Du,
-        0x03u, 0x90u, 0x03u, 0x97u, 0x03u, 0xAFu, 0x03u, 0xC7u, 0x03u, 0xB8u, 0x03u, 0xAAu,
-        0x03u, 0xA4u,
+        0x00u, 0x6Cu, 0x03u, 0x88u, 0x03u, 0x42u, 0x02u, 0xE2u, 0x02u, 0x61u, 0x01u, 0xFCu,
+        0x01u, 0xCDu, 0x01u, 0x92u, 0x01u, 0x60u, 0x01u, 0x3Au, 0x01u, 0x18u, 0x00u, 0xFCu,
+        0x00u, 0xE3u, 0x00u, 0xCDu, 0x00u, 0xBEu, 0x00u, 0xB0u, 0x00u, 0xA5u, 0x03u, 0x96u,
+        0x03u, 0x70u, 0x03u, 0x34u, 0x02u, 0xF0u, 0x02u, 0x9Fu, 0x02u, 0x51u, 0x02u, 0x0Cu,
+        0x01u, 0xD3u, 0x01u, 0xA6u, 0x01u, 0x7Du, 0x01u, 0x5Eu, 0x01u, 0x3Bu, 0x01u, 0x1Du,
+        0x01u, 0x07u, 0x00u, 0xF5u, 0x00u, 0xE5u, 0x03u, 0x9Fu, 0x03u, 0x8Eu, 0x03u, 0x6Fu,
+        0x03u, 0x4Du, 0x03u, 0x16u, 0x02u, 0xDBu, 0x02u, 0xA1u, 0x02u, 0x67u, 0x02u, 0x33u,
+        0x02u, 0x05u, 0x01u, 0xDEu, 0x01u, 0xB0u, 0x01u, 0x8Bu, 0x01u, 0x6Eu, 0x01u, 0x56u,
+        0x01u, 0x40u, 0x03u, 0xA3u, 0x03u, 0x9Fu, 0x03u, 0x91u, 0x03u, 0x87u, 0x03u, 0x6Du,
+        0x03u, 0x54u, 0x03u, 0x3Au, 0x03u, 0x13u, 0x02u, 0xEAu, 0x02u, 0xBFu, 0x02u, 0x8Eu,
+        0x02u, 0x5Cu, 0x02u, 0x2Eu, 0x02u, 0x06u, 0x01u, 0xE4u, 0x01u, 0xC6u, 0x03u, 0xA5u,
+        0x03u, 0xA4u, 0x03u, 0x9Eu, 0x03u, 0x9Cu, 0x03u, 0x8Du, 0x03u, 0x81u, 0x03u, 0x75u,
+        0x03u, 0x58u, 0x03u, 0x3Bu, 0x03u, 0x25u, 0x03u, 0x0Bu, 0x02u, 0xDFu, 0x02u, 0xB6u,
+        0x02u, 0x92u, 0x02u, 0x70u, 0x02u, 0x50u, 0x03u, 0xA6u, 0x03u, 0xABu, 0x03u, 0xAAu,
+        0x03u, 0xB1u, 0x03u, 0xAFu, 0x03u, 0xB4u, 0x03u, 0xBDu, 0x03u, 0xB2u, 0x03u, 0xAAu,
+        0x03u, 0xADu, 0x03u, 0xADu, 0x03u, 0x8Eu, 0x03u, 0x6Fu, 0x03u, 0x56u, 0x03u, 0x3Fu,
+        0x03u, 0x28u, 0x03u, 0xA7u, 0x03u, 0xACu, 0x03u, 0xADu, 0x03u, 0xB8u, 0x03u, 0xB9u,
+        0x03u, 0xC1u, 0x03u, 0xD0u, 0x03u, 0xCBu, 0x03u, 0xC9u, 0x03u, 0xD7u, 0x03u, 0xDFu,
+        0x03u, 0xC6u, 0x03u, 0xACu, 0x03u, 0x99u, 0x03u, 0x89u, 0x03u, 0x78u, 0x03u, 0xA8u,
+        0x03u, 0xAFu, 0x03u, 0xB2u, 0x03u, 0xBEu, 0x03u, 0xC3u, 0x03u, 0xD3u, 0x03u, 0xEBu,
+        0x03u, 0xEEu, 0x03u, 0xF5u, 0x04u, 0x10u, 0x04u, 0x2Bu, 0x04u, 0x1Au, 0x04u, 0x0Bu,
+        0x04u, 0x04u,
     0x02u, 0x7Cu, 4u, /* offset 636 */
-        0x03u, 0xA1u, 0x03u, 0x9Eu,
+        0x04u, 0x01u, 0x03u, 0xFDu,
     0x04u, 0xD8u, 1u, /* offset 1240 */
         0x00u,
     0x0Au, 0x4Cu, 2u, /* offset 2636 */
         0x05u, 0xBEu,
     0x04u, 0xDAu, 4u, /* offset 1242 */
-        0x14u, 0x00u, 0xB7u, 0x98u,
+        0x05u, 0x32u, 0x46u, 0x07u,
     0x05u, 0x2Au, 2u, /* offset 1322 */
-        0x44u, 0xC0u,
+        0x19u, 0x2Eu,
     0x05u, 0x34u, 32u, /* offset 1332 */
-        0x00u, 0x00u, 0x00u, 0x0Au, 0x00u, 0x32u, 0x00u, 0x46u, 0x00u, 0x8Cu, 0x02u, 0x8Au,
-        0x02u, 0x94u, 0x03u, 0xE8u, 0x03u, 0x52u, 0x03u, 0x52u, 0x03u, 0x84u, 0x03u, 0xE8u,
-        0x04u, 0xA6u, 0x04u, 0xB0u, 0x04u, 0xECu, 0x05u, 0x00u,
+        0x00u, 0x00u, 0x00u, 0x32u, 0x00u, 0x64u, 0x00u, 0xC8u, 0x01u, 0x90u, 0x02u, 0x58u,
+        0x03u, 0x20u, 0x03u, 0xE8u, 0x03u, 0x52u, 0x03u, 0xAEu, 0x04u, 0x6Cu, 0x04u, 0x69u,
+        0x04u, 0x78u, 0x04u, 0x94u, 0x04u, 0xACu, 0x05u, 0x00u,
     0x0Au, 0x3Cu, 2u, /* offset 2620 */
         0x01u, 0x01u,
     0x00u, 0x48u, 1u, /* offset 72 */
@@ -2105,15 +2136,15 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
         0x64u, 0x64u, 0x6Eu, 0x7Du, 0x8Cu, 0x8Cu, 0x87u, 0x7Du, 0x64u, 0x69u, 0x73u, 0x87u,
         0x96u, 0x96u, 0x91u, 0x87u,
     0x0Du, 0xA5u, 1u, /* offset 3493 */
-        0x00u,
+        0x01u,
     0x0Du, 0xB2u, 8u, /* offset 3506 */
-        0x0Au, 0x00u, 0x05u, 0x0Au, 0x0Au, 0x00u, 0x00u, 0x0Au,
+        0x19u, 0x00u, 0x00u, 0x00u, 0x19u, 0x00u, 0x00u, 0x00u,
     0x0Du, 0xACu, 2u, /* offset 3500 */
         0x02u, 0x28u,
     0x09u, 0x72u, 2u, /* offset 2418 */
-        0x07u, 0xD0u,
+        0x08u, 0xFCu,
     0x09u, 0x76u, 2u, /* offset 2422 */
-        0x06u, 0x40u,
+        0x07u, 0x6Cu,
     0x09u, 0x74u, 2u, /* offset 2420 */
         0x00u, 0x14u,
     0x0Au, 0x6Eu, 2u, /* offset 2670 */
@@ -2121,37 +2152,37 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
     0x09u, 0x7Au, 1u, /* offset 2426 */
         0x01u,
     0x09u, 0xACu, 16u, /* offset 2476 */
-        0x00u, 0x4Bu, 0x00u, 0x44u, 0x00u, 0x34u, 0x00u, 0x25u, 0x00u, 0x1Eu, 0x00u, 0x1Au,
-        0x00u, 0x1Au, 0x00u, 0x1Au,
+        0x00u, 0x34u, 0x00u, 0x2Fu, 0x00u, 0x28u, 0x00u, 0x23u, 0x00u, 0x1Fu, 0x00u, 0x1Eu,
+        0x00u, 0x1Cu, 0x00u, 0x1Au,
     0x09u, 0xC2u, 2u, /* offset 2498 */
-        0x01u, 0x2Cu,
+        0x00u, 0x96u,
     0x09u, 0xC0u, 2u, /* offset 2496 */
         0x00u, 0x14u,
     0x09u, 0xBCu, 4u, /* offset 2492 */
-        0x00u, 0x03u, 0x00u, 0x02u,
+        0x00u, 0x01u, 0x00u, 0x00u,
     0x0Au, 0x96u, 4u, /* offset 2710 */
         0x00u, 0x14u, 0x03u, 0xE8u,
     0x0Eu, 0xFEu, 255u, /* offset 3838 */
-        0x40u, 0x40u, 0x40u, 0x40u, 0x42u, 0x48u, 0x50u, 0x5Fu, 0x61u, 0x61u, 0x60u, 0x60u,
-        0x64u, 0x6Bu, 0x72u, 0x78u, 0x40u, 0x40u, 0x40u, 0x40u, 0x42u, 0x48u, 0x50u, 0x5Fu,
-        0x61u, 0x61u, 0x60u, 0x60u, 0x64u, 0x6Bu, 0x72u, 0x78u, 0x40u, 0x40u, 0x40u, 0x40u,
-        0x42u, 0x48u, 0x50u, 0x73u, 0x7Bu, 0x7Cu, 0x7Eu, 0x77u, 0x75u, 0x74u, 0x77u, 0x7Au,
-        0x3Du, 0x40u, 0x40u, 0x40u, 0x42u, 0x48u, 0x50u, 0x70u, 0x77u, 0x79u, 0x7Au, 0x76u,
-        0x73u, 0x72u, 0x75u, 0x79u, 0x36u, 0x40u, 0x40u, 0x40u, 0x42u, 0x48u, 0x50u, 0x6Bu,
-        0x72u, 0x73u, 0x75u, 0x73u, 0x6Fu, 0x6Fu, 0x73u, 0x78u, 0x31u, 0x46u, 0x4Fu, 0x55u,
-        0x57u, 0x5Cu, 0x5Eu, 0x66u, 0x6Cu, 0x6Du, 0x6Fu, 0x6Du, 0x6Au, 0x6Au, 0x6Eu, 0x73u,
-        0x2Cu, 0x3Eu, 0x47u, 0x4Du, 0x50u, 0x54u, 0x58u, 0x61u, 0x66u, 0x68u, 0x6Au, 0x68u,
-        0x66u, 0x66u, 0x6Au, 0x6Eu, 0x28u, 0x35u, 0x3Cu, 0x45u, 0x49u, 0x4Du, 0x51u, 0x5Cu,
-        0x61u, 0x64u, 0x66u, 0x64u, 0x63u, 0x63u, 0x67u, 0x6Au, 0x28u, 0x2Du, 0x31u, 0x39u,
+        0x46u, 0x40u, 0x40u, 0x40u, 0x42u, 0x4Eu, 0x5Cu, 0x6Bu, 0x73u, 0x74u, 0x76u, 0x6Fu,
+        0x6Du, 0x6Cu, 0x6Fu, 0x72u, 0x46u, 0x40u, 0x40u, 0x40u, 0x42u, 0x4Eu, 0x5Cu, 0x6Fu,
+        0x77u, 0x78u, 0x7Au, 0x73u, 0x71u, 0x70u, 0x73u, 0x76u, 0x46u, 0x40u, 0x40u, 0x40u,
+        0x42u, 0x4Eu, 0x5Cu, 0x73u, 0x7Bu, 0x7Cu, 0x7Eu, 0x77u, 0x75u, 0x74u, 0x77u, 0x7Au,
+        0x46u, 0x40u, 0x40u, 0x40u, 0x44u, 0x4Eu, 0x5Au, 0x70u, 0x77u, 0x79u, 0x7Au, 0x76u,
+        0x73u, 0x72u, 0x75u, 0x79u, 0x46u, 0x40u, 0x40u, 0x44u, 0x48u, 0x50u, 0x5Au, 0x6Bu,
+        0x72u, 0x73u, 0x75u, 0x73u, 0x6Fu, 0x6Fu, 0x73u, 0x78u, 0x46u, 0x46u, 0x4Au, 0x4Fu,
+        0x52u, 0x55u, 0x5Au, 0x66u, 0x6Cu, 0x6Du, 0x6Fu, 0x6Du, 0x6Au, 0x6Au, 0x6Eu, 0x73u,
+        0x46u, 0x46u, 0x47u, 0x4Du, 0x50u, 0x54u, 0x58u, 0x61u, 0x66u, 0x68u, 0x6Au, 0x68u,
+        0x66u, 0x66u, 0x6Au, 0x6Eu, 0x46u, 0x46u, 0x46u, 0x45u, 0x49u, 0x4Du, 0x51u, 0x5Cu,
+        0x61u, 0x64u, 0x66u, 0x64u, 0x63u, 0x63u, 0x67u, 0x6Au, 0x3Fu, 0x3Fu, 0x3Fu, 0x3Cu,
         0x3Du, 0x42u, 0x45u, 0x53u, 0x58u, 0x5Cu, 0x5Eu, 0x5Eu, 0x5Bu, 0x5Du, 0x63u, 0x66u,
-        0x28u, 0x29u, 0x2Cu, 0x31u, 0x37u, 0x3Bu, 0x3Eu, 0x4Au, 0x52u, 0x58u, 0x58u, 0x58u,
-        0x56u, 0x5Au, 0x60u, 0x62u, 0x28u, 0x28u, 0x2Au, 0x2Eu, 0x32u, 0x36u, 0x39u, 0x44u,
-        0x4Cu, 0x51u, 0x4Fu, 0x51u, 0x52u, 0x55u, 0x5Au, 0x5Du, 0x28u, 0x28u, 0x28u, 0x28u,
-        0x2Bu, 0x2Du, 0x30u, 0x3Du, 0x42u, 0x46u, 0x45u, 0x47u, 0x48u, 0x4Cu, 0x51u, 0x53u,
-        0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x2Au, 0x2Cu, 0x38u, 0x3Cu, 0x40u, 0x40u, 0x42u,
-        0x44u, 0x48u, 0x4Cu, 0x4Eu, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x33u,
-        0x36u, 0x3Bu, 0x3Cu, 0x3Eu, 0x41u, 0x44u, 0x48u, 0x4Au, 0x28u, 0x28u, 0x28u, 0x28u,
-        0x28u, 0x28u, 0x28u, 0x2Du, 0x30u, 0x36u, 0x39u, 0x3Bu, 0x3Cu, 0x40u, 0x44u, 0x47u,
+        0x3Fu, 0x3Fu, 0x3Fu, 0x3Cu, 0x3Du, 0x41u, 0x44u, 0x4Au, 0x52u, 0x58u, 0x58u, 0x58u,
+        0x56u, 0x5Au, 0x60u, 0x62u, 0x3Eu, 0x3Eu, 0x3Eu, 0x3Cu, 0x3Cu, 0x3Fu, 0x40u, 0x44u,
+        0x4Cu, 0x51u, 0x4Fu, 0x51u, 0x52u, 0x55u, 0x5Au, 0x5Du, 0x3Cu, 0x3Cu, 0x3Cu, 0x3Cu,
+        0x3Au, 0x3Cu, 0x3Cu, 0x3Du, 0x42u, 0x46u, 0x45u, 0x47u, 0x48u, 0x4Cu, 0x51u, 0x53u,
+        0x36u, 0x36u, 0x36u, 0x32u, 0x32u, 0x34u, 0x36u, 0x38u, 0x3Cu, 0x40u, 0x40u, 0x42u,
+        0x44u, 0x48u, 0x4Cu, 0x4Eu, 0x36u, 0x36u, 0x36u, 0x32u, 0x32u, 0x32u, 0x32u, 0x33u,
+        0x36u, 0x3Bu, 0x3Cu, 0x3Eu, 0x41u, 0x44u, 0x48u, 0x4Au, 0x36u, 0x36u, 0x36u, 0x32u,
+        0x32u, 0x32u, 0x32u, 0x32u, 0x30u, 0x36u, 0x39u, 0x3Bu, 0x3Cu, 0x40u, 0x44u, 0x47u,
         0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x2Au, 0x30u, 0x33u, 0x34u,
         0x36u, 0x3Au, 0x3Eu,
     0x0Fu, 0xFDu, 1u, /* offset 4093 */
@@ -2169,41 +2200,41 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
         0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u,
         0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u,
         0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u,
-        0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u,
-        0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u,
-        0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u,
-        0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u,
-        0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u, 0x93u,
-        0x93u, 0x93u, 0x93u, 0x93u, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x81u, 0x81u, 0x79u, 0x79u,
-        0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu,
+        0x93u, 0x93u, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu,
+        0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x93u, 0x93u, 0x87u, 0x87u, 0x87u, 0x87u, 0x87u, 0x87u,
+        0x87u, 0x87u, 0x87u, 0x87u, 0x87u, 0x87u, 0x87u, 0x87u, 0x93u, 0x93u, 0x84u, 0x84u,
+        0x84u, 0x84u, 0x84u, 0x84u, 0x84u, 0x84u, 0x84u, 0x84u, 0x84u, 0x84u, 0x84u, 0x84u,
+        0x93u, 0x93u, 0x81u, 0x81u, 0x81u, 0x81u, 0x81u, 0x81u, 0x81u, 0x81u, 0x81u, 0x81u,
+        0x81u, 0x81u, 0x81u, 0x81u, 0x8Cu, 0x8Cu, 0x81u, 0x81u, 0x81u, 0x81u, 0x79u, 0x79u,
+        0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x8Cu, 0x8Cu, 0x81u, 0x81u,
         0x81u, 0x81u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u,
-        0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x81u, 0x81u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u,
+        0x8Cu, 0x8Cu, 0x81u, 0x81u, 0x81u, 0x81u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u, 0x79u,
         0x79u, 0x79u, 0x79u,
     0x03u, 0xFFu, 49u, /* offset 1023 */
         0x79u, 0x25u, 0xE4u, 0x26u, 0x48u, 0x26u, 0xACu, 0x27u, 0x10u, 0x27u, 0x74u, 0x27u,
         0xD8u, 0x28u, 0x3Cu, 0x28u, 0xA0u, 0x29u, 0x04u, 0x29u, 0x68u, 0x29u, 0xCCu, 0x2Au,
-        0x30u, 0x2Au, 0x94u, 0x2Au, 0xF8u, 0x2Bu, 0x5Cu, 0x2Bu, 0xC0u, 0x96u, 0x8Fu, 0x88u,
-        0x82u, 0x7Du, 0x78u, 0x73u, 0x6Eu, 0x6Au, 0x67u, 0x65u, 0x64u, 0x64u, 0x64u, 0x64u,
+        0x30u, 0x2Au, 0x94u, 0x2Au, 0xF8u, 0x2Bu, 0x5Cu, 0x2Bu, 0xC0u, 0x9Fu, 0x91u, 0x85u,
+        0x7Fu, 0x7Du, 0x7Du, 0x7Bu, 0x7Bu, 0x78u, 0x76u, 0x74u, 0x6Eu, 0x64u, 0x64u, 0x64u,
         0x64u,
     0x0Au, 0xACu, 1u, /* offset 2732 */
         0x01u,
     0x0Au, 0xB0u, 48u, /* offset 2736 */
         0x46u, 0x46u, 0x46u, 0x45u, 0x44u, 0x43u, 0x42u, 0x41u, 0x40u, 0x3Fu, 0x3Eu, 0x3Cu,
         0x3Cu, 0x3Cu, 0x3Cu, 0x3Cu, 0x64u, 0x55u, 0x46u, 0x3Cu, 0x32u, 0x28u, 0x20u, 0x1Au,
-        0x16u, 0x13u, 0x11u, 0x0Fu, 0x0Fu, 0x0Fu, 0x0Fu, 0x0Fu, 0x64u, 0x5Au, 0x4Bu, 0x37u,
-        0x26u, 0x19u, 0x11u, 0x0Cu, 0x09u, 0x06u, 0x04u, 0x03u, 0x03u, 0x03u, 0x03u, 0x03u,
+        0x16u, 0x13u, 0x11u, 0x0Fu, 0x0Fu, 0x0Fu, 0x0Fu, 0x0Fu, 0x2Du, 0x28u, 0x23u, 0x1Eu,
+        0x1Cu, 0x13u, 0x0Du, 0x09u, 0x09u, 0x06u, 0x04u, 0x03u, 0x03u, 0x03u, 0x03u, 0x03u,
     0x0Au, 0xAEu, 2u, /* offset 2734 */
         0x3Au, 0x98u,
     0x0Au, 0xE0u, 65u, /* offset 2784 */
         0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
         0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
-        0x00u, 0x00u, 0x00u, 0x00u, 0xFFu, 0xECu, 0xFFu, 0xCEu, 0x26u, 0x48u, 0x27u, 0x10u,
+        0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x26u, 0x48u, 0x27u, 0x10u,
         0x27u, 0xD8u, 0x28u, 0xA0u, 0x29u, 0x68u, 0x2Au, 0x30u, 0x2Au, 0xF8u, 0x2Bu, 0xC0u,
-        0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0xFFu, 0xF6u, 0xFFu, 0xE2u,
-        0xFFu, 0xCEu, 0xFFu, 0xBAu, 0x01u,
+        0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0xFFu, 0xF1u, 0xFFu, 0xE2u,
+        0xFFu, 0xCEu, 0xFFu, 0xC4u, 0x01u,
     0x0Bu, 0x22u, 14u, /* offset 2850 */
-        0x00u, 0x64u, 0xFFu, 0x9Cu, 0x00u, 0x64u, 0x03u, 0xE8u, 0x00u, 0x0Fu, 0x03u, 0xE8u,
-        0x05u, 0xDCu,
+        0x00u, 0x28u, 0xFFu, 0x9Cu, 0x00u, 0x64u, 0x03u, 0xE8u, 0x00u, 0x0Fu, 0x07u, 0xD0u,
+        0x0Bu, 0xB8u,
     0x0Au, 0x9Cu, 2u, /* offset 2716 */
         0x0Bu, 0xB8u,
     0x0Au, 0x20u, 1u, /* offset 2592 */
@@ -2211,7 +2242,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
     0x0Bu, 0x31u, 1u, /* offset 2865 */
         0x2Fu,
     0x0Bu, 0x30u, 1u, /* offset 2864 */
-        0x00u,
+        0x01u,
     0x0Bu, 0x32u, 1u, /* offset 2866 */
         0x01u,
     0x0Bu, 0x34u, 4u, /* offset 2868 */
@@ -2223,7 +2254,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
     0x0Bu, 0xA4u, 2u, /* offset 2980 */
         0x00u, 0xFAu,
     0x0Bu, 0x38u, 1u, /* offset 2872 */
-        0x00u,
+        0x01u,
     0x0Bu, 0x9Fu, 1u, /* offset 2975 */
         0x64u,
     0x0Bu, 0x9Eu, 1u, /* offset 2974 */
@@ -2286,20 +2317,20 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
         0x03u, 0xB6u, 0x03u, 0xE8u,
     0x05u, 0x5Au, 255u, /* offset 1370 */
         0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
-        0x00u, 0x00u, 0x00u, 0x00u, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu,
-        0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x0Cu, 0x10u, 0x10u, 0x10u, 0x10u,
-        0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x10u,
-        0x15u, 0x15u, 0x15u, 0x15u, 0x15u, 0x15u, 0x15u, 0x15u, 0x15u, 0x15u, 0x15u, 0x15u,
-        0x15u, 0x15u, 0x15u, 0x15u, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu,
-        0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x1Bu, 0x21u, 0x21u, 0x21u, 0x21u,
-        0x21u, 0x21u, 0x21u, 0x21u, 0x21u, 0x21u, 0x21u, 0x21u, 0x21u, 0x21u, 0x21u, 0x21u,
+        0x00u, 0x00u, 0x00u, 0x00u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u,
+        0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x04u, 0x07u, 0x07u, 0x07u, 0x07u,
+        0x07u, 0x07u, 0x07u, 0x07u, 0x07u, 0x07u, 0x07u, 0x07u, 0x07u, 0x07u, 0x07u, 0x07u,
+        0x08u, 0x08u, 0x08u, 0x08u, 0x08u, 0x08u, 0x08u, 0x08u, 0x08u, 0x08u, 0x08u, 0x08u,
+        0x08u, 0x08u, 0x08u, 0x08u, 0x09u, 0x09u, 0x09u, 0x09u, 0x09u, 0x09u, 0x09u, 0x09u,
+        0x09u, 0x09u, 0x09u, 0x09u, 0x09u, 0x09u, 0x09u, 0x09u, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu,
+        0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu, 0x0Bu,
+        0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x0Du,
+        0x0Du, 0x0Du, 0x0Du, 0x0Du, 0x13u, 0x13u, 0x13u, 0x13u, 0x13u, 0x13u, 0x13u, 0x13u,
+        0x13u, 0x13u, 0x13u, 0x13u, 0x13u, 0x13u, 0x13u, 0x13u, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu,
+        0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu, 0x1Cu,
         0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u, 0x28u,
-        0x28u, 0x28u, 0x28u, 0x28u, 0x38u, 0x38u, 0x38u, 0x38u, 0x38u, 0x38u, 0x38u, 0x38u,
-        0x38u, 0x38u, 0x38u, 0x38u, 0x38u, 0x38u, 0x38u, 0x38u, 0x4Au, 0x4Au, 0x4Au, 0x4Au,
-        0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au,
-        0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu,
-        0x5Eu, 0x5Eu, 0x5Eu, 0x5Eu, 0x74u, 0x74u, 0x74u, 0x74u, 0x74u, 0x74u, 0x74u, 0x74u,
-        0x74u, 0x74u, 0x74u, 0x74u, 0x74u, 0x74u, 0x74u, 0x74u, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu,
+        0x28u, 0x28u, 0x28u, 0x28u, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au,
+        0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x4Au, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu,
         0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu, 0x8Cu,
         0x99u, 0x99u, 0x99u, 0x99u, 0x99u, 0x99u, 0x99u, 0x99u, 0x99u, 0x99u, 0x99u, 0x99u,
         0x99u, 0x99u, 0x99u, 0x99u, 0xA7u, 0xA7u, 0xA7u, 0xA7u, 0xA7u, 0xA7u, 0xA7u, 0xA7u,
@@ -2322,41 +2353,53 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
     0x0Au, 0xA6u, 2u, /* offset 2726 */
         0x00u, 0x8Cu,
     0x0Eu, 0xA2u, 4u, /* offset 3746 */
-        0x07u, 0xD0u, 0x00u, 0x50u,
+        0x07u, 0xD0u, 0x00u, 0x2Bu,
     0x0Au, 0x80u, 2u, /* offset 2688 */
         0x00u, 0x02u,
     0x05u, 0x28u, 2u, /* offset 1320 */
         0x00u, 0x01u,
     0x00u, 0x32u, 2u, /* offset 50 */
-        0x1Bu, 0x58u,
+        0x17u, 0x70u,
     0x0Au, 0x17u, 1u, /* offset 2583 */
         0x1Au,
     0x0Au, 0x79u, 1u, /* offset 2681 */
         0x01u,
-    0x10u, 0xF9u, 6u, /* offset 4345 */
-        0x00u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
+    0x10u, 0xFBu, 6u, /* offset 4347 */
+        0x01u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
     0x10u, 0x20u, 8u, /* offset 4128 */
         0x01u, 0x90u, 0x00u, 0xE6u, 0x07u, 0xD0u, 0x03u, 0x0Cu,
-    0x11u, 0x00u, 1u, /* offset 4352 */
-        0x03u,
+    0x11u, 0x02u, 1u, /* offset 4354 */
+        0x04u,
     0x10u, 0x28u, 2u, /* offset 4136 */
-        0x2Bu, 0xC0u,
-    0x10u, 0x50u, 3u, /* offset 4176 */
+        0x25u, 0x80u,
+    0x11u, 0x37u, 1u, /* offset 4407 */
+        0x00u,
+    0x10u, 0x50u, 2u, /* offset 4176 */
+        0x29u, 0xCCu,
+    0x11u, 0x39u, 2u, /* offset 4409 */
+        0x3Cu, 0x05u,
+    0x11u, 0x38u, 1u, /* offset 4408 */
+        0x0Fu,
+    0x11u, 0x3Bu, 8u, /* offset 4411 */
+        0x14u, 0x28u, 0x3Cu, 0x5Au, 0x1Eu, 0x14u, 0x08u, 0x00u,
+    0x10u, 0x3Eu, 2u, /* offset 4158 */
+        0x10u, 0x23u,
+    0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
-    0x10u, 0x58u, 15u, /* offset 4184 */
-        0x0Au, 0x1Eu, 0x46u, 0x14u, 0x05u, 0x1Eu, 0x06u, 0x0Cu, 0x14u, 0x03u, 0x06u, 0x0Au,
+    0x10u, 0x5Au, 15u, /* offset 4186 */
+        0x0Au, 0x1Eu, 0x46u, 0x64u, 0x14u, 0x0Fu, 0x0Fu, 0x19u, 0x23u, 0x04u, 0x06u, 0x08u,
         0x05u, 0x01u, 0x14u,
     0x10u, 0x00u, 2u, /* offset 4096 */
         0x29u, 0xFEu,
-    0x10u, 0x67u, 3u, /* offset 4199 */
-        0x0Fu, 0x14u, 0x32u,
-    0x10u, 0x72u, 7u, /* offset 4210 */
-        0x1Eu, 0x32u, 0x3Cu, 0x19u, 0x03u, 0x14u, 0x00u,
+    0x10u, 0x69u, 3u, /* offset 4201 */
+        0x05u, 0x04u, 0x0Fu,
+    0x10u, 0x74u, 7u, /* offset 4212 */
+        0x0Au, 0x28u, 0x32u, 0x02u, 0x14u, 0x14u, 0x00u,
     0x10u, 0x02u, 12u, /* offset 4098 */
         0x26u, 0x48u, 0x27u, 0x10u, 0x27u, 0xD8u, 0x28u, 0xA0u, 0x29u, 0x68u, 0x29u, 0xCCu,
-    0x10u, 0x79u, 6u, /* offset 4217 */
+    0x10u, 0x7Bu, 6u, /* offset 4219 */
         0x1Eu, 0x22u, 0x28u, 0x30u, 0x38u, 0x3Cu,
-    0x10u, 0x81u, 64u, /* offset 4225 */
+    0x10u, 0x83u, 64u, /* offset 4227 */
         0x14u, 0x14u, 0x0Au, 0x1Eu, 0x0Au, 0x0Fu, 0x0Fu, 0x0Fu, 0x00u, 0x00u, 0x0Au, 0x0Au,
         0x00u, 0x14u, 0x23u, 0x32u, 0x41u, 0x0Fu, 0x14u, 0x1Eu, 0x28u, 0x06u, 0x06u, 0x06u,
         0x06u, 0x08u, 0x08u, 0x08u, 0x08u, 0x0Au, 0x0Au, 0x0Au, 0x0Au, 0x0Eu, 0x0Eu, 0x0Cu,
@@ -2365,34 +2408,47 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
         0x1Eu, 0x19u, 0x19u, 0x19u,
     0x10u, 0x0Eu, 8u, /* offset 4110 */
         0x28u, 0xA0u, 0x29u, 0x68u, 0x2Au, 0x30u, 0x2Au, 0xF8u,
-    0x10u, 0xC1u, 4u, /* offset 4289 */
+    0x10u, 0xC3u, 4u, /* offset 4291 */
         0x7Du, 0x78u, 0x64u, 0x50u,
     0x10u, 0x16u, 8u, /* offset 4118 */
         0x27u, 0x10u, 0x29u, 0x68u, 0x2Bu, 0x2Au, 0x2Bu, 0x8Eu,
-    0x10u, 0xC5u, 11u, /* offset 4293 */
+    0x10u, 0xC7u, 11u, /* offset 4295 */
         0x55u, 0x7Du, 0x7Du, 0x50u, 0x06u, 0x1Eu, 0x0Fu, 0x32u, 0x14u, 0x82u, 0x0Au,
     0x10u, 0x1Eu, 2u, /* offset 4126 */
         0x2Bu, 0x8Eu,
-    0x10u, 0xD0u, 2u, /* offset 4304 */
+    0x10u, 0xD2u, 2u, /* offset 4306 */
         0x18u, 0x03u,
-    0x10u, 0xE2u, 4u, /* offset 4322 */
+    0x10u, 0xE4u, 4u, /* offset 4324 */
         0x03u, 0x0Au, 0x32u, 0x64u,
-    0x10u, 0xEAu, 12u, /* offset 4330 */
+    0x10u, 0xECu, 12u, /* offset 4332 */
         0x0Au, 0x1Eu, 0x3Cu, 0x3Cu, 0x08u, 0x0Fu, 0x19u, 0x28u, 0x46u, 0x2Du, 0x1Eu, 0x1Eu,
-    0x10u, 0xF7u, 2u, /* offset 4343 */
+    0x10u, 0xF9u, 2u, /* offset 4345 */
         0x05u, 0x1Eu,
-    0x10u, 0x53u, 5u, /* offset 4179 */
+    0x10u, 0x55u, 5u, /* offset 4181 */
         0x19u, 0xE9u, 0xE1u, 0x11u, 0x19u,
     0x04u, 0x30u, 32u, /* offset 1072 */
         0x25u, 0xE4u, 0x26u, 0xACu, 0x27u, 0x74u, 0x28u, 0x3Cu, 0x29u, 0x04u, 0x29u, 0xCCu,
-        0x2Au, 0x94u, 0x2Bu, 0x5Cu, 0x05u, 0x07u, 0x04u, 0x09u, 0x02u, 0x18u, 0x01u, 0x58u,
-        0x01u, 0x08u, 0x00u, 0xF1u, 0x00u, 0xE8u, 0x00u, 0xE4u,
+        0x2Au, 0x94u, 0x2Bu, 0x5Cu, 0x06u, 0xA4u, 0x05u, 0xDCu, 0x03u, 0xE8u, 0x03u, 0x84u,
+        0x02u, 0xBCu, 0x01u, 0x90u, 0x01u, 0x2Cu, 0x00u, 0xD5u,
     0x00u, 0x34u, 2u, /* offset 52 */
-        0x02u, 0x26u,
+        0x01u, 0x2Cu,
     0x09u, 0x7Cu, 32u, /* offset 2428 */
         0x26u, 0x48u, 0x27u, 0x10u, 0x27u, 0xD8u, 0x28u, 0xA0u, 0x29u, 0x68u, 0x2Au, 0x30u,
-        0x2Au, 0xF8u, 0x2Bu, 0xC0u, 0x04u, 0xE2u, 0x04u, 0xB0u, 0x04u, 0x7Eu, 0x04u, 0x1Au,
-        0x03u, 0x84u, 0x03u, 0x52u, 0x03u, 0x52u, 0x03u, 0x52u,
+        0x2Au, 0xF8u, 0x2Bu, 0xC0u, 0x05u, 0x14u, 0x05u, 0x14u, 0x04u, 0xB0u, 0x04u, 0x4Cu,
+        0x03u, 0xB6u, 0x03u, 0x48u, 0x03u, 0x48u, 0x03u, 0x48u,
+    0x05u, 0x58u, 2u, /* offset 1368 */
+        0x00u, 0xC8u,
+    0x06u, 0x9Au, 1u, /* offset 1690 */
+        0x01u,
+    0x0Au, 0xA4u, 2u, /* offset 2724 */
+        0x03u, 0x20u,
+    0x0Du, 0x8Eu, 16u, /* offset 3470 */
+        0x01u, 0x2Cu, 0x01u, 0x2Cu, 0x00u, 0xC8u, 0x00u, 0xC8u, 0x00u, 0xC8u, 0x00u, 0x96u,
+        0x00u, 0x96u, 0x00u, 0x96u,
+    0x0Du, 0xBAu, 4u, /* offset 3514 */
+        0x14u, 0x0Au, 0x0Au, 0x0Au,
+    0x11u, 0x35u, 2u, /* offset 4405 */
+        0x02u, 0x32u,
 };
 #endif
 
@@ -4131,172 +4187,186 @@ static const unsigned char HC_PRESET_MEM runs_bosch_me711_board[] = {
 /* ITEM { 3748u,    80u, 2u } dbwFrictionX10 */
 /* ITEM { 2688u,     2u, 2u } dbwDeadbandX10 */
 /* ITEM { 1320u,     1u, 2u } dbwSfMode */
-/* ITEM { 4345u,     0u, 1u } canEnable */
-/* ITEM { 4346u,     1u, 1u } canVag */
-/* ITEM { 4347u,    10u, 1u } canVers */
-/* ITEM { 4348u,    34u, 1u } canEngineCode */
-/* ITEM { 4349u,    15u, 1u } canGearboxCode */
-/* ITEM { 4350u,     4u, 1u } canEngineType */
+/* ITEM { 4347u,     0u, 1u } canEnable */
+/* ITEM { 4348u,     1u, 1u } canVag */
+/* ITEM { 4349u,    10u, 1u } canVers */
+/* ITEM { 4350u,    34u, 1u } canEngineCode */
+/* ITEM { 4351u,    15u, 1u } canGearboxCode */
+/* ITEM { 4352u,     4u, 1u } canEngineType */
 /* ITEM { 4128u,   400u, 2u } canTorqueNorm */
 /* ITEM { 4130u,   230u, 2u } canTorqueMax */
 /* ITEM { 4132u,  2000u, 2u } canTorqueMaxRpm */
 /* ITEM { 4134u,   780u, 2u } canConsumptionNorm */
-/* ITEM { 4352u,     3u, 1u } canEpcSource */
+/* ITEM { 4354u,     3u, 1u } canEpcSource */
 /* ITEM { 4136u, 11200u, 2u } canHotClt */
-/* ITEM { 4176u,    20u, 1u } etbDevCutPct */
-/* ITEM { 4177u,    50u, 1u } etbDevCutTime */
-/* ITEM { 4178u,     1u, 1u } etbPairAction */
-/* ITEM { 4184u,    10u, 1u } idleIgnKi */
-/* ITEM { 4185u,    30u, 1u } idleIgnFade */
-/* ITEM { 4186u,    70u, 1u } idleCorrThr */
-/* ITEM { 4187u,    20u, 1u } idleCorrPeriod */
-/* ITEM { 4188u,     5u, 1u } idleCorrStep */
-/* ITEM { 4189u,    30u, 1u } idleCorrMax */
-/* ITEM { 4190u,     6u, 1u } idleKickDrop[0] */
-/* ITEM { 4191u,    12u, 1u } idleKickDrop[1] */
-/* ITEM { 4192u,    20u, 1u } idleKickDrop[2] */
-/* ITEM { 4193u,     3u, 1u } idleKickStep[0] */
-/* ITEM { 4194u,     6u, 1u } idleKickStep[1] */
-/* ITEM { 4195u,    10u, 1u } idleKickStep[2] */
-/* ITEM { 4196u,     5u, 1u } idleKickReset */
-/* ITEM { 4197u,     1u, 1u } idleAdaptRate */
-/* ITEM { 4198u,    20u, 1u } idleAdaptMax */
+/* ITEM { 4407u,     0u, 1u } purgeEnable */
+/* ITEM { 4176u, 10700u, 2u } purgeCltMin */
+/* ITEM { 4409u,    60u, 1u } purgeDelayS */
+/* ITEM { 4410u,     5u, 1u } purgeRampS */
+/* ITEM { 4408u,    15u, 1u } purgeFreqHz */
+/* ITEM { 4411u,    20u, 1u } purgeLoadAx[0] */
+/* ITEM { 4412u,    40u, 1u } purgeLoadAx[1] */
+/* ITEM { 4413u,    60u, 1u } purgeLoadAx[2] */
+/* ITEM { 4414u,    90u, 1u } purgeLoadAx[3] */
+/* ITEM { 4415u,    30u, 1u } purgeDuty[0] */
+/* ITEM { 4416u,    20u, 1u } purgeDuty[1] */
+/* ITEM { 4417u,     8u, 1u } purgeDuty[2] */
+/* ITEM { 4418u,     0u, 1u } purgeDuty[3] */
+/* ITEM { 4158u,  4131u, 2u } vssPulsesPerKm */
+/* ITEM { 4178u,    20u, 1u } etbDevCutPct */
+/* ITEM { 4179u,    50u, 1u } etbDevCutTime */
+/* ITEM { 4180u,     1u, 1u } etbPairAction */
+/* ITEM { 4186u,    10u, 1u } idleIgnKi */
+/* ITEM { 4187u,    30u, 1u } idleIgnFade */
+/* ITEM { 4188u,    70u, 1u } idleCorrThr */
+/* ITEM { 4189u,    20u, 1u } idleCorrPeriod */
+/* ITEM { 4190u,     5u, 1u } idleCorrStep */
+/* ITEM { 4191u,    30u, 1u } idleCorrMax */
+/* ITEM { 4192u,     6u, 1u } idleKickDrop[0] */
+/* ITEM { 4193u,    12u, 1u } idleKickDrop[1] */
+/* ITEM { 4194u,    20u, 1u } idleKickDrop[2] */
+/* ITEM { 4195u,     3u, 1u } idleKickStep[0] */
+/* ITEM { 4196u,     6u, 1u } idleKickStep[1] */
+/* ITEM { 4197u,    10u, 1u } idleKickStep[2] */
+/* ITEM { 4198u,     5u, 1u } idleKickReset */
+/* ITEM { 4199u,     1u, 1u } idleAdaptRate */
+/* ITEM { 4200u,    20u, 1u } idleAdaptMax */
 /* ITEM { 4096u, 10750u, 2u } idleAdaptClt */
-/* ITEM { 4199u,    15u, 1u } stallRpm */
-/* ITEM { 4200u,    20u, 1u } stallGain */
-/* ITEM { 4201u,    50u, 1u } stallMax */
-/* ITEM { 4210u,    30u, 1u } crankFuelHold */
-/* ITEM { 4211u,    50u, 1u } crankFuelDecay */
-/* ITEM { 4212u,    60u, 1u } crankFuelFloor */
-/* ITEM { 4213u,    25u, 1u } firstRevsAdd */
-/* ITEM { 4214u,     3u, 1u } firstRevsN */
-/* ITEM { 4215u,    20u, 1u } aseHold */
-/* ITEM { 4216u,     0u, 1u } wuLambdaEnable */
+/* ITEM { 4201u,    15u, 1u } stallRpm */
+/* ITEM { 4202u,    20u, 1u } stallGain */
+/* ITEM { 4203u,    50u, 1u } stallMax */
+/* ITEM { 4212u,    30u, 1u } crankFuelHold */
+/* ITEM { 4213u,    50u, 1u } crankFuelDecay */
+/* ITEM { 4214u,    60u, 1u } crankFuelFloor */
+/* ITEM { 4215u,    25u, 1u } firstRevsAdd */
+/* ITEM { 4216u,     3u, 1u } firstRevsN */
+/* ITEM { 4217u,    20u, 1u } aseHold */
+/* ITEM { 4218u,     0u, 1u } wuLambdaEnable */
 /* ITEM { 4098u,  9800u, 2u } wuLambdaClt[0] */
 /* ITEM { 4100u, 10000u, 2u } wuLambdaClt[1] */
 /* ITEM { 4102u, 10200u, 2u } wuLambdaClt[2] */
 /* ITEM { 4104u, 10400u, 2u } wuLambdaClt[3] */
 /* ITEM { 4106u, 10600u, 2u } wuLambdaClt[4] */
 /* ITEM { 4108u, 10700u, 2u } wuLambdaClt[5] */
-/* ITEM { 4217u,    30u, 1u } wuLambdaVal[0] */
-/* ITEM { 4218u,    34u, 1u } wuLambdaVal[1] */
-/* ITEM { 4219u,    40u, 1u } wuLambdaVal[2] */
-/* ITEM { 4220u,    48u, 1u } wuLambdaVal[3] */
-/* ITEM { 4221u,    56u, 1u } wuLambdaVal[4] */
-/* ITEM { 4222u,    60u, 1u } wuLambdaVal[5] */
-/* ITEM { 4225u,    20u, 1u } dfcoCutTime */
-/* ITEM { 4226u,    20u, 1u } dfcoRestoreTime */
-/* ITEM { 4227u,    10u, 1u } dfcoRestoreAdd */
-/* ITEM { 4228u,    30u, 1u } o2SatLambda */
-/* ITEM { 4229u,    10u, 1u } o2SatRecLambda */
-/* ITEM { 4230u,    15u, 1u } o2SatRecTime */
-/* ITEM { 4231u,    15u, 1u } o2SatTps */
-/* ITEM { 4232u,    15u, 1u } stftLeanLock */
-/* ITEM { 4233u,     0u, 1u } stftKp[0] */
-/* ITEM { 4234u,     0u, 1u } stftKp[1] */
-/* ITEM { 4235u,    10u, 1u } stftKp[2] */
-/* ITEM { 4236u,    10u, 1u } stftKp[3] */
-/* ITEM { 4237u,     0u, 1u } knockAmpEnable */
-/* ITEM { 4238u,    20u, 1u } knockAmpRpmAx[0] */
-/* ITEM { 4239u,    35u, 1u } knockAmpRpmAx[1] */
-/* ITEM { 4240u,    50u, 1u } knockAmpRpmAx[2] */
-/* ITEM { 4241u,    65u, 1u } knockAmpRpmAx[3] */
-/* ITEM { 4242u,    15u, 1u } knockAmpAx[0] */
-/* ITEM { 4243u,    20u, 1u } knockAmpAx[1] */
-/* ITEM { 4244u,    30u, 1u } knockAmpAx[2] */
-/* ITEM { 4245u,    40u, 1u } knockAmpAx[3] */
-/* ITEM { 4246u,     6u, 1u } knockAmpMap[0] */
-/* ITEM { 4247u,     6u, 1u } knockAmpMap[1] */
-/* ITEM { 4248u,     6u, 1u } knockAmpMap[2] */
-/* ITEM { 4249u,     6u, 1u } knockAmpMap[3] */
-/* ITEM { 4250u,     8u, 1u } knockAmpMap[4] */
-/* ITEM { 4251u,     8u, 1u } knockAmpMap[5] */
-/* ITEM { 4252u,     8u, 1u } knockAmpMap[6] */
-/* ITEM { 4253u,     8u, 1u } knockAmpMap[7] */
-/* ITEM { 4254u,    10u, 1u } knockAmpMap[8] */
-/* ITEM { 4255u,    10u, 1u } knockAmpMap[9] */
-/* ITEM { 4256u,    10u, 1u } knockAmpMap[10] */
-/* ITEM { 4257u,    10u, 1u } knockAmpMap[11] */
-/* ITEM { 4258u,    14u, 1u } knockAmpMap[12] */
-/* ITEM { 4259u,    14u, 1u } knockAmpMap[13] */
-/* ITEM { 4260u,    12u, 1u } knockAmpMap[14] */
-/* ITEM { 4261u,    12u, 1u } knockAmpMap[15] */
-/* ITEM { 4262u,     0u, 1u } knockAdaptMode */
-/* ITEM { 4263u,     2u, 1u } knockAdaptCyl */
-/* ITEM { 4264u,    50u, 1u } knockAdaptAttack */
-/* ITEM { 4265u,     5u, 1u } knockAdaptDecay */
-/* ITEM { 4266u,    24u, 1u } knockAdaptMax */
-/* ITEM { 4267u,    20u, 1u } knockAdaptLoadAx[0] */
-/* ITEM { 4268u,    40u, 1u } knockAdaptLoadAx[1] */
-/* ITEM { 4269u,    60u, 1u } knockAdaptLoadAx[2] */
-/* ITEM { 4270u,    80u, 1u } knockAdaptLoadAx[3] */
-/* ITEM { 4271u,    20u, 1u } boostIRpmAx[0] */
-/* ITEM { 4272u,    30u, 1u } boostIRpmAx[1] */
-/* ITEM { 4273u,    40u, 1u } boostIRpmAx[2] */
-/* ITEM { 4274u,    50u, 1u } boostIRpmAx[3] */
-/* ITEM { 4275u,    60u, 1u } boostIRpmAx[4] */
-/* ITEM { 4276u,    70u, 1u } boostIRpmAx[5] */
-/* ITEM { 4277u,    20u, 1u } boostIMin[0] */
-/* ITEM { 4278u,    20u, 1u } boostIMin[1] */
-/* ITEM { 4279u,    20u, 1u } boostIMin[2] */
-/* ITEM { 4280u,    20u, 1u } boostIMin[3] */
-/* ITEM { 4281u,    20u, 1u } boostIMin[4] */
-/* ITEM { 4282u,    20u, 1u } boostIMin[5] */
-/* ITEM { 4283u,    30u, 1u } boostIMax[0] */
-/* ITEM { 4284u,    30u, 1u } boostIMax[1] */
-/* ITEM { 4285u,    30u, 1u } boostIMax[2] */
-/* ITEM { 4286u,    25u, 1u } boostIMax[3] */
-/* ITEM { 4287u,    25u, 1u } boostIMax[4] */
-/* ITEM { 4288u,    25u, 1u } boostIMax[5] */
+/* ITEM { 4219u,    30u, 1u } wuLambdaVal[0] */
+/* ITEM { 4220u,    34u, 1u } wuLambdaVal[1] */
+/* ITEM { 4221u,    40u, 1u } wuLambdaVal[2] */
+/* ITEM { 4222u,    48u, 1u } wuLambdaVal[3] */
+/* ITEM { 4223u,    56u, 1u } wuLambdaVal[4] */
+/* ITEM { 4224u,    60u, 1u } wuLambdaVal[5] */
+/* ITEM { 4227u,    20u, 1u } dfcoCutTime */
+/* ITEM { 4228u,    20u, 1u } dfcoRestoreTime */
+/* ITEM { 4229u,    10u, 1u } dfcoRestoreAdd */
+/* ITEM { 4230u,    30u, 1u } o2SatLambda */
+/* ITEM { 4231u,    10u, 1u } o2SatRecLambda */
+/* ITEM { 4232u,    15u, 1u } o2SatRecTime */
+/* ITEM { 4233u,    15u, 1u } o2SatTps */
+/* ITEM { 4234u,    15u, 1u } stftLeanLock */
+/* ITEM { 4235u,     0u, 1u } stftKp[0] */
+/* ITEM { 4236u,     0u, 1u } stftKp[1] */
+/* ITEM { 4237u,    10u, 1u } stftKp[2] */
+/* ITEM { 4238u,    10u, 1u } stftKp[3] */
+/* ITEM { 4239u,     0u, 1u } knockAmpEnable */
+/* ITEM { 4240u,    20u, 1u } knockAmpRpmAx[0] */
+/* ITEM { 4241u,    35u, 1u } knockAmpRpmAx[1] */
+/* ITEM { 4242u,    50u, 1u } knockAmpRpmAx[2] */
+/* ITEM { 4243u,    65u, 1u } knockAmpRpmAx[3] */
+/* ITEM { 4244u,    15u, 1u } knockAmpAx[0] */
+/* ITEM { 4245u,    20u, 1u } knockAmpAx[1] */
+/* ITEM { 4246u,    30u, 1u } knockAmpAx[2] */
+/* ITEM { 4247u,    40u, 1u } knockAmpAx[3] */
+/* ITEM { 4248u,     6u, 1u } knockAmpMap[0] */
+/* ITEM { 4249u,     6u, 1u } knockAmpMap[1] */
+/* ITEM { 4250u,     6u, 1u } knockAmpMap[2] */
+/* ITEM { 4251u,     6u, 1u } knockAmpMap[3] */
+/* ITEM { 4252u,     8u, 1u } knockAmpMap[4] */
+/* ITEM { 4253u,     8u, 1u } knockAmpMap[5] */
+/* ITEM { 4254u,     8u, 1u } knockAmpMap[6] */
+/* ITEM { 4255u,     8u, 1u } knockAmpMap[7] */
+/* ITEM { 4256u,    10u, 1u } knockAmpMap[8] */
+/* ITEM { 4257u,    10u, 1u } knockAmpMap[9] */
+/* ITEM { 4258u,    10u, 1u } knockAmpMap[10] */
+/* ITEM { 4259u,    10u, 1u } knockAmpMap[11] */
+/* ITEM { 4260u,    14u, 1u } knockAmpMap[12] */
+/* ITEM { 4261u,    14u, 1u } knockAmpMap[13] */
+/* ITEM { 4262u,    12u, 1u } knockAmpMap[14] */
+/* ITEM { 4263u,    12u, 1u } knockAmpMap[15] */
+/* ITEM { 4264u,     0u, 1u } knockAdaptMode */
+/* ITEM { 4265u,     2u, 1u } knockAdaptCyl */
+/* ITEM { 4266u,    50u, 1u } knockAdaptAttack */
+/* ITEM { 4267u,     5u, 1u } knockAdaptDecay */
+/* ITEM { 4268u,    24u, 1u } knockAdaptMax */
+/* ITEM { 4269u,    20u, 1u } knockAdaptLoadAx[0] */
+/* ITEM { 4270u,    40u, 1u } knockAdaptLoadAx[1] */
+/* ITEM { 4271u,    60u, 1u } knockAdaptLoadAx[2] */
+/* ITEM { 4272u,    80u, 1u } knockAdaptLoadAx[3] */
+/* ITEM { 4273u,    20u, 1u } boostIRpmAx[0] */
+/* ITEM { 4274u,    30u, 1u } boostIRpmAx[1] */
+/* ITEM { 4275u,    40u, 1u } boostIRpmAx[2] */
+/* ITEM { 4276u,    50u, 1u } boostIRpmAx[3] */
+/* ITEM { 4277u,    60u, 1u } boostIRpmAx[4] */
+/* ITEM { 4278u,    70u, 1u } boostIRpmAx[5] */
+/* ITEM { 4279u,    20u, 1u } boostIMin[0] */
+/* ITEM { 4280u,    20u, 1u } boostIMin[1] */
+/* ITEM { 4281u,    20u, 1u } boostIMin[2] */
+/* ITEM { 4282u,    20u, 1u } boostIMin[3] */
+/* ITEM { 4283u,    20u, 1u } boostIMin[4] */
+/* ITEM { 4284u,    20u, 1u } boostIMin[5] */
+/* ITEM { 4285u,    30u, 1u } boostIMax[0] */
+/* ITEM { 4286u,    30u, 1u } boostIMax[1] */
+/* ITEM { 4287u,    30u, 1u } boostIMax[2] */
+/* ITEM { 4288u,    25u, 1u } boostIMax[3] */
+/* ITEM { 4289u,    25u, 1u } boostIMax[4] */
+/* ITEM { 4290u,    25u, 1u } boostIMax[5] */
 /* ITEM { 4110u, 10400u, 2u } boostLimIatAx[0] */
 /* ITEM { 4112u, 10600u, 2u } boostLimIatAx[1] */
 /* ITEM { 4114u, 10800u, 2u } boostLimIatAx[2] */
 /* ITEM { 4116u, 11000u, 2u } boostLimIatAx[3] */
-/* ITEM { 4289u,   125u, 1u } boostLimIat[0] */
-/* ITEM { 4290u,   120u, 1u } boostLimIat[1] */
-/* ITEM { 4291u,   100u, 1u } boostLimIat[2] */
-/* ITEM { 4292u,    80u, 1u } boostLimIat[3] */
+/* ITEM { 4291u,   125u, 1u } boostLimIat[0] */
+/* ITEM { 4292u,   120u, 1u } boostLimIat[1] */
+/* ITEM { 4293u,   100u, 1u } boostLimIat[2] */
+/* ITEM { 4294u,    80u, 1u } boostLimIat[3] */
 /* ITEM { 4118u, 10000u, 2u } boostLimCltAx[0] */
 /* ITEM { 4120u, 10600u, 2u } boostLimCltAx[1] */
 /* ITEM { 4122u, 11050u, 2u } boostLimCltAx[2] */
 /* ITEM { 4124u, 11150u, 2u } boostLimCltAx[3] */
-/* ITEM { 4293u,    85u, 1u } boostLimClt[0] */
-/* ITEM { 4294u,   125u, 1u } boostLimClt[1] */
-/* ITEM { 4295u,   125u, 1u } boostLimClt[2] */
-/* ITEM { 4296u,    80u, 1u } boostLimClt[3] */
-/* ITEM { 4297u,     6u, 1u } limpEnable */
-/* ITEM { 4298u,    30u, 1u } limpThrottle */
-/* ITEM { 4299u,    15u, 1u } limpLean */
-/* ITEM { 4300u,    50u, 1u } limpLeanTps */
-/* ITEM { 4301u,    20u, 1u } limpLeanTime */
-/* ITEM { 4302u,   130u, 1u } limpMap */
-/* ITEM { 4303u,    10u, 1u } limpMapTime */
+/* ITEM { 4295u,    85u, 1u } boostLimClt[0] */
+/* ITEM { 4296u,   125u, 1u } boostLimClt[1] */
+/* ITEM { 4297u,   125u, 1u } boostLimClt[2] */
+/* ITEM { 4298u,    80u, 1u } boostLimClt[3] */
+/* ITEM { 4299u,     6u, 1u } limpEnable */
+/* ITEM { 4300u,    30u, 1u } limpThrottle */
+/* ITEM { 4301u,    15u, 1u } limpLean */
+/* ITEM { 4302u,    50u, 1u } limpLeanTps */
+/* ITEM { 4303u,    20u, 1u } limpLeanTime */
+/* ITEM { 4304u,   130u, 1u } limpMap */
+/* ITEM { 4305u,    10u, 1u } limpMapTime */
 /* ITEM { 4126u, 11150u, 2u } limpClt */
-/* ITEM { 4304u,    24u, 1u } limpKnock */
-/* ITEM { 4305u,     3u, 1u } limpKnockCyl */
-/* ITEM { 4322u,     3u, 1u } dbwSpeedAx[0] */
-/* ITEM { 4323u,    10u, 1u } dbwSpeedAx[1] */
-/* ITEM { 4324u,    50u, 1u } dbwSpeedAx[2] */
-/* ITEM { 4325u,   100u, 1u } dbwSpeedAx[3] */
-/* ITEM { 4330u,    10u, 1u } dbwSpeedClose[0] */
-/* ITEM { 4331u,    30u, 1u } dbwSpeedClose[1] */
-/* ITEM { 4332u,    60u, 1u } dbwSpeedClose[2] */
-/* ITEM { 4333u,    60u, 1u } dbwSpeedClose[3] */
-/* ITEM { 4334u,     8u, 1u } dbwOverrunRpmAx[0] */
-/* ITEM { 4335u,    15u, 1u } dbwOverrunRpmAx[1] */
-/* ITEM { 4336u,    25u, 1u } dbwOverrunRpmAx[2] */
-/* ITEM { 4337u,    40u, 1u } dbwOverrunRpmAx[3] */
-/* ITEM { 4338u,    70u, 1u } dbwOverrunMax[0] */
-/* ITEM { 4339u,    45u, 1u } dbwOverrunMax[1] */
-/* ITEM { 4340u,    30u, 1u } dbwOverrunMax[2] */
-/* ITEM { 4341u,    30u, 1u } dbwOverrunMax[3] */
-/* ITEM { 4343u,     5u, 1u } tcRetard */
-/* ITEM { 4344u,    30u, 1u } tcCut */
-/* ITEM { 4179u,    25u, 1u } tpsExpected[0] */
-/* ITEM { 4180u,   233u, 1u } tpsExpected[1] */
-/* ITEM { 4181u,   225u, 1u } tpsExpected[2] */
-/* ITEM { 4182u,    17u, 1u } tpsExpected[3] */
-/* ITEM { 4183u,    25u, 1u } tpsExpTol */
+/* ITEM { 4306u,    24u, 1u } limpKnock */
+/* ITEM { 4307u,     3u, 1u } limpKnockCyl */
+/* ITEM { 4324u,     3u, 1u } dbwSpeedAx[0] */
+/* ITEM { 4325u,    10u, 1u } dbwSpeedAx[1] */
+/* ITEM { 4326u,    50u, 1u } dbwSpeedAx[2] */
+/* ITEM { 4327u,   100u, 1u } dbwSpeedAx[3] */
+/* ITEM { 4332u,    10u, 1u } dbwSpeedClose[0] */
+/* ITEM { 4333u,    30u, 1u } dbwSpeedClose[1] */
+/* ITEM { 4334u,    60u, 1u } dbwSpeedClose[2] */
+/* ITEM { 4335u,    60u, 1u } dbwSpeedClose[3] */
+/* ITEM { 4336u,     8u, 1u } dbwOverrunRpmAx[0] */
+/* ITEM { 4337u,    15u, 1u } dbwOverrunRpmAx[1] */
+/* ITEM { 4338u,    25u, 1u } dbwOverrunRpmAx[2] */
+/* ITEM { 4339u,    40u, 1u } dbwOverrunRpmAx[3] */
+/* ITEM { 4340u,    70u, 1u } dbwOverrunMax[0] */
+/* ITEM { 4341u,    45u, 1u } dbwOverrunMax[1] */
+/* ITEM { 4342u,    30u, 1u } dbwOverrunMax[2] */
+/* ITEM { 4343u,    30u, 1u } dbwOverrunMax[3] */
+/* ITEM { 4345u,     5u, 1u } tcRetard */
+/* ITEM { 4346u,    30u, 1u } tcCut */
+/* ITEM { 4181u,    25u, 1u } tpsExpected[0] */
+/* ITEM { 4182u,   233u, 1u } tpsExpected[1] */
+/* ITEM { 4183u,   225u, 1u } tpsExpected[2] */
+/* ITEM { 4184u,    17u, 1u } tpsExpected[3] */
+/* ITEM { 4185u,    25u, 1u } tpsExpTol */
 /* ITEM { 1072u,  9700u, 2u } crankPwAx[0] */
 /* ITEM { 1074u,  9900u, 2u } crankPwAx[1] */
 /* ITEM { 1076u, 10100u, 2u } crankPwAx[2] */
@@ -4758,30 +4828,42 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me711[] = {
         0x00u, 0x02u,
     0x05u, 0x28u, 2u, /* offset 1320 */
         0x00u, 0x01u,
-    0x10u, 0xF9u, 6u, /* offset 4345 */
+    0x10u, 0xFBu, 6u, /* offset 4347 */
         0x00u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
     0x10u, 0x20u, 8u, /* offset 4128 */
         0x01u, 0x90u, 0x00u, 0xE6u, 0x07u, 0xD0u, 0x03u, 0x0Cu,
-    0x11u, 0x00u, 1u, /* offset 4352 */
+    0x11u, 0x02u, 1u, /* offset 4354 */
         0x03u,
     0x10u, 0x28u, 2u, /* offset 4136 */
         0x2Bu, 0xC0u,
-    0x10u, 0x50u, 3u, /* offset 4176 */
+    0x11u, 0x37u, 1u, /* offset 4407 */
+        0x00u,
+    0x10u, 0x50u, 2u, /* offset 4176 */
+        0x29u, 0xCCu,
+    0x11u, 0x39u, 2u, /* offset 4409 */
+        0x3Cu, 0x05u,
+    0x11u, 0x38u, 1u, /* offset 4408 */
+        0x0Fu,
+    0x11u, 0x3Bu, 8u, /* offset 4411 */
+        0x14u, 0x28u, 0x3Cu, 0x5Au, 0x1Eu, 0x14u, 0x08u, 0x00u,
+    0x10u, 0x3Eu, 2u, /* offset 4158 */
+        0x10u, 0x23u,
+    0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
-    0x10u, 0x58u, 15u, /* offset 4184 */
+    0x10u, 0x5Au, 15u, /* offset 4186 */
         0x0Au, 0x1Eu, 0x46u, 0x14u, 0x05u, 0x1Eu, 0x06u, 0x0Cu, 0x14u, 0x03u, 0x06u, 0x0Au,
         0x05u, 0x01u, 0x14u,
     0x10u, 0x00u, 2u, /* offset 4096 */
         0x29u, 0xFEu,
-    0x10u, 0x67u, 3u, /* offset 4199 */
+    0x10u, 0x69u, 3u, /* offset 4201 */
         0x0Fu, 0x14u, 0x32u,
-    0x10u, 0x72u, 7u, /* offset 4210 */
+    0x10u, 0x74u, 7u, /* offset 4212 */
         0x1Eu, 0x32u, 0x3Cu, 0x19u, 0x03u, 0x14u, 0x00u,
     0x10u, 0x02u, 12u, /* offset 4098 */
         0x26u, 0x48u, 0x27u, 0x10u, 0x27u, 0xD8u, 0x28u, 0xA0u, 0x29u, 0x68u, 0x29u, 0xCCu,
-    0x10u, 0x79u, 6u, /* offset 4217 */
+    0x10u, 0x7Bu, 6u, /* offset 4219 */
         0x1Eu, 0x22u, 0x28u, 0x30u, 0x38u, 0x3Cu,
-    0x10u, 0x81u, 64u, /* offset 4225 */
+    0x10u, 0x83u, 64u, /* offset 4227 */
         0x14u, 0x14u, 0x0Au, 0x1Eu, 0x0Au, 0x0Fu, 0x0Fu, 0x0Fu, 0x00u, 0x00u, 0x0Au, 0x0Au,
         0x00u, 0x14u, 0x23u, 0x32u, 0x41u, 0x0Fu, 0x14u, 0x1Eu, 0x28u, 0x06u, 0x06u, 0x06u,
         0x06u, 0x08u, 0x08u, 0x08u, 0x08u, 0x0Au, 0x0Au, 0x0Au, 0x0Au, 0x0Eu, 0x0Eu, 0x0Cu,
@@ -4790,23 +4872,23 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me711[] = {
         0x1Eu, 0x19u, 0x19u, 0x19u,
     0x10u, 0x0Eu, 8u, /* offset 4110 */
         0x28u, 0xA0u, 0x29u, 0x68u, 0x2Au, 0x30u, 0x2Au, 0xF8u,
-    0x10u, 0xC1u, 4u, /* offset 4289 */
+    0x10u, 0xC3u, 4u, /* offset 4291 */
         0x7Du, 0x78u, 0x64u, 0x50u,
     0x10u, 0x16u, 8u, /* offset 4118 */
         0x27u, 0x10u, 0x29u, 0x68u, 0x2Bu, 0x2Au, 0x2Bu, 0x8Eu,
-    0x10u, 0xC5u, 11u, /* offset 4293 */
+    0x10u, 0xC7u, 11u, /* offset 4295 */
         0x55u, 0x7Du, 0x7Du, 0x50u, 0x06u, 0x1Eu, 0x0Fu, 0x32u, 0x14u, 0x82u, 0x0Au,
     0x10u, 0x1Eu, 2u, /* offset 4126 */
         0x2Bu, 0x8Eu,
-    0x10u, 0xD0u, 2u, /* offset 4304 */
+    0x10u, 0xD2u, 2u, /* offset 4306 */
         0x18u, 0x03u,
-    0x10u, 0xE2u, 4u, /* offset 4322 */
+    0x10u, 0xE4u, 4u, /* offset 4324 */
         0x03u, 0x0Au, 0x32u, 0x64u,
-    0x10u, 0xEAu, 12u, /* offset 4330 */
+    0x10u, 0xECu, 12u, /* offset 4332 */
         0x0Au, 0x1Eu, 0x3Cu, 0x3Cu, 0x08u, 0x0Fu, 0x19u, 0x28u, 0x46u, 0x2Du, 0x1Eu, 0x1Eu,
-    0x10u, 0xF7u, 2u, /* offset 4343 */
+    0x10u, 0xF9u, 2u, /* offset 4345 */
         0x05u, 0x1Eu,
-    0x10u, 0x53u, 5u, /* offset 4179 */
+    0x10u, 0x55u, 5u, /* offset 4181 */
         0x19u, 0xE9u, 0xE1u, 0x11u, 0x19u,
     0x04u, 0x30u, 32u, /* offset 1072 */
         0x25u, 0xE4u, 0x26u, 0xACu, 0x27u, 0x74u, 0x28u, 0x3Cu, 0x29u, 0x04u, 0x29u, 0xCCu,
@@ -6607,155 +6689,155 @@ static const unsigned char HC_PRESET_MEM runs_vag_me71_c4_board[] = {
 /* ITEM { 1320u,     1u, 2u } dbwSfMode */
 /* ITEM { 2588u,   100u, 1u } pinLambda1 */
 /* ITEM {   50u,  6000u, 2u } revLimit */
-/* ITEM { 4176u,    20u, 1u } etbDevCutPct */
-/* ITEM { 4177u,    50u, 1u } etbDevCutTime */
-/* ITEM { 4178u,     1u, 1u } etbPairAction */
-/* ITEM { 4184u,    10u, 1u } idleIgnKi */
-/* ITEM { 4185u,    30u, 1u } idleIgnFade */
-/* ITEM { 4186u,    70u, 1u } idleCorrThr */
-/* ITEM { 4187u,    20u, 1u } idleCorrPeriod */
-/* ITEM { 4188u,     5u, 1u } idleCorrStep */
-/* ITEM { 4189u,    30u, 1u } idleCorrMax */
-/* ITEM { 4190u,     6u, 1u } idleKickDrop[0] */
-/* ITEM { 4191u,    12u, 1u } idleKickDrop[1] */
-/* ITEM { 4192u,    20u, 1u } idleKickDrop[2] */
-/* ITEM { 4193u,     3u, 1u } idleKickStep[0] */
-/* ITEM { 4194u,     6u, 1u } idleKickStep[1] */
-/* ITEM { 4195u,    10u, 1u } idleKickStep[2] */
-/* ITEM { 4196u,     5u, 1u } idleKickReset */
-/* ITEM { 4197u,     1u, 1u } idleAdaptRate */
-/* ITEM { 4198u,    20u, 1u } idleAdaptMax */
+/* ITEM { 4178u,    20u, 1u } etbDevCutPct */
+/* ITEM { 4179u,    50u, 1u } etbDevCutTime */
+/* ITEM { 4180u,     1u, 1u } etbPairAction */
+/* ITEM { 4186u,    10u, 1u } idleIgnKi */
+/* ITEM { 4187u,    30u, 1u } idleIgnFade */
+/* ITEM { 4188u,    70u, 1u } idleCorrThr */
+/* ITEM { 4189u,    20u, 1u } idleCorrPeriod */
+/* ITEM { 4190u,     5u, 1u } idleCorrStep */
+/* ITEM { 4191u,    30u, 1u } idleCorrMax */
+/* ITEM { 4192u,     6u, 1u } idleKickDrop[0] */
+/* ITEM { 4193u,    12u, 1u } idleKickDrop[1] */
+/* ITEM { 4194u,    20u, 1u } idleKickDrop[2] */
+/* ITEM { 4195u,     3u, 1u } idleKickStep[0] */
+/* ITEM { 4196u,     6u, 1u } idleKickStep[1] */
+/* ITEM { 4197u,    10u, 1u } idleKickStep[2] */
+/* ITEM { 4198u,     5u, 1u } idleKickReset */
+/* ITEM { 4199u,     1u, 1u } idleAdaptRate */
+/* ITEM { 4200u,    20u, 1u } idleAdaptMax */
 /* ITEM { 4096u, 10750u, 2u } idleAdaptClt */
-/* ITEM { 4199u,    15u, 1u } stallRpm */
-/* ITEM { 4200u,    20u, 1u } stallGain */
-/* ITEM { 4201u,    50u, 1u } stallMax */
-/* ITEM { 4210u,    30u, 1u } crankFuelHold */
-/* ITEM { 4211u,    50u, 1u } crankFuelDecay */
-/* ITEM { 4212u,    60u, 1u } crankFuelFloor */
-/* ITEM { 4213u,    25u, 1u } firstRevsAdd */
-/* ITEM { 4214u,     3u, 1u } firstRevsN */
-/* ITEM { 4215u,    10u, 1u } aseHold */
-/* ITEM { 4216u,     0u, 1u } wuLambdaEnable */
+/* ITEM { 4201u,    15u, 1u } stallRpm */
+/* ITEM { 4202u,    20u, 1u } stallGain */
+/* ITEM { 4203u,    50u, 1u } stallMax */
+/* ITEM { 4212u,    30u, 1u } crankFuelHold */
+/* ITEM { 4213u,    50u, 1u } crankFuelDecay */
+/* ITEM { 4214u,    60u, 1u } crankFuelFloor */
+/* ITEM { 4215u,    25u, 1u } firstRevsAdd */
+/* ITEM { 4216u,     3u, 1u } firstRevsN */
+/* ITEM { 4217u,    10u, 1u } aseHold */
+/* ITEM { 4218u,     0u, 1u } wuLambdaEnable */
 /* ITEM { 4098u,  9800u, 2u } wuLambdaClt[0] */
 /* ITEM { 4100u, 10000u, 2u } wuLambdaClt[1] */
 /* ITEM { 4102u, 10200u, 2u } wuLambdaClt[2] */
 /* ITEM { 4104u, 10400u, 2u } wuLambdaClt[3] */
 /* ITEM { 4106u, 10600u, 2u } wuLambdaClt[4] */
 /* ITEM { 4108u, 10700u, 2u } wuLambdaClt[5] */
-/* ITEM { 4217u,    30u, 1u } wuLambdaVal[0] */
-/* ITEM { 4218u,    34u, 1u } wuLambdaVal[1] */
-/* ITEM { 4219u,    40u, 1u } wuLambdaVal[2] */
-/* ITEM { 4220u,    48u, 1u } wuLambdaVal[3] */
-/* ITEM { 4221u,    56u, 1u } wuLambdaVal[4] */
-/* ITEM { 4222u,    60u, 1u } wuLambdaVal[5] */
-/* ITEM { 4225u,    20u, 1u } dfcoCutTime */
-/* ITEM { 4226u,    20u, 1u } dfcoRestoreTime */
-/* ITEM { 4227u,    10u, 1u } dfcoRestoreAdd */
-/* ITEM { 4228u,    30u, 1u } o2SatLambda */
-/* ITEM { 4229u,    10u, 1u } o2SatRecLambda */
-/* ITEM { 4230u,    15u, 1u } o2SatRecTime */
-/* ITEM { 4231u,    15u, 1u } o2SatTps */
-/* ITEM { 4232u,    15u, 1u } stftLeanLock */
-/* ITEM { 4233u,     0u, 1u } stftKp[0] */
-/* ITEM { 4234u,     0u, 1u } stftKp[1] */
-/* ITEM { 4235u,    10u, 1u } stftKp[2] */
-/* ITEM { 4236u,    10u, 1u } stftKp[3] */
-/* ITEM { 4237u,     0u, 1u } knockAmpEnable */
-/* ITEM { 4238u,    20u, 1u } knockAmpRpmAx[0] */
-/* ITEM { 4239u,    35u, 1u } knockAmpRpmAx[1] */
-/* ITEM { 4240u,    50u, 1u } knockAmpRpmAx[2] */
-/* ITEM { 4241u,    65u, 1u } knockAmpRpmAx[3] */
-/* ITEM { 4242u,    15u, 1u } knockAmpAx[0] */
-/* ITEM { 4243u,    20u, 1u } knockAmpAx[1] */
-/* ITEM { 4244u,    30u, 1u } knockAmpAx[2] */
-/* ITEM { 4245u,    40u, 1u } knockAmpAx[3] */
-/* ITEM { 4246u,     6u, 1u } knockAmpMap[0] */
-/* ITEM { 4247u,     6u, 1u } knockAmpMap[1] */
-/* ITEM { 4248u,     6u, 1u } knockAmpMap[2] */
-/* ITEM { 4249u,     6u, 1u } knockAmpMap[3] */
-/* ITEM { 4250u,     8u, 1u } knockAmpMap[4] */
-/* ITEM { 4251u,     8u, 1u } knockAmpMap[5] */
-/* ITEM { 4252u,     8u, 1u } knockAmpMap[6] */
-/* ITEM { 4253u,     8u, 1u } knockAmpMap[7] */
-/* ITEM { 4254u,    10u, 1u } knockAmpMap[8] */
-/* ITEM { 4255u,    10u, 1u } knockAmpMap[9] */
-/* ITEM { 4256u,    10u, 1u } knockAmpMap[10] */
-/* ITEM { 4257u,    10u, 1u } knockAmpMap[11] */
-/* ITEM { 4258u,    14u, 1u } knockAmpMap[12] */
-/* ITEM { 4259u,    14u, 1u } knockAmpMap[13] */
-/* ITEM { 4260u,    12u, 1u } knockAmpMap[14] */
-/* ITEM { 4261u,    12u, 1u } knockAmpMap[15] */
-/* ITEM { 4262u,     0u, 1u } knockAdaptMode */
-/* ITEM { 4263u,     2u, 1u } knockAdaptCyl */
-/* ITEM { 4264u,    50u, 1u } knockAdaptAttack */
-/* ITEM { 4265u,     5u, 1u } knockAdaptDecay */
-/* ITEM { 4266u,    24u, 1u } knockAdaptMax */
-/* ITEM { 4267u,    20u, 1u } knockAdaptLoadAx[0] */
-/* ITEM { 4268u,    40u, 1u } knockAdaptLoadAx[1] */
-/* ITEM { 4269u,    60u, 1u } knockAdaptLoadAx[2] */
-/* ITEM { 4270u,    80u, 1u } knockAdaptLoadAx[3] */
-/* ITEM { 4271u,    20u, 1u } boostIRpmAx[0] */
-/* ITEM { 4272u,    30u, 1u } boostIRpmAx[1] */
-/* ITEM { 4273u,    40u, 1u } boostIRpmAx[2] */
-/* ITEM { 4274u,    50u, 1u } boostIRpmAx[3] */
-/* ITEM { 4275u,    60u, 1u } boostIRpmAx[4] */
-/* ITEM { 4276u,    70u, 1u } boostIRpmAx[5] */
-/* ITEM { 4277u,    20u, 1u } boostIMin[0] */
-/* ITEM { 4278u,    20u, 1u } boostIMin[1] */
-/* ITEM { 4279u,    20u, 1u } boostIMin[2] */
-/* ITEM { 4280u,    20u, 1u } boostIMin[3] */
-/* ITEM { 4281u,    20u, 1u } boostIMin[4] */
-/* ITEM { 4282u,    20u, 1u } boostIMin[5] */
-/* ITEM { 4283u,    30u, 1u } boostIMax[0] */
-/* ITEM { 4284u,    30u, 1u } boostIMax[1] */
-/* ITEM { 4285u,    30u, 1u } boostIMax[2] */
-/* ITEM { 4286u,    25u, 1u } boostIMax[3] */
-/* ITEM { 4287u,    25u, 1u } boostIMax[4] */
-/* ITEM { 4288u,    25u, 1u } boostIMax[5] */
+/* ITEM { 4219u,    30u, 1u } wuLambdaVal[0] */
+/* ITEM { 4220u,    34u, 1u } wuLambdaVal[1] */
+/* ITEM { 4221u,    40u, 1u } wuLambdaVal[2] */
+/* ITEM { 4222u,    48u, 1u } wuLambdaVal[3] */
+/* ITEM { 4223u,    56u, 1u } wuLambdaVal[4] */
+/* ITEM { 4224u,    60u, 1u } wuLambdaVal[5] */
+/* ITEM { 4227u,    20u, 1u } dfcoCutTime */
+/* ITEM { 4228u,    20u, 1u } dfcoRestoreTime */
+/* ITEM { 4229u,    10u, 1u } dfcoRestoreAdd */
+/* ITEM { 4230u,    30u, 1u } o2SatLambda */
+/* ITEM { 4231u,    10u, 1u } o2SatRecLambda */
+/* ITEM { 4232u,    15u, 1u } o2SatRecTime */
+/* ITEM { 4233u,    15u, 1u } o2SatTps */
+/* ITEM { 4234u,    15u, 1u } stftLeanLock */
+/* ITEM { 4235u,     0u, 1u } stftKp[0] */
+/* ITEM { 4236u,     0u, 1u } stftKp[1] */
+/* ITEM { 4237u,    10u, 1u } stftKp[2] */
+/* ITEM { 4238u,    10u, 1u } stftKp[3] */
+/* ITEM { 4239u,     0u, 1u } knockAmpEnable */
+/* ITEM { 4240u,    20u, 1u } knockAmpRpmAx[0] */
+/* ITEM { 4241u,    35u, 1u } knockAmpRpmAx[1] */
+/* ITEM { 4242u,    50u, 1u } knockAmpRpmAx[2] */
+/* ITEM { 4243u,    65u, 1u } knockAmpRpmAx[3] */
+/* ITEM { 4244u,    15u, 1u } knockAmpAx[0] */
+/* ITEM { 4245u,    20u, 1u } knockAmpAx[1] */
+/* ITEM { 4246u,    30u, 1u } knockAmpAx[2] */
+/* ITEM { 4247u,    40u, 1u } knockAmpAx[3] */
+/* ITEM { 4248u,     6u, 1u } knockAmpMap[0] */
+/* ITEM { 4249u,     6u, 1u } knockAmpMap[1] */
+/* ITEM { 4250u,     6u, 1u } knockAmpMap[2] */
+/* ITEM { 4251u,     6u, 1u } knockAmpMap[3] */
+/* ITEM { 4252u,     8u, 1u } knockAmpMap[4] */
+/* ITEM { 4253u,     8u, 1u } knockAmpMap[5] */
+/* ITEM { 4254u,     8u, 1u } knockAmpMap[6] */
+/* ITEM { 4255u,     8u, 1u } knockAmpMap[7] */
+/* ITEM { 4256u,    10u, 1u } knockAmpMap[8] */
+/* ITEM { 4257u,    10u, 1u } knockAmpMap[9] */
+/* ITEM { 4258u,    10u, 1u } knockAmpMap[10] */
+/* ITEM { 4259u,    10u, 1u } knockAmpMap[11] */
+/* ITEM { 4260u,    14u, 1u } knockAmpMap[12] */
+/* ITEM { 4261u,    14u, 1u } knockAmpMap[13] */
+/* ITEM { 4262u,    12u, 1u } knockAmpMap[14] */
+/* ITEM { 4263u,    12u, 1u } knockAmpMap[15] */
+/* ITEM { 4264u,     0u, 1u } knockAdaptMode */
+/* ITEM { 4265u,     2u, 1u } knockAdaptCyl */
+/* ITEM { 4266u,    50u, 1u } knockAdaptAttack */
+/* ITEM { 4267u,     5u, 1u } knockAdaptDecay */
+/* ITEM { 4268u,    24u, 1u } knockAdaptMax */
+/* ITEM { 4269u,    20u, 1u } knockAdaptLoadAx[0] */
+/* ITEM { 4270u,    40u, 1u } knockAdaptLoadAx[1] */
+/* ITEM { 4271u,    60u, 1u } knockAdaptLoadAx[2] */
+/* ITEM { 4272u,    80u, 1u } knockAdaptLoadAx[3] */
+/* ITEM { 4273u,    20u, 1u } boostIRpmAx[0] */
+/* ITEM { 4274u,    30u, 1u } boostIRpmAx[1] */
+/* ITEM { 4275u,    40u, 1u } boostIRpmAx[2] */
+/* ITEM { 4276u,    50u, 1u } boostIRpmAx[3] */
+/* ITEM { 4277u,    60u, 1u } boostIRpmAx[4] */
+/* ITEM { 4278u,    70u, 1u } boostIRpmAx[5] */
+/* ITEM { 4279u,    20u, 1u } boostIMin[0] */
+/* ITEM { 4280u,    20u, 1u } boostIMin[1] */
+/* ITEM { 4281u,    20u, 1u } boostIMin[2] */
+/* ITEM { 4282u,    20u, 1u } boostIMin[3] */
+/* ITEM { 4283u,    20u, 1u } boostIMin[4] */
+/* ITEM { 4284u,    20u, 1u } boostIMin[5] */
+/* ITEM { 4285u,    30u, 1u } boostIMax[0] */
+/* ITEM { 4286u,    30u, 1u } boostIMax[1] */
+/* ITEM { 4287u,    30u, 1u } boostIMax[2] */
+/* ITEM { 4288u,    25u, 1u } boostIMax[3] */
+/* ITEM { 4289u,    25u, 1u } boostIMax[4] */
+/* ITEM { 4290u,    25u, 1u } boostIMax[5] */
 /* ITEM { 4110u, 10400u, 2u } boostLimIatAx[0] */
 /* ITEM { 4112u, 10600u, 2u } boostLimIatAx[1] */
 /* ITEM { 4114u, 10800u, 2u } boostLimIatAx[2] */
 /* ITEM { 4116u, 11000u, 2u } boostLimIatAx[3] */
-/* ITEM { 4289u,   125u, 1u } boostLimIat[0] */
-/* ITEM { 4290u,   120u, 1u } boostLimIat[1] */
-/* ITEM { 4291u,   100u, 1u } boostLimIat[2] */
-/* ITEM { 4292u,    80u, 1u } boostLimIat[3] */
+/* ITEM { 4291u,   125u, 1u } boostLimIat[0] */
+/* ITEM { 4292u,   120u, 1u } boostLimIat[1] */
+/* ITEM { 4293u,   100u, 1u } boostLimIat[2] */
+/* ITEM { 4294u,    80u, 1u } boostLimIat[3] */
 /* ITEM { 4118u, 10000u, 2u } boostLimCltAx[0] */
 /* ITEM { 4120u, 10600u, 2u } boostLimCltAx[1] */
 /* ITEM { 4122u, 11050u, 2u } boostLimCltAx[2] */
 /* ITEM { 4124u, 11150u, 2u } boostLimCltAx[3] */
-/* ITEM { 4293u,    85u, 1u } boostLimClt[0] */
-/* ITEM { 4294u,   125u, 1u } boostLimClt[1] */
-/* ITEM { 4295u,   125u, 1u } boostLimClt[2] */
-/* ITEM { 4296u,    80u, 1u } boostLimClt[3] */
-/* ITEM { 4297u,     6u, 1u } limpEnable */
-/* ITEM { 4298u,    30u, 1u } limpThrottle */
-/* ITEM { 4299u,    15u, 1u } limpLean */
-/* ITEM { 4300u,    50u, 1u } limpLeanTps */
-/* ITEM { 4301u,    20u, 1u } limpLeanTime */
-/* ITEM { 4302u,   130u, 1u } limpMap */
-/* ITEM { 4303u,    10u, 1u } limpMapTime */
+/* ITEM { 4295u,    85u, 1u } boostLimClt[0] */
+/* ITEM { 4296u,   125u, 1u } boostLimClt[1] */
+/* ITEM { 4297u,   125u, 1u } boostLimClt[2] */
+/* ITEM { 4298u,    80u, 1u } boostLimClt[3] */
+/* ITEM { 4299u,     6u, 1u } limpEnable */
+/* ITEM { 4300u,    30u, 1u } limpThrottle */
+/* ITEM { 4301u,    15u, 1u } limpLean */
+/* ITEM { 4302u,    50u, 1u } limpLeanTps */
+/* ITEM { 4303u,    20u, 1u } limpLeanTime */
+/* ITEM { 4304u,   130u, 1u } limpMap */
+/* ITEM { 4305u,    10u, 1u } limpMapTime */
 /* ITEM { 4126u, 11150u, 2u } limpClt */
-/* ITEM { 4304u,    24u, 1u } limpKnock */
-/* ITEM { 4305u,     3u, 1u } limpKnockCyl */
-/* ITEM { 4322u,     3u, 1u } dbwSpeedAx[0] */
-/* ITEM { 4323u,    10u, 1u } dbwSpeedAx[1] */
-/* ITEM { 4324u,    50u, 1u } dbwSpeedAx[2] */
-/* ITEM { 4325u,   100u, 1u } dbwSpeedAx[3] */
-/* ITEM { 4330u,    10u, 1u } dbwSpeedClose[0] */
-/* ITEM { 4331u,    30u, 1u } dbwSpeedClose[1] */
-/* ITEM { 4332u,    60u, 1u } dbwSpeedClose[2] */
-/* ITEM { 4333u,    60u, 1u } dbwSpeedClose[3] */
-/* ITEM { 4334u,     8u, 1u } dbwOverrunRpmAx[0] */
-/* ITEM { 4335u,    15u, 1u } dbwOverrunRpmAx[1] */
-/* ITEM { 4336u,    25u, 1u } dbwOverrunRpmAx[2] */
-/* ITEM { 4337u,    40u, 1u } dbwOverrunRpmAx[3] */
-/* ITEM { 4338u,    70u, 1u } dbwOverrunMax[0] */
-/* ITEM { 4339u,    45u, 1u } dbwOverrunMax[1] */
-/* ITEM { 4340u,    30u, 1u } dbwOverrunMax[2] */
-/* ITEM { 4341u,    30u, 1u } dbwOverrunMax[3] */
-/* ITEM { 4343u,     5u, 1u } tcRetard */
-/* ITEM { 4344u,    30u, 1u } tcCut */
+/* ITEM { 4306u,    24u, 1u } limpKnock */
+/* ITEM { 4307u,     3u, 1u } limpKnockCyl */
+/* ITEM { 4324u,     3u, 1u } dbwSpeedAx[0] */
+/* ITEM { 4325u,    10u, 1u } dbwSpeedAx[1] */
+/* ITEM { 4326u,    50u, 1u } dbwSpeedAx[2] */
+/* ITEM { 4327u,   100u, 1u } dbwSpeedAx[3] */
+/* ITEM { 4332u,    10u, 1u } dbwSpeedClose[0] */
+/* ITEM { 4333u,    30u, 1u } dbwSpeedClose[1] */
+/* ITEM { 4334u,    60u, 1u } dbwSpeedClose[2] */
+/* ITEM { 4335u,    60u, 1u } dbwSpeedClose[3] */
+/* ITEM { 4336u,     8u, 1u } dbwOverrunRpmAx[0] */
+/* ITEM { 4337u,    15u, 1u } dbwOverrunRpmAx[1] */
+/* ITEM { 4338u,    25u, 1u } dbwOverrunRpmAx[2] */
+/* ITEM { 4339u,    40u, 1u } dbwOverrunRpmAx[3] */
+/* ITEM { 4340u,    70u, 1u } dbwOverrunMax[0] */
+/* ITEM { 4341u,    45u, 1u } dbwOverrunMax[1] */
+/* ITEM { 4342u,    30u, 1u } dbwOverrunMax[2] */
+/* ITEM { 4343u,    30u, 1u } dbwOverrunMax[3] */
+/* ITEM { 4345u,     5u, 1u } tcRetard */
+/* ITEM { 4346u,    30u, 1u } tcCut */
 static const unsigned char HC_PRESET_MEM runs_audi_27t_me71[] = {
     0x00u, 0x02u, 14u, /* offset 2 */
         0x06u, 0x04u, 0x00u, 0x00u, 0x12u, 0xC0u, 0x09u, 0x60u, 0x04u, 0xB0u, 0x17u, 0x70u,
@@ -7168,22 +7250,22 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me71[] = {
         0x64u,
     0x00u, 0x32u, 2u, /* offset 50 */
         0x17u, 0x70u,
-    0x10u, 0x50u, 3u, /* offset 4176 */
+    0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
-    0x10u, 0x58u, 15u, /* offset 4184 */
+    0x10u, 0x5Au, 15u, /* offset 4186 */
         0x0Au, 0x1Eu, 0x46u, 0x14u, 0x05u, 0x1Eu, 0x06u, 0x0Cu, 0x14u, 0x03u, 0x06u, 0x0Au,
         0x05u, 0x01u, 0x14u,
     0x10u, 0x00u, 2u, /* offset 4096 */
         0x29u, 0xFEu,
-    0x10u, 0x67u, 3u, /* offset 4199 */
+    0x10u, 0x69u, 3u, /* offset 4201 */
         0x0Fu, 0x14u, 0x32u,
-    0x10u, 0x72u, 7u, /* offset 4210 */
+    0x10u, 0x74u, 7u, /* offset 4212 */
         0x1Eu, 0x32u, 0x3Cu, 0x19u, 0x03u, 0x0Au, 0x00u,
     0x10u, 0x02u, 12u, /* offset 4098 */
         0x26u, 0x48u, 0x27u, 0x10u, 0x27u, 0xD8u, 0x28u, 0xA0u, 0x29u, 0x68u, 0x29u, 0xCCu,
-    0x10u, 0x79u, 6u, /* offset 4217 */
+    0x10u, 0x7Bu, 6u, /* offset 4219 */
         0x1Eu, 0x22u, 0x28u, 0x30u, 0x38u, 0x3Cu,
-    0x10u, 0x81u, 64u, /* offset 4225 */
+    0x10u, 0x83u, 64u, /* offset 4227 */
         0x14u, 0x14u, 0x0Au, 0x1Eu, 0x0Au, 0x0Fu, 0x0Fu, 0x0Fu, 0x00u, 0x00u, 0x0Au, 0x0Au,
         0x00u, 0x14u, 0x23u, 0x32u, 0x41u, 0x0Fu, 0x14u, 0x1Eu, 0x28u, 0x06u, 0x06u, 0x06u,
         0x06u, 0x08u, 0x08u, 0x08u, 0x08u, 0x0Au, 0x0Au, 0x0Au, 0x0Au, 0x0Eu, 0x0Eu, 0x0Cu,
@@ -7192,21 +7274,21 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me71[] = {
         0x1Eu, 0x19u, 0x19u, 0x19u,
     0x10u, 0x0Eu, 8u, /* offset 4110 */
         0x28u, 0xA0u, 0x29u, 0x68u, 0x2Au, 0x30u, 0x2Au, 0xF8u,
-    0x10u, 0xC1u, 4u, /* offset 4289 */
+    0x10u, 0xC3u, 4u, /* offset 4291 */
         0x7Du, 0x78u, 0x64u, 0x50u,
     0x10u, 0x16u, 8u, /* offset 4118 */
         0x27u, 0x10u, 0x29u, 0x68u, 0x2Bu, 0x2Au, 0x2Bu, 0x8Eu,
-    0x10u, 0xC5u, 11u, /* offset 4293 */
+    0x10u, 0xC7u, 11u, /* offset 4295 */
         0x55u, 0x7Du, 0x7Du, 0x50u, 0x06u, 0x1Eu, 0x0Fu, 0x32u, 0x14u, 0x82u, 0x0Au,
     0x10u, 0x1Eu, 2u, /* offset 4126 */
         0x2Bu, 0x8Eu,
-    0x10u, 0xD0u, 2u, /* offset 4304 */
+    0x10u, 0xD2u, 2u, /* offset 4306 */
         0x18u, 0x03u,
-    0x10u, 0xE2u, 4u, /* offset 4322 */
+    0x10u, 0xE4u, 4u, /* offset 4324 */
         0x03u, 0x0Au, 0x32u, 0x64u,
-    0x10u, 0xEAu, 12u, /* offset 4330 */
+    0x10u, 0xECu, 12u, /* offset 4332 */
         0x0Au, 0x1Eu, 0x3Cu, 0x3Cu, 0x08u, 0x0Fu, 0x19u, 0x28u, 0x46u, 0x2Du, 0x1Eu, 0x1Eu,
-    0x10u, 0xF7u, 2u, /* offset 4343 */
+    0x10u, 0xF9u, 2u, /* offset 4345 */
         0x05u, 0x1Eu,
 };
 #endif
@@ -7289,6 +7371,7 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me71[] = {
 /* ITEM { 1316u,  9602u, 2u } iatSensVal[15] */
 /* ITEM { 2678u,     4u, 1u } s5500WindowBase */
 /* ITEM { 2865u,    47u, 1u } pinMil */
+/* ITEM { 2651u,    54u, 1u } pinVss */
 /* ITEM { 2864u,     0u, 1u } celEnable */
 /* ITEM { 2866u,     1u, 1u } celTestEnable */
 /* ITEM { 2868u,  3000u, 2u } celTestOnMs */
@@ -7323,6 +7406,8 @@ static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
         0x04u,
     0x0Bu, 0x31u, 1u, /* offset 2865 */
         0x2Fu,
+    0x0Au, 0x5Bu, 1u, /* offset 2651 */
+        0x36u,
     0x0Bu, 0x30u, 1u, /* offset 2864 */
         0x00u,
     0x0Bu, 0x32u, 1u, /* offset 2866 */
@@ -9016,172 +9101,186 @@ static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
 /* ITEM {   50u,  7000u, 2u } revLimit */
 /* ITEM { 2583u,    26u, 1u } pinVbat */
 /* ITEM { 2681u,     1u, 1u } lambdaHeatPolicy */
-/* ITEM { 4345u,     0u, 1u } canEnable */
-/* ITEM { 4346u,     1u, 1u } canVag */
-/* ITEM { 4347u,    10u, 1u } canVers */
-/* ITEM { 4348u,    34u, 1u } canEngineCode */
-/* ITEM { 4349u,    15u, 1u } canGearboxCode */
-/* ITEM { 4350u,     4u, 1u } canEngineType */
+/* ITEM { 4347u,     0u, 1u } canEnable */
+/* ITEM { 4348u,     1u, 1u } canVag */
+/* ITEM { 4349u,    10u, 1u } canVers */
+/* ITEM { 4350u,    34u, 1u } canEngineCode */
+/* ITEM { 4351u,    15u, 1u } canGearboxCode */
+/* ITEM { 4352u,     4u, 1u } canEngineType */
 /* ITEM { 4128u,   400u, 2u } canTorqueNorm */
 /* ITEM { 4130u,   230u, 2u } canTorqueMax */
 /* ITEM { 4132u,  2000u, 2u } canTorqueMaxRpm */
 /* ITEM { 4134u,   780u, 2u } canConsumptionNorm */
-/* ITEM { 4352u,     3u, 1u } canEpcSource */
+/* ITEM { 4354u,     3u, 1u } canEpcSource */
 /* ITEM { 4136u, 11200u, 2u } canHotClt */
-/* ITEM { 4176u,    20u, 1u } etbDevCutPct */
-/* ITEM { 4177u,    50u, 1u } etbDevCutTime */
-/* ITEM { 4178u,     1u, 1u } etbPairAction */
-/* ITEM { 4184u,    10u, 1u } idleIgnKi */
-/* ITEM { 4185u,    30u, 1u } idleIgnFade */
-/* ITEM { 4186u,    70u, 1u } idleCorrThr */
-/* ITEM { 4187u,    20u, 1u } idleCorrPeriod */
-/* ITEM { 4188u,     5u, 1u } idleCorrStep */
-/* ITEM { 4189u,    30u, 1u } idleCorrMax */
-/* ITEM { 4190u,     6u, 1u } idleKickDrop[0] */
-/* ITEM { 4191u,    12u, 1u } idleKickDrop[1] */
-/* ITEM { 4192u,    20u, 1u } idleKickDrop[2] */
-/* ITEM { 4193u,     3u, 1u } idleKickStep[0] */
-/* ITEM { 4194u,     6u, 1u } idleKickStep[1] */
-/* ITEM { 4195u,    10u, 1u } idleKickStep[2] */
-/* ITEM { 4196u,     5u, 1u } idleKickReset */
-/* ITEM { 4197u,     1u, 1u } idleAdaptRate */
-/* ITEM { 4198u,    20u, 1u } idleAdaptMax */
+/* ITEM { 4407u,     0u, 1u } purgeEnable */
+/* ITEM { 4176u, 10700u, 2u } purgeCltMin */
+/* ITEM { 4409u,    60u, 1u } purgeDelayS */
+/* ITEM { 4410u,     5u, 1u } purgeRampS */
+/* ITEM { 4408u,    15u, 1u } purgeFreqHz */
+/* ITEM { 4411u,    20u, 1u } purgeLoadAx[0] */
+/* ITEM { 4412u,    40u, 1u } purgeLoadAx[1] */
+/* ITEM { 4413u,    60u, 1u } purgeLoadAx[2] */
+/* ITEM { 4414u,    90u, 1u } purgeLoadAx[3] */
+/* ITEM { 4415u,    30u, 1u } purgeDuty[0] */
+/* ITEM { 4416u,    20u, 1u } purgeDuty[1] */
+/* ITEM { 4417u,     8u, 1u } purgeDuty[2] */
+/* ITEM { 4418u,     0u, 1u } purgeDuty[3] */
+/* ITEM { 4158u,  4131u, 2u } vssPulsesPerKm */
+/* ITEM { 4178u,    20u, 1u } etbDevCutPct */
+/* ITEM { 4179u,    50u, 1u } etbDevCutTime */
+/* ITEM { 4180u,     1u, 1u } etbPairAction */
+/* ITEM { 4186u,    10u, 1u } idleIgnKi */
+/* ITEM { 4187u,    30u, 1u } idleIgnFade */
+/* ITEM { 4188u,    70u, 1u } idleCorrThr */
+/* ITEM { 4189u,    20u, 1u } idleCorrPeriod */
+/* ITEM { 4190u,     5u, 1u } idleCorrStep */
+/* ITEM { 4191u,    30u, 1u } idleCorrMax */
+/* ITEM { 4192u,     6u, 1u } idleKickDrop[0] */
+/* ITEM { 4193u,    12u, 1u } idleKickDrop[1] */
+/* ITEM { 4194u,    20u, 1u } idleKickDrop[2] */
+/* ITEM { 4195u,     3u, 1u } idleKickStep[0] */
+/* ITEM { 4196u,     6u, 1u } idleKickStep[1] */
+/* ITEM { 4197u,    10u, 1u } idleKickStep[2] */
+/* ITEM { 4198u,     5u, 1u } idleKickReset */
+/* ITEM { 4199u,     1u, 1u } idleAdaptRate */
+/* ITEM { 4200u,    20u, 1u } idleAdaptMax */
 /* ITEM { 4096u, 10750u, 2u } idleAdaptClt */
-/* ITEM { 4199u,    15u, 1u } stallRpm */
-/* ITEM { 4200u,    20u, 1u } stallGain */
-/* ITEM { 4201u,    50u, 1u } stallMax */
-/* ITEM { 4210u,    30u, 1u } crankFuelHold */
-/* ITEM { 4211u,    50u, 1u } crankFuelDecay */
-/* ITEM { 4212u,    60u, 1u } crankFuelFloor */
-/* ITEM { 4213u,    25u, 1u } firstRevsAdd */
-/* ITEM { 4214u,     3u, 1u } firstRevsN */
-/* ITEM { 4215u,    20u, 1u } aseHold */
-/* ITEM { 4216u,     0u, 1u } wuLambdaEnable */
+/* ITEM { 4201u,    15u, 1u } stallRpm */
+/* ITEM { 4202u,    20u, 1u } stallGain */
+/* ITEM { 4203u,    50u, 1u } stallMax */
+/* ITEM { 4212u,    30u, 1u } crankFuelHold */
+/* ITEM { 4213u,    50u, 1u } crankFuelDecay */
+/* ITEM { 4214u,    60u, 1u } crankFuelFloor */
+/* ITEM { 4215u,    25u, 1u } firstRevsAdd */
+/* ITEM { 4216u,     3u, 1u } firstRevsN */
+/* ITEM { 4217u,    20u, 1u } aseHold */
+/* ITEM { 4218u,     0u, 1u } wuLambdaEnable */
 /* ITEM { 4098u,  9800u, 2u } wuLambdaClt[0] */
 /* ITEM { 4100u, 10000u, 2u } wuLambdaClt[1] */
 /* ITEM { 4102u, 10200u, 2u } wuLambdaClt[2] */
 /* ITEM { 4104u, 10400u, 2u } wuLambdaClt[3] */
 /* ITEM { 4106u, 10600u, 2u } wuLambdaClt[4] */
 /* ITEM { 4108u, 10700u, 2u } wuLambdaClt[5] */
-/* ITEM { 4217u,    30u, 1u } wuLambdaVal[0] */
-/* ITEM { 4218u,    34u, 1u } wuLambdaVal[1] */
-/* ITEM { 4219u,    40u, 1u } wuLambdaVal[2] */
-/* ITEM { 4220u,    48u, 1u } wuLambdaVal[3] */
-/* ITEM { 4221u,    56u, 1u } wuLambdaVal[4] */
-/* ITEM { 4222u,    60u, 1u } wuLambdaVal[5] */
-/* ITEM { 4225u,    20u, 1u } dfcoCutTime */
-/* ITEM { 4226u,    20u, 1u } dfcoRestoreTime */
-/* ITEM { 4227u,    10u, 1u } dfcoRestoreAdd */
-/* ITEM { 4228u,    30u, 1u } o2SatLambda */
-/* ITEM { 4229u,    10u, 1u } o2SatRecLambda */
-/* ITEM { 4230u,    15u, 1u } o2SatRecTime */
-/* ITEM { 4231u,    15u, 1u } o2SatTps */
-/* ITEM { 4232u,    15u, 1u } stftLeanLock */
-/* ITEM { 4233u,     0u, 1u } stftKp[0] */
-/* ITEM { 4234u,     0u, 1u } stftKp[1] */
-/* ITEM { 4235u,    10u, 1u } stftKp[2] */
-/* ITEM { 4236u,    10u, 1u } stftKp[3] */
-/* ITEM { 4237u,     0u, 1u } knockAmpEnable */
-/* ITEM { 4238u,    20u, 1u } knockAmpRpmAx[0] */
-/* ITEM { 4239u,    35u, 1u } knockAmpRpmAx[1] */
-/* ITEM { 4240u,    50u, 1u } knockAmpRpmAx[2] */
-/* ITEM { 4241u,    65u, 1u } knockAmpRpmAx[3] */
-/* ITEM { 4242u,    15u, 1u } knockAmpAx[0] */
-/* ITEM { 4243u,    20u, 1u } knockAmpAx[1] */
-/* ITEM { 4244u,    30u, 1u } knockAmpAx[2] */
-/* ITEM { 4245u,    40u, 1u } knockAmpAx[3] */
-/* ITEM { 4246u,     6u, 1u } knockAmpMap[0] */
-/* ITEM { 4247u,     6u, 1u } knockAmpMap[1] */
-/* ITEM { 4248u,     6u, 1u } knockAmpMap[2] */
-/* ITEM { 4249u,     6u, 1u } knockAmpMap[3] */
-/* ITEM { 4250u,     8u, 1u } knockAmpMap[4] */
-/* ITEM { 4251u,     8u, 1u } knockAmpMap[5] */
-/* ITEM { 4252u,     8u, 1u } knockAmpMap[6] */
-/* ITEM { 4253u,     8u, 1u } knockAmpMap[7] */
-/* ITEM { 4254u,    10u, 1u } knockAmpMap[8] */
-/* ITEM { 4255u,    10u, 1u } knockAmpMap[9] */
-/* ITEM { 4256u,    10u, 1u } knockAmpMap[10] */
-/* ITEM { 4257u,    10u, 1u } knockAmpMap[11] */
-/* ITEM { 4258u,    14u, 1u } knockAmpMap[12] */
-/* ITEM { 4259u,    14u, 1u } knockAmpMap[13] */
-/* ITEM { 4260u,    12u, 1u } knockAmpMap[14] */
-/* ITEM { 4261u,    12u, 1u } knockAmpMap[15] */
-/* ITEM { 4262u,     0u, 1u } knockAdaptMode */
-/* ITEM { 4263u,     2u, 1u } knockAdaptCyl */
-/* ITEM { 4264u,    50u, 1u } knockAdaptAttack */
-/* ITEM { 4265u,     5u, 1u } knockAdaptDecay */
-/* ITEM { 4266u,    24u, 1u } knockAdaptMax */
-/* ITEM { 4267u,    20u, 1u } knockAdaptLoadAx[0] */
-/* ITEM { 4268u,    40u, 1u } knockAdaptLoadAx[1] */
-/* ITEM { 4269u,    60u, 1u } knockAdaptLoadAx[2] */
-/* ITEM { 4270u,    80u, 1u } knockAdaptLoadAx[3] */
-/* ITEM { 4271u,    20u, 1u } boostIRpmAx[0] */
-/* ITEM { 4272u,    30u, 1u } boostIRpmAx[1] */
-/* ITEM { 4273u,    40u, 1u } boostIRpmAx[2] */
-/* ITEM { 4274u,    50u, 1u } boostIRpmAx[3] */
-/* ITEM { 4275u,    60u, 1u } boostIRpmAx[4] */
-/* ITEM { 4276u,    70u, 1u } boostIRpmAx[5] */
-/* ITEM { 4277u,    20u, 1u } boostIMin[0] */
-/* ITEM { 4278u,    20u, 1u } boostIMin[1] */
-/* ITEM { 4279u,    20u, 1u } boostIMin[2] */
-/* ITEM { 4280u,    20u, 1u } boostIMin[3] */
-/* ITEM { 4281u,    20u, 1u } boostIMin[4] */
-/* ITEM { 4282u,    20u, 1u } boostIMin[5] */
-/* ITEM { 4283u,    30u, 1u } boostIMax[0] */
-/* ITEM { 4284u,    30u, 1u } boostIMax[1] */
-/* ITEM { 4285u,    30u, 1u } boostIMax[2] */
-/* ITEM { 4286u,    25u, 1u } boostIMax[3] */
-/* ITEM { 4287u,    25u, 1u } boostIMax[4] */
-/* ITEM { 4288u,    25u, 1u } boostIMax[5] */
+/* ITEM { 4219u,    30u, 1u } wuLambdaVal[0] */
+/* ITEM { 4220u,    34u, 1u } wuLambdaVal[1] */
+/* ITEM { 4221u,    40u, 1u } wuLambdaVal[2] */
+/* ITEM { 4222u,    48u, 1u } wuLambdaVal[3] */
+/* ITEM { 4223u,    56u, 1u } wuLambdaVal[4] */
+/* ITEM { 4224u,    60u, 1u } wuLambdaVal[5] */
+/* ITEM { 4227u,    20u, 1u } dfcoCutTime */
+/* ITEM { 4228u,    20u, 1u } dfcoRestoreTime */
+/* ITEM { 4229u,    10u, 1u } dfcoRestoreAdd */
+/* ITEM { 4230u,    30u, 1u } o2SatLambda */
+/* ITEM { 4231u,    10u, 1u } o2SatRecLambda */
+/* ITEM { 4232u,    15u, 1u } o2SatRecTime */
+/* ITEM { 4233u,    15u, 1u } o2SatTps */
+/* ITEM { 4234u,    15u, 1u } stftLeanLock */
+/* ITEM { 4235u,     0u, 1u } stftKp[0] */
+/* ITEM { 4236u,     0u, 1u } stftKp[1] */
+/* ITEM { 4237u,    10u, 1u } stftKp[2] */
+/* ITEM { 4238u,    10u, 1u } stftKp[3] */
+/* ITEM { 4239u,     0u, 1u } knockAmpEnable */
+/* ITEM { 4240u,    20u, 1u } knockAmpRpmAx[0] */
+/* ITEM { 4241u,    35u, 1u } knockAmpRpmAx[1] */
+/* ITEM { 4242u,    50u, 1u } knockAmpRpmAx[2] */
+/* ITEM { 4243u,    65u, 1u } knockAmpRpmAx[3] */
+/* ITEM { 4244u,    15u, 1u } knockAmpAx[0] */
+/* ITEM { 4245u,    20u, 1u } knockAmpAx[1] */
+/* ITEM { 4246u,    30u, 1u } knockAmpAx[2] */
+/* ITEM { 4247u,    40u, 1u } knockAmpAx[3] */
+/* ITEM { 4248u,     6u, 1u } knockAmpMap[0] */
+/* ITEM { 4249u,     6u, 1u } knockAmpMap[1] */
+/* ITEM { 4250u,     6u, 1u } knockAmpMap[2] */
+/* ITEM { 4251u,     6u, 1u } knockAmpMap[3] */
+/* ITEM { 4252u,     8u, 1u } knockAmpMap[4] */
+/* ITEM { 4253u,     8u, 1u } knockAmpMap[5] */
+/* ITEM { 4254u,     8u, 1u } knockAmpMap[6] */
+/* ITEM { 4255u,     8u, 1u } knockAmpMap[7] */
+/* ITEM { 4256u,    10u, 1u } knockAmpMap[8] */
+/* ITEM { 4257u,    10u, 1u } knockAmpMap[9] */
+/* ITEM { 4258u,    10u, 1u } knockAmpMap[10] */
+/* ITEM { 4259u,    10u, 1u } knockAmpMap[11] */
+/* ITEM { 4260u,    14u, 1u } knockAmpMap[12] */
+/* ITEM { 4261u,    14u, 1u } knockAmpMap[13] */
+/* ITEM { 4262u,    12u, 1u } knockAmpMap[14] */
+/* ITEM { 4263u,    12u, 1u } knockAmpMap[15] */
+/* ITEM { 4264u,     0u, 1u } knockAdaptMode */
+/* ITEM { 4265u,     2u, 1u } knockAdaptCyl */
+/* ITEM { 4266u,    50u, 1u } knockAdaptAttack */
+/* ITEM { 4267u,     5u, 1u } knockAdaptDecay */
+/* ITEM { 4268u,    24u, 1u } knockAdaptMax */
+/* ITEM { 4269u,    20u, 1u } knockAdaptLoadAx[0] */
+/* ITEM { 4270u,    40u, 1u } knockAdaptLoadAx[1] */
+/* ITEM { 4271u,    60u, 1u } knockAdaptLoadAx[2] */
+/* ITEM { 4272u,    80u, 1u } knockAdaptLoadAx[3] */
+/* ITEM { 4273u,    20u, 1u } boostIRpmAx[0] */
+/* ITEM { 4274u,    30u, 1u } boostIRpmAx[1] */
+/* ITEM { 4275u,    40u, 1u } boostIRpmAx[2] */
+/* ITEM { 4276u,    50u, 1u } boostIRpmAx[3] */
+/* ITEM { 4277u,    60u, 1u } boostIRpmAx[4] */
+/* ITEM { 4278u,    70u, 1u } boostIRpmAx[5] */
+/* ITEM { 4279u,    20u, 1u } boostIMin[0] */
+/* ITEM { 4280u,    20u, 1u } boostIMin[1] */
+/* ITEM { 4281u,    20u, 1u } boostIMin[2] */
+/* ITEM { 4282u,    20u, 1u } boostIMin[3] */
+/* ITEM { 4283u,    20u, 1u } boostIMin[4] */
+/* ITEM { 4284u,    20u, 1u } boostIMin[5] */
+/* ITEM { 4285u,    30u, 1u } boostIMax[0] */
+/* ITEM { 4286u,    30u, 1u } boostIMax[1] */
+/* ITEM { 4287u,    30u, 1u } boostIMax[2] */
+/* ITEM { 4288u,    25u, 1u } boostIMax[3] */
+/* ITEM { 4289u,    25u, 1u } boostIMax[4] */
+/* ITEM { 4290u,    25u, 1u } boostIMax[5] */
 /* ITEM { 4110u, 10400u, 2u } boostLimIatAx[0] */
 /* ITEM { 4112u, 10600u, 2u } boostLimIatAx[1] */
 /* ITEM { 4114u, 10800u, 2u } boostLimIatAx[2] */
 /* ITEM { 4116u, 11000u, 2u } boostLimIatAx[3] */
-/* ITEM { 4289u,   125u, 1u } boostLimIat[0] */
-/* ITEM { 4290u,   120u, 1u } boostLimIat[1] */
-/* ITEM { 4291u,   100u, 1u } boostLimIat[2] */
-/* ITEM { 4292u,    80u, 1u } boostLimIat[3] */
+/* ITEM { 4291u,   125u, 1u } boostLimIat[0] */
+/* ITEM { 4292u,   120u, 1u } boostLimIat[1] */
+/* ITEM { 4293u,   100u, 1u } boostLimIat[2] */
+/* ITEM { 4294u,    80u, 1u } boostLimIat[3] */
 /* ITEM { 4118u, 10000u, 2u } boostLimCltAx[0] */
 /* ITEM { 4120u, 10600u, 2u } boostLimCltAx[1] */
 /* ITEM { 4122u, 11050u, 2u } boostLimCltAx[2] */
 /* ITEM { 4124u, 11150u, 2u } boostLimCltAx[3] */
-/* ITEM { 4293u,    85u, 1u } boostLimClt[0] */
-/* ITEM { 4294u,   125u, 1u } boostLimClt[1] */
-/* ITEM { 4295u,   125u, 1u } boostLimClt[2] */
-/* ITEM { 4296u,    80u, 1u } boostLimClt[3] */
-/* ITEM { 4297u,     6u, 1u } limpEnable */
-/* ITEM { 4298u,    30u, 1u } limpThrottle */
-/* ITEM { 4299u,    15u, 1u } limpLean */
-/* ITEM { 4300u,    50u, 1u } limpLeanTps */
-/* ITEM { 4301u,    20u, 1u } limpLeanTime */
-/* ITEM { 4302u,   130u, 1u } limpMap */
-/* ITEM { 4303u,    10u, 1u } limpMapTime */
+/* ITEM { 4295u,    85u, 1u } boostLimClt[0] */
+/* ITEM { 4296u,   125u, 1u } boostLimClt[1] */
+/* ITEM { 4297u,   125u, 1u } boostLimClt[2] */
+/* ITEM { 4298u,    80u, 1u } boostLimClt[3] */
+/* ITEM { 4299u,     6u, 1u } limpEnable */
+/* ITEM { 4300u,    30u, 1u } limpThrottle */
+/* ITEM { 4301u,    15u, 1u } limpLean */
+/* ITEM { 4302u,    50u, 1u } limpLeanTps */
+/* ITEM { 4303u,    20u, 1u } limpLeanTime */
+/* ITEM { 4304u,   130u, 1u } limpMap */
+/* ITEM { 4305u,    10u, 1u } limpMapTime */
 /* ITEM { 4126u, 11150u, 2u } limpClt */
-/* ITEM { 4304u,    24u, 1u } limpKnock */
-/* ITEM { 4305u,     3u, 1u } limpKnockCyl */
-/* ITEM { 4322u,     3u, 1u } dbwSpeedAx[0] */
-/* ITEM { 4323u,    10u, 1u } dbwSpeedAx[1] */
-/* ITEM { 4324u,    50u, 1u } dbwSpeedAx[2] */
-/* ITEM { 4325u,   100u, 1u } dbwSpeedAx[3] */
-/* ITEM { 4330u,    10u, 1u } dbwSpeedClose[0] */
-/* ITEM { 4331u,    30u, 1u } dbwSpeedClose[1] */
-/* ITEM { 4332u,    60u, 1u } dbwSpeedClose[2] */
-/* ITEM { 4333u,    60u, 1u } dbwSpeedClose[3] */
-/* ITEM { 4334u,     8u, 1u } dbwOverrunRpmAx[0] */
-/* ITEM { 4335u,    15u, 1u } dbwOverrunRpmAx[1] */
-/* ITEM { 4336u,    25u, 1u } dbwOverrunRpmAx[2] */
-/* ITEM { 4337u,    40u, 1u } dbwOverrunRpmAx[3] */
-/* ITEM { 4338u,    70u, 1u } dbwOverrunMax[0] */
-/* ITEM { 4339u,    45u, 1u } dbwOverrunMax[1] */
-/* ITEM { 4340u,    30u, 1u } dbwOverrunMax[2] */
-/* ITEM { 4341u,    30u, 1u } dbwOverrunMax[3] */
-/* ITEM { 4343u,     5u, 1u } tcRetard */
-/* ITEM { 4344u,    30u, 1u } tcCut */
-/* ITEM { 4179u,    25u, 1u } tpsExpected[0] */
-/* ITEM { 4180u,   233u, 1u } tpsExpected[1] */
-/* ITEM { 4181u,   225u, 1u } tpsExpected[2] */
-/* ITEM { 4182u,    17u, 1u } tpsExpected[3] */
-/* ITEM { 4183u,    25u, 1u } tpsExpTol */
+/* ITEM { 4306u,    24u, 1u } limpKnock */
+/* ITEM { 4307u,     3u, 1u } limpKnockCyl */
+/* ITEM { 4324u,     3u, 1u } dbwSpeedAx[0] */
+/* ITEM { 4325u,    10u, 1u } dbwSpeedAx[1] */
+/* ITEM { 4326u,    50u, 1u } dbwSpeedAx[2] */
+/* ITEM { 4327u,   100u, 1u } dbwSpeedAx[3] */
+/* ITEM { 4332u,    10u, 1u } dbwSpeedClose[0] */
+/* ITEM { 4333u,    30u, 1u } dbwSpeedClose[1] */
+/* ITEM { 4334u,    60u, 1u } dbwSpeedClose[2] */
+/* ITEM { 4335u,    60u, 1u } dbwSpeedClose[3] */
+/* ITEM { 4336u,     8u, 1u } dbwOverrunRpmAx[0] */
+/* ITEM { 4337u,    15u, 1u } dbwOverrunRpmAx[1] */
+/* ITEM { 4338u,    25u, 1u } dbwOverrunRpmAx[2] */
+/* ITEM { 4339u,    40u, 1u } dbwOverrunRpmAx[3] */
+/* ITEM { 4340u,    70u, 1u } dbwOverrunMax[0] */
+/* ITEM { 4341u,    45u, 1u } dbwOverrunMax[1] */
+/* ITEM { 4342u,    30u, 1u } dbwOverrunMax[2] */
+/* ITEM { 4343u,    30u, 1u } dbwOverrunMax[3] */
+/* ITEM { 4345u,     5u, 1u } tcRetard */
+/* ITEM { 4346u,    30u, 1u } tcCut */
+/* ITEM { 4181u,    25u, 1u } tpsExpected[0] */
+/* ITEM { 4182u,   233u, 1u } tpsExpected[1] */
+/* ITEM { 4183u,   225u, 1u } tpsExpected[2] */
+/* ITEM { 4184u,    17u, 1u } tpsExpected[3] */
+/* ITEM { 4185u,    25u, 1u } tpsExpTol */
 /* ITEM { 1072u,  9700u, 2u } crankPwAx[0] */
 /* ITEM { 1074u,  9900u, 2u } crankPwAx[1] */
 /* ITEM { 1076u, 10100u, 2u } crankPwAx[2] */
@@ -9636,30 +9735,42 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
         0x1Au,
     0x0Au, 0x79u, 1u, /* offset 2681 */
         0x01u,
-    0x10u, 0xF9u, 6u, /* offset 4345 */
+    0x10u, 0xFBu, 6u, /* offset 4347 */
         0x00u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
     0x10u, 0x20u, 8u, /* offset 4128 */
         0x01u, 0x90u, 0x00u, 0xE6u, 0x07u, 0xD0u, 0x03u, 0x0Cu,
-    0x11u, 0x00u, 1u, /* offset 4352 */
+    0x11u, 0x02u, 1u, /* offset 4354 */
         0x03u,
     0x10u, 0x28u, 2u, /* offset 4136 */
         0x2Bu, 0xC0u,
-    0x10u, 0x50u, 3u, /* offset 4176 */
+    0x11u, 0x37u, 1u, /* offset 4407 */
+        0x00u,
+    0x10u, 0x50u, 2u, /* offset 4176 */
+        0x29u, 0xCCu,
+    0x11u, 0x39u, 2u, /* offset 4409 */
+        0x3Cu, 0x05u,
+    0x11u, 0x38u, 1u, /* offset 4408 */
+        0x0Fu,
+    0x11u, 0x3Bu, 8u, /* offset 4411 */
+        0x14u, 0x28u, 0x3Cu, 0x5Au, 0x1Eu, 0x14u, 0x08u, 0x00u,
+    0x10u, 0x3Eu, 2u, /* offset 4158 */
+        0x10u, 0x23u,
+    0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
-    0x10u, 0x58u, 15u, /* offset 4184 */
+    0x10u, 0x5Au, 15u, /* offset 4186 */
         0x0Au, 0x1Eu, 0x46u, 0x14u, 0x05u, 0x1Eu, 0x06u, 0x0Cu, 0x14u, 0x03u, 0x06u, 0x0Au,
         0x05u, 0x01u, 0x14u,
     0x10u, 0x00u, 2u, /* offset 4096 */
         0x29u, 0xFEu,
-    0x10u, 0x67u, 3u, /* offset 4199 */
+    0x10u, 0x69u, 3u, /* offset 4201 */
         0x0Fu, 0x14u, 0x32u,
-    0x10u, 0x72u, 7u, /* offset 4210 */
+    0x10u, 0x74u, 7u, /* offset 4212 */
         0x1Eu, 0x32u, 0x3Cu, 0x19u, 0x03u, 0x14u, 0x00u,
     0x10u, 0x02u, 12u, /* offset 4098 */
         0x26u, 0x48u, 0x27u, 0x10u, 0x27u, 0xD8u, 0x28u, 0xA0u, 0x29u, 0x68u, 0x29u, 0xCCu,
-    0x10u, 0x79u, 6u, /* offset 4217 */
+    0x10u, 0x7Bu, 6u, /* offset 4219 */
         0x1Eu, 0x22u, 0x28u, 0x30u, 0x38u, 0x3Cu,
-    0x10u, 0x81u, 64u, /* offset 4225 */
+    0x10u, 0x83u, 64u, /* offset 4227 */
         0x14u, 0x14u, 0x0Au, 0x1Eu, 0x0Au, 0x0Fu, 0x0Fu, 0x0Fu, 0x00u, 0x00u, 0x0Au, 0x0Au,
         0x00u, 0x14u, 0x23u, 0x32u, 0x41u, 0x0Fu, 0x14u, 0x1Eu, 0x28u, 0x06u, 0x06u, 0x06u,
         0x06u, 0x08u, 0x08u, 0x08u, 0x08u, 0x0Au, 0x0Au, 0x0Au, 0x0Au, 0x0Eu, 0x0Eu, 0x0Cu,
@@ -9668,23 +9779,23 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
         0x1Eu, 0x19u, 0x19u, 0x19u,
     0x10u, 0x0Eu, 8u, /* offset 4110 */
         0x28u, 0xA0u, 0x29u, 0x68u, 0x2Au, 0x30u, 0x2Au, 0xF8u,
-    0x10u, 0xC1u, 4u, /* offset 4289 */
+    0x10u, 0xC3u, 4u, /* offset 4291 */
         0x7Du, 0x78u, 0x64u, 0x50u,
     0x10u, 0x16u, 8u, /* offset 4118 */
         0x27u, 0x10u, 0x29u, 0x68u, 0x2Bu, 0x2Au, 0x2Bu, 0x8Eu,
-    0x10u, 0xC5u, 11u, /* offset 4293 */
+    0x10u, 0xC7u, 11u, /* offset 4295 */
         0x55u, 0x7Du, 0x7Du, 0x50u, 0x06u, 0x1Eu, 0x0Fu, 0x32u, 0x14u, 0x82u, 0x0Au,
     0x10u, 0x1Eu, 2u, /* offset 4126 */
         0x2Bu, 0x8Eu,
-    0x10u, 0xD0u, 2u, /* offset 4304 */
+    0x10u, 0xD2u, 2u, /* offset 4306 */
         0x18u, 0x03u,
-    0x10u, 0xE2u, 4u, /* offset 4322 */
+    0x10u, 0xE4u, 4u, /* offset 4324 */
         0x03u, 0x0Au, 0x32u, 0x64u,
-    0x10u, 0xEAu, 12u, /* offset 4330 */
+    0x10u, 0xECu, 12u, /* offset 4332 */
         0x0Au, 0x1Eu, 0x3Cu, 0x3Cu, 0x08u, 0x0Fu, 0x19u, 0x28u, 0x46u, 0x2Du, 0x1Eu, 0x1Eu,
-    0x10u, 0xF7u, 2u, /* offset 4343 */
+    0x10u, 0xF9u, 2u, /* offset 4345 */
         0x05u, 0x1Eu,
-    0x10u, 0x53u, 5u, /* offset 4179 */
+    0x10u, 0x55u, 5u, /* offset 4181 */
         0x19u, 0xE9u, 0xE1u, 0x11u, 0x19u,
     0x04u, 0x30u, 32u, /* offset 1072 */
         0x25u, 0xE4u, 0x26u, 0xACu, 0x27u, 0x74u, 0x28u, 0x3Cu, 0x29u, 0x04u, 0x29u, 0xCCu,
@@ -11380,172 +11491,186 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
 /* ITEM { 1320u,     1u, 2u } dbwSfMode */
 /* ITEM { 2588u,   100u, 1u } pinLambda1 */
 /* ITEM {   50u,  7000u, 2u } revLimit */
-/* ITEM { 4345u,     0u, 1u } canEnable */
-/* ITEM { 4346u,     1u, 1u } canVag */
-/* ITEM { 4347u,    10u, 1u } canVers */
-/* ITEM { 4348u,    34u, 1u } canEngineCode */
-/* ITEM { 4349u,    15u, 1u } canGearboxCode */
-/* ITEM { 4350u,     4u, 1u } canEngineType */
+/* ITEM { 4347u,     0u, 1u } canEnable */
+/* ITEM { 4348u,     1u, 1u } canVag */
+/* ITEM { 4349u,    10u, 1u } canVers */
+/* ITEM { 4350u,    34u, 1u } canEngineCode */
+/* ITEM { 4351u,    15u, 1u } canGearboxCode */
+/* ITEM { 4352u,     4u, 1u } canEngineType */
 /* ITEM { 4128u,   400u, 2u } canTorqueNorm */
 /* ITEM { 4130u,   230u, 2u } canTorqueMax */
 /* ITEM { 4132u,  2000u, 2u } canTorqueMaxRpm */
 /* ITEM { 4134u,   780u, 2u } canConsumptionNorm */
-/* ITEM { 4352u,     3u, 1u } canEpcSource */
+/* ITEM { 4354u,     3u, 1u } canEpcSource */
 /* ITEM { 4136u, 11200u, 2u } canHotClt */
-/* ITEM { 4176u,    20u, 1u } etbDevCutPct */
-/* ITEM { 4177u,    50u, 1u } etbDevCutTime */
-/* ITEM { 4178u,     1u, 1u } etbPairAction */
-/* ITEM { 4184u,    10u, 1u } idleIgnKi */
-/* ITEM { 4185u,    30u, 1u } idleIgnFade */
-/* ITEM { 4186u,    70u, 1u } idleCorrThr */
-/* ITEM { 4187u,    20u, 1u } idleCorrPeriod */
-/* ITEM { 4188u,     5u, 1u } idleCorrStep */
-/* ITEM { 4189u,    30u, 1u } idleCorrMax */
-/* ITEM { 4190u,     6u, 1u } idleKickDrop[0] */
-/* ITEM { 4191u,    12u, 1u } idleKickDrop[1] */
-/* ITEM { 4192u,    20u, 1u } idleKickDrop[2] */
-/* ITEM { 4193u,     3u, 1u } idleKickStep[0] */
-/* ITEM { 4194u,     6u, 1u } idleKickStep[1] */
-/* ITEM { 4195u,    10u, 1u } idleKickStep[2] */
-/* ITEM { 4196u,     5u, 1u } idleKickReset */
-/* ITEM { 4197u,     1u, 1u } idleAdaptRate */
-/* ITEM { 4198u,    20u, 1u } idleAdaptMax */
+/* ITEM { 4407u,     0u, 1u } purgeEnable */
+/* ITEM { 4176u, 10700u, 2u } purgeCltMin */
+/* ITEM { 4409u,    60u, 1u } purgeDelayS */
+/* ITEM { 4410u,     5u, 1u } purgeRampS */
+/* ITEM { 4408u,    15u, 1u } purgeFreqHz */
+/* ITEM { 4411u,    20u, 1u } purgeLoadAx[0] */
+/* ITEM { 4412u,    40u, 1u } purgeLoadAx[1] */
+/* ITEM { 4413u,    60u, 1u } purgeLoadAx[2] */
+/* ITEM { 4414u,    90u, 1u } purgeLoadAx[3] */
+/* ITEM { 4415u,    30u, 1u } purgeDuty[0] */
+/* ITEM { 4416u,    20u, 1u } purgeDuty[1] */
+/* ITEM { 4417u,     8u, 1u } purgeDuty[2] */
+/* ITEM { 4418u,     0u, 1u } purgeDuty[3] */
+/* ITEM { 4158u,  4131u, 2u } vssPulsesPerKm */
+/* ITEM { 4178u,    20u, 1u } etbDevCutPct */
+/* ITEM { 4179u,    50u, 1u } etbDevCutTime */
+/* ITEM { 4180u,     1u, 1u } etbPairAction */
+/* ITEM { 4186u,    10u, 1u } idleIgnKi */
+/* ITEM { 4187u,    30u, 1u } idleIgnFade */
+/* ITEM { 4188u,    70u, 1u } idleCorrThr */
+/* ITEM { 4189u,    20u, 1u } idleCorrPeriod */
+/* ITEM { 4190u,     5u, 1u } idleCorrStep */
+/* ITEM { 4191u,    30u, 1u } idleCorrMax */
+/* ITEM { 4192u,     6u, 1u } idleKickDrop[0] */
+/* ITEM { 4193u,    12u, 1u } idleKickDrop[1] */
+/* ITEM { 4194u,    20u, 1u } idleKickDrop[2] */
+/* ITEM { 4195u,     3u, 1u } idleKickStep[0] */
+/* ITEM { 4196u,     6u, 1u } idleKickStep[1] */
+/* ITEM { 4197u,    10u, 1u } idleKickStep[2] */
+/* ITEM { 4198u,     5u, 1u } idleKickReset */
+/* ITEM { 4199u,     1u, 1u } idleAdaptRate */
+/* ITEM { 4200u,    20u, 1u } idleAdaptMax */
 /* ITEM { 4096u, 10750u, 2u } idleAdaptClt */
-/* ITEM { 4199u,    15u, 1u } stallRpm */
-/* ITEM { 4200u,    20u, 1u } stallGain */
-/* ITEM { 4201u,    50u, 1u } stallMax */
-/* ITEM { 4210u,    30u, 1u } crankFuelHold */
-/* ITEM { 4211u,    50u, 1u } crankFuelDecay */
-/* ITEM { 4212u,    60u, 1u } crankFuelFloor */
-/* ITEM { 4213u,    25u, 1u } firstRevsAdd */
-/* ITEM { 4214u,     3u, 1u } firstRevsN */
-/* ITEM { 4215u,    20u, 1u } aseHold */
-/* ITEM { 4216u,     0u, 1u } wuLambdaEnable */
+/* ITEM { 4201u,    15u, 1u } stallRpm */
+/* ITEM { 4202u,    20u, 1u } stallGain */
+/* ITEM { 4203u,    50u, 1u } stallMax */
+/* ITEM { 4212u,    30u, 1u } crankFuelHold */
+/* ITEM { 4213u,    50u, 1u } crankFuelDecay */
+/* ITEM { 4214u,    60u, 1u } crankFuelFloor */
+/* ITEM { 4215u,    25u, 1u } firstRevsAdd */
+/* ITEM { 4216u,     3u, 1u } firstRevsN */
+/* ITEM { 4217u,    20u, 1u } aseHold */
+/* ITEM { 4218u,     0u, 1u } wuLambdaEnable */
 /* ITEM { 4098u,  9800u, 2u } wuLambdaClt[0] */
 /* ITEM { 4100u, 10000u, 2u } wuLambdaClt[1] */
 /* ITEM { 4102u, 10200u, 2u } wuLambdaClt[2] */
 /* ITEM { 4104u, 10400u, 2u } wuLambdaClt[3] */
 /* ITEM { 4106u, 10600u, 2u } wuLambdaClt[4] */
 /* ITEM { 4108u, 10700u, 2u } wuLambdaClt[5] */
-/* ITEM { 4217u,    30u, 1u } wuLambdaVal[0] */
-/* ITEM { 4218u,    34u, 1u } wuLambdaVal[1] */
-/* ITEM { 4219u,    40u, 1u } wuLambdaVal[2] */
-/* ITEM { 4220u,    48u, 1u } wuLambdaVal[3] */
-/* ITEM { 4221u,    56u, 1u } wuLambdaVal[4] */
-/* ITEM { 4222u,    60u, 1u } wuLambdaVal[5] */
-/* ITEM { 4225u,    20u, 1u } dfcoCutTime */
-/* ITEM { 4226u,    20u, 1u } dfcoRestoreTime */
-/* ITEM { 4227u,    10u, 1u } dfcoRestoreAdd */
-/* ITEM { 4228u,    30u, 1u } o2SatLambda */
-/* ITEM { 4229u,    10u, 1u } o2SatRecLambda */
-/* ITEM { 4230u,    15u, 1u } o2SatRecTime */
-/* ITEM { 4231u,    15u, 1u } o2SatTps */
-/* ITEM { 4232u,    15u, 1u } stftLeanLock */
-/* ITEM { 4233u,     0u, 1u } stftKp[0] */
-/* ITEM { 4234u,     0u, 1u } stftKp[1] */
-/* ITEM { 4235u,    10u, 1u } stftKp[2] */
-/* ITEM { 4236u,    10u, 1u } stftKp[3] */
-/* ITEM { 4237u,     0u, 1u } knockAmpEnable */
-/* ITEM { 4238u,    20u, 1u } knockAmpRpmAx[0] */
-/* ITEM { 4239u,    35u, 1u } knockAmpRpmAx[1] */
-/* ITEM { 4240u,    50u, 1u } knockAmpRpmAx[2] */
-/* ITEM { 4241u,    65u, 1u } knockAmpRpmAx[3] */
-/* ITEM { 4242u,    15u, 1u } knockAmpAx[0] */
-/* ITEM { 4243u,    20u, 1u } knockAmpAx[1] */
-/* ITEM { 4244u,    30u, 1u } knockAmpAx[2] */
-/* ITEM { 4245u,    40u, 1u } knockAmpAx[3] */
-/* ITEM { 4246u,     6u, 1u } knockAmpMap[0] */
-/* ITEM { 4247u,     6u, 1u } knockAmpMap[1] */
-/* ITEM { 4248u,     6u, 1u } knockAmpMap[2] */
-/* ITEM { 4249u,     6u, 1u } knockAmpMap[3] */
-/* ITEM { 4250u,     8u, 1u } knockAmpMap[4] */
-/* ITEM { 4251u,     8u, 1u } knockAmpMap[5] */
-/* ITEM { 4252u,     8u, 1u } knockAmpMap[6] */
-/* ITEM { 4253u,     8u, 1u } knockAmpMap[7] */
-/* ITEM { 4254u,    10u, 1u } knockAmpMap[8] */
-/* ITEM { 4255u,    10u, 1u } knockAmpMap[9] */
-/* ITEM { 4256u,    10u, 1u } knockAmpMap[10] */
-/* ITEM { 4257u,    10u, 1u } knockAmpMap[11] */
-/* ITEM { 4258u,    14u, 1u } knockAmpMap[12] */
-/* ITEM { 4259u,    14u, 1u } knockAmpMap[13] */
-/* ITEM { 4260u,    12u, 1u } knockAmpMap[14] */
-/* ITEM { 4261u,    12u, 1u } knockAmpMap[15] */
-/* ITEM { 4262u,     0u, 1u } knockAdaptMode */
-/* ITEM { 4263u,     2u, 1u } knockAdaptCyl */
-/* ITEM { 4264u,    50u, 1u } knockAdaptAttack */
-/* ITEM { 4265u,     5u, 1u } knockAdaptDecay */
-/* ITEM { 4266u,    24u, 1u } knockAdaptMax */
-/* ITEM { 4267u,    20u, 1u } knockAdaptLoadAx[0] */
-/* ITEM { 4268u,    40u, 1u } knockAdaptLoadAx[1] */
-/* ITEM { 4269u,    60u, 1u } knockAdaptLoadAx[2] */
-/* ITEM { 4270u,    80u, 1u } knockAdaptLoadAx[3] */
-/* ITEM { 4271u,    20u, 1u } boostIRpmAx[0] */
-/* ITEM { 4272u,    30u, 1u } boostIRpmAx[1] */
-/* ITEM { 4273u,    40u, 1u } boostIRpmAx[2] */
-/* ITEM { 4274u,    50u, 1u } boostIRpmAx[3] */
-/* ITEM { 4275u,    60u, 1u } boostIRpmAx[4] */
-/* ITEM { 4276u,    70u, 1u } boostIRpmAx[5] */
-/* ITEM { 4277u,    20u, 1u } boostIMin[0] */
-/* ITEM { 4278u,    20u, 1u } boostIMin[1] */
-/* ITEM { 4279u,    20u, 1u } boostIMin[2] */
-/* ITEM { 4280u,    20u, 1u } boostIMin[3] */
-/* ITEM { 4281u,    20u, 1u } boostIMin[4] */
-/* ITEM { 4282u,    20u, 1u } boostIMin[5] */
-/* ITEM { 4283u,    30u, 1u } boostIMax[0] */
-/* ITEM { 4284u,    30u, 1u } boostIMax[1] */
-/* ITEM { 4285u,    30u, 1u } boostIMax[2] */
-/* ITEM { 4286u,    25u, 1u } boostIMax[3] */
-/* ITEM { 4287u,    25u, 1u } boostIMax[4] */
-/* ITEM { 4288u,    25u, 1u } boostIMax[5] */
+/* ITEM { 4219u,    30u, 1u } wuLambdaVal[0] */
+/* ITEM { 4220u,    34u, 1u } wuLambdaVal[1] */
+/* ITEM { 4221u,    40u, 1u } wuLambdaVal[2] */
+/* ITEM { 4222u,    48u, 1u } wuLambdaVal[3] */
+/* ITEM { 4223u,    56u, 1u } wuLambdaVal[4] */
+/* ITEM { 4224u,    60u, 1u } wuLambdaVal[5] */
+/* ITEM { 4227u,    20u, 1u } dfcoCutTime */
+/* ITEM { 4228u,    20u, 1u } dfcoRestoreTime */
+/* ITEM { 4229u,    10u, 1u } dfcoRestoreAdd */
+/* ITEM { 4230u,    30u, 1u } o2SatLambda */
+/* ITEM { 4231u,    10u, 1u } o2SatRecLambda */
+/* ITEM { 4232u,    15u, 1u } o2SatRecTime */
+/* ITEM { 4233u,    15u, 1u } o2SatTps */
+/* ITEM { 4234u,    15u, 1u } stftLeanLock */
+/* ITEM { 4235u,     0u, 1u } stftKp[0] */
+/* ITEM { 4236u,     0u, 1u } stftKp[1] */
+/* ITEM { 4237u,    10u, 1u } stftKp[2] */
+/* ITEM { 4238u,    10u, 1u } stftKp[3] */
+/* ITEM { 4239u,     0u, 1u } knockAmpEnable */
+/* ITEM { 4240u,    20u, 1u } knockAmpRpmAx[0] */
+/* ITEM { 4241u,    35u, 1u } knockAmpRpmAx[1] */
+/* ITEM { 4242u,    50u, 1u } knockAmpRpmAx[2] */
+/* ITEM { 4243u,    65u, 1u } knockAmpRpmAx[3] */
+/* ITEM { 4244u,    15u, 1u } knockAmpAx[0] */
+/* ITEM { 4245u,    20u, 1u } knockAmpAx[1] */
+/* ITEM { 4246u,    30u, 1u } knockAmpAx[2] */
+/* ITEM { 4247u,    40u, 1u } knockAmpAx[3] */
+/* ITEM { 4248u,     6u, 1u } knockAmpMap[0] */
+/* ITEM { 4249u,     6u, 1u } knockAmpMap[1] */
+/* ITEM { 4250u,     6u, 1u } knockAmpMap[2] */
+/* ITEM { 4251u,     6u, 1u } knockAmpMap[3] */
+/* ITEM { 4252u,     8u, 1u } knockAmpMap[4] */
+/* ITEM { 4253u,     8u, 1u } knockAmpMap[5] */
+/* ITEM { 4254u,     8u, 1u } knockAmpMap[6] */
+/* ITEM { 4255u,     8u, 1u } knockAmpMap[7] */
+/* ITEM { 4256u,    10u, 1u } knockAmpMap[8] */
+/* ITEM { 4257u,    10u, 1u } knockAmpMap[9] */
+/* ITEM { 4258u,    10u, 1u } knockAmpMap[10] */
+/* ITEM { 4259u,    10u, 1u } knockAmpMap[11] */
+/* ITEM { 4260u,    14u, 1u } knockAmpMap[12] */
+/* ITEM { 4261u,    14u, 1u } knockAmpMap[13] */
+/* ITEM { 4262u,    12u, 1u } knockAmpMap[14] */
+/* ITEM { 4263u,    12u, 1u } knockAmpMap[15] */
+/* ITEM { 4264u,     0u, 1u } knockAdaptMode */
+/* ITEM { 4265u,     2u, 1u } knockAdaptCyl */
+/* ITEM { 4266u,    50u, 1u } knockAdaptAttack */
+/* ITEM { 4267u,     5u, 1u } knockAdaptDecay */
+/* ITEM { 4268u,    24u, 1u } knockAdaptMax */
+/* ITEM { 4269u,    20u, 1u } knockAdaptLoadAx[0] */
+/* ITEM { 4270u,    40u, 1u } knockAdaptLoadAx[1] */
+/* ITEM { 4271u,    60u, 1u } knockAdaptLoadAx[2] */
+/* ITEM { 4272u,    80u, 1u } knockAdaptLoadAx[3] */
+/* ITEM { 4273u,    20u, 1u } boostIRpmAx[0] */
+/* ITEM { 4274u,    30u, 1u } boostIRpmAx[1] */
+/* ITEM { 4275u,    40u, 1u } boostIRpmAx[2] */
+/* ITEM { 4276u,    50u, 1u } boostIRpmAx[3] */
+/* ITEM { 4277u,    60u, 1u } boostIRpmAx[4] */
+/* ITEM { 4278u,    70u, 1u } boostIRpmAx[5] */
+/* ITEM { 4279u,    20u, 1u } boostIMin[0] */
+/* ITEM { 4280u,    20u, 1u } boostIMin[1] */
+/* ITEM { 4281u,    20u, 1u } boostIMin[2] */
+/* ITEM { 4282u,    20u, 1u } boostIMin[3] */
+/* ITEM { 4283u,    20u, 1u } boostIMin[4] */
+/* ITEM { 4284u,    20u, 1u } boostIMin[5] */
+/* ITEM { 4285u,    30u, 1u } boostIMax[0] */
+/* ITEM { 4286u,    30u, 1u } boostIMax[1] */
+/* ITEM { 4287u,    30u, 1u } boostIMax[2] */
+/* ITEM { 4288u,    25u, 1u } boostIMax[3] */
+/* ITEM { 4289u,    25u, 1u } boostIMax[4] */
+/* ITEM { 4290u,    25u, 1u } boostIMax[5] */
 /* ITEM { 4110u, 10400u, 2u } boostLimIatAx[0] */
 /* ITEM { 4112u, 10600u, 2u } boostLimIatAx[1] */
 /* ITEM { 4114u, 10800u, 2u } boostLimIatAx[2] */
 /* ITEM { 4116u, 11000u, 2u } boostLimIatAx[3] */
-/* ITEM { 4289u,   125u, 1u } boostLimIat[0] */
-/* ITEM { 4290u,   120u, 1u } boostLimIat[1] */
-/* ITEM { 4291u,   100u, 1u } boostLimIat[2] */
-/* ITEM { 4292u,    80u, 1u } boostLimIat[3] */
+/* ITEM { 4291u,   125u, 1u } boostLimIat[0] */
+/* ITEM { 4292u,   120u, 1u } boostLimIat[1] */
+/* ITEM { 4293u,   100u, 1u } boostLimIat[2] */
+/* ITEM { 4294u,    80u, 1u } boostLimIat[3] */
 /* ITEM { 4118u, 10000u, 2u } boostLimCltAx[0] */
 /* ITEM { 4120u, 10600u, 2u } boostLimCltAx[1] */
 /* ITEM { 4122u, 11050u, 2u } boostLimCltAx[2] */
 /* ITEM { 4124u, 11150u, 2u } boostLimCltAx[3] */
-/* ITEM { 4293u,    85u, 1u } boostLimClt[0] */
-/* ITEM { 4294u,   125u, 1u } boostLimClt[1] */
-/* ITEM { 4295u,   125u, 1u } boostLimClt[2] */
-/* ITEM { 4296u,    80u, 1u } boostLimClt[3] */
-/* ITEM { 4297u,     6u, 1u } limpEnable */
-/* ITEM { 4298u,    30u, 1u } limpThrottle */
-/* ITEM { 4299u,    15u, 1u } limpLean */
-/* ITEM { 4300u,    50u, 1u } limpLeanTps */
-/* ITEM { 4301u,    20u, 1u } limpLeanTime */
-/* ITEM { 4302u,   130u, 1u } limpMap */
-/* ITEM { 4303u,    10u, 1u } limpMapTime */
+/* ITEM { 4295u,    85u, 1u } boostLimClt[0] */
+/* ITEM { 4296u,   125u, 1u } boostLimClt[1] */
+/* ITEM { 4297u,   125u, 1u } boostLimClt[2] */
+/* ITEM { 4298u,    80u, 1u } boostLimClt[3] */
+/* ITEM { 4299u,     6u, 1u } limpEnable */
+/* ITEM { 4300u,    30u, 1u } limpThrottle */
+/* ITEM { 4301u,    15u, 1u } limpLean */
+/* ITEM { 4302u,    50u, 1u } limpLeanTps */
+/* ITEM { 4303u,    20u, 1u } limpLeanTime */
+/* ITEM { 4304u,   130u, 1u } limpMap */
+/* ITEM { 4305u,    10u, 1u } limpMapTime */
 /* ITEM { 4126u, 11150u, 2u } limpClt */
-/* ITEM { 4304u,    24u, 1u } limpKnock */
-/* ITEM { 4305u,     3u, 1u } limpKnockCyl */
-/* ITEM { 4322u,     3u, 1u } dbwSpeedAx[0] */
-/* ITEM { 4323u,    10u, 1u } dbwSpeedAx[1] */
-/* ITEM { 4324u,    50u, 1u } dbwSpeedAx[2] */
-/* ITEM { 4325u,   100u, 1u } dbwSpeedAx[3] */
-/* ITEM { 4330u,    10u, 1u } dbwSpeedClose[0] */
-/* ITEM { 4331u,    30u, 1u } dbwSpeedClose[1] */
-/* ITEM { 4332u,    60u, 1u } dbwSpeedClose[2] */
-/* ITEM { 4333u,    60u, 1u } dbwSpeedClose[3] */
-/* ITEM { 4334u,     8u, 1u } dbwOverrunRpmAx[0] */
-/* ITEM { 4335u,    15u, 1u } dbwOverrunRpmAx[1] */
-/* ITEM { 4336u,    25u, 1u } dbwOverrunRpmAx[2] */
-/* ITEM { 4337u,    40u, 1u } dbwOverrunRpmAx[3] */
-/* ITEM { 4338u,    70u, 1u } dbwOverrunMax[0] */
-/* ITEM { 4339u,    45u, 1u } dbwOverrunMax[1] */
-/* ITEM { 4340u,    30u, 1u } dbwOverrunMax[2] */
-/* ITEM { 4341u,    30u, 1u } dbwOverrunMax[3] */
-/* ITEM { 4343u,     5u, 1u } tcRetard */
-/* ITEM { 4344u,    30u, 1u } tcCut */
-/* ITEM { 4179u,    25u, 1u } tpsExpected[0] */
-/* ITEM { 4180u,   233u, 1u } tpsExpected[1] */
-/* ITEM { 4181u,   225u, 1u } tpsExpected[2] */
-/* ITEM { 4182u,    17u, 1u } tpsExpected[3] */
-/* ITEM { 4183u,    25u, 1u } tpsExpTol */
+/* ITEM { 4306u,    24u, 1u } limpKnock */
+/* ITEM { 4307u,     3u, 1u } limpKnockCyl */
+/* ITEM { 4324u,     3u, 1u } dbwSpeedAx[0] */
+/* ITEM { 4325u,    10u, 1u } dbwSpeedAx[1] */
+/* ITEM { 4326u,    50u, 1u } dbwSpeedAx[2] */
+/* ITEM { 4327u,   100u, 1u } dbwSpeedAx[3] */
+/* ITEM { 4332u,    10u, 1u } dbwSpeedClose[0] */
+/* ITEM { 4333u,    30u, 1u } dbwSpeedClose[1] */
+/* ITEM { 4334u,    60u, 1u } dbwSpeedClose[2] */
+/* ITEM { 4335u,    60u, 1u } dbwSpeedClose[3] */
+/* ITEM { 4336u,     8u, 1u } dbwOverrunRpmAx[0] */
+/* ITEM { 4337u,    15u, 1u } dbwOverrunRpmAx[1] */
+/* ITEM { 4338u,    25u, 1u } dbwOverrunRpmAx[2] */
+/* ITEM { 4339u,    40u, 1u } dbwOverrunRpmAx[3] */
+/* ITEM { 4340u,    70u, 1u } dbwOverrunMax[0] */
+/* ITEM { 4341u,    45u, 1u } dbwOverrunMax[1] */
+/* ITEM { 4342u,    30u, 1u } dbwOverrunMax[2] */
+/* ITEM { 4343u,    30u, 1u } dbwOverrunMax[3] */
+/* ITEM { 4345u,     5u, 1u } tcRetard */
+/* ITEM { 4346u,    30u, 1u } tcCut */
+/* ITEM { 4181u,    25u, 1u } tpsExpected[0] */
+/* ITEM { 4182u,   233u, 1u } tpsExpected[1] */
+/* ITEM { 4183u,   225u, 1u } tpsExpected[2] */
+/* ITEM { 4184u,    17u, 1u } tpsExpected[3] */
+/* ITEM { 4185u,    25u, 1u } tpsExpTol */
 /* ITEM { 1072u,  9700u, 2u } crankPwAx[0] */
 /* ITEM { 1074u,  9900u, 2u } crankPwAx[1] */
 /* ITEM { 1076u, 10100u, 2u } crankPwAx[2] */
@@ -11998,30 +12123,42 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me71_c4[] = {
         0x64u,
     0x00u, 0x32u, 2u, /* offset 50 */
         0x1Bu, 0x58u,
-    0x10u, 0xF9u, 6u, /* offset 4345 */
+    0x10u, 0xFBu, 6u, /* offset 4347 */
         0x00u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
     0x10u, 0x20u, 8u, /* offset 4128 */
         0x01u, 0x90u, 0x00u, 0xE6u, 0x07u, 0xD0u, 0x03u, 0x0Cu,
-    0x11u, 0x00u, 1u, /* offset 4352 */
+    0x11u, 0x02u, 1u, /* offset 4354 */
         0x03u,
     0x10u, 0x28u, 2u, /* offset 4136 */
         0x2Bu, 0xC0u,
-    0x10u, 0x50u, 3u, /* offset 4176 */
+    0x11u, 0x37u, 1u, /* offset 4407 */
+        0x00u,
+    0x10u, 0x50u, 2u, /* offset 4176 */
+        0x29u, 0xCCu,
+    0x11u, 0x39u, 2u, /* offset 4409 */
+        0x3Cu, 0x05u,
+    0x11u, 0x38u, 1u, /* offset 4408 */
+        0x0Fu,
+    0x11u, 0x3Bu, 8u, /* offset 4411 */
+        0x14u, 0x28u, 0x3Cu, 0x5Au, 0x1Eu, 0x14u, 0x08u, 0x00u,
+    0x10u, 0x3Eu, 2u, /* offset 4158 */
+        0x10u, 0x23u,
+    0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
-    0x10u, 0x58u, 15u, /* offset 4184 */
+    0x10u, 0x5Au, 15u, /* offset 4186 */
         0x0Au, 0x1Eu, 0x46u, 0x14u, 0x05u, 0x1Eu, 0x06u, 0x0Cu, 0x14u, 0x03u, 0x06u, 0x0Au,
         0x05u, 0x01u, 0x14u,
     0x10u, 0x00u, 2u, /* offset 4096 */
         0x29u, 0xFEu,
-    0x10u, 0x67u, 3u, /* offset 4199 */
+    0x10u, 0x69u, 3u, /* offset 4201 */
         0x0Fu, 0x14u, 0x32u,
-    0x10u, 0x72u, 7u, /* offset 4210 */
+    0x10u, 0x74u, 7u, /* offset 4212 */
         0x1Eu, 0x32u, 0x3Cu, 0x19u, 0x03u, 0x14u, 0x00u,
     0x10u, 0x02u, 12u, /* offset 4098 */
         0x26u, 0x48u, 0x27u, 0x10u, 0x27u, 0xD8u, 0x28u, 0xA0u, 0x29u, 0x68u, 0x29u, 0xCCu,
-    0x10u, 0x79u, 6u, /* offset 4217 */
+    0x10u, 0x7Bu, 6u, /* offset 4219 */
         0x1Eu, 0x22u, 0x28u, 0x30u, 0x38u, 0x3Cu,
-    0x10u, 0x81u, 64u, /* offset 4225 */
+    0x10u, 0x83u, 64u, /* offset 4227 */
         0x14u, 0x14u, 0x0Au, 0x1Eu, 0x0Au, 0x0Fu, 0x0Fu, 0x0Fu, 0x00u, 0x00u, 0x0Au, 0x0Au,
         0x00u, 0x14u, 0x23u, 0x32u, 0x41u, 0x0Fu, 0x14u, 0x1Eu, 0x28u, 0x06u, 0x06u, 0x06u,
         0x06u, 0x08u, 0x08u, 0x08u, 0x08u, 0x0Au, 0x0Au, 0x0Au, 0x0Au, 0x0Eu, 0x0Eu, 0x0Cu,
@@ -12030,23 +12167,23 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me71_c4[] = {
         0x1Eu, 0x19u, 0x19u, 0x19u,
     0x10u, 0x0Eu, 8u, /* offset 4110 */
         0x28u, 0xA0u, 0x29u, 0x68u, 0x2Au, 0x30u, 0x2Au, 0xF8u,
-    0x10u, 0xC1u, 4u, /* offset 4289 */
+    0x10u, 0xC3u, 4u, /* offset 4291 */
         0x7Du, 0x78u, 0x64u, 0x50u,
     0x10u, 0x16u, 8u, /* offset 4118 */
         0x27u, 0x10u, 0x29u, 0x68u, 0x2Bu, 0x2Au, 0x2Bu, 0x8Eu,
-    0x10u, 0xC5u, 11u, /* offset 4293 */
+    0x10u, 0xC7u, 11u, /* offset 4295 */
         0x55u, 0x7Du, 0x7Du, 0x50u, 0x06u, 0x1Eu, 0x0Fu, 0x32u, 0x14u, 0x82u, 0x0Au,
     0x10u, 0x1Eu, 2u, /* offset 4126 */
         0x2Bu, 0x8Eu,
-    0x10u, 0xD0u, 2u, /* offset 4304 */
+    0x10u, 0xD2u, 2u, /* offset 4306 */
         0x18u, 0x03u,
-    0x10u, 0xE2u, 4u, /* offset 4322 */
+    0x10u, 0xE4u, 4u, /* offset 4324 */
         0x03u, 0x0Au, 0x32u, 0x64u,
-    0x10u, 0xEAu, 12u, /* offset 4330 */
+    0x10u, 0xECu, 12u, /* offset 4332 */
         0x0Au, 0x1Eu, 0x3Cu, 0x3Cu, 0x08u, 0x0Fu, 0x19u, 0x28u, 0x46u, 0x2Du, 0x1Eu, 0x1Eu,
-    0x10u, 0xF7u, 2u, /* offset 4343 */
+    0x10u, 0xF9u, 2u, /* offset 4345 */
         0x05u, 0x1Eu,
-    0x10u, 0x53u, 5u, /* offset 4179 */
+    0x10u, 0x55u, 5u, /* offset 4181 */
         0x19u, 0xE9u, 0xE1u, 0x11u, 0x19u,
     0x04u, 0x30u, 32u, /* offset 1072 */
         0x25u, 0xE4u, 0x26u, 0xACu, 0x27u, 0x74u, 0x28u, 0x3Cu, 0x29u, 0x04u, 0x29u, 0xCCu,
@@ -13725,155 +13862,155 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me71_c4[] = {
 /* ITEM { 2681u,     1u, 1u } lambdaHeatPolicy */
 /* ITEM { 2590u,    23u, 1u } pinMainRelay */
 /* ITEM {   73u,     2u, 1u } mainRelayModeCfg */
-/* ITEM { 4176u,    20u, 1u } etbDevCutPct */
-/* ITEM { 4177u,    50u, 1u } etbDevCutTime */
-/* ITEM { 4178u,     1u, 1u } etbPairAction */
-/* ITEM { 4184u,    10u, 1u } idleIgnKi */
-/* ITEM { 4185u,    30u, 1u } idleIgnFade */
-/* ITEM { 4186u,    70u, 1u } idleCorrThr */
-/* ITEM { 4187u,    20u, 1u } idleCorrPeriod */
-/* ITEM { 4188u,     5u, 1u } idleCorrStep */
-/* ITEM { 4189u,    30u, 1u } idleCorrMax */
-/* ITEM { 4190u,     6u, 1u } idleKickDrop[0] */
-/* ITEM { 4191u,    12u, 1u } idleKickDrop[1] */
-/* ITEM { 4192u,    20u, 1u } idleKickDrop[2] */
-/* ITEM { 4193u,     3u, 1u } idleKickStep[0] */
-/* ITEM { 4194u,     6u, 1u } idleKickStep[1] */
-/* ITEM { 4195u,    10u, 1u } idleKickStep[2] */
-/* ITEM { 4196u,     5u, 1u } idleKickReset */
-/* ITEM { 4197u,     1u, 1u } idleAdaptRate */
-/* ITEM { 4198u,    20u, 1u } idleAdaptMax */
+/* ITEM { 4178u,    20u, 1u } etbDevCutPct */
+/* ITEM { 4179u,    50u, 1u } etbDevCutTime */
+/* ITEM { 4180u,     1u, 1u } etbPairAction */
+/* ITEM { 4186u,    10u, 1u } idleIgnKi */
+/* ITEM { 4187u,    30u, 1u } idleIgnFade */
+/* ITEM { 4188u,    70u, 1u } idleCorrThr */
+/* ITEM { 4189u,    20u, 1u } idleCorrPeriod */
+/* ITEM { 4190u,     5u, 1u } idleCorrStep */
+/* ITEM { 4191u,    30u, 1u } idleCorrMax */
+/* ITEM { 4192u,     6u, 1u } idleKickDrop[0] */
+/* ITEM { 4193u,    12u, 1u } idleKickDrop[1] */
+/* ITEM { 4194u,    20u, 1u } idleKickDrop[2] */
+/* ITEM { 4195u,     3u, 1u } idleKickStep[0] */
+/* ITEM { 4196u,     6u, 1u } idleKickStep[1] */
+/* ITEM { 4197u,    10u, 1u } idleKickStep[2] */
+/* ITEM { 4198u,     5u, 1u } idleKickReset */
+/* ITEM { 4199u,     1u, 1u } idleAdaptRate */
+/* ITEM { 4200u,    20u, 1u } idleAdaptMax */
 /* ITEM { 4096u, 10750u, 2u } idleAdaptClt */
-/* ITEM { 4199u,    15u, 1u } stallRpm */
-/* ITEM { 4200u,    20u, 1u } stallGain */
-/* ITEM { 4201u,    50u, 1u } stallMax */
-/* ITEM { 4210u,    30u, 1u } crankFuelHold */
-/* ITEM { 4211u,    50u, 1u } crankFuelDecay */
-/* ITEM { 4212u,    60u, 1u } crankFuelFloor */
-/* ITEM { 4213u,    25u, 1u } firstRevsAdd */
-/* ITEM { 4214u,     3u, 1u } firstRevsN */
-/* ITEM { 4215u,    10u, 1u } aseHold */
-/* ITEM { 4216u,     0u, 1u } wuLambdaEnable */
+/* ITEM { 4201u,    15u, 1u } stallRpm */
+/* ITEM { 4202u,    20u, 1u } stallGain */
+/* ITEM { 4203u,    50u, 1u } stallMax */
+/* ITEM { 4212u,    30u, 1u } crankFuelHold */
+/* ITEM { 4213u,    50u, 1u } crankFuelDecay */
+/* ITEM { 4214u,    60u, 1u } crankFuelFloor */
+/* ITEM { 4215u,    25u, 1u } firstRevsAdd */
+/* ITEM { 4216u,     3u, 1u } firstRevsN */
+/* ITEM { 4217u,    10u, 1u } aseHold */
+/* ITEM { 4218u,     0u, 1u } wuLambdaEnable */
 /* ITEM { 4098u,  9800u, 2u } wuLambdaClt[0] */
 /* ITEM { 4100u, 10000u, 2u } wuLambdaClt[1] */
 /* ITEM { 4102u, 10200u, 2u } wuLambdaClt[2] */
 /* ITEM { 4104u, 10400u, 2u } wuLambdaClt[3] */
 /* ITEM { 4106u, 10600u, 2u } wuLambdaClt[4] */
 /* ITEM { 4108u, 10700u, 2u } wuLambdaClt[5] */
-/* ITEM { 4217u,    30u, 1u } wuLambdaVal[0] */
-/* ITEM { 4218u,    34u, 1u } wuLambdaVal[1] */
-/* ITEM { 4219u,    40u, 1u } wuLambdaVal[2] */
-/* ITEM { 4220u,    48u, 1u } wuLambdaVal[3] */
-/* ITEM { 4221u,    56u, 1u } wuLambdaVal[4] */
-/* ITEM { 4222u,    60u, 1u } wuLambdaVal[5] */
-/* ITEM { 4225u,    20u, 1u } dfcoCutTime */
-/* ITEM { 4226u,    20u, 1u } dfcoRestoreTime */
-/* ITEM { 4227u,    10u, 1u } dfcoRestoreAdd */
-/* ITEM { 4228u,    30u, 1u } o2SatLambda */
-/* ITEM { 4229u,    10u, 1u } o2SatRecLambda */
-/* ITEM { 4230u,    15u, 1u } o2SatRecTime */
-/* ITEM { 4231u,    15u, 1u } o2SatTps */
-/* ITEM { 4232u,    15u, 1u } stftLeanLock */
-/* ITEM { 4233u,     0u, 1u } stftKp[0] */
-/* ITEM { 4234u,     0u, 1u } stftKp[1] */
-/* ITEM { 4235u,    10u, 1u } stftKp[2] */
-/* ITEM { 4236u,    10u, 1u } stftKp[3] */
-/* ITEM { 4237u,     0u, 1u } knockAmpEnable */
-/* ITEM { 4238u,    20u, 1u } knockAmpRpmAx[0] */
-/* ITEM { 4239u,    35u, 1u } knockAmpRpmAx[1] */
-/* ITEM { 4240u,    50u, 1u } knockAmpRpmAx[2] */
-/* ITEM { 4241u,    65u, 1u } knockAmpRpmAx[3] */
-/* ITEM { 4242u,    15u, 1u } knockAmpAx[0] */
-/* ITEM { 4243u,    20u, 1u } knockAmpAx[1] */
-/* ITEM { 4244u,    30u, 1u } knockAmpAx[2] */
-/* ITEM { 4245u,    40u, 1u } knockAmpAx[3] */
-/* ITEM { 4246u,     6u, 1u } knockAmpMap[0] */
-/* ITEM { 4247u,     6u, 1u } knockAmpMap[1] */
-/* ITEM { 4248u,     6u, 1u } knockAmpMap[2] */
-/* ITEM { 4249u,     6u, 1u } knockAmpMap[3] */
-/* ITEM { 4250u,     8u, 1u } knockAmpMap[4] */
-/* ITEM { 4251u,     8u, 1u } knockAmpMap[5] */
-/* ITEM { 4252u,     8u, 1u } knockAmpMap[6] */
-/* ITEM { 4253u,     8u, 1u } knockAmpMap[7] */
-/* ITEM { 4254u,    10u, 1u } knockAmpMap[8] */
-/* ITEM { 4255u,    10u, 1u } knockAmpMap[9] */
-/* ITEM { 4256u,    10u, 1u } knockAmpMap[10] */
-/* ITEM { 4257u,    10u, 1u } knockAmpMap[11] */
-/* ITEM { 4258u,    14u, 1u } knockAmpMap[12] */
-/* ITEM { 4259u,    14u, 1u } knockAmpMap[13] */
-/* ITEM { 4260u,    12u, 1u } knockAmpMap[14] */
-/* ITEM { 4261u,    12u, 1u } knockAmpMap[15] */
-/* ITEM { 4262u,     0u, 1u } knockAdaptMode */
-/* ITEM { 4263u,     2u, 1u } knockAdaptCyl */
-/* ITEM { 4264u,    50u, 1u } knockAdaptAttack */
-/* ITEM { 4265u,     5u, 1u } knockAdaptDecay */
-/* ITEM { 4266u,    24u, 1u } knockAdaptMax */
-/* ITEM { 4267u,    20u, 1u } knockAdaptLoadAx[0] */
-/* ITEM { 4268u,    40u, 1u } knockAdaptLoadAx[1] */
-/* ITEM { 4269u,    60u, 1u } knockAdaptLoadAx[2] */
-/* ITEM { 4270u,    80u, 1u } knockAdaptLoadAx[3] */
-/* ITEM { 4271u,    20u, 1u } boostIRpmAx[0] */
-/* ITEM { 4272u,    30u, 1u } boostIRpmAx[1] */
-/* ITEM { 4273u,    40u, 1u } boostIRpmAx[2] */
-/* ITEM { 4274u,    50u, 1u } boostIRpmAx[3] */
-/* ITEM { 4275u,    60u, 1u } boostIRpmAx[4] */
-/* ITEM { 4276u,    70u, 1u } boostIRpmAx[5] */
-/* ITEM { 4277u,    20u, 1u } boostIMin[0] */
-/* ITEM { 4278u,    20u, 1u } boostIMin[1] */
-/* ITEM { 4279u,    20u, 1u } boostIMin[2] */
-/* ITEM { 4280u,    20u, 1u } boostIMin[3] */
-/* ITEM { 4281u,    20u, 1u } boostIMin[4] */
-/* ITEM { 4282u,    20u, 1u } boostIMin[5] */
-/* ITEM { 4283u,    30u, 1u } boostIMax[0] */
-/* ITEM { 4284u,    30u, 1u } boostIMax[1] */
-/* ITEM { 4285u,    30u, 1u } boostIMax[2] */
-/* ITEM { 4286u,    25u, 1u } boostIMax[3] */
-/* ITEM { 4287u,    25u, 1u } boostIMax[4] */
-/* ITEM { 4288u,    25u, 1u } boostIMax[5] */
+/* ITEM { 4219u,    30u, 1u } wuLambdaVal[0] */
+/* ITEM { 4220u,    34u, 1u } wuLambdaVal[1] */
+/* ITEM { 4221u,    40u, 1u } wuLambdaVal[2] */
+/* ITEM { 4222u,    48u, 1u } wuLambdaVal[3] */
+/* ITEM { 4223u,    56u, 1u } wuLambdaVal[4] */
+/* ITEM { 4224u,    60u, 1u } wuLambdaVal[5] */
+/* ITEM { 4227u,    20u, 1u } dfcoCutTime */
+/* ITEM { 4228u,    20u, 1u } dfcoRestoreTime */
+/* ITEM { 4229u,    10u, 1u } dfcoRestoreAdd */
+/* ITEM { 4230u,    30u, 1u } o2SatLambda */
+/* ITEM { 4231u,    10u, 1u } o2SatRecLambda */
+/* ITEM { 4232u,    15u, 1u } o2SatRecTime */
+/* ITEM { 4233u,    15u, 1u } o2SatTps */
+/* ITEM { 4234u,    15u, 1u } stftLeanLock */
+/* ITEM { 4235u,     0u, 1u } stftKp[0] */
+/* ITEM { 4236u,     0u, 1u } stftKp[1] */
+/* ITEM { 4237u,    10u, 1u } stftKp[2] */
+/* ITEM { 4238u,    10u, 1u } stftKp[3] */
+/* ITEM { 4239u,     0u, 1u } knockAmpEnable */
+/* ITEM { 4240u,    20u, 1u } knockAmpRpmAx[0] */
+/* ITEM { 4241u,    35u, 1u } knockAmpRpmAx[1] */
+/* ITEM { 4242u,    50u, 1u } knockAmpRpmAx[2] */
+/* ITEM { 4243u,    65u, 1u } knockAmpRpmAx[3] */
+/* ITEM { 4244u,    15u, 1u } knockAmpAx[0] */
+/* ITEM { 4245u,    20u, 1u } knockAmpAx[1] */
+/* ITEM { 4246u,    30u, 1u } knockAmpAx[2] */
+/* ITEM { 4247u,    40u, 1u } knockAmpAx[3] */
+/* ITEM { 4248u,     6u, 1u } knockAmpMap[0] */
+/* ITEM { 4249u,     6u, 1u } knockAmpMap[1] */
+/* ITEM { 4250u,     6u, 1u } knockAmpMap[2] */
+/* ITEM { 4251u,     6u, 1u } knockAmpMap[3] */
+/* ITEM { 4252u,     8u, 1u } knockAmpMap[4] */
+/* ITEM { 4253u,     8u, 1u } knockAmpMap[5] */
+/* ITEM { 4254u,     8u, 1u } knockAmpMap[6] */
+/* ITEM { 4255u,     8u, 1u } knockAmpMap[7] */
+/* ITEM { 4256u,    10u, 1u } knockAmpMap[8] */
+/* ITEM { 4257u,    10u, 1u } knockAmpMap[9] */
+/* ITEM { 4258u,    10u, 1u } knockAmpMap[10] */
+/* ITEM { 4259u,    10u, 1u } knockAmpMap[11] */
+/* ITEM { 4260u,    14u, 1u } knockAmpMap[12] */
+/* ITEM { 4261u,    14u, 1u } knockAmpMap[13] */
+/* ITEM { 4262u,    12u, 1u } knockAmpMap[14] */
+/* ITEM { 4263u,    12u, 1u } knockAmpMap[15] */
+/* ITEM { 4264u,     0u, 1u } knockAdaptMode */
+/* ITEM { 4265u,     2u, 1u } knockAdaptCyl */
+/* ITEM { 4266u,    50u, 1u } knockAdaptAttack */
+/* ITEM { 4267u,     5u, 1u } knockAdaptDecay */
+/* ITEM { 4268u,    24u, 1u } knockAdaptMax */
+/* ITEM { 4269u,    20u, 1u } knockAdaptLoadAx[0] */
+/* ITEM { 4270u,    40u, 1u } knockAdaptLoadAx[1] */
+/* ITEM { 4271u,    60u, 1u } knockAdaptLoadAx[2] */
+/* ITEM { 4272u,    80u, 1u } knockAdaptLoadAx[3] */
+/* ITEM { 4273u,    20u, 1u } boostIRpmAx[0] */
+/* ITEM { 4274u,    30u, 1u } boostIRpmAx[1] */
+/* ITEM { 4275u,    40u, 1u } boostIRpmAx[2] */
+/* ITEM { 4276u,    50u, 1u } boostIRpmAx[3] */
+/* ITEM { 4277u,    60u, 1u } boostIRpmAx[4] */
+/* ITEM { 4278u,    70u, 1u } boostIRpmAx[5] */
+/* ITEM { 4279u,    20u, 1u } boostIMin[0] */
+/* ITEM { 4280u,    20u, 1u } boostIMin[1] */
+/* ITEM { 4281u,    20u, 1u } boostIMin[2] */
+/* ITEM { 4282u,    20u, 1u } boostIMin[3] */
+/* ITEM { 4283u,    20u, 1u } boostIMin[4] */
+/* ITEM { 4284u,    20u, 1u } boostIMin[5] */
+/* ITEM { 4285u,    30u, 1u } boostIMax[0] */
+/* ITEM { 4286u,    30u, 1u } boostIMax[1] */
+/* ITEM { 4287u,    30u, 1u } boostIMax[2] */
+/* ITEM { 4288u,    25u, 1u } boostIMax[3] */
+/* ITEM { 4289u,    25u, 1u } boostIMax[4] */
+/* ITEM { 4290u,    25u, 1u } boostIMax[5] */
 /* ITEM { 4110u, 10400u, 2u } boostLimIatAx[0] */
 /* ITEM { 4112u, 10600u, 2u } boostLimIatAx[1] */
 /* ITEM { 4114u, 10800u, 2u } boostLimIatAx[2] */
 /* ITEM { 4116u, 11000u, 2u } boostLimIatAx[3] */
-/* ITEM { 4289u,   125u, 1u } boostLimIat[0] */
-/* ITEM { 4290u,   120u, 1u } boostLimIat[1] */
-/* ITEM { 4291u,   100u, 1u } boostLimIat[2] */
-/* ITEM { 4292u,    80u, 1u } boostLimIat[3] */
+/* ITEM { 4291u,   125u, 1u } boostLimIat[0] */
+/* ITEM { 4292u,   120u, 1u } boostLimIat[1] */
+/* ITEM { 4293u,   100u, 1u } boostLimIat[2] */
+/* ITEM { 4294u,    80u, 1u } boostLimIat[3] */
 /* ITEM { 4118u, 10000u, 2u } boostLimCltAx[0] */
 /* ITEM { 4120u, 10600u, 2u } boostLimCltAx[1] */
 /* ITEM { 4122u, 11050u, 2u } boostLimCltAx[2] */
 /* ITEM { 4124u, 11150u, 2u } boostLimCltAx[3] */
-/* ITEM { 4293u,    85u, 1u } boostLimClt[0] */
-/* ITEM { 4294u,   125u, 1u } boostLimClt[1] */
-/* ITEM { 4295u,   125u, 1u } boostLimClt[2] */
-/* ITEM { 4296u,    80u, 1u } boostLimClt[3] */
-/* ITEM { 4297u,     6u, 1u } limpEnable */
-/* ITEM { 4298u,    30u, 1u } limpThrottle */
-/* ITEM { 4299u,    15u, 1u } limpLean */
-/* ITEM { 4300u,    50u, 1u } limpLeanTps */
-/* ITEM { 4301u,    20u, 1u } limpLeanTime */
-/* ITEM { 4302u,   130u, 1u } limpMap */
-/* ITEM { 4303u,    10u, 1u } limpMapTime */
+/* ITEM { 4295u,    85u, 1u } boostLimClt[0] */
+/* ITEM { 4296u,   125u, 1u } boostLimClt[1] */
+/* ITEM { 4297u,   125u, 1u } boostLimClt[2] */
+/* ITEM { 4298u,    80u, 1u } boostLimClt[3] */
+/* ITEM { 4299u,     6u, 1u } limpEnable */
+/* ITEM { 4300u,    30u, 1u } limpThrottle */
+/* ITEM { 4301u,    15u, 1u } limpLean */
+/* ITEM { 4302u,    50u, 1u } limpLeanTps */
+/* ITEM { 4303u,    20u, 1u } limpLeanTime */
+/* ITEM { 4304u,   130u, 1u } limpMap */
+/* ITEM { 4305u,    10u, 1u } limpMapTime */
 /* ITEM { 4126u, 11150u, 2u } limpClt */
-/* ITEM { 4304u,    24u, 1u } limpKnock */
-/* ITEM { 4305u,     3u, 1u } limpKnockCyl */
-/* ITEM { 4322u,     3u, 1u } dbwSpeedAx[0] */
-/* ITEM { 4323u,    10u, 1u } dbwSpeedAx[1] */
-/* ITEM { 4324u,    50u, 1u } dbwSpeedAx[2] */
-/* ITEM { 4325u,   100u, 1u } dbwSpeedAx[3] */
-/* ITEM { 4330u,    10u, 1u } dbwSpeedClose[0] */
-/* ITEM { 4331u,    30u, 1u } dbwSpeedClose[1] */
-/* ITEM { 4332u,    60u, 1u } dbwSpeedClose[2] */
-/* ITEM { 4333u,    60u, 1u } dbwSpeedClose[3] */
-/* ITEM { 4334u,     8u, 1u } dbwOverrunRpmAx[0] */
-/* ITEM { 4335u,    15u, 1u } dbwOverrunRpmAx[1] */
-/* ITEM { 4336u,    25u, 1u } dbwOverrunRpmAx[2] */
-/* ITEM { 4337u,    40u, 1u } dbwOverrunRpmAx[3] */
-/* ITEM { 4338u,    70u, 1u } dbwOverrunMax[0] */
-/* ITEM { 4339u,    45u, 1u } dbwOverrunMax[1] */
-/* ITEM { 4340u,    30u, 1u } dbwOverrunMax[2] */
-/* ITEM { 4341u,    30u, 1u } dbwOverrunMax[3] */
-/* ITEM { 4343u,     5u, 1u } tcRetard */
-/* ITEM { 4344u,    30u, 1u } tcCut */
+/* ITEM { 4306u,    24u, 1u } limpKnock */
+/* ITEM { 4307u,     3u, 1u } limpKnockCyl */
+/* ITEM { 4324u,     3u, 1u } dbwSpeedAx[0] */
+/* ITEM { 4325u,    10u, 1u } dbwSpeedAx[1] */
+/* ITEM { 4326u,    50u, 1u } dbwSpeedAx[2] */
+/* ITEM { 4327u,   100u, 1u } dbwSpeedAx[3] */
+/* ITEM { 4332u,    10u, 1u } dbwSpeedClose[0] */
+/* ITEM { 4333u,    30u, 1u } dbwSpeedClose[1] */
+/* ITEM { 4334u,    60u, 1u } dbwSpeedClose[2] */
+/* ITEM { 4335u,    60u, 1u } dbwSpeedClose[3] */
+/* ITEM { 4336u,     8u, 1u } dbwOverrunRpmAx[0] */
+/* ITEM { 4337u,    15u, 1u } dbwOverrunRpmAx[1] */
+/* ITEM { 4338u,    25u, 1u } dbwOverrunRpmAx[2] */
+/* ITEM { 4339u,    40u, 1u } dbwOverrunRpmAx[3] */
+/* ITEM { 4340u,    70u, 1u } dbwOverrunMax[0] */
+/* ITEM { 4341u,    45u, 1u } dbwOverrunMax[1] */
+/* ITEM { 4342u,    30u, 1u } dbwOverrunMax[2] */
+/* ITEM { 4343u,    30u, 1u } dbwOverrunMax[3] */
+/* ITEM { 4345u,     5u, 1u } tcRetard */
+/* ITEM { 4346u,    30u, 1u } tcCut */
 static const unsigned char HC_PRESET_MEM runs_audi_27t_me711[] = {
     0x00u, 0x02u, 14u, /* offset 2 */
         0x06u, 0x04u, 0x00u, 0x00u, 0x12u, 0xC0u, 0x09u, 0x60u, 0x04u, 0xB0u, 0x17u, 0x70u,
@@ -14290,22 +14427,22 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me711[] = {
         0x17u,
     0x00u, 0x49u, 1u, /* offset 73 */
         0x02u,
-    0x10u, 0x50u, 3u, /* offset 4176 */
+    0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
-    0x10u, 0x58u, 15u, /* offset 4184 */
+    0x10u, 0x5Au, 15u, /* offset 4186 */
         0x0Au, 0x1Eu, 0x46u, 0x14u, 0x05u, 0x1Eu, 0x06u, 0x0Cu, 0x14u, 0x03u, 0x06u, 0x0Au,
         0x05u, 0x01u, 0x14u,
     0x10u, 0x00u, 2u, /* offset 4096 */
         0x29u, 0xFEu,
-    0x10u, 0x67u, 3u, /* offset 4199 */
+    0x10u, 0x69u, 3u, /* offset 4201 */
         0x0Fu, 0x14u, 0x32u,
-    0x10u, 0x72u, 7u, /* offset 4210 */
+    0x10u, 0x74u, 7u, /* offset 4212 */
         0x1Eu, 0x32u, 0x3Cu, 0x19u, 0x03u, 0x0Au, 0x00u,
     0x10u, 0x02u, 12u, /* offset 4098 */
         0x26u, 0x48u, 0x27u, 0x10u, 0x27u, 0xD8u, 0x28u, 0xA0u, 0x29u, 0x68u, 0x29u, 0xCCu,
-    0x10u, 0x79u, 6u, /* offset 4217 */
+    0x10u, 0x7Bu, 6u, /* offset 4219 */
         0x1Eu, 0x22u, 0x28u, 0x30u, 0x38u, 0x3Cu,
-    0x10u, 0x81u, 64u, /* offset 4225 */
+    0x10u, 0x83u, 64u, /* offset 4227 */
         0x14u, 0x14u, 0x0Au, 0x1Eu, 0x0Au, 0x0Fu, 0x0Fu, 0x0Fu, 0x00u, 0x00u, 0x0Au, 0x0Au,
         0x00u, 0x14u, 0x23u, 0x32u, 0x41u, 0x0Fu, 0x14u, 0x1Eu, 0x28u, 0x06u, 0x06u, 0x06u,
         0x06u, 0x08u, 0x08u, 0x08u, 0x08u, 0x0Au, 0x0Au, 0x0Au, 0x0Au, 0x0Eu, 0x0Eu, 0x0Cu,
@@ -14314,21 +14451,21 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me711[] = {
         0x1Eu, 0x19u, 0x19u, 0x19u,
     0x10u, 0x0Eu, 8u, /* offset 4110 */
         0x28u, 0xA0u, 0x29u, 0x68u, 0x2Au, 0x30u, 0x2Au, 0xF8u,
-    0x10u, 0xC1u, 4u, /* offset 4289 */
+    0x10u, 0xC3u, 4u, /* offset 4291 */
         0x7Du, 0x78u, 0x64u, 0x50u,
     0x10u, 0x16u, 8u, /* offset 4118 */
         0x27u, 0x10u, 0x29u, 0x68u, 0x2Bu, 0x2Au, 0x2Bu, 0x8Eu,
-    0x10u, 0xC5u, 11u, /* offset 4293 */
+    0x10u, 0xC7u, 11u, /* offset 4295 */
         0x55u, 0x7Du, 0x7Du, 0x50u, 0x06u, 0x1Eu, 0x0Fu, 0x32u, 0x14u, 0x82u, 0x0Au,
     0x10u, 0x1Eu, 2u, /* offset 4126 */
         0x2Bu, 0x8Eu,
-    0x10u, 0xD0u, 2u, /* offset 4304 */
+    0x10u, 0xD2u, 2u, /* offset 4306 */
         0x18u, 0x03u,
-    0x10u, 0xE2u, 4u, /* offset 4322 */
+    0x10u, 0xE4u, 4u, /* offset 4324 */
         0x03u, 0x0Au, 0x32u, 0x64u,
-    0x10u, 0xEAu, 12u, /* offset 4330 */
+    0x10u, 0xECu, 12u, /* offset 4332 */
         0x0Au, 0x1Eu, 0x3Cu, 0x3Cu, 0x08u, 0x0Fu, 0x19u, 0x28u, 0x46u, 0x2Du, 0x1Eu, 0x1Eu,
-    0x10u, 0xF7u, 2u, /* offset 4343 */
+    0x10u, 0xF9u, 2u, /* offset 4345 */
         0x05u, 0x1Eu,
 };
 #endif
@@ -14336,13 +14473,13 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me711[] = {
 const hc_preset_t hc_engine_presets[] = {
     { 0u, 0, 0u, 0u, 0u, 0u }, /* Custom / user defined - populates nothing by design */
 #if HC_PRESET_DC
-    { 1u, runs_vag_18t_me75_awt, 1879u, 0x03C2u, 0u, 3041u }, /* VAG 1.8T DBW */
+    { 1u, runs_vag_18t_me75_awt, 1910u, 0x03C2u, 0u, 3120u }, /* VAG 1.8T DBW */
 #endif
 #if !HC_PRESET_C4
     { 4u, runs_bosch_me711_board, 17u, 0x02F9u, 1u, 53u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
 #endif
 #if !HC_PRESET_C4
-    { 3u, runs_vag_18t_me711, 1888u, 0x02F9u, 0u, 3067u }, /* VAG 1.8T DBW */
+    { 3u, runs_vag_18t_me711, 1902u, 0x02F9u, 0u, 3101u }, /* VAG 1.8T DBW */
 #endif
 #if HC_PRESET_C4 && !HC_PRESET_DC
     { 5u, runs_vag_me71_c4_board, 82u, 0x030Du, 1u, 187u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
@@ -14351,13 +14488,13 @@ const hc_preset_t hc_engine_presets[] = {
     { 6u, runs_audi_27t_me71, 1809u, 0x030Du, 0u, 2890u }, /* Audi 2.7T biturbo V6 */
 #endif
 #if HC_PRESET_DC
-    { 7u, runs_me75_dc_board, 81u, 0x03C2u, 1u, 186u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
+    { 7u, runs_me75_dc_board, 82u, 0x03C2u, 1u, 190u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
 #endif
 #if HC_PRESET_BFB
-    { 10u, runs_vag_18t_me75_bfb, 1879u, 0x03C2u, 0u, 3041u }, /* VAG 1.8T BFB (Audi A4 B7) */
+    { 10u, runs_vag_18t_me75_bfb, 1893u, 0x03C2u, 0u, 3075u }, /* VAG 1.8T BFB (Audi A4 B7) */
 #endif
 #if HC_PRESET_C4 && !HC_PRESET_DC
-    { 9u, runs_vag_18t_me71_c4, 1878u, 0x030Du, 0u, 3037u }, /* VAG 1.8T DBW */
+    { 9u, runs_vag_18t_me71_c4, 1892u, 0x030Du, 0u, 3071u }, /* VAG 1.8T DBW */
 #endif
 #if !HC_PRESET_C4
     { 8u, runs_audi_27t_me711, 1811u, 0x02F9u, 0u, 2898u }, /* Audi 2.7T biturbo V6 */

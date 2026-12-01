@@ -140,15 +140,15 @@ class Harness:
         # writing the register with bit 7 low; it does NOT behave as a
         # persistent "buffer free" level and does NOT re-assert on its own
         # while the transmitter is idle. Modelling it as a level is exactly
-        # what hid the V18 heartbeat defect (hb_service() gated on S0TIC&0x80,
+        # what hid the 2026-08 heartbeat defect (hb_service() gated on S0TIC&0x80,
         # which after the boot banner is 0 forever).
         self._tx_ir = 0            # current latched S0TIC.7
         self._tx_evt_at = None     # T7 at which a pending transfer raises it
-        # V94: the transmitter is DOUBLE BUFFERED (C167CR UM V3.1 11) and
+        # 2026-09-28: the transmitter is DOUBLE BUFFERED (C167CR UM V3.1 11) and
         # S0TBIC.7 (S0TBIR) rises when S0TBUF moves into the shift register:
         # at once on an idle line, else when the shifting frame ends. Same
         # model as me711_heartbeat_gap_proof.Rig; the latch lives in the ESFR
-        # dictionary so bit and byte accesses agree. Up to V93 nothing loads
+        # dictionary so bit and byte accesses agree. Up to 2026-09-28 nothing loads
         # a second byte early, so for those images nothing changes.
         self._sh_end = None
         self._sh_buf = None
@@ -190,7 +190,7 @@ class Harness:
             if aa == S0TBUF:
                 # S0LB (S0CON bit 14) is the ASC0 INTERNAL loopback the
                 # firmware already relies on in hcts_rx_learn() and, since
-                # V23, in cal_measure(): hardware-documented (see
+                # 2026-08, in cal_measure(): hardware-documented (see
                 # the maintainer's design notes) to tie the transmitter to
                 # the receiver INSIDE the chip and keep the byte off the
                 # wire. Model that distinction, or this harness cannot tell
@@ -306,7 +306,7 @@ def main() -> int:
     print(f"one byte at {BAUD} baud = {h.byte_ticks} T7 ticks\n")
 
     # --- boot ------------------------------------------------------------
-    # PI.BOOT_STEPS, not a literal. This was 1 200 000, chosen before V39's
+    # PI.BOOT_STEPS, not a literal. This was 1 200 000, chosen before 2026-09-06's
     # append-only calibration store made hc_nvm_boot() cost 1 187 437
     # instructions before the supervision link comes up. The run ended
     # inside that scan and eight checks reported a firmware that had never
@@ -317,7 +317,7 @@ def main() -> int:
     check("boot completes without a trap", err is None, err or "no trap")
     check("reset-to-idle K-line is silent", banner == b"",
           f"{len(banner)} unsolicited byte(s)")
-    # INVERTED in V17. "HCL T=" (alive_line()) used to be asserted PRESENT;
+    # INVERTED in 2026-08. "HCL T=" (alive_line()) used to be asserted PRESENT;
     # it is now asserted ABSENT, permanently. alive_line() was ~127 ms of
     # pure blocking K-line transmission, called from the same main loop as
     # hc_asic_start_service() - the runtime ASIC exchange's own state
@@ -536,15 +536,15 @@ def main() -> int:
                     # refusals and the escalation path was never exercised:
                     # refusals=0, tx=7, timeouts=7.
                     #
-                    # V10 passed this check by accident. A second state machine,
+                    # 2026-08 passed this check by accident. A second state machine,
                     # asic_service(), was still being called from the main loop and
                     # kept setting SSCEN independently, re-wedging the model between
-                    # hcasicstart's attempts. Standing that machine down for V11
+                    # hcasicstart's attempts. Standing that machine down for 2026-08
                     # removed the accident and exposed the model.
                     #
                     # A genuinely wedged peripheral stays busy whatever the firmware
                     # writes. That is what this now models, and it is a STRICTER
-                    # test than any version before V11 ran.
+                    # test than any version before 2026-08 ran.
                     self_.sfr[SSCCON_A] = v | 0x1000        # SSCBSY stuck
                 if aa == SSCTIC and (v & 0x0080) and mode not in ("silent",
                                                                   "stuck_busy"):
@@ -647,7 +647,7 @@ def main() -> int:
         # 3M steps, not the default 1.5M. Recovery from a wedge is bounded in
         # TIME - an 8 ms transfer timeout, then THREE busy refusals one
         # TGT_ASIC_START_PERIOD_MS apart - so the scenario has to be given at
-        # least ~70 ms of simulated time to reach it. V10 happened to get there
+        # least ~70 ms of simulated time to reach it. 2026-08 happened to get there
         # inside the default budget only because a second, now-retired state
         # machine was also cycling the transport and clearing in_flight sooner.
         hW, txW, _ = run_asic("stuck_busy", steps=3_000_000)
@@ -669,7 +669,7 @@ def main() -> int:
     # ---- warm boots on a persistent SRAM ------------------------------------
     #
     # The ECU's battery-backed SRAM survives a reset. Whatever the previous
-    # boot left there (V5..V62 kept a frozen ASIC frame and printed it one
+    # boot left there (V5..2026-09-16 kept a frozen ASIC frame and printed it one
     # chunk per boot), a warm boot must never push it onto the K-line.
     print()
     print("--- warm boots on persistent SRAM ---")

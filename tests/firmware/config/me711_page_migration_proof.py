@@ -1,4 +1,4 @@
-"""Exact V101 page migration in retained SRAM, committed flash and restore tooling."""
+"""Exact 2026-10-04 page migration in retained SRAM, committed flash and restore tooling."""
 import sys,hashlib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "lib"))
@@ -19,7 +19,7 @@ def rec(payload,gen,layout=V.OLD_LAYOUT,done=True):
     return bytes(b)
 def main():
     print(I.STEM,I.sha256())
-    old=(I.ROOT/'tests/fixtures/v101_exact_page.bin').read_bytes()  # the V101 bench page (evidence V102_SOFTWARE)
+    old=(I.ROOT/'tests/fixtures/v101_exact_page.bin').read_bytes()  # the 2026-10-04 bench page (evidence V102_SOFTWARE)
     check('Fixture is exact V101 universal identity',V.known_identity(V.OLD_LAYOUT,old),hashlib.sha256(old).hexdigest())
     expected=V.migrate_v101(old)
     r=C.Rig();r('hc_cfg_init')

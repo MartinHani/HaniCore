@@ -141,7 +141,7 @@ unsigned char hc_route_pin_ok(unsigned char pin, unsigned int need)
  * external SRAM through a huge pointer and then walks the far descriptor
  * table. Calling both from update_live() - which runs on every output-channel
  * frame - cost about 3 ms of a single main-loop pass. Measured, not guessed:
- * me711_ts_gap_proof reported a 7 ms worst service gap where V26 and V27A both
+ * me711_ts_gap_proof reported a 7 ms worst service gap where 2026-09-01 and V27A both
  * report 4 ms, and the S5500 raster is 10 ms. Supervision starvation is the
  * one failure mode that has actually reset this ECU, so 3 ms of avoidable
  * main-loop work in the ASIC's own loop is not acceptable for a diagnostic.
@@ -169,9 +169,9 @@ void hc_route_service(void)
         return;
     }
 
-    /* AND NOW IT BINDS, which is what changed at V62.
+    /* AND NOW IT BINDS, which is what changed at 2026-09-16.
      *
-     * Up to V61 this function resolved and REPORTED and the HAL went on
+     * Up to 2026-09-16 this function resolved and REPORTED and the HAL went on
      * reading its own compile-time table, so a configured cavity was checked
      * against the descriptor and then ignored. hc_route.h said why - inverting
      * the binding "can silently move a live sensor reading" - and named the

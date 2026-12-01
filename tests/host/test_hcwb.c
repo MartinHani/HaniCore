@@ -85,11 +85,11 @@ static void test_warmup_to_ready(void)
     m.ip_ua = 800; run(&w, &m, 200u);
     assert(w.valid && w.lambda >= 1350u);
     printf("  lambda follows Ip: -1.0 mA -> %u: OK\n", hcwb_lambda_ip(-1000));
-    /* V100: THE ENGINE STOPS and NOTHING IS DISCARDED. The state and the
+    /* 2026-10-03: THE ENGINE STOPS and NOTHING IS DISCARDED. The state and the
        heater are kept for HEAT_AFTERRUN_MS and the reading stays a
        measurement: rusEFI's wideband path never asks whether the engine
        runs, and whether a reading may steer FUELLING is the closed loop's
-       question, not the sensor's. Until V99 this test asserted WAIT +
+       question, not the sensor's. Until 2026-10-02 this test asserted WAIT +
        duty 0 here - i.e. it asserted the defect that kept lambda at 0.000
        for the whole AWT session.
        The bounded afterrun, the policies and the warm restart are proven in
@@ -124,8 +124,8 @@ static void test_supply(void)
 static void test_no_heat(void)
 {
     hcwb_t w; model_t m;
-    /* V100: THIS SPLIT IS THE POINT. A full ramp that ends with the sensor
-       still cold has two causes and V99 reported one code for both:
+    /* 2026-10-03: THIS SPLIT IS THE POINT. A full ramp that ends with the sensor
+       still cold has two causes and 2026-10-02 reported one code for both:
          UR stayed SATURATED      -> nothing is connected  (OPEN_CELL)
          UR came off the rail but
          Ri never reached closed  -> it cannot get hot     (NO_HEAT)

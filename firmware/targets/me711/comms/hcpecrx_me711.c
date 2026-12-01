@@ -7,7 +7,7 @@
  *   1. the PURE RING ARITHMETIC (hc_pecrx_ring_init / _produced / _available /
  *      _pop) - no SFR, always compiled, host-tested by tests/host/test_hcpecrx.c;
  *   2. the TARGET SFR PATH (hc_pecrx_arm / _service) - compiled only into the
- *      C167 image, and NOT yet wired into hcmain (V90 integration + physical
+ *      C167 image, and NOT yet wired into hcmain (2026-09-27 integration + physical
  *      qualification pending). The CC7 polling drain in hcts.c stays the default.
  */
 #include "hcpecrx_me711.h"
@@ -77,7 +77,7 @@ unsigned char hc_pecrx_pop(hc_pecrx_t *r, unsigned char *b)
 #define HC_PECRX_TOPUP_MARGIN 16u
 
 /* The ring buffer. It MUST end up in PEC-addressable on-chip XRAM (the OEM used
-   0xE0A2). Final placement is a linker/V90-integration step; declared here so
+   0xE0A2). Final placement is a linker/2026-09-27-integration step; declared here so
    the module compiles and links standalone. */
 static unsigned char hc_pecrx_buf[HC_PECRX_SIZE];
 

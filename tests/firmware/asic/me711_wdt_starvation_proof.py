@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""THE ON-CHIP WATCHDOG IS A 200 ms DEADLINE, AND NOTHING IN THIS TREE MEASURED IT.
 
-V51 was flashed on 2026-09-12 and its live Burn COMMITTED - 2060 of 2060 words,
+2026-09-12 was flashed on 2026-09-12 and its live Burn COMMITTED - 2060 of 2060 words,
 zero retries, zero writer failures, the record complete in cell 0 ending in
 DONE, nothing else in the 1 MiB touched, and after the reboot the ECU selected
 that record with idlePad = 0x02 live and nvmSource = NONVOL.  And the ECU reset
@@ -69,7 +69,7 @@ def image_symbols(img):
     me711_heartbeat_gap_proof resolves ENTRY_CURRENT/TICK_CURRENT at import
     time from whatever the CURRENT build's map says.  Driving a different image
     with those addresses is the "a gate must name the image under test ONCE"
-    defect in miniature - V51 and V52 do not share a code layout (hc_srvwdt
+    defect in miniature - 2026-09-12 and 2026-09-12 do not share a code layout (hc_srvwdt
     alone moved from 0x8E7B50 to 0x8E7B54), so the warmup would look for the
     ASIC service entry at an address that is not it, find no entries, and every
     figure afterwards would be vacuous.  So both symbols come from the .M66
@@ -136,7 +136,7 @@ def main():
 
     img = a.image or PI.image()
     entry, tickv = image_symbols(img)
-    # V97: echo=True - THE K-LINE ALWAYS ECHOES. Since V94's
+    # 2026-09-29: echo=True - THE K-LINE ALWAYS ECHOES. Since 2026-09-28's
     # pipelined TX (hcts.c hcts_tx_end) a reply shorter than
     # HCTS_ECHO_LAG_MAX + 1 bytes waits for its echoes and drains them BY
     # COUNT, so on a rig that does not echo the host's NEXT request is
@@ -254,7 +254,7 @@ def main():
     # WHOLE GATE.
     #
     # The first version of this check asked only "is the worst gap under the
-    # watchdog period".  Measured against the frozen V51 binary - THE IMAGE
+    # watchdog period".  Measured against the frozen 2026-09-12 binary - THE IMAGE
     # THAT PHYSICALLY RESET THIS ECU ON 2026-09-12 - it answered 184.8 ms
     # against 200.7 ms and said PASS.  A gate that passes the artefact whose
     # failure it was written to explain is not a gate.
@@ -270,8 +270,8 @@ def main():
     # at one millisecond, so once it services the watchdog the worst gap is a
     # millisecond plus the longest stretch between two yields - single-figure
     # milliseconds, not three.  WDT_MARGIN is set at a tenth of the period:
-    # comfortably above what the fix achieves, far below what V51 measured, and
-    # it fails the frozen V51 binary, which is the only proof that it can fail
+    # comfortably above what the fix achieves, far below what 2026-09-12 measured, and
+    # it fails the frozen 2026-09-12 binary, which is the only proof that it can fail
     # at all.
     budget = period * WDT_MARGIN
     within = worst_ms < budget

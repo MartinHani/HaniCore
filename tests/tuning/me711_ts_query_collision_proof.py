@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 r"""
-me711_ts_query_collision_proof.py - the regression for the V23 real-hardware
+me711_ts_query_collision_proof.py - the regression for the 2026-08 real-hardware
 finding: TunerStudio looped F/Q/F/Q forever and never once sent V/P/R.
 
     py tests\tuning\me711_ts_query_collision_proof.py
 
-REAL EVIDENCE (K-line trace over the KKL bridge, V23 on the bench):
+REAL EVIDENCE (K-line trace over the KKL bridge, 2026-08 on the bench):
 
     -> ECU  46                        F
     <- ECU  30 30 31                  "001"
@@ -20,7 +20,7 @@ shows the same shape of exchange but never loops:
     <- ECU  30 30 31                  "001"
     -> ECU  00 01 53 ...              CRC-enveloped 'S'
     <- ECU  00 0d 00 72 75 ...        TS_OK + "rusEFI HCME7", valid CRC32
-    -> ECU  00 01 56 ...              CRC-enveloped 'V'                 <-- V23 never reaches this
+    -> ECU  00 01 56 ...              CRC-enveloped 'V'                 <-- 2026-08 never reaches this
     <- ECU  00 17 00 48 61 ...        TS_OK + "HaniCore DC 05.12 live"
     -> ECU  00 01 50 ...              CRC-enveloped 'P' (page select)   <-- or this
     <- ECU  00 01 00 ...              TS_OK, no data
@@ -78,7 +78,7 @@ ROOT = Path(__file__).resolve().parents[2]
 INI = ROOT / "tuning/hanicore_me711.ini"
 # BOOT_STEPS comes from tools/lib/me711_image.py, which is the one place a
 # fact about the image under test is written down. It was a local
-# 1 200 000 here, chosen before V39's append-only store made boot cost
+# 1 200 000 here, chosen before 2026-09-06's append-only store made boot cost
 # 2 482 756 steps - so this gate was interrogating an ECU that had not
 # finished booting, and reporting that as a firmware failure.
 BOOT_STEPS = PI.BOOT_STEPS

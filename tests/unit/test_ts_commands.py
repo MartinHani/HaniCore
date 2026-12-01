@@ -4,7 +4,7 @@ A button in a tuning application that does nothing is worse than a missing one,
 because a bench operator presses it and uses the absence of a result to rule
 something out. That is exactly what happened here: the .ini offered "Stop the
 alive text" and "Start the alive text", wired to '!Z' and '!z', which set a
-flag called `alive_on`. Nothing had read that flag since V23 removed banner()
+flag called `alive_on`. Nothing had read that flag since 2026-08 removed banner()
 and step_line(), so both buttons were inert for six releases.
 
 These tests close the loop in both directions:

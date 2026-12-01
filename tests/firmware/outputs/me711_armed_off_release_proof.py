@@ -41,19 +41,19 @@ before boot is overwritten by `hc_cfg_init()`. Then the REAL compiled
 registers, the same way `me711_fuel_pump_proof` does it.
 
 MEASURED ACROSS FIVE IMAGES, AND IT CORRECTED THE FIRST CLAIM MADE ABOUT IT.
-This gate was written believing the defect predated V63 and was separate from
-the throttle regression. IT IS NOT. It is THE SAME V63 REGRESSION IN A SECOND
-PLACE - V63 moved output driving into the HAL, and the HAL's OFF path leaves
+This gate was written believing the defect predated 2026-09-16 and was separate from
+the throttle regression. IT IS NOT. It is THE SAME 2026-09-16 REGRESSION IN A SECOND
+PLACE - 2026-09-16 moved output driving into the HAL, and the HAL's OFF path leaves
 pins driven:
 
-    V62  AE8F2F96   DP2 = 0x0000   RELEASED   <- the property held here
-    V63  6C8A6F5B   DP2 = 0x1800   bits 11 AND 12 stuck
-    V64  E87BE233   DP2 = 0x1800
-    V65  872F0F8C   DP2 = 0x1800
-    V66  B84200FE   DP2 = 0x1000   bit 11 freed by the V66 throttle fix;
+    2026-09-16  AE8F2F96   DP2 = 0x0000   RELEASED   <- the property held here
+    2026-09-16  6C8A6F5B   DP2 = 0x1800   bits 11 AND 12 stuck
+    2026-09-16  E87BE233   DP2 = 0x1800
+    2026-09-16  872F0F8C   DP2 = 0x1800
+    2026-09-16  B84200FE   DP2 = 0x1000   bit 11 freed by the 2026-09-16 throttle fix;
                                    bit 12, the generic path, remains
 
-Bit 11 is EGENFR, bit 12 is EKP. V66 repaired the first and left the second,
+Bit 11 is EGENFR, bit 12 is EKP. 2026-09-16 repaired the first and left the second,
 which is why this gate is RED on the current image and why its red is precise
 rather than general. Re-measure with HANICORE_ME711_STEM if that is ever in
 doubt; the run is about two minutes per image.

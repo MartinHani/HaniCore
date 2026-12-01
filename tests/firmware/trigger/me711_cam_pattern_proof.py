@@ -3,7 +3,7 @@ r"""me711_cam_pattern_proof.py - camPhaseMode PATTERN on the LINKED IMAGE.
 
     py tests\firmware\trigger\me711_cam_pattern_proof.py
 
-The V97 cam PATTERN core (firmware/engine/hccam.c) is host-tested on its own
+The 2026-09-29 cam PATTERN core (firmware/engine/hccam.c) is host-tested on its own
 (tests/host/test_hccam_host.py). This gate runs the whole chain in the image:
 capture ISR record -> ring -> trg_service() interpolation -> hccam_edge() ->
 LOSE / FLIP / GRANT applied to trg_state / trg_phase, on a 60-2 crank driven
@@ -22,7 +22,7 @@ interpolation is part of what is tested).
   4  quick-start with a +20 deg VVT offset: FULL, cam1VvtX10 ~ +20.0.
   5  single tooth, FULL, then ONE glitch edge 360 deg away: no flip, stays
      FULL. NEGATIVE CONTROL: the same glitch with camPhaseMode REFS (one
-     window) moves the half on that single edge - the V96 behaviour the
+     window) moves the half on that single edge - the 2026-09-28 behaviour the
      PATTERN method exists to replace.
 """
 from __future__ import annotations

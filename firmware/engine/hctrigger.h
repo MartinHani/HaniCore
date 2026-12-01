@@ -130,7 +130,7 @@ extern unsigned int trg_isr_headroom;
 /* ------------------------------------------------- what is CONFIGURED -----
  *
  * The decoder publishes the geometry it resolved out of the page, and it does
- * that because until V55 there was no geometry in the page to publish: the
+ * that because until 2026-09-15 there was no geometry in the page to publish: the
  * wheel was three #defines inside the target's own trigger file. A bench that
  * cannot read back what the firmware believes it is decoding has to infer it
  * from behaviour, and "no sync" reads identically whether the signal is wrong
@@ -165,9 +165,9 @@ extern unsigned int trg_cfg_generation;
    CC15, CC8, CC9. 0 = unused, 1 = crank, 2 = cam 1, 3 = cam 2.
    The Porsche board default resolves to 0x0321 - crank on CC15 (cavity 82),
    cam 1 on CC8 (cavity 86), cam 2 on CC9 (cavity 87) - which is exactly the
-   arrangement every image from V55 to V61 compiled in.
+   arrangement every image from 2026-09-15 to 2026-09-16 compiled in.
    It is published because "the page says cavity 86" and "the hardware is
-   capturing cavity 86" are different statements, and before V62 there was no
+   capturing cavity 86" are different statements, and before 2026-09-16 there was no
    way to tell them apart without a reflash. */
 extern unsigned int trg_cfg_capture_map;
 

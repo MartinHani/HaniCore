@@ -63,9 +63,9 @@ def conditions() -> dict:
         "dbw_absent": re.search(r"^#define\s+TGT_DBW_CONTROLLER\s+1", tgt, re.M) is None,
         # the build refuses to rebuild a stem that is frozen under release/
         "image_frozen": any((ROOT / "release").glob("*/%s.bin" % IMG.STEM)),
-        # the unsolicited heartbeat was retired in V22: hb_service() is never called
+        # the unsolicited heartbeat was retired in 2026-08: hb_service() is never called
         "heartbeat_retired": re.search(r"^\s*hb_service\(\s*\)\s*;", main_c, re.M) is None,
-        # pairing proofs against the frozen V37 image in a V37 ECU
+        # pairing proofs against the frozen 2026-09-05 image in a 2026-09-05 ECU
         "not_v37": IMG.STEM != "HaniCore_ME711_v37_ram_probe",
         # K-line receive is PEC6 (hcserial711.c): the CC7 drain tick is compiled out
         "rx_pec": re.search(r"^#define\s+TGT_RX_PEC\s+1", tgt, re.M) is not None,
@@ -93,8 +93,14 @@ def conditions() -> dict:
         # a gate whose subject is the ME7.5 DC board (CC650 + monitor)
         "not_dc_board": not (IMG.MANIFEST.exists()
                              and IMG.metadata().get("board") in ("vag_me75_dc", "vag_me75_bfb")),
+        # the 018DC alone (the BFB shares the DC's code but not its knock
+        # path: knock stays OFF there - me75_dc_knock_proof, 2026-11-29)
+        "not_dc_only": not (IMG.MANIFEST.exists()
+                            and IMG.metadata().get("board") == "vag_me75_dc"),
         # a gate whose subject is the S5500 (the ME7.5 DC has the CC650)
         "dc_board": IMG.MANIFEST.exists() and IMG.metadata().get("board") in ("vag_me75_dc", "vag_me75_bfb"),
+        # hardware-compare coils (hctarget.h TGT_HWCMP_IGN): the 2.7T only
+        "no_hwcmp": IMG.MAP.exists() and "hc_hal_ign_arm" not in IMG.MAP.read_text(errors="replace"),
         "porsche_oem_boot_absent": IMG.MANIFEST.exists() and (
             IMG.metadata().get("boot_region") == "hanicore_owned"
             or IMG.metadata().get("board") in ("vag_me71_c4", "audi_4f_v8", "vag_me75_dc", "vag_me75_bfb")),
@@ -123,7 +129,9 @@ REASON = {
                          "Porsche image (me71_27t_preset_apply_proof covers this board's preset)",
     "no_cj120": "this board has no CJ120 (narrowband lambda only)",
     "not_dc_board": "its subject is the ME7.5 DC board (HANICORE_BOARD=vag_me75_dc)",
+    "not_dc_only": "its subject is the 018DC alone (HANICORE_BOARD=vag_me75_dc; the BFB keeps knock off)",
     "dc_board": "its subject is the S5500; the ME7.5 DC has the CC650 (me75_dc_runtime_proof)",
+    "no_hwcmp": "this board switches its coils by software (TGT_HWCMP_IGN is the 2.7T's)",
     "c4_donor_boot": "this board (2.7T, 4F) boots its own boot region via the mask ROM; "
                      "me71_c4_boot_proof / me711_4f_boot_proof cover it",
 }

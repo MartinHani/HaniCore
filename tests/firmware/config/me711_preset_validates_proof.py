@@ -11,17 +11,17 @@ the resulting PAGE is one the firmware will accept - and a page `hc_validate()`
 refuses **can never arm an output, however it is armed**.
 
 **THE VAG 1.8T PRESET - THE FIRST ENGINE THIS ECU WILL RUN - WAS REFUSED FROM
-V63 TO V70 AND NOTHING SAID SO.** It declared `syncMode = SYNC_CAM1_CYCLE`
+2026-09-16 TO 2026-09-16 AND NOTHING SAID SO.** It declared `syncMode = SYNC_CAM1_CYCLE`
 with `camRefs` at 0, which is a named and deliberate gap: `camRefX10` is the
 engine angle at which this engine's cam edge falls, no cam edge has ever
-reached this ECU, and §4 forbids inventing the number. V63 then made
+reached this ECU, and §4 forbids inventing the number. 2026-09-16 then made
 `hc_validate()` ask the runtime's question in the runtime's terms - a cam cycle
 mode needs `camEnable` and an ODD, non-zero `CFG_U_CAM_REFS` (§12M/5) - and the
-preset became unappliable. Measured on V70: `rc = 0x0010`, first bad offset
+preset became unappliable. Measured on 2026-09-16: `rc = 0x0010`, first bad offset
 2542 = `CFG_U_CAM_REFS`.
 
 The preset's own gap note had predicted it, in those words: *"The fix belongs
-in the validator and is recorded for the release after V62."* The fix landed;
+in the validator and is recorded for the release after 2026-09-16."* The fix landed;
 the preset was not revisited.
 
 WHAT THIS GATE ASSERTS
@@ -65,9 +65,9 @@ import me711_image as PI                  # noqa: E402
 SHARED = ROOT / "firmware"
 # hc_val_first_bad_offset is resolved from THIS image's map on every run.
 # It was a typed constant, 0xFD84, and the variable moved away from it before
-# V76 - so the refusal field this gate printed was whatever word happened to
+# 2026-09-25 - so the refusal field this gate printed was whatever word happened to
 # sit there (0 -> "CFG_VERSION"), and the check failed on a gate defect while
-# the firmware's own report was right. V77 moved it again, into the XRAM.
+# the firmware's own report was right. 2026-09-25 moved it again, into the XRAM.
 FIRST_BAD_SYM = "hc_val_first_bad_offset"
 
 # Presets this board offers, and what each must do. A preset that is REFUSED

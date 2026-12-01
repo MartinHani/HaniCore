@@ -8,7 +8,7 @@ prompts, keep the evidence.
     py tools\vehicle\me711_vehicle_capture.py --auto --steps baseline,session  (no prompts)
     py tools\vehicle\me711_vehicle_capture.py --no-pedal     (skip the pedal steps)
 
-V1.2 (V92): THE ENGINE PART IS ONE OBSERVED SESSION, NOT A SCRIPT. The car
+V1.2 (2026-09-27): THE ENGINE PART IS ONE OBSERVED SESSION, NOT A SCRIPT. The car
 showed (2026-09-27) that a keyed vehicle does not follow a bench sequence:
 the engine starts while the tool is still saying "stop cranking", and the
 operator stops it with the KEY, so "leave ignition ON" is impossible. The
@@ -52,9 +52,9 @@ echoed back by the K-line):
                       scheduler, fuel/spark, DBW, pump, relay      every cycle
     AUX   O[724,end)  lambda/CJ120/heaters, run-on, output masks,
                       preset words, ETB calibration, overdwell,
-                      control CLT (V90/V91)                       every cycle
+                      control CLT (2026-09-27/2026-09-27)                       every cycle
     FULL  O[0,end)    everything incl. reset forensics, NVM, pins   every 2 s
-    end = the .ini's ochBlockSize (V89 776, V90 780, V91 784): DERIVED, never
+    end = the .ini's ochBlockSize (2026-09-26 776, 2026-09-27 780, 2026-09-27 784): DERIVED, never
     typed - V1.0 hard-coded 764 and so never read anything the block grew by.
     -> about 10 fast samples per second.
 
@@ -102,7 +102,7 @@ TOOL_VERSION = "1.9 (fast block 1136..1223 every row, block tail in AUX)"
 RUN_RPM = 400              # at or above for two samples = RUNNING
 TL_EXT_OFF = 344           # the tooth profile follows the 344-byte LF record
 TL_BINS = 60
-BH_EXT_OFF = TL_EXT_OFF + 2 * TL_BINS   # V93: the boot history after it
+BH_EXT_OFF = TL_EXT_OFF + 2 * TL_BINS   # 2026-09-28: the boot history after it
 BH_BYTES, BH_HDR, BH_REC, BH_N = 168, 8, 10, 16
 RO_NAMES = {0: "RUN", 1: "HOLD", 2: "RELEASED", 3: "TIMEOUT", 4: "OFF",
             5: "BOOTED-IN-KEYOFF", 255: "unknown"}
@@ -127,7 +127,7 @@ OCH2_START = 1024
 # in three left them up to two cycles stale beside a fresh pulse width. Six
 # bytes, one more request per cycle.
 LAM_FAST = (734, 6)
-# V1.8: THE V98 FAST BLOCK (hcengctl711.c hc_ec_publish, OCH 1136.. the
+# V1.8: THE 2026-10-01 FAST BLOCK (hcengctl711.c hc_ec_publish, OCH 1136.. the
 # block end): rpm, MAP, TPS, pedal, CLT, IAT, battery, fuel load, measured
 # and target lambda, closed-loop trims, pulse width, VE, timing, flags, the
 # engine-control state - the tuning core, contiguous, read EVERY row. The
@@ -140,9 +140,9 @@ FAST3_START = 1136
 FAST3_END = 1224
 
 
-                     # V1.3: AUX in rotating slices - V93's block (864)
+                     # V1.3: AUX in rotating slices - 2026-09-28's block (864)
                      # needed halves to keep a FAST+AUX cycle under 100 ms;
-                     # V97's 950-byte block needs thirds (halves = 101 ms);
+                     # 2026-09-29's 950-byte block needs thirds (halves = 101 ms);
                      # V1.7: slices 0..2 = 724..950, slice 3 = OCH2 (1024..)
 AUX1_SLICES = 3
 TAIL_SLICES = 3      # V1.9: slices 4..6 = FAST3_END.. the block end
@@ -184,7 +184,7 @@ def fast2_window(ini):
 
 
 def fast3_window(ini):
-    """(offset, count) of the V98 fast block - (FAST3_START, 0) on a build
+    """(offset, count) of the 2026-10-01 fast block - (FAST3_START, 0) on a build
     whose block ends before it."""
     return (FAST3_START, max(0, min(ini.block, FAST3_END) - FAST3_START))
 FULL_PERIOD_S = 2.0
@@ -387,7 +387,7 @@ class SerialTransport:
     def read(self, n: int) -> bytes:
         # what has arrived, or wait (<= the 50 ms timeout) for the first byte.
         # read(n) waited the whole timeout whenever fewer than n bytes came -
-        # every reply then cost >= 50 ms and rtt_ms measured the host (V91
+        # every reply then cost >= 50 ms and rtt_ms measured the host (2026-09-27
         # bench: 'W' 62 ms through read(1024), 5.4 ms through this).
         return self.ser.read(max(1, min(n, self.ser.in_waiting)))
 
@@ -584,7 +584,7 @@ class Capture:
         if self.tr is None:
             # V1.3: --port auto (the default) tries every serial port that is
             # not the bench; the car laptop's KKL was COM2, and the first
-            # V92 capture was lost to a COM3 default.
+            # 2026-09-27 capture was lost to a COM3 default.
             ports = [self.a.port] if self.a.port != "auto" else auto_ports()
             for p in ports:
                 try:
@@ -654,8 +654,8 @@ class Capture:
                     self.meta["page_config"] = {"error": str(e)}
                 self.write_meta()
                 pc = self.meta["page_config"]
-                # V97: the physical trigger angle (tooth #1, deg ATDC); a
-                # V96-or-older .ini names the same slot trigOffsetX10 - the
+                # 2026-09-29: the physical trigger angle (tooth #1, deg ATDC); a
+                # 2026-09-28-or-older .ini names the same slot trigOffsetX10 - the
                 # same crank position mod 360
                 ang = pc.get("trigAngleX10", pc.get("trigOffsetX10"))
                 self.say("config: preset %s, %s cc, trigger angle %s, "
@@ -936,7 +936,7 @@ class Capture:
             return
         # V1.3: a CRANK STALL - the decoder counting but no crank edge since
         # the last sample (rpm is only updated at the gap, so it stays at the
-        # last revolution's value while the crank stands still: V92 attempts
+        # last revolution's value while the crank stands still: 2026-09-27 attempts
         # 2/3 showed 184 rpm for 0.4 s with the crank stopped).
         ce = raw.get("crankEdges")
         if (self.vstate == "CRANKING" and ce is not None
@@ -1012,7 +1012,7 @@ class Capture:
 
     # ------------------------------------------------- V1.3 boot history --
     def fetch_boothist(self):
-        """The ECU's battery-backed ring of the last 16 boots (V93+): why
+        """The ECU's battery-backed ring of the last 16 boots (2026-09-28+): why
         each previous boot ended - the key-off reset storm's own trail."""
         off = self.ini.block + BH_EXT_OFF
         body, err, _ = self.link.och(off, BH_BYTES)
@@ -1305,7 +1305,7 @@ def auto_ports() -> list:
 
 
 def decode_boothist(body: bytes) -> list:
-    """The V93 boot-history ring, oldest first. Each record describes one
+    """The 2026-09-28 boot-history ring, oldest first. Each record describes one
     boot: the reset that ENDED the previous boot (WDTCON raw flags: 0x3C a
     power-on, 0x1C a long hardware reset with power kept, 0x02 the
     watchdog), how long that boot lived and how far it got, its last run-on
@@ -1340,7 +1340,7 @@ def default_evidence_root() -> Path:
         # the workspace root holds evidence\ beside archive\ (and worktrees\,
         # which may be empty or absent since the 2026-09-26 normalization).
         # It is never the git repository itself: the repo also has evidence        # (curated, tracked) and archive\, and a copy run from
-        # release\<pkg>\ found it first (V91 bench, 2026-09-27).
+        # release\<pkg>\ found it first (2026-09-27 bench, 2026-09-27).
         if (p / ".git").exists():
             continue
         if (p / "evidence").is_dir() and ((p / "archive").is_dir()
@@ -1380,7 +1380,7 @@ def tooth_profile_analysis(bins, offset_x10, cylinders, mode):
     """The 60 per-mille bins of a '!K' profile -> the slowest crank angle.
 
     Bins are ENGINE angle / 6 (mod 360); physical = engine - trigger angle
-    (tooth #1 deg ATDC, signed; a V96 trigOffsetX10 is the same mod 360). The
+    (tooth #1 deg ATDC, signed; a 2026-09-28 trigOffsetX10 is the same mod 360). The
     fitted harmonic is the firing order's: cylinders/2 per revolution on a
     four-stroke. Returns rows for the CSV and the physical angle where the
     crank is slowest (compression TDC is at or just after it while

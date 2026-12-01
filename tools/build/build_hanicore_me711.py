@@ -249,8 +249,8 @@ STEM = "hani_me711"
 # EVERY OUTPUT PATH FROM ONE NAME, and that name lives in me711_image.py, which
 # exists for exactly this reason.
 #
-# Bumping V37 to V38 renamed .bin, .hex and .json here and left .M66 and .H86
-# saying v37 - so the build wrote a V38 image beside a V37 map and
+# Bumping 2026-09-05 to 2026-09-06 renamed .bin, .hex and .json here and left .M66 and .H86
+# saying v37 - so the build wrote a 2026-09-06 image beside a 2026-09-05 map and
 # me711_och_contract_proof went looking for a file that does not exist. Six
 # writings of the same stem is five chances to miss one; a gate that resolves
 # symbol addresses from one build's map and reads another build's bytes is the
@@ -315,11 +315,11 @@ PAGE = 0x2000
 
 # Where the linker puts things - keep in step with linker_me711.lnp.
 VECTAB_PARK_CPU = 0x840000
-# V97: SA6 (0x030000) joins the code: FCODE had filled SA8 (the knock
+# 2026-09-29: SA6 (0x030000) joins the code: FCODE had filled SA8 (the knock
 # driver spilled it into the store's first sector). SA6 was blank and inside
 # the boot page record; the resident-loader reservation keeps SA5.
 CODE_SEG_LO = 0x030000
-CODE_SEG_HI = 0x06FFFF   # SA6..SA9 from 2026-10-15 (SA6..SA8 V97, SA7+SA8 V53)
+CODE_SEG_HI = 0x06FFFF   # SA6..SA9 from 2026-10-15 (SA6..SA8 2026-09-29, SA7+SA8 2026-09-13)
 HEX_BASE = 0x030000          # OH166 RANGE start, as a file offset
 ISR_TABLE = 0x020000         # where the first-level table forwards to
 BADVEC_TRAP = 0x7F           # the trap hc_badvec_isr is generated on
@@ -344,7 +344,7 @@ BADVEC_TRAP = 0x7F           # the trap hc_badvec_isr is generated on
 # strides 0x2000, which is why a cell body must start at page+2 and stop
 # before page+0x1FFE.
 #
-# WHY THE LIMIT MOVED, V53. An AMD embedded erase PRE-PROGRAMS the whole sector
+# WHY THE LIMIT MOVED, 2026-09-13. An AMD embedded erase PRE-PROGRAMS the whole sector
 # to 0x00 before erasing it, so for the ~2 s an erase takes, every sampled word
 # in that sector is wrong. The board ties the 29F800's RESET pin (44-pin SO
 # pin 44) to RSTIN_FR, so SWRST_SM ABORTS an erase and leaves the sector
@@ -363,7 +363,7 @@ BADVEC_TRAP = 0x7F           # the trap hc_badvec_isr is generated on
 # code moved from SA17 down to SA7.
 BOOTSUM_R1_LIMIT = 0x00810000   # header+0x30 / table+0x10, unchanged
 BOOTSUM_R2_START = 0x0081FFFE   # header+0x34 / table+0x14, unchanged
-BOOTSUM_R2_LIMIT = 0x0086FFFF   # header+0x14  <- V53 moved this, and only this
+BOOTSUM_R2_LIMIT = 0x0086FFFF   # header+0x14  <- 2026-09-13 moved this, and only this
 #                                 (0x85FFFF until 2026-10-15: SA9 is code now)
 CAL_SECTOR = None               # retired: the append-only store replaced it
 
@@ -631,7 +631,7 @@ def first_level_map(contract: bytes) -> dict:
             # E2BA==0x88 the stub's instruction at +12 forwards to this
             # trap's application slot; otherwise it executes SRST.  Treating
             # every segment-0 target as unreachable incorrectly reported the
-            # physically observed V48 NMI handler as impossible.
+            # physically observed 2026-09-06 NMI handler as impossible.
             j = contract[off + 12:off + 16]
             if (len(j) == 4 and j[0] == 0xFA and j[1] == 0x82
                     and (j[2] | (j[3] << 8)) == slot * 4):
@@ -664,12 +664,12 @@ LINK_WARNING_ALLOWED = re.compile(
     r"WARNING\s+L14:\s*INCOMPATIBLE MEMORY MODEL\s*"
     r"MODULE:\s*\S*(?:hcvec_me711\.obj\s*\(HCVEC_ME711\)"
     r"|hcio711\.obj\s*\(HCIO711\)"
-    # V81: the cold setup modules, FAR through hcfarbridge.h
+    # 2026-09-25: the cold setup modules, FAR through hcfarbridge.h
     r"|hc_validation\.obj\s*\(HC_VALIDATION\)"
     r"|hc_config_manager\.obj\s*\(HC_CONFIG_MANAGER\)"
     r"|hc_route\.obj\s*\(HC_ROUTE\)"
     r"|hcbench\.obj\s*\(HCBENCH\)"
-    # V93: the ETB calibration / autotune
+    # 2026-09-28: the ETB calibration / autotune
     r"|hcdiag711\.obj\s*\(HCDIAG711\)"
     r"|hcetbcal\.obj\s*\(HCETBCAL\)"
     r"|hcdbwmotor711\.obj\s*\(HCDBWMOTOR711\)"
@@ -683,25 +683,25 @@ LINK_WARNING_ALLOWED = re.compile(
     r"|hcroutes711\.obj\s*\(HCROUTES711\)"
     r"|hcnvm_rt711\.obj\s*\(HCNVM_RT711\)"   # 2026-11-04: relocated flash routines
     r"|hcload711\.obj\s*\(HCLOAD711\)"
-    # V94: the VAG/KWP vehicle entry
+    # 2026-09-28: the VAG/KWP vehicle entry
     r"|hckline\.obj\s*\(HCKLINE\)"
     r"|hckwp_me711\.obj\s*\(HCKWP_ME711\)"
-    # V96: the wideband core
+    # 2026-09-28: the wideband core
     r"|hcwb\.obj\s*\(HCWB\)"
-    # V97: the cam pattern core
+    # 2026-09-29: the cam pattern core
     r"|hccam\.obj\s*\(HCCAM\)"
-    # V97: boost control
+    # 2026-09-29: boost control
     r"|hcldr\.obj\s*\(HCLDR\)"
     r"|hcboost711\.obj\s*\(HCBOOST711\)"
-    # V97: idle speed control
+    # 2026-09-29: idle speed control
     r"|hcidle\.obj\s*\(HCIDLE\)"
     r"|hcidle711\.obj\s*\(HCIDLE711\)"
     # 2026-10-14: fan, A/C, programmable outputs, oil pressure
     r"|hcaux711\.obj\s*\(HCAUX711\)"
-    # V97: trouble codes
+    # 2026-09-29: trouble codes
     r"|hcdtc\.obj\s*\(HCDTC\)"
     r"|hcdtc711\.obj\s*\(HCDTC711\)"
-    # V97: engine protection
+    # 2026-09-29: engine protection
     r"|hclimp\.obj\s*\(HCLIMP\)"
     r"|hclimp711\.obj\s*\(HCLIMP711\)"
     # 2026-11-03: the Ignitron-study functions
@@ -712,26 +712,26 @@ LINK_WARNING_ALLOWED = re.compile(
     r"|hcvss711\.obj\s*\(HCVSS711\)"
     # 2026-11-03: NCODE relief (the DC release reserve)
     r"|hcasicframe\.obj\s*\(HCASICFRAME\)"
-    # V97: NCODE relief for the sequential scheduler
+    # 2026-09-29: NCODE relief for the sequential scheduler
     r"|hcfuelpump\.obj\s*\(HCFUELPUMP\)"
     r"|hcmainrelay\.obj\s*\(HCMAINRELAY\)"
-    # V97: transient fuel
+    # 2026-09-29: transient fuel
     r"|hctrans\.obj\s*\(HCTRANS\)"
     r"|hctrans711\.obj\s*\(HCTRANS711\)"
     r"|hccel\.obj\s*\(HCCEL\)"
-    # V97: knock control
+    # 2026-09-29: knock control
     r"|hcknock\.obj\s*\(HCKNOCK\)"
     r"|hcknock711\.obj\s*\(HCKNOCK711\)"
-    # V97: cam phase control
+    # 2026-09-29: cam phase control
     r"|hcvvt\.obj\s*\(HCVVT\)"
     r"|hcvvt711\.obj\s*\(HCVVT711\)"
     r"|hcigncorr711\.obj\s*\(HCIGNCORR711\)"
-    # V98: the engine-control layer
+    # 2026-10-01: the engine-control layer
     r"|hcengctl711\.obj\s*\(HCENGCTL711\)"
-    # V99: the engine event ring
+    # 2026-10-02: the engine event ring
     r"|hcevlog711\.obj\s*\(HCEVLOG711\)"
     r"|hc_presets\.obj\s*\(HC_PRESETS\)"
-    # V98r2: the pin descriptor queries (cold; NCODE relief)
+    # 2026-10-02: the pin descriptor queries (cold; NCODE relief)
     r"|hc_pin_descriptor\.obj\s*\(HC_PIN_DESCRIPTOR\))\s*"
     r"MODEL:\s*MEDIUM", re.I)
 
@@ -768,7 +768,7 @@ def check_link_warnings(out: str) -> None:
             "\n\nOnly 'WARNING L14 INCOMPATIBLE MEMORY MODEL' for "
             "HCVEC_ME711/MEDIUM is expected. An L5 here means a code class "
             "overflowed - see docs/firmware/design/ME711_CODE_SPACE.md section 1.")
-    # V79: hcio711.c is the SECOND deliberate MEDIUM module (FCODE); V81 adds
+    # 2026-09-25: hcio711.c is the SECOND deliberate MEDIUM module (FCODE); 2026-09-25 adds
     # the four cold setup modules (hcfarbridge.h). Exactly these six.
     if seen_allowed != len(MEDIUM_MODULES):
         raise SystemExit(
@@ -979,13 +979,13 @@ def main() -> int:
                 # the 2.7T's C167CR: the K-line session is far (hckline.h
                 # HCKL_FAR), and the engine/HAL values live in the XRAM
                 # (hcsafety.h) - every macro empty for the Porsche
-                HC_KLDEF="DEFINE(HCKLINE_NO_115200, HCKL_FAR=far)" if IS_C4 else "",
+                HC_KLDEF="DEFINE(HCKLINE_NO_115200, HCKL_FAR=far, HCKLINE_EXT)" if IS_C4 else "DEFINE(HCKLINE_EXT)",
                 HC_C4X="RENAMECLASS(NDATA0=XNDATA0)" if IS_C4 else "",
                 # ONE DEFINE per command line: C166 keeps only the LAST
                 # DEFINE directive (a second one dropped HC_FAR_BRIDGE and
                 # hckwp_me711.c called near code without its thunks)
-                HC_KWPDEF=("DEFINE(HC_FAR_BRIDGE, HCKLINE_NO_115200, HCKL_FAR=far)"
-                           if IS_C4 else "DEFINE(HC_FAR_BRIDGE)"),
+                HC_KWPDEF=("DEFINE(HC_FAR_BRIDGE, HCKLINE_NO_115200, HCKL_FAR=far, HCKLINE_EXT)"
+                           if IS_C4 else "DEFINE(HC_FAR_BRIDGE, HCKLINE_EXT)"),
                 HC_LNP=("%s\\linker.lnp" % BOARD["bld"]) if (OWN_BLD or UPDATER)
                 else "linker_me711.lnp")
     code, out = run(["cmd", "/c", str(TARGET_DIR / "build_me711.bat")],
@@ -1020,7 +1020,7 @@ def main() -> int:
             f"hc_asic_start_service={asic_start_addr}. Check "
             "TGT_ASIC_ISOLATED in hctarget.h.")
 
-    # And the safety half: common engine maths is expected in V20, but every
+    # And the safety half: common engine maths is expected in 2026-08, but every
     # real-time actuator backend must still be absent entirely.
     for danger in ("hcinj_service", "hcign_service", "hcdbw_service",
                    "hcboost_service"):
@@ -1031,7 +1031,7 @@ def main() -> int:
 
     # ---- THE TUNERSTUDIO CONTRACT, checked BEFORE anything is written ----
     #
-    # ON THE BENCH, 2026-09-02, the frozen V29 image connected, answered its
+    # ON THE BENCH, 2026-09-02, the frozen 2026-09-02 image connected, answered its
     # signature, read its calibration page, and then oscillated Online/Offline
     # once a second forever. TunerStudio said, every time:
     #
@@ -1041,7 +1041,7 @@ def main() -> int:
     # ochBlockSize - 256. The .ini that was open said 372 and asked for 116;
     # the image that was flashed had TGT_OCH_SIZE 368 and hcts.c clamps to
     # what it has, so it answered 112. TGT_OCH_SIZE had gone 368 -> 372 in
-    # ad722ac, AFTER V29 was frozen at 6107efa, and the repo's live .ini is
+    # ad722ac, AFTER 2026-09-02 was frozen at 6107efa, and the repo's live .ini is
     # regenerated by every build while a frozen binary is not.
     #
     # Neither artefact was wrong on its own - the frozen pair is consistent at
@@ -1072,7 +1072,7 @@ def main() -> int:
                 f"the last chunk and receive {_och - 256}, then drop and "
                 f"reconnect forever - the V29 bench failure of 2026-09-02. "
                 "Regenerate it: py tools/tuning/gen_ts_ini_me711.py")
-    # The identity has to name the build. V29 shipped saying "V28 TRIGGER COMM"
+    # The identity has to name the build. 2026-09-02 shipped saying "2026-09-01 TRIGGER COMM"
     # and a real hardware log recorded the wrong build against a real result.
     # Since v1.2 the file name carries no version: the text must carry one,
     # its build id says which build it is.
@@ -1084,8 +1084,8 @@ def main() -> int:
     #
     # TunerStudio's ONLY guard against an .ini that describes a different page
     # is the signature string. It was the frozen literal "rusEFI Hanicore v1"
-    # from V21 to V59 while the layout moved five times, so the V48 .ini loads
-    # against V59 firmware with every field above offset 2539 eight bytes out
+    # from 2026-08 to 2026-09-15 while the layout moved five times, so the 2026-09-06 .ini loads
+    # against 2026-09-15 firmware with every field above offset 2539 eight bytes out
     # of step - which is how a Burn came to be refused for an unassigned
     # pinCrank the tuner's own Trigger dialog showed as assigned. See
     # hctarget.h's TGT_SIGNATURE and the bench records
@@ -1280,7 +1280,7 @@ def main() -> int:
 
     # ---- 7. the persistence store ships BLANK --------------------------
     # Every cell 0xFF, so the first boot reads EMPTY rather than a failed burn.
-    # From V53 it lies ABOVE the bootrom page record, so nothing here is
+    # From 2026-09-13 it lies ABOVE the bootrom page record, so nothing here is
     # sampled and an interrupted erase costs a retry, not the ECU.
     img[NVM_LO:NVM_HI + 1] = bytes([0xFF]) * (NVM_HI - NVM_LO + 1)
     print(f"persistence store 0x{NVM_LO:06X}-0x{NVM_HI:06X} left blank "
@@ -1295,7 +1295,7 @@ def main() -> int:
     put16(img, HEADER + 0, entry_off)
     put16(img, HEADER + 2, entry_seg)
     # THE COVERAGE FIELDS GO IN BEFORE THE SUM IS TAKEN, because the sum is
-    # computed FROM them. header+0x14 is the only one V53 moves; the other two
+    # computed FROM them. header+0x14 is the only one 2026-09-13 moves; the other two
     # are written anyway so the image states its whole contract explicitly
     # rather than inheriting two thirds of it from the donor.
     put32(img, HEADER + 0x14, BOOTSUM_R2_LIMIT)
@@ -1391,15 +1391,15 @@ def main() -> int:
     # the condition worth refusing. The first version of this message claimed
     # the NEW image was identical, which was not what it had looked at.
     # AND IT LOOKS IN release/ AS WELL AS archive/, BECAUSE IT DID NOT, AND
-    # THAT COST V64 ON 2026-09-17.
+    # THAT COST 2026-09-16 ON 2026-09-17.
     #
-    # Every frozen image this project has - V62, V63, V64 - is frozen in
+    # Every frozen image this project has - 2026-09-16, 2026-09-16, 2026-09-16 - is frozen in
     # release/Porsche_ME711_V6x_*/, not in archive/. The guard only globbed
-    # archive/, so building while me711_image.py still named the V64 stem
+    # archive/, so building while me711_image.py still named the 2026-09-16 stem
     # rewrote bins/hanicore/HaniCore_ME711_v64_hot_path.bin in place and said
     # nothing. Nothing downstream would have said anything either: the
     # vector diary's negative control and me711_plan_cost_proof's before/after
-    # BOTH resolve V64 through HANICORE_ME711_STEM, so they would have
+    # BOTH resolve 2026-09-16 through HANICORE_ME711_STEM, so they would have
     # compared the new image against itself and passed. A gate that compares a
     # thing to itself is the failure mode the project rules gate rules are about.
     if OUT_BIN.exists():
@@ -1534,17 +1534,17 @@ def main() -> int:
         "target": BOARD["target"],
         "board": BOARD_NAME,
         # DERIVED FROM THE STEM, NEVER TYPED - and this line was typed until
-        # V61. me711_image.py maps STEM -> build name in one table and every
+        # 2026-09-16. me711_image.py maps STEM -> build name in one table and every
         # other output path already comes from it, so a literal here is a
         # SECOND authority for the same fact. It had gone stale exactly as the
-        # comment below predicts: the V61 build wrote "V60_BURN_REFUSAL" into
+        # comment below predicts: the 2026-09-16 build wrote "V60_BURN_REFUSAL" into
         # its own manifest, and the "not typed" print at the end of main()
         # faithfully read it back, so the build announced the wrong identity
         # through the one line that exists to stop that.
         "build": ("ME75_BFB_DEV" if IS_BFB else "ME75_DC_DEV" if IS_DC else "ME71_27T_DEV" if IS_C4 else "ME711_4F_DEV"
                   if IS_4F else _IMG.EXPECTED_BUILD),
         # READ FROM hctarget.h, NEVER RETYPED. This line held the literal
-        # "HaniCore V28 TRIGGER COMM" while the header had moved on, and TWO
+        # "HaniCore 2026-09-01 TRIGGER COMM" while the header had moved on, and TWO
         # gates - validate_me711_image and me711_boot_test - take the string
         # they expect from this manifest. So a stale copy here does not just
         # mislabel the build: it teaches the gates to demand the wrong string
@@ -1895,8 +1895,8 @@ def main() -> int:
             raise RuntimeError("Linked resource/stack gate failed: " + gate
                                + "\n" + result.stderr)
     # DERIVED FROM THE MANIFEST THIS BUILD JUST WROTE, not typed. This
-    # line said "V37_RAM_PROBE" while the build produced a V38 image -
-    # the same drift that once had a V29 binary announce itself as V28
+    # line said "V37_RAM_PROBE" while the build produced a 2026-09-06 image -
+    # the same drift that once had a 2026-09-02 binary announce itself as 2026-09-01
     # in a real hardware log.
     # THE RELEASE NAMES (owner, 2026-11-02): HaniCore_<board>_<part>_<build
     # id>.bin + the board's .ini under the same name, in bins/release/.

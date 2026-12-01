@@ -27,13 +27,18 @@ MUTANTS = {
     "boot_order": ("{ 0x02u, 0x00u }, { 0x26u, 0x4Au }",
                    "{ 0x02u, 0x20u }, { 0x26u, 0x4Au }"),
     # no periodic refresh: a lost bus write would never heal
-    "no_refresh": ("        i = c->cur;\n        c->cur = (unsigned char)((c->cur + 1u) % HCCC650_N_SH);",
+    "no_refresh": ("        i = c->cur;\n        c->cur = (unsigned char)((c->cur + 1u) & (HCCC650_N_SH - 1u));",
                    "        i = 0u;"),
+    # the knock sensor select not followed: the refresh writes reg 0x30 = 0
+    # and switches the knock sensor back within 8 ms (2026-11-29)
+    "kn30_ignored": ("(hccc650_kn30 & 0x30u)", "0u"),
+    # the band request written whole: a gain/junk lands in the test mux
+    "kn34_test_bits": ("(0x80u | (hccc650_kn34 & 0x0Fu))", "(0x80u | hccc650_kn34)"),
 }
 
 
 def mutant_fails(cc, env, name, old, new) -> bool:
-    mutant = Path(tempfile.gettempdir()) / ("hccc650_mutant_%s.c" % name)
+    mutant = H.TMP / ("hccc650_mutant_%s.c" % name)
     src = SOURCE.read_text()
     assert src.count(old) == 1, "mutation point moved - update the control: %s" % name
     mutant.write_text(src.replace(old, new))

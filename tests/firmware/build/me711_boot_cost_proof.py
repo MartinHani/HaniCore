@@ -14,7 +14,7 @@ firmware does before it first talks to the ASIC - and that is where a
 regression hid:
 
     V27A   first ASIC exchange at step 1 270 901
-    V29    first ASIC exchange at step 1 340 488     (+69 587, about 27 ms)
+    2026-09-02    first ASIC exchange at step 1 340 488     (+69 587, about 27 ms)
 
 The cause was a 4096-byte DESIRED-image copy written straight into
 hc_cfg_mgr_init(). It was correct, it was cheap-looking, and it pushed the
@@ -106,7 +106,7 @@ def measure(img_path, map_path, limit=4_000_000):
     if tx is None or tick is None:
         raise SystemExit(f"{map_path.name}: no hc_asic_start_tx / hc_tick_ms")
     # THE STORE SCAN IS MEASURED SEPARATELY, and that is the point of these
-    # two symbols. Boot stopped being one quantity at V39: the append-only
+    # two symbols. Boot stopped being one quantity at 2026-09-06: the append-only
     # calibration store is scanned before the supervision link comes up -
     # sixteen cells, and a BLANK one has its whole 8188-byte body read,
     # because "usable as a target" means "completely erased" - which is over a
@@ -121,7 +121,7 @@ def measure(img_path, map_path, limit=4_000_000):
     cfg_pc = sym.get("hc_cfg_mgr_init")
     mem = S.Mem(img_path.read_bytes())
     mem._cbank = bytearray(0x10000)
-    # THE ENTRY SEGMENT IS DERIVED. It was the literal 0x8E, which V53's move
+    # THE ENTRY SEGMENT IS DERIVED. It was the literal 0x8E, which 2026-09-13's move
     # of the code sector to SA7 made wrong - and wrong in the quiet way: the
     # CPU would have started executing blank flash rather than ?C_STARTUP.
     # The ROMSYS header names the entry the boot block jumps through, and the
@@ -219,7 +219,7 @@ def main() -> int:
     # AND THE STORE SCAN, ON ITS OWN TERMS AND WITH ITS OWN EVIDENCE.
     #
     # It is a deliberate cost of a fixed size: sixteen cells of 8188 bytes,
-    # every blank one read to the end. It is also PHYSICALLY VALIDATED - V39
+    # every blank one read to the end. It is also PHYSICALLY VALIDATED - 2026-09-06
     # carries this exact scan, was flashed to the real ECU, booted, connected
     # and committed two calibrations (cells 0 and 1, generations 1 and 2,
     # BOOTSUM 0x00E303CF matching a full 1 MiB bootmode readback). So this

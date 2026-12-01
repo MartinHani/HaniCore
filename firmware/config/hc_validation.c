@@ -165,7 +165,7 @@ typedef char hc_val_assert_claims[
  * derived reserve. hc_validate() is not reentrant - it runs
  * from the main loop and boot, and nothing under its yield validates - so one
  * list serves every call. This module is compiled RENAMECLASS(NDATA0=XNDATA0),
- * so it lands in the on-chip XRAM (1 KB free at V82) and costs no near RAM. */
+ * so it lands in the on-chip XRAM (1 KB free at 2026-09-25) and costs no near RAM. */
 #ifdef TGT_RAM_VALCLAIMS
 /* IN THE EXTERNAL SRAM where the target provides a region. The
    list is scratch rebuilt on every call (n = 0 below), so battery-backed
@@ -218,7 +218,7 @@ static unsigned int axis_ok(unsigned int off, unsigned int n)
     /* ONE word read per element after the first. The axes are ~240 of
        the page's words, read through rd8 twice each (a call, the yield
        counter, the config manager's seed check) - the bulk of an apply's
-       validation once V98 added six axes (me711_config_state_test budget).
+       validation once 2026-10-01 added six axes (me711_config_state_test budget).
        An axis is at most 16 words, far inside one yield interval - but the
        rd8 cadence no longer reaches the axes, so each axis yields once
        (tick-gated: a call, real work once a millisecond;
@@ -351,7 +351,7 @@ static unsigned int check_trigger(void)
  * Hall cam a 1.8T arrives with - is unambiguous.
  *
  * So this now asks the same question the runtime asks, in the same terms. */
-/* V97 PATTERN (camPhaseMode 2): the answer engine/hccam.c gives the runtime -
+/* 2026-09-29 PATTERN (camPhaseMode 2): the answer engine/hccam.c gives the runtime -
    hccam_check() runs the same hccam_init() on a scratch - for the cam on
    input `bank` (0 = cam 1). 0 unusable, 1 cannot decide the half, 2 does. */
 static unsigned char pattern_check(unsigned char bank)
@@ -435,7 +435,7 @@ static unsigned int check_strategy(unsigned int n_cyl)
        after cylinder-1 TDC, stored as s16 - and only -359.9..+359.9 is one.
        Compared as the stored word so the test means the same on the 16-bit
        target and a 32-bit host: 3600..61936 is +360.0..-360.0 and beyond.
-       (V96's trigOffsetX10 allowed 0..719.9; the migration converts it.) */
+       (2026-09-28's trigOffsetX10 allowed 0..719.9; the migration converts it.) */
     if (trig > 3599u && trig < 61937u) {
         bad(CFG_U_TRIG_ANGLE_X10);
         f |= HC_VAL_FAULT_SYNC;
@@ -488,13 +488,13 @@ static unsigned int check_strategy(unsigned int n_cyl)
             bad(CFG_CAM_ENABLE);
             f |= HC_VAL_FAULT_SYNC;
         } else if (rd8(CFG_U_CAM_PHASE_MODE) == 1u) {
-            /* V92 LEVEL: the check angle must be inside the cycle. */
+            /* 2026-09-27 LEVEL: the check angle must be inside the cycle. */
             if (rd16(CFG_U_CAM_PHASE_ANGLE_X10) >= 7200u) {
                 bad(CFG_U_CAM_PHASE_ANGLE_X10);
                 f |= HC_VAL_FAULT_SYNC;
             }
         } else if (rd8(CFG_U_CAM_PHASE_MODE) == 2u) {
-            /* V97 PATTERN: every cam the mode names must be a usable pattern,
+            /* 2026-09-29 PATTERN: every cam the mode names must be a usable pattern,
                and at least one of them must decide the half. The field named
                is the wheel - or the tolerance, when the wheel is known but the
                tolerance leaves no room below its closest teeth. */
@@ -581,7 +581,7 @@ static unsigned int check_dbw(void)
      * capacitor. Below 1 kHz the charge pump's hold time, not the switch,
      * becomes the limit; above 10 kHz the part is out of rating the moment the
      * rail leaves 8 V, and 20 kHz is already physically refuted on this car
-     * (V92: Auto Calibrate at 50 % duty produced "two very small twitches"
+     * (2026-09-27: Auto Calibrate at 50 % duty produced "two very small twitches"
      * because the high side cannot enhance its gate at that rate). PP2 also
      * has to hold the period: 40 MHz / 65536 = 611 Hz is the register floor,
      * so 1 kHz clears it with room. */
@@ -839,7 +839,7 @@ unsigned int hc_validate(unsigned char src)
 
     /* 3. Per-cylinder TDC angles: in range, and distinct. Two cylinders at the
           same angle is a configuration in which one of them never fires.
-          V98: a NAMED FIRING ORDER places the cylinders itself (the
+          2026-10-01: a NAMED FIRING ORDER places the cylinders itself (the
           scheduler ignores the angles then) and must name exactly as many
           cylinders as the engine has (rusEFI CUSTOM_OBD_WRONG_FIRING_ORDER). */
 #if defined(TGT_ENGINE_RUNTIME)
@@ -908,7 +908,7 @@ unsigned int hc_validate(unsigned char src)
          * says what this board actually wired to an edge-capture resource. Those
          * are different questions and only the second one can be honoured.
          *
-         * Before V62 the capture was compiled to CC15/CC8/CC9 whatever the page
+         * Before 2026-09-16 the capture was compiled to CC15/CC8/CC9 whatever the page
          * said, so a crank pin on a cavity with FREQ_IN and no capture unit
          * VALIDATED and the ECU went on reading the old wire. Now the binding is
          * real, so an unroutable cavity has to be REFUSED rather than silently
@@ -1003,7 +1003,7 @@ unsigned int hc_validate(unsigned char src)
             CFG_U_PIN_FUEL_PUMP, CFG_U_PIN_BOOST,
             CFG_U_PIN_TACHO,
             CFG_U_PIN_CAM1_SOL, CFG_U_PIN_CAM2_SOL,
-            CFG_U_PIN_MIL                 /* V97 */
+            CFG_U_PIN_MIL                 /* 2026-09-29 */
         };
         static const unsigned int out_need[] = {
             HC_PINCAP_RELAY_OUT, HC_PINCAP_PWM_OUT,
@@ -1074,7 +1074,7 @@ unsigned int hc_validate(unsigned char src)
     }
 
 #if defined(TGT_ENGINE_RUNTIME)
-    /* 7b. V98: the fuel load strategy, and the motorsport switches - a switch
+    /* 7b. 2026-10-01: the fuel load strategy, and the motorsport switches - a switch
            must be on a cavity the HAL can READ (hc_hal_din), and it owns its
            cavity like any other function. */
     if (rd8(CAL_LOAD_SOURCE) > CAL_LOAD_ALPHAN) {
@@ -1246,7 +1246,7 @@ unsigned int hc_validate(unsigned char src)
     f |= axis_ok(CAL_BOOST_CLT_AX, 8u);
     f |= axis_ok(CAL_BOOST_IAT_AX, 8u);
 #if defined(TGT_ENGINE_RUNTIME)
-    f |= axis_ok(CFG_U_LAM_RPM_AX, CAL_AXIS_N);         /* V98 */
+    f |= axis_ok(CFG_U_LAM_RPM_AX, CAL_AXIS_N);         /* 2026-10-01 */
     f |= axis_ok(CFG_U_LAM_LOAD_AX, CAL_AXIS_N);
     /* only the axes of a table the configuration reads: the apply is
        budgeted (me711_config_state_test), and pure alpha-N never reads

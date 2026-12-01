@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linked-image and boundary gate for V48 Architecture-D live Burn.
+"""Linked-image and boundary gate for 2026-09-06 Architecture-D live Burn.
 
 This is intentionally a release gate, not a simulator of an AM29 or a C167.
 It binds the final source policy to the final M66 and BIN: PEC timing/count
@@ -75,7 +75,7 @@ def protected_calls_bytes() -> bytes:
 
 
 def tooth_horizon_us(rpm: int) -> int:
-    """V48's integer model at the instant after a clean 60-2 tooth."""
+    """2026-09-06's integer model at the instant after a clean 60-2 tooth."""
     if rpm == 0:
         return 0xFFFF
     # T1 ticks: 1.25 MHz / (60 teeth/rev * rpm/60) = 1,250,000/rpm.
@@ -89,10 +89,10 @@ def main() -> int:
     word = macro("TGT_LIVE_PEC_WORD_FLOOR_US")
     min_words = (guard // word) + 2
     # THE 499.2 kHz PREMISE IS REFUTED, AND THIS GATE NO LONGER RESTATES IT.
-    # V48 justified a 32-us PEC word from an SSC clock of 499.2 kHz.  SSCBR is
+    # 2026-09-06 justified a 32-us PEC word from an SSC clock of 499.2 kHz.  SSCBR is
     # 0x13 and the configured CPU clock is TGT_FCPU_HZ, so the baud rate is
-    # f/(2*(SSCBR+1)) = 1 MHz and a 16-bit word is 16 us, not 32.  V49
-    # deliberately keeps V48's admission decision so one physical replay can
+    # f/(2*(SSCBR+1)) = 1 MHz and a 16-bit word is 16 us, not 32.  2026-09-11
+    # deliberately keeps 2026-09-06's admission decision so one physical replay can
     # measure whether it mattered - so what this gate must prove is that the
     # BEHAVIOUR is unchanged and the JUSTIFICATION has been retracted in
     # writing.  The arithmetic below is therefore run on the corrected model.
@@ -124,9 +124,9 @@ def main() -> int:
     check("35 counts is unsafe at the earliest terminal boundary",
           (min_words - 2) * exact_word_us < guard)
     # AND SO IS 36, ON THE CORRECTED CLOCK.  35 word-times at 16 us is 560 us
-    # against a 1100 us guard, so V48's admission can let a PEC transfer reach
+    # against a 1100 us guard, so 2026-09-06's admission can let a PEC transfer reach
     # its terminal ordinary request INSIDE the protected writer window.  This
-    # is an OPEN, DELIBERATELY UNFIXED defect: V49 measures it rather than
+    # is an OPEN, DELIBERATELY UNFIXED defect: 2026-09-11 measures it rather than
     # changing it, because changing it in the same build would change the
     # experiment.  The retained PEC endpoints and the request-loss mask are
     # what the physical replay reads.  If a later build corrects the
@@ -137,20 +137,20 @@ def main() -> int:
           and "Retained unchanged in" in TGT)
     check("both PEC0 and PEC4 independently reject one count below minimum",
           "tx_left < min_pec_words || rx_left < min_pec_words" in SRC)
-    # V50: the mask is now IE-only. "SSCEIC = 0;" would clear xxIR too,
-    # which is the defect the V49 Burn physically proved.
+    # 2026-09-12: the mask is now IE-only. "SSCEIC = 0;" would clear xxIR too,
+    # which is the defect the 2026-09-11 Burn physically proved.
     check("SSC error ordinary vector is always suppressed during busy",
           "HCNV_IE_OFF(SSCEIC);" in SRC)
-    # V51 SUPERSEDES THIS CHECK, and the supersession is the point.
+    # 2026-09-12 SUPERSEDES THIS CHECK, and the supersession is the point.
     #
-    # It used to require the literal (SSCEN && (SSCCON & 0x0F00)) - V48's fix
+    # It used to require the literal (SSCEN && (SSCCON & 0x0F00)) - 2026-09-06's fix
     # for the DISABLED case, where 0x461F's bits 8..11 are error ENABLES and
-    # V47 had read them as errors.  The reasoning was right and the rule was
+    # 2026-09-06 had read them as errors.  The reasoning was right and the rule was
     # still wrong: in OPERATING mode those bits are the error STATUS flags
     # SSCTE/RE/PE/BE, C167CR UM V3.1 section 12.7 says software must clear
     # them, and nothing in this firmware does - SSCEIC is left with
     # SSCEIE = 0, so hc_ssc_err_isr() never runs.  The writer's own 116 us
-    # mask sets SSCRE, and from then on every window was refused.  V50
+    # mask sets SSCRE, and from then on every window was refused.  2026-09-12
     # physically programmed 36 of 2060 words with liveWindowsRejected = 4993.
     #
     # So the admission no longer reads those bits at all.  Asserted BOTH ways,
@@ -191,12 +191,12 @@ def main() -> int:
               for r, v in BURN_SOURCES))
     # The authoritative "never writes xxIR" check is NOT a source grep:
     # it is tests/firmware/persistence/me711_burn_ir_preserve_proof.py, which reads the opcodes
-    # of the FINAL LINKED IMAGE and carries the frozen V49 binary as its
+    # of the FINAL LINKED IMAGE and carries the frozen 2026-09-11 binary as its
     # negative control. Asserting it here as well would be a second,
     # weaker copy of the same claim.
     # WHY THIS IS NOT A PLAIN GREP FOR "xxIC = HC_IC" ANY MORE.
     #
-    # It used to be, and V62 walked straight through it. Capture arming became
+    # It used to be, and 2026-09-16 walked straight through it. Capture arming became
     # `CC15IC = role_ic(g_role[...])` - the interrupt word is still HC_IC, it
     # is just returned by a helper now - and the old regex, which demanded
     # HC_IC literally after the "=", stopped seeing ALL THREE capture channels.
@@ -310,16 +310,16 @@ def main() -> int:
     check("final machine code clears IEN only after SRAM RETS and register restore",
           live_call >= 0 and BIN[after:after + 2] == b"\xBE\x88")
 
-    # A mutation control proves this gate is sensitive to the physical V47
+    # A mutation control proves this gate is sensitive to the physical 2026-09-06
     # defect: deleting only the R12 save makes the exact bridge check fail.
     mutated = bytearray(BIN)
     mutated[start + 22:start + 24] = b"\xCC\x00"
     check("negative control detects a missing R12 preservation pair",
           mutated[start:start + len(protected)] != protected)
 
-    # The physical signature at cursor 22.  In V47 the writer returned with
+    # The physical signature at cursor 22.  In 2026-09-06 the writer returned with
     # R12=CB_POS, so post-call stores used 0x38:001A for L_OWNER instead of
-    # 0x38:6874.  The linked V48 wrapper preserves the real base and its boot
+    # 0x38:6874.  The linked 2026-09-06 wrapper preserves the real base and its boot
     # path also clears a retained transient owner after any unrelated reset.
     cursor = 22
     v47_wrong_owner = 0x380000 + cursor + 4

@@ -1,5 +1,5 @@
 /*
- * hcevlog711.h - V99: the engine event ring + lambda dynamics (FAR code,
+ * hcevlog711.h - 2026-10-02: the engine event ring + lambda dynamics (FAR code,
  * hcevlog711.c). Event records are exported after the boot history in the
  * extended output-channel window (TGT_EV_EXPORT_BYTES); the vehicle test
  * tool (tools/me711_vehicle_test.py) decodes them by these numbers.

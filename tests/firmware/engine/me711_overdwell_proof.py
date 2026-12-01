@@ -4,11 +4,11 @@ me711_overdwell_proof.py - the maximum-dwell watch on a RUNNING engine, on
 the LINKED image (c167sim), measured at the coil pins.
 
     py tests\firmware\engine\me711_overdwell_proof.py               the image me711_image names
-    py tests\firmware\engine\me711_overdwell_proof.py --control     must FAIL: V98r2's policy
+    py tests\firmware\engine\me711_overdwell_proof.py --control     must FAIL: 2026-10-02's policy
                                                     (latch on the FIRST overdwell)
                                                     put back on this image
 
-THE CAR (2026-10-02, V98r2 on the AWT): "when the throttle is opened more
+THE CAR (2026-10-02, 2026-10-02 on the AWT): "when the throttle is opened more
 sharply and the rpm rises, the engine begins dying as if the ignition were
 being cut". The chain this gate reproduces:
 
@@ -17,7 +17,7 @@ being cut". The chain this gate reproduces:
   * a coil whose dwell already started is released at the NEW (later) spark
     angle, so its charge lasts dwell + the retard's time - at 1500 rpm 25 deg
     is 2.8 ms on a 2.7 ms dwell, beyond the 1.5 x dwell watch (4.05 ms);
-  * the watch released it (correct - rusEFI auto-fires there) and V91..V98
+  * the watch released it (correct - rusEFI auto-fires there) and 2026-09-27..2026-10-01
     then LATCHED that coil OFF until the next sync loss (hc_ign_ovd_latch):
     every coil that charged across the step went dead, and only a stall
     (the cancel) brought it back.
@@ -30,10 +30,10 @@ CASES
       scheduler overdwells.
   O2b ONE overdwell (one spark edge lost): the executor's own MAXDWELL edge
       auto-fires once and afterwards EVERY coil keeps sparking - no latch
-      (V98r2 latches the coil OFF until the engine stalls - the control fails
+      (2026-10-02 latches the coil OFF until the engine stalls - the control fails
       here).
   O3  the protection that the latch exists for is kept: a coil whose spark
-      edge is missing on three charges in a row (the V89 class: spark events
+      edge is missing on three charges in a row (the 2026-09-26 class: spark events
       missing) is released each time and LATCHED after the third.
 
 THE MISSING SPARK (2026-10-25). Until the 2026-10-07 executor the task-
@@ -54,7 +54,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
 import hcpaths  # noqa: F401,E402  (puts every tools/ and tests/ module on sys.path)
 
-# The V98r2 image itself has no CC25 executor (no hc_dl_* symbols), so it
+# The 2026-10-02 image itself has no CC25 executor (no hc_dl_* symbols), so it
 # would fail on a missing symbol - vacuously. The control is its POLICY on
 # this image instead: every overdwell latches its coil at once.
 CONTROL = "--control" in sys.argv
@@ -98,7 +98,7 @@ class Rig(V.Rig):
         m.w16(PT.sym("hc_cfg_validation") & 0xFFFF, 0)
 
     def latch_first(self):
-        """--control: V91..V98's latch on the FIRST overdwell"""
+        """--control: 2026-09-27..2026-10-01's latch on the FIRST overdwell"""
         n = self.u("dry_sched_overdwell")
         if n != getattr(self, "ovd_seen", 0):
             self.ovd_seen = n
@@ -211,7 +211,7 @@ def main() -> int:
           "latch 0x%02X, sparks per coil in 8 revs %s (V98r2: the coil is "
           "dead until the engine stalls)" % (latch, s))
 
-    # O3: the V89 class - a coil commanded ON with no spark event after it
+    # O3: the 2026-09-26 class - a coil commanded ON with no spark event after it
     r.hide = 0x08                  # coil 4's bit (cylinder 4, slot 4)
     for _ in range(3):
         r.rev()

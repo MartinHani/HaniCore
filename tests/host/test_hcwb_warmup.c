@@ -1,14 +1,14 @@
 /*
- * test_hcwb_warmup.c - V100: the heater POLICY, the warm-up LIFETIME and the
+ * test_hcwb_warmup.c - 2026-10-03: the heater POLICY, the warm-up LIFETIME and the
  * open-cell / still-cold split (firmware/sensors/hcwb.c), gcc -std=c89.
  * Run by tools/test_hcwb_host.py.
  *
- * THE CAR (2026-10-02/03, V99 on the AWT,
+ * THE CAR (2026-10-02/03, 2026-10-02 on the AWT,
  * CARTEST_ANALYSIS.md B3/B4): lambdaValue was 0.000 in EVERY row of EVERY
  * session and stftBank1 never left 0, yet the sensor is healthy - twice it
  * reached Ri = 81.2 ohm with the heater closing its own loop. The cause was
  * lifetime, not hardware: publishing needs ~40 s of uninterrupted permission
- * (15 s dew + ~21 s ramp + 3 s of Ri inside the ready window) and V96..V99
+ * (15 s dew + ~21 s ramp + 3 s of Ri inside the ready window) and 2026-09-28..2026-10-02
  * both required the engine to be turning AND reset the machine to WAIT with
  * the heater OFF the instant that fell. The car's runs were 18..42 s with
  * 3..7 s gaps.

@@ -196,7 +196,7 @@ def part_one(img):
           "state=%d command=%d" % (st, cmd))
 
     # ---- key on: the bounded prime -------------------------------------
-    # V84: the permission is withheld FROM KEY-ON (see the HELD check below).
+    # 2026-09-25: the permission is withheld FROM KEY-ON (see the HELD check below).
     for nm in ("hc_dbw_allowed", "hc_ignition_allowed", "hc_injection_allowed"):
         p.rig.mem.w16(sym(nm) & 0xFFFF, 0)
     st, cmd, _ = p.service(1000, 1, 0, TRG_NO_SIGNAL, 0)
@@ -204,13 +204,13 @@ def part_one(img):
           st == fp_const("FP_PRIME") and cmd == 1,
           "state=%d command=%d" % (st, cmd))
 
-    # V75: THE PRIME IS THE CONFIGURED TIME AT THE PIN, so its timer starts
-    # when the HAL first PERMITS the output. V84: there is no page arm any
+    # 2026-09-16: THE PRIME IS THE CONFIGURED TIME AT THE PIN, so its timer starts
+    # when the HAL first PERMITS the output. 2026-09-25: there is no page arm any
     # more, so the rig WITHHOLDS THE PERMISSION explicitly - the ALWAYS-class
     # flag cleared, as an S5500 link loss, a refused page or a key-off does -
     # and the prime must be HELD - requested, refused, reason INHIBIT - and must
     # NOT quietly time out while nothing could reach the pin (that was the
-    # pre-V75 behaviour: a prime spent entirely while the output was not yet
+    # pre-2026-09-16 behaviour: a prime spent entirely while the output was not yet
     # permitted). The timed end, at eight configured durations with the page
     # armed, is me711_relay_pump_port_proof part B.
     st, cmd, rs = p.service(1000 + 30_000, 1, 0, TRG_NO_SIGNAL, 0)
@@ -297,7 +297,7 @@ def part_two():
     print("      the '!T' bytes the .ini sends: %s"
           % " ".join("%02X" % b for b in cmd))
 
-    # V84: no page arm. The refusal case is now an INVALID PAGE - the
+    # 2026-09-25: no page arm. The refusal case is now an INVALID PAGE - the
     # invariant that still stands between a button and a pin.
     r = BOP.run_case_subprocess(False, False, "cmdTestPump")
     check("invalid page: not one write to any output port",
@@ -321,13 +321,13 @@ def part_two():
           "results mean nothing")
     if r["writes"]:
         ports = sorted({nm for _pc, nm in r["writes"]})
-        # BOTH OF THESE CHANGED AT V63, AND NEITHER GOT WEAKER.
+        # BOTH OF THESE CHANGED AT 2026-09-16, AND NEITHER GOT WEAKER.
         #
-        # Until V63 hcbench.c was the ONLY code on this board that could write
+        # Until 2026-09-16 hcbench.c was the ONLY code on this board that could write
         # a port, so "every write is on P2" and "every write is inside
         # hcbench" were exact statements of "nothing else can drive a pin".
         #
-        # V63 gave the board an output back end. hc_hal_outputs_safe() now
+        # 2026-09-16 gave the board an output back end. hc_hal_outputs_safe() now
         # drives EVERY engine output to its inactive level and back to INPUT -
         # P2, P7 and P8 - and it runs at init and on every withdrawal of
         # arming. So a fuel-pump run legitimately writes DP7/P7 as well, from

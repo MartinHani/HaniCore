@@ -6,7 +6,7 @@ c167sim, over the real serial path (framed 'W' then framed '!E').
 
     py tests\firmware\config\me711_preset_gap_proof.py
 
-WHY. The preset apply (V86) is the heaviest single configuration pass this
+WHY. The preset apply (2026-09-26) is the heaviest single configuration pass this
 firmware runs: ~240 staged bytes, two whole-page validations and a full group
 apply in one main-loop call. Every part of it sits behind the tick-gated
 hcts_target_yield(), and this measures that it does, with the same 6.5 ms
@@ -75,7 +75,7 @@ def run(pre: list[bytes], expect: int, label: str) -> bool:
 
 
 def boot_poison() -> bool:
-    """V86 bench finding: OCH 764..775 are battery-backed SRAM and read 0xFF03
+    """2026-09-26 bench finding: OCH 764..775 are battery-backed SRAM and read 0xFF03
     at power-up on the real ECU. Pre-load a stale PENDING request for the 1.8T
     preset and a garbage verdict, boot the whole image, and require that the
     boot cleared them and applied NOTHING."""

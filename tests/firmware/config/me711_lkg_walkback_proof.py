@@ -5,14 +5,14 @@ me711_lkg_walkback_proof.py - a page that cannot RUN must not end the search.
     py tests\firmware\config\me711_lkg_walkback_proof.py
 
 WHAT THIS IS THE OTHER HALF OF. Two different questions get asked about a
-stored configuration on this ECU, and until V65 only one of them could make
+stored configuration on this ECU, and until 2026-09-16 only one of them could make
 the boot look further back:
 
     "are these bytes intact"     nvm_scan(), magic + commit marker + 2x CRC16.
                                  Has fallen to the next-newest record on a CRC
                                  failure since the store became append-only.
 
-    "can this configuration RUN" hc_validate(). V64 started asking it at boot -
+    "can this configuration RUN" hc_validate(). 2026-09-16 started asking it at boot -
                                  and when the answer was no, went straight to
                                  the COMPILED BOARD DEFAULT, skipping every
                                  older generation the store was keeping for

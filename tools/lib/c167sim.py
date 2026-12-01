@@ -81,10 +81,10 @@ IC_TRAP = {
     0xFF7E: 0x13,   # CC3IC
     0xFF82: 0x15,   # CC5IC   MEASURED
     0xFF84: 0x16,   # CC6IC   bench crank generator
-    0xF160: 0x30,   # CC16IC  V97 knock window MF (P8.0) - the OEM ME7.1.1's
+    0xF160: 0x30,   # CC16IC  2026-09-29 knock window MF (P8.0) - the OEM ME7.1.1's
                     #         own vector slot 0x30 (0x0200C0) JMPS to its
                     #         knock-window ISR 0x894C1C (the maintainer's design notes)
-    0xF18C: 0x37,   # CC23IC  injector EV4, P8.7 - the trap numbers here do
+    0xF18C: 0x45,   # CC30IC  (reg167.h) the 018DC tacho edge (2026-11-28; this row said CC23/0x37)
     0xF192: 0x3C,   # CC28IC  injector EV3, P7.4   NOT follow CAPCOM1's
     0xF194: 0x44,   # CC29IC  injector EV2, P7.5   0x10 + n. They come from the
     0xF196: 0x45,   # CC30IC  injector EV1, P7.6   M744 source and are
@@ -113,6 +113,7 @@ IC_TRAP = {
                     #         reg167.h gives to CC30IC (0xF18C) / XP-area words;
                     #         reg167.h: CC23IC 0xF16E, CC28IC 0xF178, CC29IC
                     #         0xF184, CC30IC 0xF18C - unused (software injectors)
+    0xF184: 0x44,   # CC29IC  (reg167.h) the throttle slot - SOFTWARE-set by T8 (2026-11-28)
     0xF19C: 0x47,   # S0TBIC  ASC0 transmit buffer empty (ME711 reply job, 2026-10-06)
     0xF17A: 0x3D,   # T7IC
     0xF17C: 0x3E,   # T8IC    MEASURED
@@ -142,7 +143,7 @@ TIMERS = {
 }
 TIMER_OVF_IC = {"T0": 0xFF9C, "T7": 0xF17A, "T8": 0xF17C}
 
-# CAPCOM RELOAD REGISTERS - MODELLED FROM V50 ON, AND THE OMISSION MATTERED.
+# CAPCOM RELOAD REGISTERS - MODELLED FROM 2026-09-12 ON, AND THE OMISSION MATTERED.
 #
 # [DS] C167CR Derivatives User's Manual V3.1 (2000-03), section 15, The
 # Capture/Compare Units:
@@ -152,13 +153,13 @@ TIMER_OVF_IC = {"T0": 0xFF9C, "T7": 0xF17A, "T8": 0xF17C}
 #
 # Unconditional - the CAPCOM timers have no reload-enable bit. This simulator
 # used to set the timer to 0 on overflow and ignore TxREL entirely, which was
-# harmless only because every HaniCore build up to V49 reloaded T8 in software
-# from inside hc_tick_isr(). V50 stops doing that and relies on the hardware
-# reload, so an unfixed simulator would model V50's 1 ms tick as a 52.4 ms one
+# harmless only because every HaniCore build up to 2026-09-11 reloaded T8 in software
+# from inside hc_tick_isr(). 2026-09-12 stops doing that and relies on the hardware
+# reload, so an unfixed simulator would model 2026-09-12's 1 ms tick as a 52.4 ms one
 # and every timing gate would report a phantom regression.
 #
 # tests/simulator/sim_capcom_reload_test.py is this behaviour's own regression, and it
-# fails against the pre-V50 model.
+# fails against the pre-2026-09-12 model.
 TIMER_REL = {"T0": 0xFE54, "T1": 0xFE56, "T7": 0xF054, "T8": 0xF056}
 
 # CAPCOM channels a harness can drive an edge on:
@@ -177,7 +178,7 @@ CC_CHAN = {
     # exactly why the injector code may never borrow the ignition scheduler's
     # arithmetic.
     25: (0xFE72, 0xF172, "T7"), # CC25, verified against the compiled reg167.h
-    16: (0xFE60, 0xF160, "T7"),    # P8.0  V97 knock window MF (compare)
+    16: (0xFE60, 0xF160, "T7"),    # P8.0  2026-09-29 knock window MF (compare)
     # CC19..CC23 and CC28..CC31: the register and IC addresses from Keil's
     # reg167.h (2026-11-04). The rows for 23/28/29/30 named 0xFEAE.. and
     # 0xF18C.. - other registers - and their CCM rows CCM6/0xFF2A instead of
@@ -249,10 +250,10 @@ class Mem:
         self.fl_programs = 0
         self.fetching = False
 
-        # ---------------------------------------- the sector erase, V53 ----
+        # ---------------------------------------- the sector erase, 2026-09-13 ----
         #
         # THE OLD MODEL ERASED A SECTOR INSTANTLY and set fl_busy to six reads.
-        # That is fine for a firmware that never erases, which is what V40..V52
+        # That is fine for a firmware that never erases, which is what 2026-09-06..2026-09-12
         # were, and useless for one that does: it could not exercise a single
         # slice, and it could not produce the state that actually matters,
         # which is a sector caught PART WAY through.
@@ -729,7 +730,7 @@ class CPU:
             if v > 0xFFFF:               # overflowed FFFFH -> 0000H
                 # UM section 15: reloaded from TxREL, unconditionally. A
                 # TxREL of 0 gives the old "wrap to zero" behaviour, so every
-                # pre-V50 build is unaffected by modelling this.
+                # pre-2026-09-12 build is unaffected by modelling this.
                 v = self._sget(TIMER_REL[name])
                 ic = TIMER_OVF_IC.get(name)
                 if ic is not None:
@@ -819,7 +820,7 @@ class CPU:
         timer, 1 picks the other one. CAPCOM1 chooses T0 or T1; CAPCOM2
         chooses T7 or T8.
 
-        MODELLED FROM V68 ON, AND THE OMISSION WOULD HAVE PRESENTED AS A
+        MODELLED FROM 2026-09-16 ON, AND THE OMISSION WOULD HAVE PRESENTED AS A
         FIRMWARE BUG. capture() has resolved this bit since the ME7.1.1
         decoder needed it; check_compares() did not, and read the timebase out
         of CC_CHAN's declaration instead. Every compare this simulator has ever
@@ -860,7 +861,7 @@ class CPU:
             return                        # channel is not in a capture mode
         # The nibble's high bit selects the unit's other timer. Bosch ME7.1.1
         # uses mode A on CC8/9/15, so the crank and cams latch T1; ME7.5 uses
-        # mode 1/2 and remains on T0. Shared with check_compares() since V68 -
+        # mode 1/2 and remains on T0. Shared with check_compares() since 2026-09-16 -
         # see cc_timebase() for why having two answers was a latent defect.
         tname = self.cc_timebase(channel, tname)
         self._sset(ccx, self._sget(TIMERS[tname][0]))
@@ -1380,7 +1381,7 @@ class CPU:
             # MEMORY TO MEMORY, source post-incremented. This used to be
             # modelled as "MOV [Rw],#data3", an instruction the C166 does not
             # have: it wrote the register NUMBER to the address in Rwm and
-            # never advanced, so a Keil struct copy (V94 hckline_init, the
+            # never advanced, so a Keil struct copy (2026-09-28 hckline_init, the
             # first image to contain one) stamped 0x0006 over its target.
             # EVIDENCE: Keil C166 V7.53 listing of firmware/comms/hckline.c,
             #   04C2 E864   MOV [R6],[R4+]
@@ -1402,7 +1403,7 @@ class CPU:
         if op in (0x84, 0x94, 0xA4, 0xB4):
             # MOV/MOVB [Rwn],mem (84/A4) and MOV/MOVB mem,[Rwn] (94/B4):
             # memory to memory, 4 bytes "op 0n MM MM" (n in the LOW nibble).
-            # Unmodelled until V97: the first image with one (hcwb_pair_step
+            # Unmodelled until 2026-09-29: the first image with one (hcwb_pair_step
             # storing into a static) trapped here and the gates reported "no
             # valid envelope" - an instrument defect, not firmware.
             # EVIDENCE: Keil C166 V7.53 CODE listing of firmware/sensors/hcwb.c,

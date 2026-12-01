@@ -10,6 +10,23 @@
 #include "hckline.h"
 #include "hckwp_me711.h"
 #include "hcserial711.h"   /* hc_tx_busy: our own echo is no break */
+#ifdef HCKLINE_EXT
+#include "hcconfig.h"
+#include "hc_config_generated.h"
+#include "hctrigger.h"
+#include "hcengine.h"
+#include "hcdtc.h"
+#include "hcdtc711.h"
+#include "hcvss711.h"
+#include "hcengctl711.h"
+#include "hckwpvag.h"
+#include "hcboost711.h"
+#include "hcknock711.h"
+#include "hcetbcal.h"
+#include "hcbench.h"
+#include "hc_config_manager.h"
+#include "hcfarinline.h"
+#endif
 
 /* The IDENTIFY payload is the TunerStudio signature, so a tool that enters
    through the vehicle K-line learns the page layout (and the .ini it needs)
@@ -24,6 +41,7 @@ static const unsigned char KW_SIG[] = TGT_SIGNATURE;
 static hckline_t     HC_C4FAR kw;
 static hckline_cfg_t HC_C4FAR kw_cfg;
 static unsigned char kw_on;           /* a KWP session owns the K-line */
+static unsigned char kw_ot;           /* next actuator; bit 7: one has run */
 static unsigned long kw_us;           /* microseconds, advanced by addition */
 static unsigned int  kw_last_ms;
 static unsigned char kw_back;         /* S0BG to restore after an unused
@@ -253,6 +271,7 @@ void far hc_kwp_init(void)
     kw_cfg.sig_len = (unsigned char)(sizeof(KW_SIG) - 1u);
     hckline_init(&kw, &kw_cfg);
     kw_on = 0u;
+    kw_ot = 0u;
     kw_us = 0uL;
     kw_last_ms = 0u;
     kw_back = 0u;
@@ -358,6 +377,7 @@ void far hc_kwp_service(unsigned int ms)
            its session had to wait: LibreTune's 2.5 s between entries. */
         b = fb_byte;
         fb_reset();
+        kw.cfg.kw1281 = hc_cal_u8v(CFG_U_DIAG_PROTO);
         hckline_on_slow_init(&kw, b, kw_us);
         if (kw.state == HCKLINE_ST_SYNC) {
             kw_back = 0u;
@@ -408,6 +428,7 @@ void far hc_kwp_service(unsigned int ms)
             /* a 5-baud byte from the tick's decoder (stop bit just ended) */
             b = fb_byte;
             fb_reset();
+            kw.cfg.kw1281 = hc_cal_u8v(CFG_U_DIAG_PROTO);
             hckline_on_slow_init(&kw, b, kw_us);
             if (kw.state == HCKLINE_ST_SYNC) {
                 kw_on = 1u;
@@ -454,7 +475,7 @@ void far hc_kwp_service(unsigned int ms)
             hcts_link_force(TGT_S0BG_124800, 0u);
 #ifdef TGT_S0BG_115200
         } else if (code == HCKLINE_BAUD_115200) {
-            hcts_link_force(TGT_S0BG_115200, 0u);  /* V96 */
+            hcts_link_force(TGT_S0BG_115200, 0u);  /* 2026-09-28 */
 #endif
         } else if (code == HCKLINE_BAUD_57600) {
             hcts_link_force(TGT_S0BG, 0u);
@@ -503,3 +524,410 @@ unsigned int far hc_kwp_counts(void)
     return (unsigned int)(((unsigned int)(kw.init_fail & 0xFFu) << 8)
                           | (kw.wrong_addr & 0xFFu));
 }
+
+#ifdef HCKLINE_EXT
+/* ------------------------------------------------------------------------
+   THE VAG DIAGNOSTIC SERVICES (2026-11-23): what a VCDS-style tester asks
+   after the KWP session is open - ECU ID, fault codes, clear, measuring
+   blocks. Formats and cell types: hckwpvag.h. Called by the shared core
+   (hckline.c, service()) for any service it has no answer for; 0 = not ours.
+   No static data (the near RAM class is full) and a small frame (the user
+   stack gate is at 84 %). */
+/* the board, for the component line of the VCDS identification screen */
+#if TGT_BOARD_VAG_ME71_C4
+#define VAG_BOARD "ME7.1 C4"
+#elif TGT_BOARD_VAG_ME75_DC
+#define VAG_BOARD "ME7.5 DC"
+#elif TGT_BOARD_VAG_ME75_BFB
+#define VAG_BOARD "ME7.5 BFB"
+#elif defined(TGT_BOARD_AUDI_4F)
+#define VAG_BOARD "ME7.1.1 4F"
+#else
+#define VAG_BOARD "ME7.1.1"
+#endif
+
+static int vag_degc(unsigned int dc, unsigned int fault)
+{
+    return (dc == fault) ? -40 : (int)(dc / 10u) - (int)CAL_TEMP_BIAS;
+}
+
+/* OUTPUT TESTS (VCDS-Lite "Output Tests", KW1281 title 04): every actuator
+   the ECU has, one per request, through the bench-test facility (engine
+   stopped, bounded pulses, its own refusals - hcbench.h). {mode, channel}:
+   HC_TEST_* and the 1-based channel within it. The 16-bit code VCDS shows
+   for an actuator is mode * 256 + channel (the stock ECU's own codes are
+   Bosch's; VCDS names an unknown one by its number). A channel the page does
+   not have is refused by hcbench_start and skipped. */
+static const unsigned char OT_LIST[][2] = {
+    { 1u, 1u },                                                 /* fuel pump       */
+    { 2u, 1u },                                                 /* cooling fan     */
+    { 3u, 1u }, { 3u, 2u }, { 3u, 3u }, { 3u, 4u },              /* injectors 1..8  */
+    { 3u, 5u }, { 3u, 6u }, { 3u, 7u }, { 3u, 8u },
+    { 4u, 1u }, { 4u, 2u }, { 4u, 3u }, { 4u, 4u },              /* coils 1..8      */
+    { 4u, 5u }, { 4u, 6u }, { 4u, 7u }, { 4u, 8u },
+    { 5u, 1u },                                                 /* boost valve     */
+    { 6u, 1u }, { 6u, 2u },                                     /* cam solenoids   */
+    { 7u, 1u },                                                 /* idle valve      */
+    { 9u, 1u }, { 9u, 2u }                                      /* programmable outputs */
+};
+#define OT_N  ((unsigned char)(sizeof(OT_LIST) / sizeof(OT_LIST[0])))
+
+/* ADAPTATION (VCDS-Lite "Adaptation", KW1281 21 / 22 / 2A). Channels, in
+   the units VCDS shows: 1 fan on (deg C), 2 fan off (deg C), 3 rev limit
+   (rpm), 4 launch rpm, 5 flat shift (no-lift-shift) rpm, 6 pit limiter rpm
+   - those three only while their switch input is set (the function is on) -
+   7 boost limit = the overboost fuel cut (mbar). Test = look at the value, save = write it to
+   the page (RAM and the battery-backed copy; a Burn from LibreTune keeps it
+   in flash). A value outside the range is refused. */
+static unsigned char ad_avail(unsigned char ch)
+{
+    if (ch == 4u) return (unsigned char)(hc_cal_u8v(CFG_U_PIN_LAUNCH) != 255u);
+    if (ch == 5u) return (unsigned char)(hc_cal_u8v(CFG_U_PIN_FLATSHIFT) != 255u);
+    if (ch == 6u) return (unsigned char)(hc_cal_u8v(CFG_U_PIN_PITLIM) != 255u);
+    return (unsigned char)(ch >= 1u && ch <= 7u);
+}
+
+static unsigned int ad_get(unsigned char ch)
+{
+    unsigned int v;
+    if (ch == 1u || ch == 2u) {
+        v = hc_cal_u16v(ch == 1u ? CFG_U_FAN_ON_C : CFG_U_FAN_OFF_C);
+        return (unsigned int)((v >= 10000u) ? (v - 10000u) / 10u : 0u);
+    }
+    if (ch == 4u) return hc_cal_u16v(CFG_U_LAUNCH_RPM);
+    if (ch == 5u) return hc_cal_u16v(CFG_U_FLATSHIFT_RPM);
+    if (ch == 6u) return hc_cal_u16v(CFG_U_PITLIM_RPM);
+    if (ch == 7u) {
+        v = hc_cal_u16v(CAL_BOOST_CUT_KPA);
+        return (v == 0u) ? 2200u : v;       /* stored in 0.1 kPa = mbar; 0 = 220 kPa */
+    }
+    return hc_cal_u16v(CFG_REV_LIMIT);
+}
+
+static unsigned char ad_set(unsigned char ch, unsigned int v)
+{
+    if (ch == 1u && v >= 60u && v <= 120u) {
+        hc_cfg_mgr_write_u16(CFG_U_FAN_ON_C, (unsigned int)(v * 10u + 10000u));
+        return 1u;
+    }
+    if (ch == 2u && v >= 50u && v <= 115u) {
+        hc_cfg_mgr_write_u16(CFG_U_FAN_OFF_C, (unsigned int)(v * 10u + 10000u));
+        return 1u;
+    }
+    if (ch == 3u && v >= 1000u && v <= hc_cal_u16v(CFG_REV_MAX)) {
+        hc_cfg_mgr_write_u16(CFG_REV_LIMIT, v);
+        return 1u;
+    }
+    if (ch >= 4u && ch <= 6u && v >= 1000u && v <= hc_cal_u16v(CFG_REV_LIMIT)) {
+        hc_cfg_mgr_write_u16((ch == 4u) ? CFG_U_LAUNCH_RPM
+                             : (ch == 5u) ? CFG_U_FLATSHIFT_RPM : CFG_U_PITLIM_RPM, v);
+        return 1u;
+    }
+    if (ch == 7u && v >= 1500u && v <= 4000u) {
+        hc_cfg_mgr_write_u16(CAL_BOOST_CUT_KPA, v);              /* 0.1 kPa = mbar */
+        return 1u;
+    }
+    return 0u;
+}
+
+unsigned char hckline_ext(const unsigned char HCKL_FAR *d, unsigned char len,
+                          unsigned char HCKL_FAR *r)
+{
+    unsigned char sid = d[0];
+    unsigned char n, i, j;
+    unsigned int c;
+
+    if (sid == HCVAG_SID_ECUID) {
+        if (len >= 2u && d[1] == HCVAG_ID_VAG) {
+            /* PROBE 2026-11-23: distinct characters, to read VCDS's field
+               boundaries off its screen */
+            /* VCDS strips the spaces of the VAG number and shows it in groups
+               of three: a VAG-style code reads well ("HCO 000 001 V1"), a
+               name does not ("Han iCo reV 1"). The component line: build id and board. */
+            return hcvag_ident(r, "HCO000001V1", "V1.1", 1uL,
+                               TGT_BUILD_ID_HEX " " VAG_BOARD);
+        }
+        return 0u;
+    }
+    if (sid == HCVAG_SID_READ_DTC) {
+        n = 0u;
+        r[0] = (unsigned char)(HCVAG_SID_READ_DTC + HCKLINE_RESP_OFFSET);
+        for (i = 0u; i < 8u; i++) {
+            c = hc_dtc_code((unsigned char)(HCDTC_S_ACTIVE | HCDTC_S_STORED), i);
+            if (c == 0u) {
+                break;
+            }
+            j = 0u;                             /* is it active right now? */
+            while (hc_dtc_code(HCDTC_S_ACTIVE, j) != 0u
+                   && hc_dtc_code(HCDTC_S_ACTIVE, j) != c && j < 8u) {
+                j++;
+            }
+            hcvag_put_dtc(&r[2u + (unsigned char)(3u * n)], c,
+                          (unsigned char)(j < 8u && hc_dtc_code(HCDTC_S_ACTIVE, j) == c));
+            n++;
+        }
+        r[1] = n;
+        return (unsigned char)(2u + 3u * n);
+    }
+    if (sid == 0x31u && len >= 2u && d[1] == 0xB8u) {
+        /* VCDS asks this right after the ID: its function buttons (Meas.
+           Blocks, Advanced ID, ...) stay grey while it is refused (bench,
+           2026-11-23). The routine's own result format is unknown; an
+           all-zero result enables them. */
+        r[0] = 0x71u;
+        r[1] = 0xB8u;
+        r[2] = 0x00u;
+        r[3] = 0x00u;
+        return 4u;
+    }
+    if (sid == HCVAG_SID_CLEAR) {
+        if (len >= 3u && d[1] == 0xFFu && d[2] == 0x00u) {
+            hc_dtc_clear_req = 1u;              /* the same request '!D' makes */
+            r[0] = (unsigned char)(HCVAG_SID_CLEAR + HCKLINE_RESP_OFFSET);
+            r[1] = 0xFFu;
+            r[2] = 0x00u;
+            return 3u;
+        }
+        return 0u;
+    }
+    if (sid == 0xB4u) {                         /* the 'Extra' ident line: "HaniCore V1.1.1" */
+        for (n = 0u; n < 20u && TGT_VERSIONTXT[n] != 0 && !(TGT_VERSIONTXT[n] == ' ' && TGT_VERSIONTXT[n + 1u] == '/'); n++) {
+            r[(unsigned char)(1u + n)] = (unsigned char)TGT_VERSIONTXT[n];
+        }
+        r[0] = 0xF6u;
+        return (unsigned char)(n + 1u);
+    }
+    if (sid == 0xB2u && len >= 5u) {            /* adaptation: op ch value */
+        n = d[2];
+        if (!ad_avail(n)) {
+            return 0u;
+        }
+        c = (unsigned int)(((unsigned int)d[3] << 8) | d[4]);
+        if (d[1] == 2u && !ad_set(n, c)) {      /* save */
+            return 0u;
+        }
+        c = ad_get(n);
+        r[0] = 0xE6u;
+        r[1] = n;
+        r[2] = (unsigned char)(c >> 8);
+        r[3] = (unsigned char)(c & 0xFFu);
+        {   /* the four boxes above the channel (VCDS shows each cell by its
+               type, 2 characters for a text cell): what it is, then the
+               setting and a live value with their units.
+               1 "FN ON" fan on  |  setting deg C  |  coolant now
+               2 "FN OF" fan off |  setting deg C  |  coolant now
+               3 "RV LM" rev limit | setting rpm   |  rpm now */
+            r[4] = 0xE7u;
+            if (n >= 3u) {      /* RV LM rev limit, LC RP launch, NL SH no-lift-shift, PI TL pit, BO LM boost limit */
+                const char *lab = (n == 3u) ? "RVLM" : (n == 4u) ? "LCRP" : (n == 5u) ? "NLSH" : (n == 6u) ? "PITL" : "BOLM";
+                hcvag_cell_chars(&r[5], lab[0], lab[1]);
+                hcvag_cell_chars(&r[8], lab[2], lab[3]);
+            } else {
+                hcvag_cell_chars(&r[5], 'F', 'N');
+                hcvag_cell_chars(&r[8], 'O', (n == 1u) ? 'N' : 'F');
+            }
+            if (n == 7u) {
+                hcvag_cell_mbar(&r[11], c);
+                hcvag_cell_mbar(&r[14], eng_map_kpa_x10);
+            } else if (n >= 3u) {
+                hcvag_cell_rpm(&r[11], c);
+                hcvag_cell_rpm(&r[14], trg_rpm);
+            } else {
+                hcvag_cell_degc(&r[11], (int)c);
+                hcvag_cell_degc(&r[14], vag_degc(eng_clt_dc, ENG_FAULT_TEMP_DC));
+            }
+        }
+        return 17u;
+    }
+    if (sid == 0xB3u && len >= 2u) {            /* output test: next actuator */
+        hcbench_abort(HCB_A_HOST);
+        if (d[1] == 0xFFu) {
+            kw_ot = 0u;
+            return 0u;
+        }
+        while ((kw_ot & 0x7Fu) < OT_N) {
+            j = (unsigned char)(kw_ot & 0x7Fu);
+            kw_ot = (unsigned char)((kw_ot & 0x80u) | (unsigned char)(j + 1u));
+            if (hcbench_start(OT_LIST[j][0], OT_LIST[j][1])) {
+                kw_ot |= 0x80u;
+                r[0] = 0xF5u;
+                r[1] = OT_LIST[j][0];
+                r[2] = OT_LIST[j][1];
+                return 3u;
+            }
+        }
+        j = (unsigned char)(kw_ot >> 7);        /* the list is done */
+        kw_ot = 0u;
+        if (j) {
+            r[0] = 0x09u;
+            return 1u;
+        }
+        return 0u;                              /* nothing could run: refused */
+    }
+    if (sid == 0x30u && len >= 2u) {
+        /* BASIC SETTING (KW1281 28 gg, VCDS-Lite): group 60 = the throttle
+           adaptation = AutoCal ETB ('!C1': its own guards - engine stopped,
+           output authority, sensors - decide whether it runs). */
+        if (d[1] == 60u && (hc_etbcal_status() & 0x0Fu) != ETB_RES_RUN) {
+            hc_etbcal_request(1u);
+        }
+        r[0] = 0x70u;
+        r[1] = d[1];
+        return 2u;
+    }
+    if (sid == HCVAG_SID_READ_LOCAL && len >= 2u) {
+        /* THE STANDARD GROUPS (Ross-Tech "standardized measuring block groups
+           for gasoline engines", the MAP-system variants): 001..006, 010, 011.
+           Every group starts with rpm. */
+        n = d[1];
+        if (!((n >= 1u && n <= 6u) || n == 10u || n == 11u
+              || (n >= 20u && n <= 25u) || n == 54u || n == 60u || n == 62u
+              || n == 101u || n == 102u || n == 110u || n == 115u
+              || n == 117u || n == 118u || n == 100u)) {
+            return 0u;
+        }
+        r[0] = (unsigned char)(HCVAG_SID_READ_LOCAL + HCKLINE_RESP_OFFSET);
+        r[1] = n;
+        hcvag_cell_rpm(&r[2], trg_rpm);
+        switch (n) {
+        case 1u:        /* rpm | coolant | lambda control value | adjustment bits */
+            hcvag_cell_degc(&r[5], vag_degc(eng_clt_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_pcts(&r[8], hc_ec_trim_pm());
+            c = (unsigned int)((vag_degc(eng_clt_dc, ENG_FAULT_TEMP_DC) > 80 ? 0x80u : 0u)
+                | (trg_rpm < 2000u ? 0x40u : 0u)
+                | (eng_tps_x10 < 20u ? 0x28u : 0u)     /* throttle closed + idle switch */
+                | 0x04u                                  /* A/C off: no A/C input */
+                | (hc_dtc_n() == 0u ? 0x01u : 0u));
+            hcvag_cell_bits(&r[11], (unsigned char)c);
+            break;
+        case 2u:        /* rpm | load | injection time | intake manifold pressure */
+            hcvag_cell_pct(&r[5], eng_rl_x10);
+            hcvag_cell_ms(&r[8], (unsigned int)(eng_ti_us / 10u));
+            hcvag_cell_mbar(&r[11], eng_map_kpa_x10);
+            break;
+        case 3u:        /* rpm | pressure | throttle angle | ignition angle */
+            hcvag_cell_mbar(&r[5], eng_map_kpa_x10);
+            hcvag_cell_angle(&r[8], eng_tps_x10);
+            hcvag_cell_adv(&r[11], (int)eng_adv_x10);
+            break;
+        case 4u:        /* rpm | battery | coolant | intake air */
+            hcvag_cell_volt(&r[5], eng_batt_dv);
+            hcvag_cell_degc(&r[8], vag_degc(eng_clt_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_degc(&r[11], vag_degc(eng_iat_dc, ENG_FAULT_TEMP_DC));
+            break;
+        case 5u:        /* rpm | load | speed | operating condition */
+            hcvag_cell_pct(&r[5], eng_rl_x10);
+            hcvag_cell_kmh(&r[8], hc_vss_x10() == 0xFFFFu ? 0u : hc_vss_x10());
+            if (eng_tps_x10 < 30u) {
+                hcvag_cell_chars(&r[11], 'I', 'D');      /* idle         */
+            } else if (eng_tps_x10 > 950u) {
+                hcvag_cell_chars(&r[11], 'F', 'L');      /* full load    */
+            } else {
+                hcvag_cell_chars(&r[11], 'P', 'L');      /* partial load */
+            }
+            break;
+        case 6u:        /* rpm | load | intake air | altitude correction */
+            hcvag_cell_pct(&r[5], eng_rl_x10);
+            hcvag_cell_degc(&r[8], vag_degc(eng_iat_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_pct(&r[11], (unsigned int)(eng_baro_kpa_x10 - eng_baro_kpa_x10 / 76u));
+            break;
+        case 10u:       /* rpm | load | throttle angle | ignition angle */
+            hcvag_cell_pct(&r[5], eng_rl_x10);
+            hcvag_cell_angle(&r[8], eng_tps_x10);
+            hcvag_cell_adv(&r[11], (int)eng_adv_x10);
+            break;
+        case 11u:       /* rpm | coolant | intake air | ignition angle */
+            hcvag_cell_degc(&r[5], vag_degc(eng_clt_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_degc(&r[8], vag_degc(eng_iat_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_adv(&r[11], (int)eng_adv_x10);
+            break;
+        /* The rest of Ross-Tech's standardized groups that HaniCore has the
+           data for (2026-11-24; VCDS fixes what a group means, so a group
+           number is never used for anything else). Boost 115/117/118,
+           fuel 101/102, load 110, throttle 54/62, knock 20..25. */
+        case 20u:       /* knock retard cylinders 1..4 */
+        case 21u:       /* knock retard cylinders 5..8 */
+            j = (unsigned char)((n - 20u) * 4u);
+            hcvag_cell_adv(&r[2], (int)hc_knock_cyl_x10(j));
+            hcvag_cell_adv(&r[5], (int)hc_knock_cyl_x10((unsigned char)(j + 1u)));
+            hcvag_cell_adv(&r[8], (int)hc_knock_cyl_x10((unsigned char)(j + 2u)));
+            hcvag_cell_adv(&r[11], (int)hc_knock_cyl_x10((unsigned char)(j + 3u)));
+            break;
+        case 22u:       /* rpm | load | retard cyl 1 | retard cyl 2 */
+        case 23u:       /* rpm | load | retard cyl 3 | retard cyl 4 */
+        case 24u:       /* rpm | load | retard cyl 5 | retard cyl 6 */
+        case 25u:       /* rpm | load | retard cyl 7 | retard cyl 8 */
+            j = (unsigned char)((n - 22u) * 2u);
+            hcvag_cell_pct(&r[5], eng_rl_x10);
+            hcvag_cell_adv(&r[8], (int)hc_knock_cyl_x10(j));
+            hcvag_cell_adv(&r[11], (int)hc_knock_cyl_x10((unsigned char)(j + 1u)));
+            break;
+        case 54u:       /* rpm | operating condition | pedal | throttle angle */
+            hcvag_cell_chars(&r[5], eng_tps_x10 < 30u ? 'I' : 'P', eng_tps_x10 < 30u ? 'D' : 'L');
+            hcvag_cell_pct(&r[8], eng_pedal_x10);
+            hcvag_cell_angle(&r[11], eng_tps_x10);
+            break;
+        case 60u:       /* throttle adaptation: sensor 1 | sensor 2 | result | state (no rpm) */
+            c = hc_etbcal_status();
+            hcvag_cell_angle(&r[2], eng_tps_x10);
+            hcvag_cell_angle(&r[5], eng_tps2_x10);
+            hcvag_cell_bits(&r[8], (unsigned char)(c & 0x0Fu));
+            if ((c & 0x0Fu) == ETB_RES_RUN) {
+                hcvag_cell_chars(&r[11], 'A', 'D');          /* adaptation runs */
+            } else if ((c & 0x0Fu) == ETB_RES_PASS) {
+                hcvag_cell_chars(&r[11], 'O', 'K');
+            } else if ((c & 0x0Fu) == ETB_RES_FAIL) {
+                hcvag_cell_chars(&r[11], 'E', 'R');
+            } else {
+                hcvag_cell_chars(&r[11], '-', '-');
+            }
+            break;
+        case 62u:       /* throttle sensors 1, 2 | pedal sensors 1, 2 (no rpm) */
+            hcvag_cell_angle(&r[2], eng_tps_x10);
+            hcvag_cell_angle(&r[5], eng_tps2_x10);
+            hcvag_cell_pct(&r[8], eng_pedal_x10);
+            hcvag_cell_pct(&r[11], eng_pedal2_x10);
+            break;
+        case 100u:      /* READINESS (VCDS-Lite's Readiness button reads group 100): four bit
+                           fields, all 0 as the stock ECU answers (bench capture 2026-11-24) */
+            hcvag_cell_bits(&r[2], 0u);
+            hcvag_cell_bits(&r[5], 0u);
+            hcvag_cell_bits(&r[8], 0u);
+            hcvag_cell_bits(&r[11], 0u);
+            break;
+        case 101u:      /* rpm | load | injection time | intake manifold pressure */
+            hcvag_cell_pct(&r[5], eng_rl_x10);
+            hcvag_cell_ms(&r[8], (unsigned int)(eng_ti_us / 10u));
+            hcvag_cell_mbar(&r[11], eng_map_kpa_x10);
+            break;
+        case 102u:      /* rpm | coolant | intake air | injection time */
+            hcvag_cell_degc(&r[5], vag_degc(eng_clt_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_degc(&r[8], vag_degc(eng_iat_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_ms(&r[11], (unsigned int)(eng_ti_us / 10u));
+            break;
+        case 110u:      /* rpm | coolant | injection time | throttle angle */
+            hcvag_cell_degc(&r[5], vag_degc(eng_clt_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_ms(&r[8], (unsigned int)(eng_ti_us / 10u));
+            hcvag_cell_angle(&r[11], eng_tps_x10);
+            break;
+        case 115u:      /* boost: rpm | load | specified | actual */
+            hcvag_cell_pct(&r[5], eng_rl_x10);
+            hcvag_cell_mbar(&r[8], hc_ldr_target_x10);
+            hcvag_cell_mbar(&r[11], eng_map_kpa_x10);
+            break;
+        case 117u:      /* boost: rpm | pedal | throttle angle | specified */
+            hcvag_cell_pct(&r[5], eng_pedal_x10);
+            hcvag_cell_angle(&r[8], eng_tps_x10);
+            hcvag_cell_mbar(&r[11], hc_ldr_target_x10);
+            break;
+        default:        /* 118 boost: rpm | intake air | valve duty | pressure */
+            hcvag_cell_degc(&r[5], vag_degc(eng_iat_dc, ENG_FAULT_TEMP_DC));
+            hcvag_cell_pct(&r[8], hc_ldr_open_x10);
+            hcvag_cell_mbar(&r[11], eng_map_kpa_x10);
+            break;
+        }
+        return 14u;
+    }
+    return 0u;
+}
+#endif /* HCKLINE_EXT */

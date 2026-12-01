@@ -164,7 +164,7 @@ def reserved_arrays(page: int, uni_base: int, uni_size: int):
 # (veTable[VE_LOAD_COUNT][VE_RPM_COUNT]). Part of the layout identity.
 TABLE_ORDER = "load-major"
 
-# THE VE TABLE'S UNIT (V98): one count = 1 % (0..255 %). Until V98 one count
+# THE VE TABLE'S UNIT (2026-10-01): one count = 1 % (0..255 %). Until 2026-10-01 one count
 # was 0.5 % (0..127.5 %) - the same bytes, half the meaning, so a record of
 # the old unit must be REFUSED and migrated by value, never reread. Part of
 # the layout identity, like TABLE_ORDER.
@@ -192,7 +192,7 @@ def layout_id(fields, consts) -> int:
     TunerStudio names. Those change the presentation, not the byte layout, and
     a stored calibration written before such a change is still correct.
 
-    V97: IT ALSO CARRIES TABLE_ORDER. The 2-D tables changed from [rpm][load]
+    2026-09-29: IT ALSO CARRIES TABLE_ORDER. The 2-D tables changed from [rpm][load]
     to [load][rpm] without moving a byte of any field, and a record written
     in the old order is exactly the "silently reinterpreted" case above -
     every VE and ignition cell transposed. The order is part of the layout.
@@ -363,7 +363,7 @@ def gen_header(fields, consts, uni_base, uni_size) -> str:
     a("/* Bit `g` set means apply group g contains at least one RPM_ZERO field. */")
     a("extern const unsigned int hc_cfg_rpm_zero_groups;")
     a("")
-    # V98r2: the switch inputs, from hw_descriptors.SWITCH_INPUTS (the one
+    # 2026-10-02: the switch inputs, from hw_descriptors.SWITCH_INPUTS (the one
     # table): hc_hal_din() reads the ASIC ones by these arrays, and the
     # switchRaw output channel carries one bit per HC_SWITCH_CAV entry.
     sw = list(HW.SWITCH_INPUTS)
@@ -672,10 +672,10 @@ def gen_pin_desc(d) -> str:
         if (m and (p.hal_resource or "").startswith("ASIC")
                 and d.target_id in ("BOSCH_ME711", "VAG_ME71_C4",
                                     "ME75_4B0906018DC")):
-            # V86: the PERIPHERAL ASIC's converter, not this CPU's - see
+            # 2026-09-26: the PERIPHERAL ASIC's converter, not this CPU's - see
             # HC_ADC_ASIC() in hc_pin_descriptor.h: the HAL reads ASIC AN0/AN1
             # from the S5500(-style) window. 2026-11-03: THE ME7.5 TOO. Its
-            # table kept the V85 encoding ("ASIC PXAN1" -> 0x01) after the DC
+            # table kept the 2026-09-25 encoding ("ASIC PXAN1" -> 0x01) after the DC
             # image went live, so pin 85 (G42 intake air) was routed to CPU
             # AN1 = TPS1: IAT read the throttle (68 C at a closed throttle,
             # falling as the throttle opened - testers BlackT / Huurassamaha,
@@ -685,7 +685,7 @@ def gen_pin_desc(d) -> str:
         routable = bool(p.hal_resource)
         if (d.target_id in ("BOSCH_ME711", "VAG_ME71_C4")
                 and p.hal_resource == "NOT_ON_MAIN_CPU"):
-            # V95: "NOT_ON_MAIN_CPU" is the ABSENCE of a resource, and the .ini
+            # 2026-09-28: "NOT_ON_MAIN_CPU" is the ABSENCE of a resource, and the .ini
             # generator (gen_ts_ini_me711._pin_ok) has always read it so - the
             # firmware read it as routable. The validator then accepted e.g.
             # pinIat = 85 or a pump on 46 that no dropdown offered and no HAL
@@ -1005,8 +1005,8 @@ def gen_presets(fields):
                 problems.append("preset %s gives %d values for %s, which is %d "
                                 "wide" % (pr.key, len(vals), key, f.count))
                 continue
-            # V93: A PRESET VALUE OUTSIDE ITS FIELD'S DECLARED RANGE IS A
-            # GENERATION FAILURE. V92 shipped cltEnrAx 700..2200 (10*C+1000)
+            # 2026-09-28: A PRESET VALUE OUTSIDE ITS FIELD'S DECLARED RANGE IS A
+            # GENERATION FAILURE. 2026-09-27 shipped cltEnrAx 700..2200 (10*C+1000)
             # into a field whose raw range is 9500..12000 (10*C+10000): every
             # axis point sat below any real coolant temperature and warm-up
             # enrichment was 100 % on the car at 17 C
@@ -1037,7 +1037,7 @@ def gen_presets(fields):
             runs = []                 # [offset, bytearray]
             for off, v, wdt, why in items:
                 # a signed field's negative value is stored as its two's
-                # complement in the field's width (V97: trigAngleX10 -20 =
+                # complement in the field's width (2026-09-29: trigAngleX10 -20 =
                 # 0xFFEC)
                 u = v & ((1 << (8 * wdt)) - 1)
                 if v < 0:
@@ -1250,7 +1250,7 @@ _PIN_RULE_ALL = {
 # A CAPABILITY IS NOT A CAPTURE UNIT.
 #
 # Cavity 29 carries FREQ_IN and is routable (it is the air-mass input on AN0),
-# so a capability-only filter offered it as a CRANK - and V62's hc_validate()
+# so a capability-only filter offered it as a CRANK - and 2026-09-16's hc_validate()
 # REFUSES it, because hc_hal_capture_channel(29) is HC_CAPCH_NONE. A dropdown
 # that offers what the ECU rejects is worse than a number field.
 #
@@ -1261,9 +1261,9 @@ _CAPTURE_CAVITIES = {82, 86, 87}
 # Fields whose value must reach an edge-capture unit, not merely a capable pin.
 _CAPTURE_FIELDS = {"pinCrank", "pinCam1", "pinCam2"}
 
-# A CAPABILITY IS NOT A DRIVE PATH EITHER (V95).
+# A CAPABILITY IS NOT A DRIVE PATH EITHER (2026-09-28).
 #
-# Until V95 hc_validate() accepted any output route to a capable cavity, and
+# Until 2026-09-28 hc_validate() accepted any output route to a capable cavity, and
 # the dropdowns offered the same: pinTacho on 18/22 (the CJ120 chip selects),
 # pinBoost on 37 or 81 (CAPCOM pins this build never drives as PWM), the cam
 # solenoids anywhere - all VALIDATED and drove nothing. Now hc_validate()
@@ -1279,9 +1279,9 @@ _OUT_BIND_CAVITIES = {
     "pinMainRelay": {23, 65},
     "pinBoost": {104},
     "pinTacho": {37},
-    "pinCam1Sol": {115, 120},  # V97: POUT0 / POUT1 (hcvvt711.c)
+    "pinCam1Sol": {115, 120},  # 2026-09-29: POUT0 / POUT1 (hcvvt711.c)
     "pinCam2Sol": {115, 120},
-    "pinMil": {47},            # V97: the ASIC P7.0 lamp stage
+    "pinMil": {47},            # 2026-09-29: the ASIC P7.0 lamp stage
     "pinIdleValve": {115, 120},   # 2026-10-31: POUT0 / POUT1 (hcidle711.c)
     "pinIdleValve2": {115, 120},
 }
@@ -1312,7 +1312,7 @@ def out_bind_cavities():
         return _OUT_BIND_CAVITIES_DC
     return _OUT_BIND_CAVITIES_C4 if _board_c4() else _OUT_BIND_CAVITIES
 
-# A CAPABILITY IS NOT A READ PATH (V98). A switch field offers the cavities
+# A CAPABILITY IS NOT A READ PATH (2026-10-01). A switch field offers the cavities
 # hchal_me711.c:hc_hal_din() reads - hw_descriptors.SWITCH_INPUT_CAVITIES, the
 # one list - and hc_validate() refuses any other (me711_switch_input_proof).
 _DIN_FIELDS = {"pinLaunch", "pinFlatShift", "pinAntiLag", "pinPitLimiter"}
@@ -1355,12 +1355,12 @@ def _pin_ok(p, need, mode) -> bool:
 def _pin_label_name(p) -> str:
     """What to call a cavity in a dropdown: its FUNCTION in words.
 
-    V97 (2026-09-30): hw_descriptors.FRIENDLY_CAVITY_NAMES, "93 - Coolant
+    2026-09-29 (2026-09-30): hw_descriptors.FRIENDLY_CAVITY_NAMES, "93 - Coolant
     temperature" rather than "93 TMOT". A cavity the selector would offer
     with no friendly name stops the generator - it never falls back to a
     Bosch mnemonic. The Bosch name stays in the descriptor.
 
-    (V96 and before, the rule below - still what the descriptor says:)
+    (2026-09-28 and before, the rule below - still what the descriptor says:)
     `meaning` FIRST, because oem_name is the ME7.1 C4 family workbook's label
     and it is WRONG for the 18..24 block: it calls cavity 19 `TAUS_S` when the
     ME7.1.1 sheet says `A_T_EV8`, and offering an injector output under the
@@ -1408,7 +1408,7 @@ def _pin_labels(need: int, ts_name: str) -> str:
               and (ts_name not in out_bind_cavities()
                    or v in out_bind_cavities()[ts_name])):
             if ts_name in _DIN_FIELDS:
-                # V98: the switch-input table names the input, its wiring and
+                # 2026-10-01: the switch-input table names the input, its wiring and
                 # the polarity that wiring needs (hw_descriptors.SWITCH_INPUTS)
                 _path, wiring, name, _ev = HW.SWITCH_INPUTS[v]
                 pol = ("Active low" if ("ground" in wiring

@@ -1,12 +1,12 @@
 /*
- * hclimp.h - engine protection / limp decisions (V97, SFR-free,
+ * hclimp.h - engine protection / limp decisions (2026-09-29, SFR-free,
  * host-tested). Each protection is a FUEL cut, with its own reason bit;
  * the target ORs "any" into its fuel-cut word.
  *
  * rusEFI limp_manager.cpp is the model (SOFTWARE REFERENCE):
  *   coolant       rusEFI cltRevLimitRpm (a curve): above clt_max the rev
  *                 limit drops to clt_rpm (a fuel cut above it, 200 rpm
- *                 hysteresis like the V93 rev limiter)
+ *                 hysteresis like the 2026-09-28 rev limiter)
  *   ETB fault     reportEtbJammed(): a 1500 rpm fault rev limit
  *                 (etb_rpm; the plate is on its limp spring)
  *   oil           minOilPressureAfterStart (no pressure within 5 s of

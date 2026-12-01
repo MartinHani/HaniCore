@@ -398,7 +398,7 @@ unsigned int asic_frame_word(unsigned char i)
     return (i < (unsigned char)TGT_ASIC_WORDS_RUN) ? FRAME[i] : 0u;
 }
 
-/* V51.  THE FRAME-PHASE TRUTH, and it belongs to the module that owns the SSC.
+/* 2026-09-12.  THE FRAME-PHASE TRUTH, and it belongs to the module that owns the SSC.
    `in_flight` is set by asic_start_transfer() before the first clock and
    cleared by the RX ISR when the whole PEC block has landed, so it is the only
    task-readable answer to "is an S5500 frame on the wire right now".
@@ -409,7 +409,7 @@ unsigned int asic_frame_word(unsigned char i)
    never runs, and a write with SSCEN low targets the CONTROL bits rather than
    the flags - so nothing in this firmware clears them at all.  One receive
    error therefore denied every later flash window for the rest of the boot.
-   Physically: V50 read SSCCON = 0xC00F before its Burn and 0xC60F after, and
+   Physically: 2026-09-12 read SSCCON = 0xC00F before its Burn and 0xC60F after, and
    0xC60F is still what it read 7759 rasters later. */
 unsigned char hc_asic_frame_in_flight(void) { return in_flight; }
 

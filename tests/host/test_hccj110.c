@@ -160,6 +160,38 @@ static void test_no_sensor(void)
            "after 60 s hot: OK\n");
 }
 
+/* 2026-11-27, 018DC car: the heater is fed through the fuel pump relay, so
+   with the engine off the "hot" model is wrong. NO SIGNAL is judged only
+   while judge (engine running): 2 minutes "hot" with lambda 1 and the engine
+   off is no fault; once running, the full 60 s still finds a missing LSU. */
+static void test_no_sensor_engine_off(void)
+{
+    hccj110_t c; chip_t m;
+    m.zero = 307u; m.ua_meas = 307u; m.diag = 0u;
+    hccj110_init(&c);
+    run(&c, &m, 0u, 400u);
+    c.judge = 0u;                                       /* engine off     */
+    run(&c, &m, 1u, 60000u);
+    run(&c, &m, 1u, 60000u);
+    assert(c.st == HCCJ110_ST_MEASURE && c.fcode == HCCJ110_F_NONE);
+    c.judge = 1u;                                       /* started        */
+    run(&c, &m, 1u, 59000u);
+    assert(c.st == HCCJ110_ST_MEASURE);                 /* not yet        */
+    run(&c, &m, 1u, 1100u);
+    assert(c.st == HCCJ110_ST_FAULT && c.fcode == HCCJ110_F_NOSIG);
+    /* the real sensor of the car: cold until the start, then it reads */
+    hccj110_init(&c);
+    run(&c, &m, 0u, 400u);
+    c.judge = 0u;
+    run(&c, &m, 1u, 90000u);                            /* key-on 90 s    */
+    c.judge = 1u;
+    m.ua_meas = 393u;                                   /* lambda 1.2     */
+    run(&c, &m, 1u, 1000u);
+    assert(c.valid == 1u && c.lambda == 1200u);
+    printf("  engine off (no heater supply): no NO SIGNAL in 2 min; running: "
+           "after 60 s; the car's sensor reads once it runs: OK\n");
+}
+
 int main(void)
 {
     printf("hccj110 host tests\n");
@@ -168,6 +200,7 @@ int main(void)
     test_cal_out_of_window();
     test_chip_diagnosis();
     test_no_sensor();
+    test_no_sensor_engine_off();
     printf("all hccj110 tests passed\n");
     return 0;
 }

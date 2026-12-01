@@ -5,7 +5,7 @@ r"""me711_trigger_generic_proof.py - the decoder decodes the wheel it is TOLD.
 
 WHY THIS GATE EXISTS, AND WHY THE OLD ONE COULD NOT HAVE CAUGHT IT.
 
-Until V55 `hctrig_me711.c` held ME711_TEETH 60, ME711_REAL_TEETH 58,
+Until 2026-09-15 `hctrig_me711.c` held ME711_TEETH 60, ME711_REAL_TEETH 58,
 ME711_MIN_GOOD 30 and a four-entry cam reference table, and the gap rule was a
 fixed `(candidate >> 1) > neighbour`. `syTeeth`, `syGap`, `trigEdge`,
 `trigGapRatio` and `trigMinTeeth` were in the page, in the .ini and validated
@@ -25,10 +25,10 @@ configuration all follow.
 THE NEGATIVE CONTROLS ARE THE POINT. In order:
 
   * 36-1 AT THE OLD FIXED RATIO. Its gap interval is exactly 2.0 tooth periods
-    and the pre-V55 rule needs strictly more than 2.0, so with the ratio pinned
+    and the pre-2026-09-15 rule needs strictly more than 2.0, so with the ratio pinned
     at 2.0 the decoder must NEVER reach sync. This case fails against any
     implementation that ignores trigGapRatio - including every HaniCore build
-    up to and including V54.
+    up to and including 2026-09-14.
 
   * 36-1 SIGNAL INTO A 60-2 CONFIGURATION. A decoder that had its geometry
     compiled in would see a plausible gap and claim position anyway. This one
@@ -49,8 +49,8 @@ THE NEGATIVE CONTROLS ARE THE POINT. In order:
     this one.
 
   * PHASE LOSS AND RE-ACQUISITION. A cam that STOPS must cost the CYCLE and
-    not the CRANK, and a cam that comes back must re-acquire unaided. V55
-    raised the missing-cam bits and V56 stopped them being raised for a cam
+    not the CRANK, and a cam that comes back must re-acquire unaided. 2026-09-15
+    raised the missing-cam bits and 2026-09-15 stopped them being raised for a cam
     nobody described; neither ever demoted trg_state, so the decoder went on
     publishing TRG_SYNC_FULL with a dead cam. hc_drysched_service() was
     already written to withdraw sequential events on the way down and was
@@ -244,9 +244,9 @@ def negative_controls():
           and w.u16("trg_cfg_ratio_x10") == 25,
           f"state={w.u8('trg_state')} gaps={w.u16('trg_gaps')} "
           f"ratio={w.u16('trg_cfg_ratio_x10') / 10:.1f}")
-    # And THAT is what the pre-V55 decoder did to every 36-1: its rule was
+    # And THAT is what the pre-2026-09-15 decoder did to every 36-1: its rule was
     # `(candidate >> 1) > neighbour`, a fixed 2.0, and 2.0 is not more than
-    # 2.0. A ratio below 2.0 being in force at all is the thing V54 could not
+    # 2.0. A ratio below 2.0 being in force at all is the thing 2026-09-14 could not
     # produce.
     #
     # 2. A ratio the wheel cannot use is REPLACED, not obeyed - the decoder
@@ -347,7 +347,7 @@ def negative_controls():
     #     up and the CRANK is kept. Dropping to 0 would throw away a
     #     360-degree position that was never in doubt and would make a dead
     #     cam stop a running engine; staying at 4 is a lie, and it is what
-    #     V55..V63 actually did - measured, ten revolutions after the cam
+    #     2026-09-15..2026-09-16 actually did - measured, ten revolutions after the cam
     #     stopped: state 4, camError 0x0004, and an engine angle nothing had
     #     confirmed since the last edge;
     #   * the cam comes back and the cycle is re-acquired with no help.

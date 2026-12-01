@@ -3,9 +3,9 @@ r"""me711_och_relocation_proof.py - the telemetry moved out of NCODE still
 publishes exactly its variables.
 
     py tests\firmware\build\me711_och_relocation_proof.py            the image me711_image names
-    py tests\firmware\build\me711_och_relocation_proof.py --control  V96 frozen: must FAIL
+    py tests\firmware\build\me711_och_relocation_proof.py --control  2026-09-28 frozen: must FAIL
 
-V97 (sequential-work NCODE relief) moved OCH 128..162 (engine runtime) and
+2026-09-29 (sequential-work NCODE relief) moved OCH 128..162 (engine runtime) and
 222..334 (trigger + scheduler) from hcmain_me711.c update_live() (NCODE) into
 hcio711.c hc_io_publish() (FCODE). On the LINKED image in c167sim this gate
 writes a distinct value into every source variable, calls hc_io_publish()
@@ -13,7 +13,7 @@ once, and reads each offset back from the output-channel block: every word
 must equal its variable (the composite words their formula). A moved line
 with a wrong offset, a truncated type or a missed variable fails here.
 
---control runs the frozen V96 image, whose hc_io_publish() does not write
+--control runs the frozen 2026-09-28 image, whose hc_io_publish() does not write
 these offsets: it must fail (proves the gate reads what the call wrote).
 """
 from __future__ import annotations

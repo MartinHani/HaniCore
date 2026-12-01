@@ -67,7 +67,7 @@ def t7_read_pc(img: bytes) -> int:
     before the bound CMP Rn,#0x50 (80 T7 ticks = 64 us). Old code: sample /
     SUB / CMP after the flag test; fixed code: sample / SUB, flag test, then
     CMP - either way the hook goes on the loop's own sample (the entry
-    `t0 = T7` is an earlier MOV). FCODE spans SA6 since V97: search from
+    `t0 = T7` is an earlier MOV). FCODE spans SA6 since 2026-09-29: search from
     0x30000."""
     hits = []
     for m in re.finditer(rb"\x46[\xF0-\xFF]\x50\x00", img[0x30000:0x60000]):

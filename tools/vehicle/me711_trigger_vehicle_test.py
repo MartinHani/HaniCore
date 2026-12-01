@@ -32,7 +32,7 @@ It changes NOTHING in the calibration and never burns. The engine cannot
 start during the test (spark and fuel inhibited). Timing-light work is not
 part of this tool.
 
-Since V93 the profile survives a reset/key-off (the V92 card lost it), so a
+Since 2026-09-28 the profile survives a reset/key-off (the 2026-09-27 card lost it), so a
 test taken earlier can also be fetched later: --fetch-only.
 
 EVIDENCE: VEHICLE_EVIDENCE\TRIGGER_VEHICLE_TEST_<UTC>\ beside this tool -

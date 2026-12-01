@@ -598,6 +598,42 @@ static unsigned char future_fits(unsigned char mask, unsigned long *when)
     return 0u;
 }
 
+/* A RETARD AFTER THE DWELL STARTED MUST NOT OUTRUN THE COIL'S BACKSTOP
+   (2026-11-28, the 018DC car: overdwell auto-fires at 2848..4627 rpm on
+   tip-ins, three in a row latched coils 2+3 at 4107 rpm and the engine
+   stalled; bench: fixed timing stepped 30 -> 5 deg at 4000 rpm, 15 steps
+   gave 9 overdwells, steady rpm and fast rpm ramps gave none). The spark is
+   published by angle when it comes inside the horizon, so a timing drop
+   that arrives while the coil already charges moves THIS spark later - past
+   its MAXDWELL release (planned dwell + max(dwell/8, two teeth)). The
+   release then fires as an unplanned spark and counts towards the latch.
+   rusEFI fixes the spark of an event when its dwell starts; here the spark
+   of a charging coil is held at the latest point before its own backstop,
+   and the new angle takes effect from the next event. An advance (earlier
+   spark) is untouched. The walk is the queue's own bounded, revision-
+   checked walk; a backstop that already executed is not found (nothing to
+   protect). */
+#define SPARK_BACKSTOP_GUARD 25uL      /* ticks before the MAXDWELL node */
+static unsigned long spark_before_backstop(unsigned int id, unsigned long when)
+{
+    unsigned char p, walked = 0u;
+    unsigned int rev = hc_dl_revision;
+    unsigned long t;
+    for (p = hc_dl_q_head; p < HC_DL_N && walked++ < HC_DL_N; p = hc_dl_q_next[p]) {
+        if ((hc_dl_q_type[p] & 15u) == HC_DL_MAXDWELL && hc_dl_q_id[p] == id) {
+            t = hc_dl_q_time[p] - SPARK_BACKSTOP_GUARD;
+            if (rev != hc_dl_revision) return when;
+            if ((long)(when - t) > 0L) {
+                INC(HC_DL_SPARK_HELD);
+                return t;
+            }
+            return when;
+        }
+        if (rev != hc_dl_revision) return when;
+    }
+    return when;
+}
+
 unsigned int hc_deadline_publish(unsigned int generation, unsigned int stamp,
     unsigned long ahead, unsigned char type, unsigned char mask,
     unsigned long duration)
@@ -681,6 +717,7 @@ unsigned int hc_deadline_publish(unsigned int generation, unsigned int stamp,
         if (id == 0u) { UNLOCK(ps); return 0u; }
     }
     UNLOCK(ps);
+    if (type == HC_DL_SPARK) when = spark_before_backstop(id, when);
     if (opening) {
         /* a plan with all anchors distinct never publishes one pulse twice
            (hcsched_dry.c hc_plan_coincide) */
@@ -828,7 +865,7 @@ void far seed_cursors(unsigned int angle, unsigned int off_dw,
             }
         }
         /* STEP PAST ANY ANCHOR THE NEXT TOOTH HAS ALREADY PASSED, and until
-         * V69 this only stepped past one that was BEHIND.
+         * 2026-09-16 this only stepped past one that was BEHIND.
          *
          * An anchor `bestd` ahead of `want` sits at engine angle
          * `angle + bestd`, so anything with `bestd < w_window` falls inside
@@ -921,6 +958,7 @@ void HC_COLD hc_deadline_init(void)
     for (i = 0; i < sizeof(hc_dl_diag_t); i++) p[i] = 0u;
     p=(unsigned char huge *)&HC_DL_WIDTH;
     for(i=0;i<sizeof(hc_dl_width_t);i++) p[i]=0u;
+    HC_DL_SPARK_HELD = 0u;
     hc_dl_clock_last = T1; hc_dl_clock_ticks = hc_dl_clock_last;
     hc_dl_token = 0u; hc_dl_generation = 0u; hc_dl_revision = 0u; hc_dl_count = 0u;
     hc_dl_inhibit = 0u; hc_dl_beat = 0u; hc_dl_stale_n = 0u; hc_dl_stale_id = 0u;

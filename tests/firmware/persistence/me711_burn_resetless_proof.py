@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""V42 resetless-Burn contract over the shipped ME7.1.1 sources and image.
+"""2026-09-06 resetless-Burn contract over the shipped ME7.1.1 sources and image.
 
-This intentionally checks the failure mode V39 had: a TS_OK before a delayed
-SRST. V40 holds that envelope, programs a bounded RAM-resident word chunk per
+This intentionally checks the failure mode 2026-09-06 had: a TS_OK before a delayed
+SRST. 2026-09-06 holds that envelope, programs a bounded RAM-resident word chunk per
 service pass, and releases the reply only after DONE is read back in read-array
 mode.
 """
@@ -20,21 +20,21 @@ def check(name, ok):
 def between(s,a,b): return s[s.index(a):s.index(b)]
 def main():
  payload=between(N,'void far hc_nvm_payload(void)','void far hc_nvm_payload_end(void)')
- # V47 passes live-admission facts into the same resetless transaction.
+ # 2026-09-06 passes live-admission facts into the same resetless transaction.
  # Match the function by name so this gate checks its behavior rather than
- # freezing an obsolete no-argument V40 signature.
+ # freezing an obsolete no-argument 2026-09-06 signature.
  commit=between(N,'static void nvm_commit(','/* ================================================== boot-time selection')
  service=between(N,'void hc_nvm_service(','/* ================================================== what TunerStudio reads')
  check('successful RAM writer contains no CPU software reset','__asm { SRST }' not in payload)
  check('whole NVM implementation contains no successful-Burn SRST','__asm { SRST }' not in N)
  check('writer is far RAM code entered with CALLS','void far hc_nvm_payload' in payload and 'CALLS #038H, #06000H' in N)
- # V42 resets on every unresolved status path, including a chunk-entry read
+ # 2026-09-06 resets on every unresolved status path, including a chunk-entry read
  # disagreement. A stable pair of array reads is verification; a disagreement
  # is explicitly reset and returned to the main-loop retry path.
  check('writer resets and returns instead of commanding after an unsettled chunk entry','if (a != b)' in payload and '*unl1 = FL_RESET;' in payload and 'cb[CB_RESULT] = (unsigned char)HCNV_RES_RETRY;' in payload)
  # THE PROPERTY IS "EVERY UNBOUNDED LOOP LEAVES ON A NAMED ELAPSED-TICK
  # BOUND", NOT "THERE IS EXACTLY ONE OF THEM". This counted `for (;;)`
- # and required 1, so V54's bounded read-array settle loop - the one that
+ # and required 1, so 2026-09-14's bounded read-array settle loop - the one that
  # stops the writer returning into a device still driving status - failed a
  # gate whose point it satisfies. Count the BOUNDS instead.
  _inf = payload.count('for (;;) {')
@@ -42,7 +42,7 @@ def main():
  check('writer advances a bounded record-word chunk per invocation','HCNV_PROG_CHUNK' in payload and 'words < HCNV_PROG_CHUNK' in payload and 'REC_TOTAL_WORDS; i++' not in payload)
  check('and every unbounded writer loop leaves on a named elapsed-tick bound', _inf >= 1 and _bnd == _inf)
  # The busy poll is bounded by the DATASHEET through T7, not by a loop count.
- # V40's 60000 iterations were ~30 ms of IEN-off against a 10 ms raster.
+ # 2026-09-06's 60000 iterations were ~30 ms of IEN-off against a 10 ms raster.
  check('busy poll is bounded by elapsed time, not by an iteration count','HCNV_POLL_TICKS' in payload and 'T7' in payload and '60000u' not in payload)
  check('busy poll remains watchdog-serviced','__asm { SRVWDT }' in payload)
  check('interrupt state is restored only after RAM writer returns','IEN = 0;' in N and 'IEN = ien;' in N)

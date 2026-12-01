@@ -41,6 +41,20 @@
 #endif
 #include "hc_airfuel.h"
 
+/* BACK TO CRANKING ONLY WHEN THE ENGINE HAS PRACTICALLY STOPPED (2026-11-28,
+   018DC car). Bosch keeps TWO speeds (FR BBSTT 11.20 p.151, "Die Startbedingung
+   liegt erneut vor, wenn die Drehzahl unter NNSTA abfaellt"): start -> normal
+   at NSTNM, normal -> start at NNSTA. The 1.8T ME7.5 X505P (A2L + its binary,
+   a2l_me75_x505p) has NSTNM 680/600/560 and NNSTA 200/160/120 rpm
+   at -30/30/75 C. HaniCore re-entered at crankRpmMax itself (550 on the car):
+   every idle dip below 550 gave the RUNNING engine cranking fuel (6 ms, ~2.5x
+   idle) and cranking timing - rpm shot to 1150, the idle trim closed the
+   throttle, rpm fell again: the 2.5 s hunting and the warm stalls of the
+   28.11 logs (dozens of "CRANKING @ 5xx rpm, 14 V" events). The middle NNSTA
+   value; never above crankRpmMax. */
+#define ENG_NNSTA_RPM  160u
+#define ENG_RESTART_RPM(cm) ((unsigned int)((cm) < ENG_NNSTA_RPM ? (cm) : ENG_NNSTA_RPM))
+
 unsigned int  eng_batt_dv;
 unsigned int  eng_clt_dc;
 unsigned int  eng_clt_meas_dc;   /* the reading, fault or not */
@@ -163,6 +177,22 @@ static unsigned int filt(unsigned int old, unsigned int now)
     return old;
 }
 
+/* THE SAME FILTER IN TIME, NOT IN PASSES (2026-11-28, the 018DC car: a
+   pass took 30 ms at idle and up to 180 ms above 3000 rpm, so the 1/16 per
+   pass that was ~0.13 s at an 8 ms pass became 0.5..3 s - the displayed
+   throttle read 23..42 % with the plate shut, and fuel cut / idle waited
+   for it). One filt() step per 8 ms of elapsed time, 1..16 a call. */
+#if defined(TGT_ENGINE_RUNTIME)
+static unsigned int filt_t(unsigned int old, unsigned int now, unsigned char n)
+{
+    unsigned char k;
+    for (k = 0u; k < n; k++) old = filt(old, now);
+    return old;
+}
+#else
+#define filt_t(o, v, n) filt((o), (v))
+#endif
+
 static unsigned int span_pct_x10(unsigned int raw, unsigned int lo,
                                  unsigned int hi)
 {
@@ -274,7 +304,7 @@ static void accel_service(void)
     d = (int)eng_tps_x10 - (int)acc_last_tps;
     acc_last_tps = eng_tps_x10;
     if (eng_sensor_err & ENG_ERR_TPS1) {
-        d = 0;          /* V98r2, rusEFI: no AE from an invalid TPS - a fault
+        d = 0;          /* 2026-10-02, rusEFI: no AE from an invalid TPS - a fault
                            and its recovery are steps, not driver demand */
     }
 
@@ -402,7 +432,7 @@ unsigned int eng_calib_grab(unsigned char what)
 
 /* AN NTC READING OUTSIDE ITS OWN CURVE IS A WIRING FAULT, NOT A
    TEMPERATURE. The generic ADC window (10..1013) let an OPEN intake-air input
-   through - measured on V78: raw 958 against an OEM curve that ends at 900,
+   through - measured on 2026-09-25: raw 958 against an OEM curve that ends at 900,
    shown as a valid -24.5 C. The curve says where a real sensor can be; 30
    counts beyond its cold end is open, 10 short of its hot end is shorted. */
 /* THE COLD END IS THE END. The first AWT test read the coolant input
@@ -431,7 +461,7 @@ static unsigned char curve_span_ok(unsigned int ax_off, unsigned int raw)
 /* DO TWO NORMALISED TRACKS AGREE, UNDER THE CONFIGURED RELATIONSHIP?
  *
  * The same rule as hc_dbw.c pair_bad(), for the sensor-error bits the UI shows
- * as PEDAL / TPS PLAUSIBILITY. Until V90 this file assumed OPPOSING slopes for
+ * as PEDAL / TPS PLAUSIBILITY. Until 2026-09-27 this file assumed OPPOSING slopes for
  * both pairs, whatever appCorrelation/tpsCorrelation said: a VAG pedal - G185
  * rises with G79 at half its amplitude, which after each track's own
  * calibration is the SAME 0..100 % - could only "agree" where p1 + p2 = 100 %,
@@ -453,13 +483,13 @@ static unsigned char tracks_disagree(unsigned int a, unsigned int b,
 }
 
 #if defined(TGT_ENGINE_RUNTIME)
-/* ======================== V98: THE ME7.1.1 ENGINE MODEL ====================
+/* ======================== 2026-10-01: THE ME7.1.1 ENGINE MODEL ====================
  *
- * the maintainer's design notes. What changed against the V97 tail below (which
+ * the maintainer's design notes. What changed against the 2026-09-29 tail below (which
  * stays, unchanged, for ME7.5):
  *
  *  - THREE LOAD STRATEGIES (CAL_LOAD_SOURCE): speed density, alpha-N x
- *    inlet pressure (the V97 "throttle" mode, unchanged in meaning) and pure
+ *    inlet pressure (the 2026-09-29 "throttle" mode, unchanged in meaning) and pure
  *    alpha-N (rusEFI alphan_airmass.cpp: 101.3 kPa, 20 C or IAT) - which
  *    needs no pressure sensor at all.
  *  - THE CONTROL VALUE OF A FAILED SENSOR IS PER CONSUMER (rusEFI's
@@ -525,7 +555,7 @@ static void runtime_tail(unsigned int rpm)
     hc_load_select(tps_c);
     if (HC_LOAD.model != 0u) {
         /* New policies select density pressure and VE axis independently.
-           Legacy branch below remains the exact V101 arithmetic contract. */
+           Legacy branch below remains the exact 2026-10-04 arithmetic contract. */
         p_x10 = HC_LOAD.effective; t_x10 = HC_LOAD.temperature; load = HC_LOAD.axis;
     } else if (src == CAL_LOAD_ALPHAN) {
         /* the ambient hc_load_select() just published - the onboard sensor
@@ -560,6 +590,9 @@ static void runtime_tail(unsigned int rpm)
     eng_rl_x10 = hc_af_rl_x10(air, vd);
     eng_ve_x10 = ve_x10;
     eng_ve_load_x10 = load;
+#ifdef TGT_ENG_YIELD
+    TGT_ENG_YIELD();   /* the throttle's raster inside this long calculation */
+#endif
     eng_load = load;
     HC_LOAD.effective = p_x10; HC_LOAD.temperature = t_x10; HC_LOAD.axis = load;
 
@@ -571,7 +604,7 @@ static void runtime_tail(unsigned int rpm)
             if (rpm > (unsigned int)(crank_max + 100u)) {
                 eng_cranking = 0;
             }
-        } else if (rpm < crank_max) {
+        } else if (rpm < ENG_RESTART_RPM(crank_max)) {
             eng_cranking = 1;
         }
     }
@@ -607,6 +640,9 @@ static void runtime_tail(unsigned int rpm)
         eng_adv_base_x10 = base;
         eng_adv_x10 = hc_ec_spark(base, eng_cranking);
     }
+#ifdef TGT_ENG_YIELD
+    TGT_ENG_YIELD();   /* the throttle's raster inside this long calculation */
+#endif
 
     /* ---- target lambda, warm-up --------------------------------------- */
     lam = hc_ec_target_lambda(rpm, load);
@@ -617,8 +653,27 @@ static void runtime_tail(unsigned int rpm)
     /* ---- fuel ---------------------------------------------------------- */
     /* the rated flow, corrected for the pressure across the injector
        (hcengctl711.c inj_pressure(); 0/0 = as rated) */
+#if defined(HC_FLOWC)
+    /* the pressure factor is a pure function of three words: computed only
+       when one of them moved (2026-11-28 - a 16-step root and a long divide
+       on every pass, a fixed regulator never moves them) */
+    {
+        unsigned int fr = hc_af_flow_x100(hc_cal_u16(CFG_U_INJ_FLOW_CCMIN));
+        if (HC_FLOWC(4) == 0x464Cu && HC_FLOWC(0) == fr
+            && HC_FLOWC(1) == HC_EC.inj_dp_x10 && HC_FLOWC(2) == HC_EC.inj_ref_x10) {
+            flow = HC_FLOWC(3);
+        } else {
+            flow = hc_af_flow_at_dp_x100(fr, HC_EC.inj_dp_x10, HC_EC.inj_ref_x10);
+            HC_FLOWC(4) = 0u;
+            HC_FLOWC(0) = fr; HC_FLOWC(1) = HC_EC.inj_dp_x10;
+            HC_FLOWC(2) = HC_EC.inj_ref_x10; HC_FLOWC(3) = flow;
+            HC_FLOWC(4) = 0x464Cu;
+        }
+    }
+#else
     flow = hc_af_flow_at_dp_x100(hc_af_flow_x100(hc_cal_u16(CFG_U_INJ_FLOW_CCMIN)),
                                  HC_EC.inj_dp_x10, HC_EC.inj_ref_x10);
+#endif
     HC_EC.inj_flow_x100 = flow;
     if (eng_cranking) {
         /* THE CRANKING FUEL IS A MASS: 0.1 mg per cylinder per cycle by
@@ -659,6 +714,9 @@ static void runtime_tail(unsigned int rpm)
                                        & ENG_CUT_ALL)
                                        != 0u));
     hc_load_protect(rpm, lam);
+#ifdef TGT_ENG_YIELD
+    TGT_ENG_YIELD();   /* the throttle's raster inside this long calculation */
+#endif
     hc_ec_post(rpm, load);
     {
         unsigned long t = (unsigned long)eng_ti_base_us
@@ -677,11 +735,19 @@ void eng_service(void)
 {
     unsigned int raw;
     unsigned int err = 0;
+    unsigned char fn = 1u;    /* filt_t() steps: one per 8 ms of the pass */
 #if !defined(TGT_ENGINE_RUNTIME)
     unsigned int rpm = trg_rpm;
     unsigned char cell;
 #endif
 
+#if defined(TGT_ENGINE_RUNTIME)
+    {
+        unsigned int dt = hc_ec_dt_ms();      /* the last pass, ms */
+        dt = (unsigned int)((dt + 4u) >> 3);
+        fn = (unsigned char)(dt < 1u ? 1u : (dt > 16u ? 16u : dt));
+    }
+#endif
     /* ---------------------------------------------------------- battery -- */
     raw = hc_hal_ain(HC_AIN_VBAT);
     eng_batt_dv = (unsigned int)(((unsigned long)raw
@@ -698,18 +764,18 @@ void eng_service(void)
 
     /* ---------------------------------------------------------- coolant --
      *
-     * On ME7.1.1 this is the S5500's AN0, and since V78 hc_hal_ain_ok() is 1
+     * On ME7.1.1 this is the S5500's AN0, and since 2026-09-25 hc_hal_ain_ok() is 1
      * only for a sample the ASIC's ADC itself tagged AN0 (hchal_me711.c
      * s5500_sample()). Otherwise the substitute below is used and
      * ENG_ERR_CLT is set. An open sensor reads near 1023 and is refused by
      * the plausibility window, not believed. */
     raw = hc_hal_ain(HC_AIN_CLT);
-    /* V97: AN INVALID COOLANT READING IS -40 C, AND IT
+    /* 2026-09-29: AN INVALID COOLANT READING IS -40 C, AND IT
        IS THE SAME -40 C EVERYWHERE. The displayed value (eng_clt_meas_dc,
        OCH 130), the control value (eng_clt_dc, OCH 780) and every consumer
        of eng_clt_dc - warm-up, cranking fuel, after-start, wall film, idle,
        ignition correction, knock, VVT, boost - see -40 C while ENG_ERR_CLT
-       is set. V91..V97 substituted 80 C for control only; that hidden
+       is set. 2026-09-27..2026-09-29 substituted 80 C for control only; that hidden
        second value is gone. Consequence, on purpose: a failed sensor
        commands the cold-start enrichment, and the CLT FAULT lamp and P0115
        say why. eng_clt_meas_dc and eng_clt_dc are still two variables
@@ -736,11 +802,11 @@ void eng_service(void)
     raw = hc_hal_ain(HC_AIN_MAP);
     if (!hc_hal_ain_ok(HC_AIN_MAP) || raw < ADC_PLAUS_LO || raw > ADC_PLAUS_HI) {
         err |= ENG_ERR_MAP;
-        /* V97 (2026-09-30): 0 kPa, not atmospheric. Nothing substitutes a
+        /* 2026-09-29 (2026-09-30): 0 kPa, not atmospheric. Nothing substitutes a
            pressure any more: the density term, the load axis and boost all
            see 0, so speed density and alpha-N compute NO AIR and therefore
            NO FUEL while the fault stands - the MAP FAULT lamp and P0105 say
-           why. (V30..V97 used 100 kPa, which let a failed sensor run the
+           why. (2026-09-02..2026-09-29 used 100 kPa, which let a failed sensor run the
            engine on a guess.) Overboost ignores a MAP fault (hcboost711.c). */
         eng_map_kpa_x10 = ENG_FAULT_MAP_X10;
     } else {
@@ -773,7 +839,7 @@ void eng_service(void)
     raw = hc_hal_ain(HC_AIN_IAT);
     if (!hc_hal_ain_ok(HC_AIN_IAT) || !curve_span_ok(CAL_IAT_SENS_AX, raw)) {
         err |= ENG_ERR_IAT;
-        /* V97 (2026-09-30): -40 C, fixed. The iatDefault page field is
+        /* 2026-09-29 (2026-09-30): -40 C, fixed. The iatDefault page field is
            no longer read - a configurable fallback was a second, silent
            value; the field is labelled "(not used)". */
         eng_iat_dc = ENG_FAULT_TEMP_DC;
@@ -809,18 +875,18 @@ void eng_service(void)
         err |= ENG_ERR_TPS1;
         eng_tps_x10 = 0;
     } else {
-        eng_tps_x10 = filt(eng_tps_x10,
+        eng_tps_x10 = filt_t(eng_tps_x10,
                            span_pct_x10(raw, hc_cal_u16(CAL_TPS1_MIN),
-                                        hc_cal_u16(CAL_TPS1_MAX)));
+                                        hc_cal_u16(CAL_TPS1_MAX)), fn);
     }
     raw = hc_hal_ain(HC_AIN_TPS2);
     if (!hc_hal_ain_ok(HC_AIN_TPS2) || raw < ADC_PLAUS_LO || raw > ADC_PLAUS_HI) {
         err |= ENG_ERR_TPS2;
         eng_tps2_x10 = 0;
     } else {
-        eng_tps2_x10 = filt(eng_tps2_x10,
+        eng_tps2_x10 = filt_t(eng_tps2_x10,
                             span_pct_x10(raw, hc_cal_u16(CAL_TPS2_MIN),
-                                         hc_cal_u16(CAL_TPS2_MAX)));
+                                         hc_cal_u16(CAL_TPS2_MAX)), fn);
     }
     if (!(err & (ENG_ERR_TPS1 | ENG_ERR_TPS2))
 #if defined(TGT_ETBCAL_FAR)
@@ -838,18 +904,18 @@ void eng_service(void)
         err |= ENG_ERR_PEDAL1;
         eng_pedal_x10 = 0;
     } else {
-        eng_pedal_x10 = filt(eng_pedal_x10,
+        eng_pedal_x10 = filt_t(eng_pedal_x10,
                              span_pct_x10(raw, hc_cal_u16(CAL_PEDAL1_MIN),
-                                          hc_cal_u16(CAL_PEDAL1_MAX)));
+                                          hc_cal_u16(CAL_PEDAL1_MAX)), fn);
     }
     raw = hc_hal_ain(HC_AIN_APP2);
     if (!hc_hal_ain_ok(HC_AIN_APP2) || raw < ADC_PLAUS_LO || raw > ADC_PLAUS_HI) {
         err |= ENG_ERR_PEDAL2;
         eng_pedal2_x10 = 0;
     } else {
-        eng_pedal2_x10 = filt(eng_pedal2_x10,
+        eng_pedal2_x10 = filt_t(eng_pedal2_x10,
                               span_pct_x10(raw, hc_cal_u16(CAL_PEDAL2_MIN),
-                                           hc_cal_u16(CAL_PEDAL2_MAX)));
+                                           hc_cal_u16(CAL_PEDAL2_MAX)), fn);
     }
     if (!(err & (ENG_ERR_PEDAL1 | ENG_ERR_PEDAL2))
         && tracks_disagree(eng_pedal_x10, eng_pedal2_x10,
@@ -907,7 +973,7 @@ void eng_calculate(void)
         unsigned long air;
 
         /* CAL_FUEL_MAP holds VOLUMETRIC EFFICIENCY, 0.1 % per count
-           (V98r2 u16; 1 % in V98, 0.5 % until V97). */
+           (2026-10-02 u16; 1 % in 2026-10-01, 0.5 % until 2026-09-29). */
         ve_x10 = hc_cal_map16(CAL_FUEL_MAP, CAL_FUEL_RPM_AX,
                               CAL_FUEL_LOAD_AX, rpm,
                               (hc_cal_u8(CAL_LOAD_SOURCE) == CAL_LOAD_TPS)
@@ -940,7 +1006,7 @@ void eng_calculate(void)
                 eng_cranking = 0;
             }
         } else {
-            if (rpm < crank_max) {
+            if (rpm < ENG_RESTART_RPM(crank_max)) {
                 eng_cranking = 1;
             }
         }
@@ -952,7 +1018,7 @@ void eng_calculate(void)
      * wrong at the one moment it matters most. */
     eng_dwell_x100 = hc_cal_curve16(CAL_DWELL_BATT_AX, CAL_DWELL_BATT_VAL,
                                     8u, (unsigned int)(eng_batt_dv * 10u));
-    /* V77. THE CRANKING DWELL WAS A KNOB NOTHING READ. crankingDwellMsX100 is
+    /* 2026-09-25. THE CRANKING DWELL WAS A KNOB NOTHING READ. crankingDwellMsX100 is
        on the page, seeded to 4.00 ms by hc_config_manager.c and shown to the
        tuner as "Cranking dwell" - and until now no linked module read
        CFG_U_CRANK_DWELL_X100, so the battery curve decided cranking dwell
@@ -1078,7 +1144,7 @@ void eng_calculate(void)
 #if defined(TGT_ENGINE_RUNTIME)
         /* THE CRANKING TABLE KEEPS ITS MEANING - the pulse each of the
            TWO per-cycle injections of batch gets (what the AWT started on,
-           V91..V96) - and the value below is the CYCLE's open time, so a
+           2026-09-27..2026-09-28) - and the value below is the CYCLE's open time, so a
            sequential start (one pulse) delivers the same mass. */
         {
             unsigned long c2 = (unsigned long)eng_ti_base_us * 2uL;
@@ -1111,9 +1177,9 @@ void eng_calculate(void)
         fuel_x100 = hc_af_fuel_x100(air_x100,
                                     hc_cal_u16(CFG_U_STOICH_X100), lam);
 #if defined(TGT_ENGINE_RUNTIME)
-        /* V92 SPLIT THE CYCLE'S FUEL HERE (batch/semi-sequential: x0.5, V91
+        /* 2026-09-27 SPLIT THE CYCLE'S FUEL HERE (batch/semi-sequential: x0.5, 2026-09-27
          * had injected the whole cycle at every pulse, λ ≈ 0.33 on the AWT).
-         * V97 MOVES THE SPLIT TO WHERE THE PULSES ARE: eng_ti_base_us is now
+         * 2026-09-29 MOVES THE SPLIT TO WHERE THE PULSES ARE: eng_ti_base_us is now
          * the open time ONE CYLINDER needs PER CYCLE, and hcsched_dry.c gives
          * each injection event (that time / the pulses that cylinder
          * receives this cycle) + dead time. That is what makes a switch

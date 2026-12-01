@@ -72,7 +72,7 @@
  * protocol fault, and it has nowhere to say so in the response code. It says
  * so in the output channels instead - see TS_REFUSED.
  *
- * MEASURED ON THE PORSCHE ME7.1.1, 2026-09-16, V59, and it is what this
+ * MEASURED ON THE PORSCHE ME7.1.1, 2026-09-16, 2026-09-15, and it is what this
  * paragraph exists for. A Burn of a page that fails validation answered
  * `00 01 83 A6 B3 3D 17` in 22 ms. The refusal was correct. Calling it 0x83
  * was not, and TunerStudio said so in its own words:
@@ -129,7 +129,7 @@
    wire, so a few cycles per byte to fetch it from external memory costs
    nothing measurable and buys back the room the engine modules need. */
 #define OCH   ((unsigned char huge *)(TGT_EXTRAM_BASE + TGT_RAM_OCH))
-/* V97 (ME7.1.1): a block longer than its SRAM region continues in a second
+/* 2026-09-29 (ME7.1.1): a block longer than its SRAM region continues in a second
    region - offsets >= TGT_OCH_SPLIT are served from TGT_RAM_OCH2. A target
    without the split reads one region, as before. */
 #ifdef TGT_OCH_SPLIT
@@ -311,7 +311,7 @@ unsigned char hcts_cfg_burn(void);
  *
  * against a 10 ms S5500 supervision raster that is serviced ONLY from the main
  * loop (hc_asic_start_service()). A single routine TunerStudio realtime poll
- * would starve it for SEVEN rasters. That is precisely the V15 defect
+ * would starve it for SEVEN rasters. That is precisely the 2026-08 defect
  * (the maintainer's design notes), where a ~127 ms blocking
  * bench print reset the ECU at ~140 ms every boot.
  *

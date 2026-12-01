@@ -2,8 +2,8 @@
 r"""Gate: the runtime identity, the linked artefact, the manifest and the .ini
 must all name the SAME build.
 
-WHY. On the bench, 2026-09-02, the frozen V29 image identified itself as
-"HaniCore V28 TRIGGER COMM" - the literal had last been edited for V28 and
+WHY. On the bench, 2026-09-02, the frozen 2026-09-02 image identified itself as
+"HaniCore 2026-09-01 TRIGGER COMM" - the literal had last been edited for 2026-09-01 and
 nothing bumped it. A real physical result was recorded against the wrong
 build. hctarget.h already carries that story; this gate is the check that
 makes it impossible to repeat across ALL the artefacts, not just the two the

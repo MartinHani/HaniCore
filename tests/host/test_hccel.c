@@ -55,14 +55,14 @@ int main(void)
     }
     printf("uptime wrap: no second test without a key-on edge\n");
 
-    /* V97: the page's lamp test - disabled: the lamp is the MIL at once */
+    /* 2026-09-29: the page's lamp test - disabled: the lamp is the MIL at once */
     hccel_reset(&c);
     hccel_config(&c, 0u, 3000u, 1000u);
     assert(at(&c, 100u, 0u) == 0u && c.mode == HCCEL_OFF);
     assert(at(&c, 200u, 1u) == 1u && c.mode == HCCEL_ON);
     printf("test disabled: no ON/OFF sequence, the MIL request at once\n");
 
-    /* V97: other times, boundaries exact (2.0 s ON, 0.5 s dark) */
+    /* 2026-09-29: other times, boundaries exact (2.0 s ON, 0.5 s dark) */
     hccel_reset(&c);
     hccel_config(&c, 1u, 2000u, 500u);
     assert(at(&c, 0u, 1u) == 1u);

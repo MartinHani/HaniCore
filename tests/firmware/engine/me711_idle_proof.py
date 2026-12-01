@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""me711_idle_proof.py - idle speed control on the LINKED IMAGE (V97).
+r"""me711_idle_proof.py - idle speed control on the LINKED IMAGE (2026-09-29).
 
     py tests\firmware\engine\me711_idle_proof.py
 
@@ -12,15 +12,15 @@ layer, a real page in SRAM, real ADC counts):
      floor 0 - and exactly the floor when hc_idle_floor_x10 is raised; a
      pedal demand rides ON the idle position, rusEFI's compression
      (2026-10-15: target = idle + map x (100 % - idle), etbIdleRange 100)
-  2  idleEnable 0: hc_idle_service() publishes floor 0 (the V96 behaviour)
+  2  idleEnable 0: hc_idle_service() publishes floor 0 (the 2026-09-28 behaviour)
   3  engine stopped: floor = the base curve at the coolant temperature
   4  running below target, after the post-start delay: closed loop, first
      step exactly base + P + I (kp 20, ki 5, e = 100 rpm -> 20 + 5)
   5  pedal pressed: P dropped, I held
   6  the DBW target follows the idle floor end to end
-  7  (V97) the idle ignition-timing term: off -> 0; on -> P on the rpm
+  7  (2026-09-29) the idle ignition-timing term: off -> 0; on -> P on the rpm
      error, summed into hc_ign_corr_x10; 0 with the pedal pressed; soft entry
-  7  (V97) the idle ignition-timing term: off -> 0; on -> P on the rpm
+  7  (2026-09-29) the idle ignition-timing term: off -> 0; on -> P on the rpm
      error, summed into hc_ign_corr_x10; 0 with the pedal pressed; soft entry
 """
 from __future__ import annotations
@@ -145,7 +145,7 @@ def main() -> int:
     check("end to end: the DBW target is the idle floor at 0 % pedal",
           tgt == f and f > 65, f"floor {f} target {tgt}")
 
-    # V97: closed-loop idle ignition timing (hcidle_timing_step via
+    # 2026-09-29: closed-loop idle ignition timing (hcidle_timing_step via
     # hcidle711.c, summed by hc_ign_corr_x10). The page's CLT/IAT timing
     # curves are 0 here, so the correction IS the idle term.
     def timing():
@@ -186,7 +186,7 @@ def main() -> int:
     check("soft entry 1 s: small at first, full after it",
           0 < first <= 2 and timing() == 50, f"{first} -> {timing()}")
 
-    # V97: the dashpot (rusEFI iacByTpsTaper / hold / decay): after a
+    # 2026-09-29: the dashpot (rusEFI iacByTpsTaper / hold / decay): after a
     # release the floor carries the adder, the trim held, then decays to 0
     r.set8("CFG_U_IDLE_TIM_EN", 0)
     r.set16("CFG_U_IDLE_DASH_X10", 30)
@@ -201,8 +201,12 @@ def main() -> int:
     t = r.steps(3, start=t)
     f = idle(r)
     held = trim()
+    # 2026-11-27 (018DC car, the idle catch): BELOW the target the closed
+    # loop runs under the dashpot, so the state is DASH | CLOSED (and LIMIT
+    # when the trim sits at its authority); the floor is the same.
     check("dashpot: after a release floor = base + held trim + 3.0 %, state DASH",
-          f == 65 + held + 30 and state() == 0x80,
+          f == 65 + held + 30 and (state() & 0x80) == 0x80
+          and (state() & ~0xE0) == 0,
           f"floor {f} trim {held} state 0x{state():02X}")
     for _ in range(100):                               # 2 s: half way down
         f = idle(r)

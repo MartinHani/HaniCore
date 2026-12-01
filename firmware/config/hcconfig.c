@@ -181,69 +181,7 @@ void cfg_set_u16(unsigned char off, unsigned int v)
  * eight, two cylinders momentarily at the same TDC angle. Acting on any of
  * those means firing an output at the wrong time.
  */
-unsigned int hc_cfg_faults(void)
-{
-    unsigned int f = 0;
-    unsigned int n;
-    unsigned int i, j;
-    unsigned int a;
-
-    if (cfg_u16(CFG_VERSION) != HC_CFG_VERSION) {
-        f |= CFG_FAULT_VERSION;
-    }
-
-    n = (unsigned int)cfg_u8(CFG_CYLINDERS);
-    if (n < 1 || n > HC_MAX_CYL) {
-        f |= CFG_FAULT_CYLINDERS;
-        return f;                    /* nothing below is meaningful without it */
-    }
-    if (cfg_u8(CFG_STROKES) != 2 && cfg_u8(CFG_STROKES) != 4) {
-        f |= CFG_FAULT_STROKES;
-    }
-
-    /* A wheel needs more teeth than it is missing, and a gap of zero is not a
-       gap. The upper bound is what a 16-bit tooth counter and the angle maths
-       can carry, not a guess about what wheels exist. */
-    if (cfg_u16(CFG_SY_TEETH) < 4 || cfg_u16(CFG_SY_TEETH) > 200
-        || cfg_u8(CFG_SY_GAP) < 1
-        || (unsigned int)cfg_u8(CFG_SY_GAP) >= cfg_u16(CFG_SY_TEETH)) {
-        f |= CFG_FAULT_TEETH;
-    }
-
-    /* TDC angles: inside two crank revolutions, and no two cylinders sharing
-       one. A duplicate is how a half-finished edit fires two cylinders at the
-       same instant. */
-    for (i = 0; i < n; i++) {
-        a = cfg_u16((unsigned char)(CFG_TDC_CYL + 2 * i));
-        if (a > 7200) {
-            f |= CFG_FAULT_TDC_RANGE;
-        }
-        for (j = 0; j < i; j++) {
-            if (a == cfg_u16((unsigned char)(CFG_TDC_CYL + 2 * j))) {
-                f |= CFG_FAULT_TDC_DUP;
-            }
-        }
-    }
-
-    /* Output indices must exist on this board, or be explicitly unused. */
-    for (i = 0; i < n; i++) {
-        if (hc_cfg[CFG_INJ_CHANNEL + i] != 0xFF
-            && hc_cfg[CFG_INJ_CHANNEL + i] >= TGT_N_INJ) {
-            f |= CFG_FAULT_CHANNEL;
-        }
-        if (hc_cfg[CFG_IGN_CHANNEL + i] != 0xFF
-            && hc_cfg[CFG_IGN_CHANNEL + i] >= TGT_N_IGN) {
-            f |= CFG_FAULT_CHANNEL;
-        }
-    }
-
-    if (cfg_u16(CFG_REV_MAX) < 1000
-        || cfg_u16(CFG_REV_LIMIT) > cfg_u16(CFG_REV_MAX)
-        || cfg_u16(CFG_REV_MIN) >= cfg_u16(CFG_REV_MAX)) {
-        f |= CFG_FAULT_REV;
-    }
-    return f;
-}
+/* hc_cfg_faults(): far, in hc_config_manager.c (2026-11-28, NCODE reserve) */
 
 /* ------------------------------------------------------------- defaults --
  *
@@ -304,7 +242,7 @@ static void cal_defaults(void)
         hc_cal_set_u16((unsigned int)(CAL_IGN_LOAD_AX + 2u * i), load);
     }
 
-    /* r = rpm index, c = load index. THE CELL IS [load][rpm] (V97,
+    /* r = rpm index, c = load index. THE CELL IS [load][rpm] (2026-09-29,
        hc_cal_map): TunerStudio's order, so a row on screen is one load. */
     for (r = 0; r < CAL_AXIS_N; r++) {
         for (c = 0; c < CAL_AXIS_N; c++) {
@@ -445,7 +383,7 @@ static void cal_defaults(void)
     hc_cal_set_u16(CAL_DBW_LIMP_X10, 60u);     /* 6 %, a fast idle */
 
     /* Intake air. No channel by default, because on this board the sensor is
-       on the ASIC and the ASIC cannot be read. V97: a fault reads -40 degC
+       on the ASIC and the ASIC cannot be read. 2026-09-29: a fault reads -40 degC
        (ENG_FAULT_TEMP_DC, hcengine.h); CAL_IAT_DEFAULT is stored but no
        longer read, and seeded with the same -40 so the page cannot say
        otherwise. */
@@ -855,6 +793,15 @@ void hc_cal_set_u16(unsigned int off, unsigned int v)
  * error, and the search below simply stops at the first cell that is not
  * smaller - which yields the first cell, i.e. the safest end.
  */
+/* THE AXIS WORDS READ IN PLACE (2026-11-28, the 018DC car: the main loop
+   took 30 ms a pass at idle). The scan below called hc_cal_u16() once per
+   axis point - 11 000 calls a second, the largest single item of the whole
+   CPU profile. A word inside the SRAM part of the page (the normal case for
+   every table) is now read through one pointer; anything else - near-RAM
+   core, the extension, a word past the page - keeps the call, so every
+   value is the same. */
+#define CAL_IN_SRAM(off, bytes) ((off) >= HC_CFG_CORE     && (unsigned long)(off) + (unsigned long)(bytes) <= (unsigned long)HC_CFG_MAIN)
+#define SRAM_W(p, i) ((unsigned int)(((unsigned int)(p)[2u * (i)] << 8)                                      | (p)[2u * (i) + 1u]))
 static unsigned char cal_bracket(unsigned int ax_off, unsigned char n,
                                  unsigned int x, unsigned int *frac)
 {
@@ -862,6 +809,69 @@ static unsigned char cal_bracket(unsigned int ax_off, unsigned char n,
     unsigned int lo, hi;
 
     *frac = 0;
+    if (CAL_IN_SRAM(ax_off, 2u * (unsigned int)n)) {
+        const unsigned char huge *p =
+            &RAM[(unsigned int)(HC_CFG_HDR_LEN + ax_off)];
+        if (x <= SRAM_W(p, 0u)) {
+            return 0;
+        }
+#if defined(HC_BRK_N)
+        /* THE LAST CELL FIRST (2026-11-28): between two 10 ms steps rpm and
+           load move by a cell at most, and the scan from point 0 was the
+           largest single cost of the fuel calculation (cal_bracket ~1.8k
+           instructions a step at 3000 rpm). The hint is used only when the
+           axis itself confirms x in (ax[h], ax[h+1]] - for the ascending
+           axes this file requires (see above) that is the scan's own answer;
+           anything else falls through to the scan. */
+        {
+            /* axes start on 16/32-byte boundaries: hash the bits above them
+               ((ax_off >> 1) & 7 put every 16-point axis into slot 0) */
+            unsigned char k = (unsigned char)(((ax_off >> 4) ^ (ax_off >> 7))
+                                              & (HC_BRK_N - 1u));
+            if (HC_BRK_AX(k) == ax_off) {
+                i = HC_BRK_IX(k);
+                if (i + 1u < n) {
+                    lo = SRAM_W(p, i);
+                    hi = SRAM_W(p, i + 1u);
+                    if (x > lo && x <= hi) {
+                        if (hi > lo) {
+                            *frac = (unsigned int)(((unsigned long)(x - lo) * 256uL)
+                                                   / (unsigned long)(hi - lo));
+                        }
+                        return i;
+                    }
+                }
+            }
+            for (i = 1; i < n; i++) {
+                hi = SRAM_W(p, i);
+                if (x <= hi) {
+                    lo = SRAM_W(p, i - 1u);
+                    if (hi > lo) {
+                        *frac = (unsigned int)(((unsigned long)(x - lo) * 256uL)
+                                               / (unsigned long)(hi - lo));
+                    }
+                    HC_BRK_AX(k) = ax_off;
+                    HC_BRK_IX(k) = (unsigned char)(i - 1);
+                    return (unsigned char)(i - 1);
+                }
+            }
+            return (unsigned char)(n - 1);
+        }
+#else
+        for (i = 1; i < n; i++) {
+            hi = SRAM_W(p, i);
+            if (x <= hi) {
+                lo = SRAM_W(p, i - 1u);
+                if (hi > lo) {
+                    *frac = (unsigned int)(((unsigned long)(x - lo) * 256uL)
+                                           / (unsigned long)(hi - lo));
+                }
+                return (unsigned char)(i - 1);
+            }
+        }
+        return (unsigned char)(n - 1);
+#endif
+    }
     if (x <= hc_cal_u16(ax_off)) {
         return 0;
     }
@@ -902,11 +912,16 @@ unsigned int hc_cal_curve16(unsigned int ax_off, unsigned int val_off,
 }
 
 /* Bilinear over a 16x16 map of bytes (wide 0) or u16 words (wide 1, the VE
-   table since V98r2). The u16 worst case still fits 32 bits: 65535 x 256 x
+   table since 2026-10-02). The u16 worst case still fits 32 bits: 65535 x 256 x
    256 = 4 294 901 760. */
 static unsigned int cal_cell(unsigned int map_off, unsigned char wide,
                              unsigned int i)
 {
+    if (CAL_IN_SRAM(map_off, wide ? 512u : 256u)) {
+        const unsigned char huge *p =
+            &RAM[(unsigned int)(HC_CFG_HDR_LEN + map_off)];
+        return wide ? SRAM_W(p, i) : (unsigned int)p[i];
+    }
     return wide ? hc_cal_u16((unsigned int)(map_off + 2u * i))
                 : (unsigned int)hc_cal_u8((unsigned int)(map_off + i));
 }
@@ -924,7 +939,7 @@ static unsigned int cal_map(unsigned int map_off, unsigned char wide,
 
     /* THE CELL IS [load][rpm] - a ROW is one load, a COLUMN one rpm.
        That is TunerStudio's order for `[16x16]` with xBins = rpm, yBins =
-       load (index = y * 16 + x; rusEFI veTable[LOAD][RPM]). Until V97 this
+       load (index = y * 16 + x; rusEFI veTable[LOAD][RPM]). Until 2026-09-29 this
        read [rpm][load], so every 16x16 table - VE, ignition, AFR, pedal,
        boost - appeared TRANSPOSED in TunerStudio: the row labelled 100 %
        throttle held the 6800 rpm row. The page layout id carries the order

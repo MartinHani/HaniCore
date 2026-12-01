@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""THE DECISIVE V50 TEST: a request that arises inside the protected writer
+r"""THE DECISIVE 2026-09-12 TEST: a request that arises inside the protected writer
 window must survive the restore.
 
 This does not re-create the firmware's behaviour - it EXECUTES THE SHIPPED
@@ -8,10 +8,10 @@ INSTRUCTIONS. The restore block is located in each linked image from its own
 supplies is the thing the hardware would have supplied: an interrupt request
 flag raised while the source was masked.
 
-    V49 (frozen, negative control)   MOV R4,[R0+#n] ; MOV  <xxIC>,R4
-    V50 (image under test)           MOV R4,[R0+#n] ; AND R4,#40H ; OR <xxIC>,R4
+    2026-09-11 (frozen, negative control)   MOV R4,[R0+#n] ; MOV  <xxIC>,R4
+    2026-09-12 (image under test)           MOV R4,[R0+#n] ; AND R4,#40H ; OR <xxIC>,R4
 
-The saved words fed in are the ACTUAL ones from the V49 physical event:
+The saved words fed in are the ACTUAL ones from the 2026-09-11 physical event:
 CC7IC 0x72 (IE, ILVL 12, GLVL 2) and T8IC 0x60 (IE, ILVL 8) - both with
 xxIR = 0, which is what makes the stale restore destructive.
 
@@ -20,18 +20,18 @@ xxIR = 0, which is what makes the stale restore destructive.
      as if it had been set or cleared by hardware."
 
 WHAT IS ASSERTED
-  1  V49 DESTROYS a request raised inside the window          (must be true)
-  2  V50 PRESERVES it                                         (must be true)
-  3  V50 restores xxIE exactly as saved, and never enables a source that was
+  1  2026-09-11 DESTROYS a request raised inside the window          (must be true)
+  2  2026-09-12 PRESERVES it                                         (must be true)
+  3  2026-09-12 restores xxIE exactly as saved, and never enables a source that was
      disabled at save time
-  4  V50 leaves ILVL/GLVL untouched
+  4  2026-09-12 leaves ILVL/GLVL untouched
   5  T8 keeps a 1.000 ms period with no software reload, and a destroyed
      request costs one period rather than a 52.4 ms lap
-  6  on the full V50 image: the tick advances and the S5500 raster keeps
+  6  on the full 2026-09-12 image: the tick advances and the S5500 raster keeps
      launching
 
 It is non-vacuous by construction: check 1 is the negative control, and it
-runs the frozen V49 binary, not a mutation of V50.
+runs the frozen 2026-09-11 binary, not a mutation of 2026-09-12.
 """
 from __future__ import annotations
 
@@ -51,9 +51,9 @@ import me711_image               # noqa: E402
 
 # THE NEGATIVE CONTROL IS A FIXED IN-TREE ARTEFACT.
 #
-# Both V50 gates assert an ABSENCE - "no whole-register write", "no request
+# Both 2026-09-12 gates assert an ABSENCE - "no whole-register write", "no request
 # destroyed" - and an absence is the easiest thing in this repository to
-# assert vacuously. The control is the frozen V49 binary that physically
+# assert vacuously. The control is the frozen 2026-09-11 binary that physically
 # failed on 2026-09-11, sha256 B9158BD6...F71E94. If it is missing the gate
 # FAILS rather than skipping: a run without the control proves nothing.
 CONTROL_BIN = ROOT / ("bins/hanicore/"
@@ -153,8 +153,8 @@ def find_restore(img, lo, hi):
                 ld is not None and img[ld + 1] == 0x40) else None
             pairs.append((name, slot, kind))
         return load_of(w0), best[-1][0] + 4, pairs
-    # what feeds R4: V50 is MOV R4,[R0+#n]; AND R4,#40H; OR <ic>,R4
-    #                V49 is MOV R4,[R0+#n];               MOV <ic>,R4
+    # what feeds R4: 2026-09-12 is MOV R4,[R0+#n]; AND R4,#40H; OR <ic>,R4
+    #                2026-09-11 is MOV R4,[R0+#n];               MOV <ic>,R4
     if img[w0 - 8] == 0xD4 and img[w0 - 4] == 0x66:
         start, stride = w0 - 8, 12
     elif img[w0 - 4] == 0xD4:
@@ -230,7 +230,7 @@ def run_restore(img_path, m66, tag):
 
 
 def verify_control(path):
-    """The control must BE the frozen V49 binary, not just a file there."""
+    """The control must BE the frozen 2026-09-11 binary, not just a file there."""
     p = Path(path)
     if not p.exists():
         raise SystemExit("negative control missing: %s - a run without it proves nothing, refusing" % p)
@@ -268,14 +268,14 @@ def main():
     # a request arose while the source was masked. A source whose saved word
     # already had xxIR set (SSCTIC was 0xB8 on the real event) has no NEW
     # request to lose, and restoring its stale word re-asserts the old one -
-    # which is why counting all ten would have scored V49 9/10 and called this
+    # which is why counting all ten would have scored 2026-09-11 9/10 and called this
     # gate a failure for the wrong reason.
     new = [n for n, (s, _m, _a) in v50.items() if not (s & IR_BIT)]
     print("  sources with a NEW request (saved xxIR = 0): %d of %d"
           % (len(new), len(v50)))
 
     # 1 - the negative control MUST destroy every one of them
-    # Sources added after V49 (the V97 knock window CC16IC) have no V49
+    # Sources added after 2026-09-11 (the 2026-09-29 knock window CC16IC) have no 2026-09-11
     # counterpart; the control is judged on the sources both images mask.
     common = [n for n in new if n in v49]
     killed = [n for n in common if not (v49[n][2] & IR_BIT)]
@@ -283,7 +283,7 @@ def main():
           len(killed) == len(common) and len(common) > 0,
           "%d/%d destroyed" % (len(killed), len(common)))
 
-    # 2 - V50 must preserve every one of them
+    # 2 - 2026-09-12 must preserve every one of them
     kept = [n for n in new if v50[n][2] & IR_BIT]
     check("V50 PRESERVES every new request",
           len(kept) == len(new) and len(new) > 0,

@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
 r"""
-me711_native_io_proof.py - execute V79's far module (hcio711.c) out of the LINKED
+me711_native_io_proof.py - execute 2026-09-25's far module (hcio711.c) out of the LINKED
 image in c167sim and check what it does, not what its comments say.
 
     py tests\firmware\asic\me711_native_io_proof.py
 
   A  the ASIC port images start at the OEM's own idle values, except the
-     pre-cat heater gates P7.4/P8.7, which rest CLEAR (V93: measured active
+     pre-cat heater gates P7.4/P8.7, which rest CLEAR (2026-09-28: measured active
      HIGH)
   B  frame-synchronous duty: 0 % never, 50 % exactly half the frames, 100 %
      always - and a stage ON is a CLEAR bit (active LOW); a pre-cat heater
      ON is a SET bit
   C  hc_io_all_off() returns every managed output to the idle image
-  D  run-on: KL15 low with the native relay -> NLEN_FR (P3.12) LOW at once,
-     key-off flagged after the debounce, HELD while persistence is busy,
+  D  run-on: KL15 low with the native relay -> keep-alive stays armed,
+     key-off flagged after the 200 ms standstill filter, HELD while persistence is busy,
      RELEASED (P3.12 HIGH) once it is idle; the 15 s ceiling forces a release;
      KL15 back cancels; not configured -> P3.12 never moves
+  D2 a starter dip: KL15 low while crank teeth arrive is no key-off for 1 s,
+     and the hold is not released until the crank stops (018DC, 2026-11-29)
   E  LSU 4.2: the binary's integer conversion against the rusEFI fit
      (GetPhiLsu42) at points across the range, within 0.005 lambda
   F  the bench pulse refuses a post-cat heater, accepts a pre-cat one
-     (V93 drive experiment) and times three pulses on N75
+     (2026-09-28 drive experiment) and times three pulses on N75
 
 NOT PHYSICAL. No ASIC, no CJ120, no pin: the frame words and the P3 latch.
 """
@@ -57,6 +59,10 @@ def check(name, ok, detail=""):
 
 
 def p312(r):
+    """the keep-alive as the veto level: 0 = held. The 018DC holds with the
+    CC650's 0x44.2 (hc_dc_hold), not P3.12."""
+    if hc_board.IS_DC:
+        return 0 if r.m.r8(T.sym("hc_dc_hold") & 0xFFFF) & 0xFF else 1
     return (r.m.sfr.get(P3, 0) >> 12) & 1
 
 
@@ -124,12 +130,13 @@ def main() -> int:
     check("D  KL15 on + native relay: keep-alive PRE-ARMED (P3.12 LOW)",
           f == 0 and p312(r) == 0, "P3.12=%d" % p312(r))
     f = 0xFF & r("hc_io_runon_service", 1001, 0, 1, 1, 0)
-    check("D  KL15 drop: NLEN_FR LOW at once, run-on asserted",
-          p312(r) == 0 and (f & 2) != 0, "flags=%X P3.12=%d" % (f, p312(r)))
-    check("D  ... key-off NOT yet flagged inside the 20 ms debounce",
-          (f & 1) == 0)
+    check("D  KL15 drop at standstill: keep-alive stays armed (P3.12 LOW)",
+          p312(r) == 0 and f == 0, "flags=%X P3.12=%d" % (f, p312(r)))
     f = 0xFF & r("hc_io_runon_service", 1030, 0, 1, 1, 0)
-    check("D  after 29 ms: key-off flagged, still holding", f == 3,
+    check("D  ... no key-off inside the 200 ms standstill filter", f == 0,
+          "flags=%X" % f)
+    f = 0xFF & r("hc_io_runon_service", 1210, 0, 1, 1, 0)
+    check("D  after 209 ms: key-off flagged, holding", f == 3,
           "flags=%X" % f)
     f = 0xFF & r("hc_io_runon_service", 1500, 0, 1, 1, 0)
     check("D  persistence BUSY at 499 ms: still holding, P3.12 LOW",
@@ -156,6 +163,36 @@ def main() -> int:
     f = 0xFF & r("hc_io_runon_service", 20250, 1, 0, 0, 0)
     check("D  KL15 on, not configured: veto held", f == 0 and p312(r) == 1)
     r("hc_io_runon_service", 20300, 1, 0, 0, 0)
+
+    # A STARTER DIP (018DC car 2026-11-29): KL15 low while crank teeth arrive
+    # is not a key-off for 1 s, and the hold is never released while turning.
+    teeth = T.sym("trg_teeth_seen") & 0xFFFF
+    n = r.m.r16(teeth)
+    r("hc_io_runon_service", 30000, 1, 1, 0, 0)
+    worst = 0
+    for t in range(30010, 31000, 10):
+        n = (n + 7) & 0xFFFF
+        r.m.w16(teeth, n)
+        f = 0xFF & r("hc_io_runon_service", t, 0, 1, 0, 0)
+        worst |= f
+    check("D2 crank turning, KL15 low 980 ms: no key-off, keep-alive held",
+          worst == 0 and p312(r) == 0, "flags=%X P3.12=%d" % (worst, p312(r)))
+    n = (n + 7) & 0xFFFF
+    r.m.w16(teeth, n)
+    f = 0xFF & r("hc_io_runon_service", 31010, 0, 1, 0, 0)
+    check("D2 after 1 s low: a key-off even while turning (fuel/spark cut)",
+          f == 3, "flags=%X" % f)
+    n = (n + 7) & 0xFFFF
+    r.m.w16(teeth, n)
+    f = 0xFF & r("hc_io_runon_service", 31400, 0, 1, 0, 0)
+    check("D2 store idle, hold met, but the crank still turns: NOT released",
+          f == 3 and p312(r) == 0, "flags=%X" % f)
+    f = 0xFF & r("hc_io_runon_service", 31800, 0, 1, 0, 0)
+    check("D2 no tooth for 400 ms: released (P3.12 HIGH)",
+          (f & 2) == 0 and p312(r) == 1, "flags=%X" % f)
+    r.m.w16(teeth, (n + 7) & 0xFFFF)
+    f = 0xFF & r("hc_io_runon_service", 31900, 1, 1, 0, 0)
+    check("D2 KL15 back: RUN", f == 0 and p312(r) == 0, "flags=%X" % f)
 
     # --------------------------------------------------------------- LSU
     worst = 0.0
@@ -206,7 +243,7 @@ def main() -> int:
           ok and 57 <= on_frames <= 63, "%d frames" % on_frames)
 
     # ------------------------------------------ G: the refused-apply unblock
-    # Measured on the ECU (V79, 2026-09-25): pinMainRelay = 23 written with
+    # Measured on the ECU (2026-09-25, 2026-09-25): pinMainRelay = 23 written with
     # the mode still OFF is refused; writing mode AUTO (a LIVE field) must
     # unblock the staged transaction so it applies.
     import me711_config_state_test as CS
@@ -228,7 +265,7 @@ def main() -> int:
         check("G  ...and a LIVE mode=AUTO write unblocks it: bound = 2", b2 == 2,
               "bound=%d" % b2)
 
-    # --------------------------------- H (V81): the ASIC's PWM words 59..66
+    # --------------------------------- H (2026-09-25): the ASIC's PWM words 59..66
     # The ASIC loads PP0..3 / PW0..3 from these every frame; 0 there is FULL
     # ON if PWMCON1 enables an output. They must carry the OEM's forced-OFF
     # pair (PP 0xFFFE, PW 0xFFFF) - see hcio711.h.
@@ -240,7 +277,7 @@ def main() -> int:
           pw == [0xFFFE] * 4 + [0xFFFF] * 4,
           " ".join("%04X" % w for w in pw) if isinstance(pw, list) else pw)
 
-    # ------------------------------------ I (V81): CLT / IAT OEM curves
+    # ------------------------------------ I (2026-09-25): CLT / IAT OEM curves
     # The OEM curves [BIN 0x81F9C8 CLT, 0x819739 IAT], as seeded into the
     # 1.8T preset, through the firmware's OWN interpolator. Values are
     # 0.1 degC + 10000 (CAL_TEMP_BIAS whole degrees).

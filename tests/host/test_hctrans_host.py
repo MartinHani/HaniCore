@@ -36,6 +36,13 @@ CONTROLS = [
     ("cut_injects", "a fuel cut still injects",
      "    if (in->cut) {\n        out = 0u;",
      "    if (0) {\n        out = 0u;"),
+    # 2026-11-27 (018DC car): the tip-out share
+    ("no_tipout_share", "the tip-out share is ignored",
+     "        if (out < want && in->out_pm != 0u && in->out_pm < 1000u) {",
+     "        if (0) {"),
+    ("share_on_tipin", "the share also cuts a tip-in",
+     "        if (out < want && in->out_pm != 0u && in->out_pm < 1000u) {",
+     "        if (out != want && in->out_pm != 0u && in->out_pm < 1000u) {"),
 ]
 
 
@@ -75,7 +82,7 @@ def main() -> int:
     bad = 0
     for name, what, old, new in CONTROLS:
         assert src.count(old) == 1, "mutation point moved - update control " + name
-        mutant = Path(tempfile.gettempdir()) / ("hctrans_mutant_%s.c" % name)
+        mutant = H.TMP / ("hctrans_mutant_%s.c" % name)
         mutant.write_text(src.replace(old, new))
         exe = H.TMP / ("hc_hctrans_mutant_%s.exe" % name)
         H.build(cc, env, [mutant, TEST], H.SHARED, exe, flags=("-w",))

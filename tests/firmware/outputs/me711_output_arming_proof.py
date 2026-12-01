@@ -7,7 +7,7 @@ FALLING PERMISSION NEVER STRANDS A DRIVEN COIL OR INJECTOR.
 
 the project rules: normal engine operation must not require a user-facing global
 "outputs armed" procedure; bench actuator tests are a separate deliberate
-facility. Until V84 every engine output - runtime-scheduled events included -
+facility. Until 2026-09-25 every engine output - runtime-scheduled events included -
 waited for the page byte CFG_OUTPUTS_ARMED (seeded 0).
 
 Executed against the LINKED IMAGE in c167sim, with CFG_OUTPUTS_ARMED left at
@@ -23,14 +23,14 @@ its seeded 0 throughout (it is never written by this gate):
                                     the order the main loop really uses
                                     (hc_safety_service runs before the
                                     scheduler's hc_drysched_cancel()) and it
-                                    is the V84 hot-path fix: until V84 the OFF
+                                    is the 2026-09-25 hot-path fix: until 2026-09-25 the OFF
                                     was discarded once permission had fallen;
   5. key-off                      -> every class inhibited (bit 0x10 is KEYOFF);
   6. refused page                 -> ON refused even with crank; OFF releases;
   7. bench                        -> an explicit '!T' runs with the page byte at
                                     0 and never reports the retired HCB_R_ARMED.
 
-NEGATIVE CONTROL: the frozen V83 image (HANICORE_ME711_STEM override) must FAIL
+NEGATIVE CONTROL: the frozen 2026-09-25 image (HANICORE_ME711_STEM override) must FAIL
 checks 3 and 7 - it needs the arm - and check 4 when armed by hand.
 
 NOT PHYSICALLY VERIFIED: no coil or injector has been connected to this ECU.
@@ -167,7 +167,7 @@ def run(stem, control=False):
 
     # 4: sync lost FIRST, then the scheduler's OFF
     if control:
-        # V83 cannot reach step 3 without the arm, so re-run step 3 armed by
+        # 2026-09-25 cannot reach step 3 without the arm, so re-run step 3 armed by
         # hand and ask the step-4 question of it.
         r = Rig(img, arm_by_hand=True)
         r.route()

@@ -96,6 +96,8 @@ void far hc_knock_service(unsigned int now_ms);
 void far hc_knock_arm(void);
 /* the retard in force, 0.1 deg: the most any cylinder has (telemetry) */
 unsigned int far hc_knock_max_x10(void);
+/* one cylinder's knock retard, 0.1 deg (VCDS groups 20..25) */
+unsigned int far hc_knock_cyl_x10(unsigned char i);
 /* the latched sensor faults, bit per sensor (0 while knock is Off) */
 unsigned char far hc_knock_faults(void);
 /* '!D' (2026-10-15): forget the latched sensor diagnosis - a sensor that

@@ -1,4 +1,4 @@
-"""Linked V102 widths, flash admission, full board routing and IRQ priority.
+"""Linked 2026-10-04 widths, flash admission, full board routing and IRQ priority.
 
 Explicit eight-instruction/tick command timing; terminal SSC interrupts are
 real target handlers. This does not model a complete physical PEC exchange.

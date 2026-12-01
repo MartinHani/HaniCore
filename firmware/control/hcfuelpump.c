@@ -6,7 +6,7 @@
  * commands the safe OFF state before anything else can ask for ON.
  */
 #ifdef HC_FAR_BRIDGE
-#include "hcfarbridge.h"  /* FIRST: FAR code on ME7.1.1 since V97 (NCODE relief) */
+#include "hcfarbridge.h"  /* FIRST: FAR code on ME7.1.1 since 2026-09-29 (NCODE relief) */
 #endif
 #include "hcconfig.h"
 #include "hc_config_generated.h"
@@ -34,7 +34,7 @@ static unsigned int  fp_last_rpm;       /* and the speed it saw with it       */
    (hcfuelpump.h) does that on any pump this ECU was built for, and a page
    edit must not be able to ask for more. The page proposes, this clamps - the
    same rule hcbench.c applies to a pulse width, for the same reason. Since
-   V75 the TunerStudio field carries the same ceiling, so the clamp is a
+   2026-09-16 the TunerStudio field carries the same ceiling, so the clamp is a
    second line and never a silent surprise. */
 
 /* Applying the command through one function means the census counts state

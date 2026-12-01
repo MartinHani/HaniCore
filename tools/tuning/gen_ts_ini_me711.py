@@ -136,12 +136,12 @@ BLOCKING = d(hcts_h, "BLOCKING")
 # see rusEFI firmware/console/binary/tunerstudio.cpp,
 # handlePlainCommand(). A project's queryCommand must be a DIFFERENT letter,
 # or every real handshake reply reads to TunerStudio's client as just another
-# scan answer and it never leaves scan mode - real hardware trace, V23:
+# scan answer and it never leaves scan mode - real hardware trace, 2026-08:
 # F/Q/F/Q forever, 'V'/'P'/'R' never once attempted. The known-good ME7.5
 # reference uses "S" for exactly this reason. hcts.c answers 'S' and 'Q'
 # identically (`case 'S': case 'Q':` in both handle_plain() and handle()), so
 # changing this costs no firmware behaviour.
-import ts_gauges_me711 as GM   # noqa: E402  V98: gauge titles / categories / datalog
+import ts_gauges_me711 as GM   # noqa: E402  2026-10-01: gauge titles / categories / datalog
 
 QUERY_CMD = "S"
 if QUERY_CMD == "Q":
@@ -200,7 +200,7 @@ CH = [
     (92,  "stalls",       "U16", "",     "deliberate main-loop stalls executed"),
     (94,  "targetId",     "U16", "",     "0x0711 - which board this firmware is for"),
 ]
-# ===================== the V20 HaniCore runtime block =====================
+# ===================== the 2026-08 HaniCore runtime block =====================
 # Everything above is the PLATFORM (boot, serial, supervision). These are the
 # common HaniCore engine runtime actually running on this ECU: the same
 # hcengine.c the ME7.5 board compiles, reading this board's sensors through
@@ -208,7 +208,7 @@ CH = [
 RUNTIME_CH = [
     (128, "battDv",      "V",    "battery, 0.1 V - the engine layer's own value"),
     (130, "cltDc",       "C",    "coolant AS MEASURED (V91): S5500 AN0 (cavity 93) through cltSensAx/Val, shown whether or not it is plausible - sensorErr bit 0 (CLT lamp) says when it is not, and cltCtrlDc is what the models then use. 0 raw = no tagged ASIC sample"),
-    # V91: 780..783, the 4 bytes TGT_OCH_SIZE grew by (782 reserved).
+    # 2026-09-27: 780..783, the 4 bytes TGT_OCH_SIZE grew by (782 reserved).
     (780, "cltCtrlDc",   "C",    "coolant, the same measurement as cltDc (-40 C while invalid). V98: each function applies its OWN fallback on a fault (warm-up 100 %, cranking 20 C, idle 0 C, film 90 C)"),
     (132, "iatDc",       "C",    "intake air AS MEASURED: S5500 AN1 (cavity 26); -40 C while invalid (sensorErr bit 9) - the fuel then takes 0 C, the timing correction 0 (V98, per consumer)"),
     (134, "mapKpaX10",   "kPa",  "pressure AS MEASURED from the routed cavity (VAG 1.8T: 101, charge pressure BEFORE the throttle); 0 kPa while invalid (mapError) - the fuel then uses the MAP estimate table (mapControl)"),
@@ -240,7 +240,7 @@ for i in range(16):
                "S5500 runtime-frame word (base + %d), raw. Sweep the base with "
                "'!W' and watch s5500Idx" % i))
 
-# V21 main-power-relay development telemetry. The Bosch HAL is intentionally
+# 2026-08 main-power-relay development telemetry. The Bosch HAL is intentionally
 # unbound, so command can follow the TS mode while bound/feedbackValid remain
 # zero and mismatch remains informational/clear.
 CH += [
@@ -253,7 +253,7 @@ CH += [
     (220, "mainRelayFbValid",  "U16", "",  "1 only when feedback voltage/state is trustworthy"),
 ]
 
-# V27 position, dual-cam and counting-only scheduler telemetry. crankPeriod is
+# 2026-09-01 position, dual-cam and counting-only scheduler telemetry. crankPeriod is
 # U32 because one revolution at 80 rpm is 937,500 T1 ticks.
 CH += [
     (222,"crankPeriod","U32","tick","gap-to-gap T1 period, 0.8 us/tick"),
@@ -506,7 +506,7 @@ CH += [
                                "(V90). High "
                                "byte: which endpoint was asked for"),
     (452,"grabCount","U16","","grabs attempted since power-up"),
-    # V86: THE ENGINE PRESET APPLY ('!E'), owned by hcmain_me711.c
+    # 2026-09-26: THE ENGINE PRESET APPLY ('!E'), owned by hcmain_me711.c
     # hc_preset_cmd_service() - see the table above it there.
     (764,"presetResult","U16","","ENGINE PRESET APPLY verdict. Low byte "
                                  "PRESET_V_* (hcPresetList), high byte the "
@@ -523,7 +523,7 @@ CH += [
     (772,"presetPending","U16","","0x0100 | id while an apply request waits "
                                   "for the main loop, else 0"),
     (774,"presetAtMs","U16","ms","tick of the last successful preset apply"),
-    # V90: 776..779, the 4 bytes TGT_OCH_SIZE grew by.
+    # 2026-09-27: 776..779, the 4 bytes TGT_OCH_SIZE grew by.
     (776,"etbCalStatus","U16","","ETB ENDPOINT CALIBRATION ('!C1') / PID "
                                  "AUTOTUNE ('!C2'): bits 0..3 result "
                                  "(hcEtbCalList), bits 4..7 phase, bits 8..15 "
@@ -536,7 +536,7 @@ CH += [
                                         "watch released and now holds OFF until "
                                         "the next sync loss / engine stop. 0 is "
                                         "right"),
-    # V92: 784..807, the 24 bytes TGT_OCH_SIZE grew by.
+    # 2026-09-27: 784..807, the 24 bytes TGT_OCH_SIZE grew by.
     (784,"toothLogState","U16","","TOOTH PROFILE TEST ('!K'): low byte "
                                   "hcToothLogList, high byte the mode (1 "
                                   "compression - spark and fuel held off, 2 "
@@ -582,7 +582,7 @@ CH += [
                                    "the plate (mean of 16 cycles), 0.1 %"),
     (820,"etbTuneTuMs","U16","ms","ETB autotune: FINAL oscillation period "
                                   "(mean of 16 cycles, ultimate period Tu)"),
-    # V93: 822..839 - what the procedure is doing NOW (hcetbcal.c ETBV_*).
+    # 2026-09-28: 822..839 - what the procedure is doing NOW (hcetbcal.c ETBV_*).
     (822,"etbCalDetail","U16","","ETB: the number behind the result - counts "
                                  "the plate moved under the stop test, the "
                                  "failing span/position/amplitude, 0 = none"),
@@ -717,7 +717,7 @@ CH += [
                             "pressure, 8 injector duty, 16 flood clear"),
     (948,"injDutyX10","U16","%","V97 injector duty the fuel model requests, "
                                 "0.1 %"),
-    # V97: the DBW step's terms and the commissioning verify (950..973).
+    # 2026-09-29: the DBW step's terms and the commissioning verify (950..973).
     (950,"dbwTermP","S16","%","DBW proportional term, duty %"),
     (952,"dbwTermD","S16","%","DBW derivative term, duty %"),
     (954,"dbwTermFf","S16","%","DBW feed-forward from the bias curve, duty %"),
@@ -738,7 +738,7 @@ CH += [
                                "+256 when all five passed"),
     (972,"dbwFaultClears","U16","","latched DBW faults cleared by a key-on "
                                     "or a valid calibration"),
-    # V97: sequential with fallback (the maintainer's design notes), fuel/cycle
+    # 2026-09-29: sequential with fallback (the maintainer's design notes), fuel/cycle
     (974,"seqActive","U16","","1 = at least one cylinder is in TRUE sequential "
                              "(one whole pulse / one spark per cycle); 0 = the "
                              "fallback (two halves, wasted COP) or not sequential"),
@@ -751,7 +751,7 @@ CH += [
     (988,"injCycleUs","U16","us","injector open time per cylinder per CYCLE, "
                                  "before splitting and dead time"),
     (990,"injDeadUs","U16","us","injector dead time added to every pulse"),
-    # V97: transient fuel (firmware/engine/hctrans.c) - pedal -> throttle -> air ->
+    # 2026-09-29: transient fuel (firmware/engine/hctrans.c) - pedal -> throttle -> air ->
     # this -> injector: a tip-in as a causal chain in one log
     (992,"transWantUs","U16","us","fuel per cycle the steady model wants "
                                   "including after-start (open time)"),
@@ -767,7 +767,7 @@ CH += [
                           "(cavity 47, ASIC P7.0) is enabled and routed"),
     (1008,"idleTimingX10","S16","deg","V97 closed-loop idle ignition timing "
                                        "(part of ignCorrX10); 0 outside idle"),
-    # V97: KNOCK (hcknock711.c, OCH2 region at 1024..): the chain per
+    # 2026-09-29: KNOCK (hcknock711.c, OCH2 region at 1024..): the chain per
     # cylinder - window -> integrator -> reference -> level -> retard
     (1024,"knockState","U16","","knock: low byte mode (0 off 1 monitor 2 "
                          "active), high byte why the last window was not "
@@ -910,10 +910,10 @@ CH += [
                                "look like the datum"),
     (468,"nvmPollMax","U16","","the longest, same units. The AM29F800BB's "
                                "final datasheet maximum is 500 us, 625 ticks"),
-    # DERIVED, NEVER TYPED. This comment carried the literal "0x4439 (V49)"
-    # through the V50 rename and me711_identity_proof caught it: an .ini that
+    # DERIVED, NEVER TYPED. This comment carried the literal "0x4439 (2026-09-11)"
+    # through the 2026-09-12 rename and me711_identity_proof caught it: an .ini that
     # documents a different build from the firmware it is paired with is the
-    # same class of defect as the V29 image that called itself V28.
+    # same class of defect as the 2026-09-02 image that called itself 2026-09-01.
     (476,"releaseId","U16","","deterministic firmware release ID 0x%04X (%s),"
      " not a Git commit identifier"
      % (d(tgt, "TGT_RELEASE_ID"),
@@ -927,7 +927,7 @@ CH += [
 ]
 
 # the RESETDIAG reset log (552..603); 478..551 and 604..609 were the
-# V45/V49 Burn forensic records, retired 2026-10-28 (free).
+# 2026-09-06/2026-09-11 Burn forensic records, retired 2026-10-28 (free).
 # All are U16 on the wire.
 CH += [
     (552,"rstBootCount","U16","","existing RESETDIAG retained boot count"),
@@ -991,7 +991,7 @@ CH += [
     (674,"liveGeneration","U16","","active generation"),
     (676,"liveCommits","U16","","successful commits"),
     (678,"liveBurnError","U16","","terminal burn error"),
-    # ---- V53, the reclaim ------------------------------------------------
+    # ---- 2026-09-13, the reclaim ------------------------------------------------
     (680,"nvmFreeCells","U16","","blank cells the last store scan found, of "
                                  "nvmCellsTotal. The reclaim starts when this "
                                  "falls to one sector's worth, so it is never "
@@ -1018,11 +1018,11 @@ CH += [
                                   "reclaimed. High byte: how many sectors hold "
                                   "something the scan refused"),
 
-    # ---- V55, the decoder's own idea of the wheel -------------------------
+    # ---- 2026-09-15, the decoder's own idea of the wheel -------------------------
     # 696..721, the 26 bytes TGT_OCH_SIZE was grown by. These are READBACK of
     # configuration, not state, and that is exactly why they are worth the
     # block: a bench that can only see syncState cannot tell a wrong signal
-    # from a wrong page. Before V55 there was nothing to read back - the
+    # from a wrong page. Before 2026-09-15 there was nothing to read back - the
     # geometry was three #defines inside hctrig_me711.c.
     (696,"trigCfgTeeth","U16","","teeth on a complete wheel, AS THE DECODER "
                                  "RESOLVED IT. Disagreeing with syTeeth means "
@@ -1059,7 +1059,7 @@ CH += [
                                       "resolves to 0x0321. This is how a "
                                       "bench tells 'the page says cavity 86' "
                                       "from 'the hardware captures cavity 86'"),
-    # V63 - THE OUTPUT CENSUS, because hc_hal_out() now moves a pin as well as
+    # 2026-09-16 - THE OUTPUT CENSUS, because hc_hal_out() now moves a pin as well as
     # counting. A bench needs to tell "the scheduler asked for coil 3" from
     # "coil 3 moved", and these are the asking half.
     (724,"ignOnMask","U16","","bit i = coil i+1 is commanded ON right now. "
@@ -1071,7 +1071,7 @@ CH += [
     (728,"outDriveCalls","U16","","hc_hal_out/out_duty calls since boot. Zero "
      "with an engine turning means nothing is asking, which is a different "
      "fault from asking and not reaching the pin"),
-    # V65 - THE TWO NUMBERS A SIMULATOR CANNOT SUPPLY.
+    # 2026-09-16 - THE TWO NUMBERS A SIMULATOR CANNOT SUPPLY.
     (730,"stackPeak","U16","bytes","deepest the 256-byte USER stack has been, "
      "measured by the firmware itself from where its 0x5A5A fill stops. The "
      "simulator says 176 on a workload that runs no trigger, injection or "
@@ -1087,7 +1087,7 @@ CH += [
                                       "PROCEDURE WATCHES: an edit that has "
                                       "not reached the decoder is a number "
                                       "that did not move"),
-    # V79 - hcio711.c writes these straight into the block.
+    # 2026-09-25 - hcio711.c writes these straight into the block.
     (734,"lambda1X1000","U16","lambda","bank 1 wideband (CJ120 #1, AN6). 0 = NOT VALID - the valid bit says why"),
     (736,"lambda2X1000","U16","lambda","bank 2 wideband (CJ120 #2, AN4). 0 = NOT VALID"),
     (738,"lambdaStatus","U16","","V96: bit0/1 lambda1/2 valid; bits2-4/5-7 heater1/2 state (0 off 1 wait 2 preheat 3 ramp 4 closed loop 5 ready 6 fault); bit8/9 CJ120 1/2 verified (IDENT + mode); bit10/11 bank 1/2 READY; bit12/13 pump current ON (PA verified); bit14/15 calibration OK (pump zero + Ri reference)"),
@@ -1105,7 +1105,7 @@ CH += [
     (762,"runOnCount","U16","","key-off events seen since boot"),
 ]
 
-# ======================== V98: THE FAST BLOCK + THE ENGINE-CONTROL STATE ===
+# ======================== 2026-10-01: THE FAST BLOCK + THE ENGINE-CONTROL STATE ===
 # hcengctl711.c hc_ec_publish(). 1136..1199 is the TUNING CORE, contiguous so
 # a TunerStudio datalog / dashboard is ONE K-line read
 # (the maintainer's design notes.4 phase 2); the names are the plain
@@ -1121,6 +1121,7 @@ CH += [
     (1144, "coolant", "U16", "C", "coolant AS MEASURED (-40 C = sensor fault)"),
     (1146, "intake", "U16", "C", "intake air AS MEASURED (-40 C = sensor fault)"),
     (1148, "VBatt", "U16", "V", "battery"),
+    (494, "purgeValveDuty", "U16", "%", "EVAP purge valve duty in force (hcxfn711.c, 2026-11-30)"),
     (1150, "fuelLoad", "U16", "", "the VE table's load: MAP kPa (speed density) or throttle % (alpha-N)"),
     (1152, "lambdaValue", "U16", "lambda", "measured lambda bank 1; 0 = not a measurement"),
     (1154, "targetLambda", "U16", "lambda", "target lambda"),
@@ -1158,7 +1159,7 @@ CH += [
     (1218, "ignLoad", "U16", "", "the ignition table's load"),
     (1220, "lambdaLoad", "U16", "", "the target lambda table's load"),
     (1222, "toothLogStatus", "U16", "", "tooth logger: bit 0 buffer ready, bits 1..2 mode (1 composite, 2 tooth), high byte records / 8"),
-    # V99: the vehicle-test telemetry (hcevlog711.c och_set) - WHY the ETB
+    # 2026-10-02: the vehicle-test telemetry (hcevlog711.c och_set) - WHY the ETB
     # stop test decided what it did, the lambda dynamics, the event ring
     (1224, "etbHold1", "U16", "cnt", "TPS1 raw 40 ms mean at bounded capture; does not certify physical stop contact"),
     (1226, "etbPush1", "U16", "ms", "Captured TPS1 age; frozen at calibration failure"),
@@ -1177,7 +1178,7 @@ CH += [
 ADC_NAMES = ["HFM", "TPS1", "IPV", "TPS2", "LS2VK", "UBAT", "LS1VK",
              "LS1HK", "PEDAL1", "PEDAL2", "LS2HK", "AUX11", "DMTL", "HFM2",
              "DSS", "KNOCK"]
-# V102: separate event intentions, queue admission and commanded GPIO edges.
+# 2026-10-04: separate event intentions, queue admission and commanded GPIO edges.
 for _i,_n in enumerate(["dlPlannedDwell","dlPlannedSpark","dlPlannedOpen","dlPlannedClose","dlExecutedDwell","dlExecutedSpark","dlExecutedOpen","dlExecutedClose","dlArmed","dlSuppressed","dlCancelled","dlClipped","dlRejected","dlLate","dlMaxLateTicks","dlReason","dlRequestedTick","dlCompareTick","dlCommandTick"]):
     CH.append((1248+2*_i,_n,"U16","ticks" if _i>=14 and _i!=15 else "","CC25 command telemetry; ticks are %s us. Internal timestamps are not physical trace measurements." % _TICK_US.rstrip("0").rstrip(".")))
 for _b in range(8):
@@ -1214,6 +1215,7 @@ for i, nm in enumerate(ADC_NAMES):
 SCALE = {
     90: 0.01, 128: 0.1, 130: 0.1, 132: 0.1, 134: 0.1, 780: 0.1,
     136: 0.1, 138: 0.1, 140: 0.1, 142: 0.1,
+    494: 0.1,                  # purgeValveDuty, 0.1 %
     # 144 engLoad, 358 rlX10, 404 dbwPedalX10 - all three are 0.1-unit values
     # and all three used to be declared `scale 1` with a `%` unit, so a gauge
     # read 1000 where the tuner meant 100.0 %. They are also the TRACING
@@ -1345,31 +1347,31 @@ SCALE.update({1664: 0.1, 1668: 0.01, 1672: 0.001, 1674: 0.001, 1680: 0.1, 1682: 
               1684: 0.1})
 
 # (raw + translate) * scale, TunerStudio's order: raw is 10*degC + 10000.
-TRANSLATE = {130: -10000.0, 132: -10000.0, 780: -10000.0,   # V91: 780 cltCtrlDc
+TRANSLATE = {130: -10000.0, 132: -10000.0, 780: -10000.0,   # 2026-09-27: 780 cltCtrlDc
              606: -10000.0, 608: -10000.0}                 # 2026-11-03: CAN Kombi_2
 for j in range(8):
     TRANSLATE.update({1532+2*j:-1000.0,1548+2*j:-1000.0})
 for j in range(6):
     TRANSLATE[1600+2*j] = -1000.0
-TRANSLATE[940] = -10000.0   # V97 DTC freeze-frame coolant
+TRANSLATE[940] = -10000.0   # 2026-09-29 DTC freeze-frame coolant
 SCALE.update({734: 0.001, 736: 0.001, 746: 0.1, 758: 0.1})
-SCALE.update({850: 0.1, 852: 0.1})   # V96 Ri in ohm
-SCALE.update({880: 0.1, 882: 0.1, 884: 0.1, 886: 0.1})   # V97 cam, degrees
-SCALE.update({892: 0.1, 896: 0.1, 898: 0.1, 900: 0.1, 902: 0.1})   # V97 boost
-SCALE.update({906: 0.1, 908: 0.1})   # V97 idle
-SCALE.update({706: 0.1})   # V97 trigger angle in force
-SCALE.update({940: 0.1, 942: 0.1, 944: 0.1})   # V97 DTC freeze frame
-SCALE.update({948: 0.1})   # V97 injector duty
+SCALE.update({850: 0.1, 852: 0.1})   # 2026-09-28 Ri in ohm
+SCALE.update({880: 0.1, 882: 0.1, 884: 0.1, 886: 0.1})   # 2026-09-29 cam, degrees
+SCALE.update({892: 0.1, 896: 0.1, 898: 0.1, 900: 0.1, 902: 0.1})   # 2026-09-29 boost
+SCALE.update({906: 0.1, 908: 0.1})   # 2026-09-29 idle
+SCALE.update({706: 0.1})   # 2026-09-29 trigger angle in force
+SCALE.update({940: 0.1, 942: 0.1, 944: 0.1})   # 2026-09-29 DTC freeze frame
+SCALE.update({948: 0.1})   # 2026-09-29 injector duty
 SCALE.update({950: 0.1, 952: 0.1, 954: 0.1, 956: 0.1, 958: 0.001,
-              966: 0.1, 968: 0.1})   # V97 DBW terms, commissioning verify
-SCALE.update({1006: 0.1, 1008: 0.1})   # V97 ignition correction, idle timing
-SCALE.update({1040: 0.1, 1042: 0.1, 1050: 0.1, 1110: 0.8})   # V97 knock
+              966: 0.1, 968: 0.1})   # 2026-09-29 DBW terms, commissioning verify
+SCALE.update({1006: 0.1, 1008: 0.1})   # 2026-09-29 ignition correction, idle timing
+SCALE.update({1040: 0.1, 1042: 0.1, 1050: 0.1, 1110: 0.8})   # 2026-09-29 knock
 SCALE.update({1112: 0.1, 1114: 0.1, 1116: 0.1, 1118: 0.1,
-              1122: 0.1, 1124: 0.1, 1126: 0.1, 1128: 0.1})   # V97 VVT
+              1122: 0.1, 1124: 0.1, 1126: 0.1, 1128: 0.1})   # 2026-09-29 VVT
 SCALE.update({1086: 0.0625, 1087: 0.0625, 1088: 0.0625, 1089: 0.0625, 1090: 0.0625, 1091: 0.0625, 1092: 0.0625, 1093: 0.0625})
 SCALE.update({1094: 0.25, 1095: 0.25, 1096: 0.25, 1097: 0.25, 1098: 0.25, 1099: 0.25, 1100: 0.25, 1101: 0.25})
-# V98 (bugs B1/B2, the maintainer's design records): the firmware publishes
-# lambdaTarget x1000 and these as x10 - declared scale 1 until V98, so the
+# 2026-10-01 (bugs B1/B2, the maintainer's design records): the firmware publishes
+# lambdaTarget x1000 and these as x10 - declared scale 1 until 2026-10-01, so the
 # target lambda read 1000 and the ETB target 523 for 52.3 %. One physical
 # value, one representation; tools/research/och_scale_audit.py holds it.
 SCALE.update({356: 0.001, 360: 0.1,
@@ -1377,7 +1379,7 @@ SCALE.update({356: 0.001, 360: 0.1,
               416: 0.1, 418: 0.1, 420: 0.1, 422: 0.1,
               700: 0.1, 704: 0.1, 710: 0.1, 712: 0.1,
               800: 0.1, 802: 0.1, 818: 0.1, 832: 0.1})
-# V98: the fast block and the engine-control state
+# 2026-10-01: the fast block and the engine-control state
 SCALE.update({1138: 0.1, 1140: 0.1, 1142: 0.1, 1144: 0.1, 1146: 0.1,
               1148: 0.1, 1150: 0.1, 1152: 0.001, 1154: 0.001, 1156: 0.1,
               1158: 0.001, 1160: 0.1, 1162: 0.1, 1164: 0.01, 1172: 0.1,
@@ -1433,7 +1435,7 @@ DERIVED_CH = [
      "how many probes have been attempted"),
     ("nvmStateLo", "{ nvmState & 255 }", "",
      "persistence state - the low byte, HCNV_ST_*"),
-    ("nvmPhase", "{ (nvmState >> 8) & 255 }", "",
+    ("nvmPhase", "{ (nvmState >> 8) & 127 }", "",
      "commit phase - the high byte, HCNV_PH_*"),
     ("nvmErrLo", "{ nvmError & 255 }", "",
      "persistence error - the low byte, HCNV_ERR_*. 0 is OK even when the "
@@ -1544,7 +1546,7 @@ DERIVED_CH = [
      "through KL15-off and run-on on this bench because cavity 3 is fed from "
      "KL30 here; the scale 0.027825 V/count is the A2L sibling wubr_w"),
     ("lambda1Valid", "{ lambdaStatus & 1 }", "", "bank 1 lambda is a measurement"),
-    # V97: the idle state word as readable flags (never a raw number)
+    # 2026-09-29: the idle state word as readable flags (never a raw number)
     ("idleClosedLoop", "{ (idleState & 32) > 0 }", "", "idle rpm loop closed"),
     ("idleDashpot", "{ (idleState & 128) > 0 }", "", "dashpot after a release"),
     ("idleTrimLimit", "{ (idleState & 64) > 0 }", "", "idle trim at its authority"),
@@ -1646,10 +1648,10 @@ DERIVED_CH = [
     ("iatDensityFallback",
      "{ (loadFlags & 8) != 0 && fuelModel != 0 && fuelUseIat == 1 }", "",
      "intake temperature selected for density but not valid: 20 C in use"),
-    ("nvmNotBurned", "{ (nvmState & 255) == 1 }", "",
+    ("nvmNotBurned", "{ (nvmState & 255) == 1 && (nvmState & 32768) == 0 }", "",
      "the page has been edited since the last Burn"),
-    ("nvmBurnPending", "{ (nvmState & 255) == 2 || (nvmState & 255) == 3 }", "",
-     "a Burn was requested and the flash commit has not happened yet"),
+    ("nvmBurnPending", "{ (nvmState & 255) == 2 || (nvmState & 255) == 3 || (nvmState & 32768) != 0 }", "",
+     "a Burn was requested and the flash commit has not happened yet (bit 15: made with the engine turning - kept in the ECU, written to flash at the next stop or key-on)"),
     ("nvmBurned", "{ (nvmState & 255) == 5 }", "",
      "the last Burn reached flash and verified"),
     ("nvmBurnFailed", "{ (nvmState & 255) == 6 }", "",
@@ -1672,7 +1674,7 @@ DERIVED_CH = [
     ("app2Voltage", "{ app2Raw * 0.0048828125 }", "V", "pedal track 2 voltage (its routed pin)"),
     ("noSync", "{ syncState == 0 }", "",
      "expected on the stationary BENCH_SAFE image"),
-    # V98: the engine-control layer, decoded (hcengctl711.h EC_F_*)
+    # 2026-10-01: the engine-control layer, decoded (hcengctl711.h EC_F_*)
     ("toothLogReady", "{ toothLogStatus & 1 }", "",
      "the tooth logger buffer is ready to read"),
     ("egoCorrForVeAnalyze", "{ 100 + stftBank1 }", "%",
@@ -1771,7 +1773,7 @@ if not CFG_FAULT_CH:
     raise SystemExit("no HC_VAL_FAULT_* found in hc_validation.h")
 
 # ==========================================================================
-# V97: TROUBLE CODES AS A READABLE LIST. The firmware publishes each code as
+# 2026-09-29: TROUBLE CODES AS A READABLE LIST. The firmware publishes each code as
 # decimal digits (dtcActive1 = 105). The CODE SET is parsed from hcdtc711.c's
 # own defs[] table - never retyped - and every code must have a description
 # here or the generator stops. dtcA1Idx.. map a code to its position in
@@ -1808,7 +1810,7 @@ DTC_STATUS = ["Stored", "Active + Stored", "Stored (freeze frame)",
 
 
 def dtc_row_list_line():
-    """V98 (real TunerStudio): one row = ONE indicator reading
+    """2026-10-01 (real TunerStudio): one row = ONE indicator reading
     "Status  |  Pxxxx - description" - two indicators side by side split the
     row in halves and shrank the code text to unreadable. Index =
     status * top + code position (the dtcS<n>Row channels)."""
@@ -1826,7 +1828,7 @@ def dtc_row_list_line():
 
 
 def cfg_field_list_line():
-    """V98r2: slot index -> the setting's tuner label, in hc_cfg_slots order
+    """2026-10-02: slot index -> the setting's tuner label, in hc_cfg_slots order
     (hc_config_generated.c), so a refused Burn names the setting."""
     gen = (ROOT / "firmware/generated/hc_config_generated.c").read_text(
         errors="replace")
@@ -1853,7 +1855,7 @@ DTC_SLOTS = [("dtcActive%d" % i, "dtcA%dIdx" % i) for i in range(1, 5)] + \
 for _ch, _ix in DTC_SLOTS:
     DERIVED_CH.append((_ix, _dtc_index_expr(_ch), "",
                        "%s as a position in hcDtcList" % _ch))
-# V98: ONE LIST, ONE ROW PER CODE. hcdtc.c sets ACTIVE and STORED together
+# 2026-10-01: ONE LIST, ONE ROW PER CODE. hcdtc.c sets ACTIVE and STORED together
 # and a clear wipes both, so every active code is also a stored one: the
 # rows are the stored slots, each with a status - DTC_STATUS: 0 Stored,
 # 1 Active + Stored, +2 when it is the freeze-frame code.
@@ -1873,9 +1875,9 @@ for _i in range(1, 5):
         % (_i, dtc_list_top(), _i), "",
         "stored row %d as a position in hcDtcRowList" % _i))
 
-# V97: the 2-D table y-axis title follows the load source (rusEFI
+# 2026-09-29: the 2-D table y-axis title follows the load source (rusEFI
 # `xyLabels = "RPM", {bitStringValue(veAxisLabels, veOverrideMode)}`).
-# V98: one list indexed like ENUM_LOAD_AXIS (hcengctl711.c hc_ec_ign_load):
+# 2026-10-01: one list indexed like ENUM_LOAD_AXIS (hcengctl711.c hc_ec_ign_load):
 # the fuel load is MAP kPa (speed density) or throttle % (alpha-N).
 LOAD_AXIS_LISTS = [
     # 0..3 = ENUM_LOAD_AXIS; 4/5 name the pressure by where it is measured
@@ -1892,7 +1894,7 @@ LOAD_AXIS_LISTS = [
                        "Ambient + boost blend"]),
     ("hcAmbientSrcList", ["Reference pressure", "Engine-stopped reading",
                           "Onboard barometric sensor"]),
-    # V98: hcengctl711.h EC_STFT_* (the closed-loop state's low byte)
+    # 2026-10-01: hcengctl711.h EC_STFT_* (the closed-loop state's low byte)
     ("hcStftList", ["Off", "Engine not running", "Startup delay",
                     "Coolant cold / sensor fault", "No valid lambda",
                     "Hold after fuel cut", "Hold after enrichment",
@@ -1948,8 +1950,8 @@ STATUS_BITS = [
 DERIVED_CH += [("inj%dRequestedFullUs"%b, "{ inj%dFuelUs + inj%dDeadUs }"%(b,b), "us", "Full electrical request from fuel-only width plus dead time; no second fuel correction") for b in range(1,9)]
 
 HELP_TOPICS = [
-    # V89 UI (rusEFI pass): every topic re-read against the project rules. Burn is
-    # resetless and physically qualified, the user arm is retired (V84), and
+    # 2026-09-26 UI (rusEFI pass): every topic re-read against the project rules. Burn is
+    # resetless and physically qualified, the user arm is retired (2026-09-25), and
     # seven topics dialogs named had never been declared at all.
     ("hcHelpFiringOrder", "Firing order and TDC", [
         "Choose the engine's firing order from the list: the ECU places each "
@@ -2006,8 +2008,9 @@ HELP_TOPICS = [
         "The throttle target is the ETB pedal target map (rpm x pedal), "
         "never below the idle controller's floor, clamped to the minimum and "
         "maximum position.",
-        "Set it up in this dialog: AutoCal ETB = TPS endpoints, PID "
-        "autotune, then verify - the real closed loop steps 20-60-20-4-15 %; "
+        "Set it up in this dialog: AutoCal ETB = TPS endpoints and motor "
+        "direction, characterization (feed-forward curve and friction term), "
+        "PID autotune, then verify - the real closed loop steps 20-60-20-4-15 %; "
         "each must settle within 2 % in 350 ms, overshoot under 5 % and hold "
         "within 1.5 % (AUTOCAL ETB: PASS). Calibrate TPS endpoints captures "
         "the endpoints; PID Autotune tunes and verifies using the stored "
@@ -2043,13 +2046,15 @@ HELP_TOPICS = [
         "The VAG 1.8T base values are starting points: tune with a wideband.",
     ]),
     ("hcHelpEtbCommission", "ETB AutoCal", [
-        "AutoCal ETB runs the TPS endpoint calibration and, only if it "
-        "passes, the PID autotune and a verify, and reports one result. "
+        "AutoCal ETB calibrates the whole throttle in about 2 minutes: TPS "
+        "endpoints and motor direction, characterization (feed-forward curve "
+        "and the friction term from the measured band), PID autotune and a "
+        "verify, and reports one result. A step that a retry can fix runs "
+        "again (up to 3 times); it stops only on a real fault. "
         "Calibrate TPS endpoints captures endpoints. PID Autotune tunes and "
         "verifies using the stored endpoints. Response tests may repeat with "
-        "adjusted candidate gains; only verified gains are published. Nothing "
-        "is burned and DBW is never enabled: after a PASS review the values "
-        "and Burn.",
+        "adjusted candidate gains; only verified gains are published. The "
+        "ECU stores the results itself; DBW is never enabled.",
         "AutoCal captures both throttle tracks while driving the plate in "
         "each direction for a bounded time (AutoCal dwell 300..1500 ms, "
         "AutoCal duty 20..60 %). Both spans must reach 100 counts, the "
@@ -2420,7 +2425,7 @@ DIAG_DIALOGS = [
       "asicOutMask", "asicImgP7P8",
       "kl15Status", "runOnState", "keyOff", "runOnAsserted", "runOnMs",
       "runOnCount", "mainRelayBound", "relayFeedV"]),
-    # hcDiagDtc: V97 (2026-09-30) moved to gen_ts_ux_me711 - a readable
+    # hcDiagDtc: 2026-09-29 (2026-09-30) moved to gen_ts_ux_me711 - a readable
     # P-code list instead of eight raw integers.
     ("hcDiagSensors", "Sensors and inputs",
      ["halAinMask has one bit per analog input: 1 means this board really",
@@ -2452,7 +2457,7 @@ def crosscheck():
     fw = set()
     for m in re.finditer(r"put16\(\s*(\d+)\s*,", main_c):
         fw.add(int(m.group(1)))
-    # V79: the far module hcio711.c writes its own words (it cannot call
+    # 2026-09-25: the far module hcio711.c writes its own words (it cannot call
     # put16 - a near routine), with och16(<offset>u, ...).
     io_c = (TDIR / "asic/hcio711.c").read_text(errors="replace")
     dl_c = (TDIR / "engine/hcdeadline_plan711.c").read_text(errors="replace")
@@ -2485,7 +2490,7 @@ def crosscheck():
     for m in re.finditer(r"put32\(\s*(\d+)\s*,", main_c):
         base = int(m.group(1))
         fw |= {base, base + 2}
-    # V97: the knock driver writes the OCH2 region (1024..) itself: o16 /
+    # 2026-09-29: the knock driver writes the OCH2 region (1024..) itself: o16 /
     # o8 with literal offsets, and one loop over the eight cylinders.
     kn_c = (TDIR / "engine/hcknock711.c").read_text(errors="replace")
     for m in re.finditer(r"\bo16\(\s*(\d+)u\s*,", kn_c):
@@ -2495,7 +2500,7 @@ def crosscheck():
         fw |= {int(m.group(1)) + 2 * i for i in range(8)}
     for m in re.finditer(r"\bo8\(\(unsigned int\)\((\d+)u \+ i\)", kn_c):
         fw |= {int(m.group(1)) + i for i in range(8)}
-    # V98: the engine-control layer (hcengctl711.c) - och(<offset>u, ...)
+    # 2026-10-01: the engine-control layer (hcengctl711.c) - och(<offset>u, ...)
     ec_c = (TDIR / "engine/hcengctl711.c").read_text(errors="replace")
     for m in re.finditer(r"\boch\(\s*(\d+)u\s*,", ec_c):
         fw.add(int(m.group(1)))
@@ -2517,17 +2522,17 @@ def crosscheck():
     for src in (cn_c, vs_c):
         for m in re.finditer(r"\boch3\(\s*(\d+)u\s*,", src):
             fw.add(int(m.group(1)))
-    # V99: the event ring / vehicle-test telemetry (hcevlog711.c)
+    # 2026-10-02: the event ring / vehicle-test telemetry (hcevlog711.c)
     ev_c = (TDIR / "diagnostics/hcevlog711.c").read_text(errors="replace")
     for m in re.finditer(r"\boch_set\(\s*(\d+)u\s*,", ev_c):
         fw.add(int(m.group(1)))
-    # V97: the VVT module, one block of five words per cam
+    # 2026-09-29: the VVT module, one block of five words per cam
     vv_c = (TDIR / "control/hcvvt711.c").read_text(errors="replace")
     for m in re.finditer(r"\bo16\(\(unsigned int\)\((\d+)u \+ 10u \* b\)",
                          vv_c):
         fw |= {int(m.group(1)), int(m.group(1)) + 10}
     # Channels emitted from a `for` loop rather than one call per offset.
-    # Generalised from a single hardcoded base to ANY base: the V20 runtime
+    # Generalised from a single hardcoded base to ANY base: the 2026-08 runtime
     # block adds a second such loop (the S5500 correlation window at 176), and
     # a crosscheck that only knew about the first would have reported the
     # second as ".ini offsets not in the firmware" - i.e. it would have failed
@@ -2573,7 +2578,7 @@ def crosscheck():
     return top
 
 
-# Development-history tags (V45, V97, V98r2, ...) in channel descriptions say
+# Development-history tags (2026-09-06, 2026-09-29, 2026-10-02, ...) in channel descriptions say
 # WHEN something changed, which is the release record's job, not the
 # project file's. The descriptions keep them in this source; the generated
 # [OutputChannels] comments do not.
@@ -2768,11 +2773,11 @@ def main() -> int:
       % ("ME7.1 (Audi 2.7T, 24 MHz)" if _BOARD.IS_C4 else "ME7.1.1"))
     w("; coils, the throttle and the pump.")
     w(";")
-    # V97: THE 2-D TABLE ORDER, declared so me711_migrate_calibration.py can
+    # 2026-09-29: THE 2-D TABLE ORDER, declared so me711_migrate_calibration.py can
     # tell a [load][rpm] page from an older [rpm][load] one (it transposes).
     w("; tableOrder = %s" % UI.GEN.TABLE_ORDER)
     w("")
-    # QUERYCOMMAND MUST NOT BE "Q". Real-hardware K-line tracing of V23 (which
+    # QUERYCOMMAND MUST NOT BE "Q". Real-hardware K-line tracing of 2026-08 (which
     # DID already carry messageEnvelopeFormat, below) showed TunerStudio
     # completing a byte-perfect, CRC-valid enveloped 'Q' exchange - correct
     # length, correct content, correct zlib CRC32, verified against the same
@@ -2806,14 +2811,14 @@ def main() -> int:
     w('   queryCommand   = "%s"' % QUERY_CMD)
     w('   versionInfo    = "V"')
     w('   signature      = "%s"' % SIGNATURE)
-    # V97: CELSIUS BY DEFAULT. TunerStudio 3.3.01 defaults this flag to TRUE
+    # 2026-09-29: CELSIUS BY DEFAULT. TunerStudio 3.3.01 defaults this flag to TRUE
     # (G.F field `an`, set by `useLegacyFTempUnits`); with it true and no
     # CELSIUS setting in the file, every dashboard gauge whose units end in
     # "C" is relabelled deg F on load (dashboard.aa.b(): setUnits(... "F")) -
     # the value stays Celsius, only the label lies, on every new project.
     # rusEFI ships the same line for the same reason.
     w("   useLegacyFTempUnits = false")
-    # V98: A K-LINE ECU, NOT USB. TunerStudio reads only the byte ranges the
+    # 2026-10-01: A K-LINE ECU, NOT USB. TunerStudio reads only the byte ranges the
     # active gauges and the datalog name, merging ranges closer than this
     # (rusEFI #5927: 1000 is for USB, a small value for slow links). The
     # datalog's tuning core is contiguous (the fast block, 1136..1199), so a
@@ -2825,7 +2830,7 @@ def main() -> int:
     # messageEnvelopeFormat is what selects the CRC envelope protocol at all -
     # see tuning/hanicore_dc_0512.ini, the KNOWN-WORKING ME7.5
     # reference this generator was diffed against. It was missing entirely
-    # before V23; V23's real-hardware trace confirms TunerStudio DOES pick it
+    # before 2026-08; 2026-08's real-hardware trace confirms TunerStudio DOES pick it
     # up correctly (it sends a byte-perfect CRC-enveloped query), so this half
     # of the original diagnosis was necessary but - as that same trace showed
     # - not sufficient on its own. See queryCommand above for the rest of it.
@@ -2856,13 +2861,13 @@ def main() -> int:
     # hcts_defer_response() holds the reply until the DONE marker has been read
     # back out of the device, the store rescanned and the live source
     # reselected. TS_OK means "it is in flash and this ECU is ready for your
-    # next request", and that guarantee is the whole point of V40.
+    # next request", and that guarantee is the whole point of 2026-09-06.
     #
     # The firmware's own ceiling is TGT_LIVE_BURN_DEADLINE_MS - 6000 ms since
-    # V56, read out of hctarget.h below rather than repeated here - plus that
+    # 2026-09-15, read out of hctarget.h below rather than repeated here - plus that
     # verify tail, so the client must be willing to wait past it or it can
     # report a failure for a Burn that succeeded. THE NUMBER IS DERIVED FROM
-    # THE FIRMWARE'S DEADLINE, because a hand-copied one is how the V48 .ini
+    # THE FIRMWARE'S DEADLINE, because a hand-copied one is how the 2026-09-06 .ini
     # came to be carrying 1500 ms against a firmware that may legitimately take
     # 5.1 s at 500 rpm.
     #
@@ -2921,7 +2926,7 @@ def main() -> int:
     w("")
     for bit, name, desc in STATUS_BITS:
         w('   %-16s = { (status & %d) > 0 }   ; %s' % (name, 1 << bit, desc))
-    # V84: there is no user arm. What a tuner needs to see is whether the
+    # 2026-09-25: there is no user arm. What a tuner needs to see is whether the
     # platform currently PERMITS outputs - outputAuthority bit 1 is
     # hc_dbw_allowed, i.e. the ALWAYS set clear (S5500 link, valid page, key
     # on, not BENCH_SAFE). Spark and fuel additionally need crank sync, which
@@ -2962,13 +2967,13 @@ def main() -> int:
         pad = _labels + ["INVALID"] * ((1 << top) - len(_labels))
         w("   %-20s = bits, U08, [0:%d], %s"
           % (_name, top - 1, ", ".join('"%s"' % x for x in pad)))
-    # V98: WUE Analyze's working arrays (rusEFI / Speeduino), TunerStudio-only
+    # 2026-10-01: WUE Analyze's working arrays (rusEFI / Speeduino), TunerStudio-only
     w('   wueAnalRecommend = array, U08, [16], "%", 1, 0, 0, 255, 0')
     w('   wueAfrTargetOffset = array, S16, [16], "lambda", 0.001, 0, -0.2, 0.2, 3')
     w("")
     w("[GaugeConfigurations]")
     curated = set()
-    # V98 (bug B8): every gauge goes into a CATEGORY of the right-click
+    # 2026-10-01 (bug B8): every gauge goes into a CATEGORY of the right-click
     # picker (ts_gauges_me711.CATEGORY_ORDER) with a plain title; the lists
     # below and GM.GAUGE_META give titles and ranges, everything else gets a
     # humanised title and its scale's range.
@@ -3042,7 +3047,7 @@ def main() -> int:
         ("crankSync", "Crank Sync", "", 0, 1),
         ("cycleSync", "Cycle Sync", "", 0, 1),
         ("crankToothIndex", "Tooth Index", "", 0, 60),
-        # V97: signed, tooth #1 in deg after cylinder-1 TDC (Speeduino's
+        # 2026-09-29: signed, tooth #1 in deg after cylinder-1 TDC (Speeduino's
         # TrigAng range; rusEFI's globalTriggerAngleOffset is minus it)
         ("trigCfgAngleX10", "Trigger angle (tooth #1 ATDC)", "deg", -360, 360),
         ("crankGapPending", "Gap Candidate", "", 0, 1),
@@ -3101,7 +3106,7 @@ def main() -> int:
          1, 0),
         ("dbwErrorX10", "Throttle error", "%", -100, 100, -50, -20, 20, 50,
          1, 0),
-        # V97: the DBW step's terms, the battery factor, the verify grades
+        # 2026-09-29: the DBW step's terms, the battery factor, the verify grades
         ("dbwTermP", "ETB P term", "%", -100, 100, -100, -80, 80, 100, 1, 0),
         ("dbwTermD", "ETB D term", "%", -100, 100, -100, -80, 80, 100, 1, 0),
         ("dbwTermFf", "ETB feed-forward", "%", -50, 50, -50, -40, 40, 50,
@@ -3114,7 +3119,7 @@ def main() -> int:
          0, 0),
         ("etbVfyOverX10", "Verify overshoot", "%", 0, 20, 0, 0, 5, 8, 1, 0),
         ("etbVfyErrX10", "Verify offset", "%", 0, 10, 0, 0, 1.5, 3, 1, 1),
-        # V97: the raw LSU 4.2 pump current, -1.85 .. +1.19 mA
+        # 2026-09-29: the raw LSU 4.2 pump current, -1.85 .. +1.19 mA
         ("lam1IpUa", "Bank 1 pump current", "uA", -2000, 1500, -2000, -1850,
          1190, 1500, 0, 0),
         ("lam2IpUa", "Bank 2 pump current", "uA", -2000, 1500, -2000, -1850,
@@ -3141,8 +3146,8 @@ def main() -> int:
         gspec[name]=(title,units,0,hi,0,0,hi,hi,1,1)
     for name, (title, units, lo, hi, ld, lw, hw, hd, vd) in GM.GAUGE_META.items():
         gspec[name] = (title, units, lo, hi, ld, lw, hw, hd, vd, vd)
-    # V98: an older channel of the SAME quantity takes its fast twin's title
-    # and range (until V98 "Inj duty" spanned 0..6553 % and lambda 0..65)
+    # 2026-10-01: an older channel of the SAME quantity takes its fast twin's title
+    # and range (until 2026-10-01 "Inj duty" spanned 0..6553 % and lambda 0..65)
     for old, new in GM.FAST_TWINS.items():
         gspec[old] = gspec[new]
     # A GAUGE FOR EVERY REMAINING OUTPUT CHANNEL.
@@ -3233,7 +3238,7 @@ def main() -> int:
                          + "; ".join(_fp))
     for _line in _front:
         w(_line)
-    # V98: THE DEFAULT DATALOG IS THE TUNING SET (ts_gauges_me711.DATALOG),
+    # 2026-10-01: THE DEFAULT DATALOG IS THE TUNING SET (ts_gauges_me711.DATALOG),
     # almost all of it the contiguous fast block - not the 728 channels it
     # was, which made every log poll the whole 1.1 KB block (~9 rows/s at
     # 115200). Developer channels stay channels: the gauges and the vehicle
@@ -3248,13 +3253,13 @@ def main() -> int:
         else:
             w('   entry = %s, "%s", float, "%s"' % (name, title, fmt))
     w("")
-    # ============================================ V98: TUNE ANALYZE LIVE ====
+    # ============================================ 2026-10-01: TUNE ANALYZE LIVE ====
     # rusEFI / Speeduino [VeAnalyze] (the maintainer's design notes):
     # the VE table, the target lambda table (stored as lambda x 147, shown as
     # lambda), the MEASURED lambda, the closed-loop correction in force (so a
     # trimmed sample is not double counted) and Speeduino's flag filters on
     # engineFlags - after-start 4, warm-up 8, transient 16, cuts 32|512.
-    # NO LIVE activeCondition (V98, real TunerStudio 2026-10-01): with
+    # NO LIVE activeCondition (2026-10-01, real TunerStudio 2026-10-01): with
     # `{ lambda1Valid }` there TunerStudio re-evaluated the condition when
     # the user switched analyzers and, with no valid lambda (the bench, a
     # cold sensor), found NO active map and greyed the VE tab for good. The
@@ -3277,7 +3282,7 @@ def main() -> int:
     w('   filter = transFilter, "Acceleration / wall film transient", engineFlags, &, 16, , false')
     w('   filter = cutFilter, "Fuel cut (DFCO, limiter, protection)", engineFlags, &, 544, , false')
     w('   filter = mapEstFilter, "MAP estimate in use", engineFlags, &, 16384, , false')
-    # V98r2: rusEFI's VBatt filter - below 12 V the dead-time curve's error
+    # 2026-10-02: rusEFI's VBatt filter - below 12 V the dead-time curve's error
     # lands in the VE cell
     w('   filter = lowBattFilter, "Battery below", VBatt, <, 12, , true')
     w("   filter = std_Custom")
@@ -3299,7 +3304,7 @@ def main() -> int:
     w('   filter = lowRpm, "Low RPM", RPMValue, <, 300, , false')
     w("   filter = std_Custom")
     w("")
-    # rusEFI [Tools]: TunerStudio's own table generators (restored V98r2 -
+    # rusEFI [Tools]: TunerStudio's own table generators (restored 2026-10-02 -
     # they belong to the workflow). TunerStudio cannot make a tool
     # conditional, so the guard is the firmware: hc_validation warns
     # (cfgWarnings HC_WARN_VE/IGN/LAM_AXIS, shown beside the fuel strategy
@@ -3310,7 +3315,7 @@ def main() -> int:
     w('   addTool = veTableGenerator, "VE Table Generator", veTableTbl')
     w('   addTool = afrTableGenerator, "AFR Table Generator", afrMapTbl')
     w("")
-    # ======================================== V98: HIGH SPEED LOGGERS =======
+    # ======================================== 2026-10-01: HIGH SPEED LOGGERS =======
     # rusEFI's composite / primary-tooth loggers ('l' 1 / 7 on, 2 off, 3
     # read; hcts.c, hctrig_me711.c): 8-byte records in rusEFI's own wire
     # order, the time in T1 counts (scaled here): 0.8 us at 40 MHz, 1.333 us
@@ -3354,12 +3359,12 @@ def main() -> int:
     # EVERY COMMAND HERE MUST EXIST IN hcts_target_cmd(), and
     # tests/unit/test_ts_commands.py checks both directions. '!Z' and '!z' used to
     # be offered as "Stop/Start the alive text": they toggled `alive_on`, a
-    # flag nothing had read since V23 removed banner(). A button that does
+    # flag nothing had read since 2026-08 removed banner(). A button that does
     # nothing is worse than a missing one, because a bench operator uses it to
     # rule something out. They are gone.
     for line in UI.table_lines(ui_by_ts):
         w(line)
-    # V98: WUE Analyze's two curves (rusEFI wueAnalyzer_warmup_curve /
+    # 2026-10-01: WUE Analyze's two curves (rusEFI wueAnalyzer_warmup_curve /
     # wueAfrTargetOffsetCurve): the live warm-up curve beside TunerStudio's
     # recommendation, and the lambda offset vs coolant.
     w('   curve = wueAnalyzerCurve, "Warm-up enrichment (WUE Analyze)"')
@@ -3381,10 +3386,10 @@ def main() -> int:
     w("")
     w("[ControllerCommands]")
     # ONE PLAIN CHARACTER, THEN ESCAPES ONLY. This is not a style choice, it is
-    # the rule real TunerStudio 3.3.01 actually implements, and V37 shipped
+    # the rule real TunerStudio 3.3.01 actually implements, and 2026-09-05 shipped
     # against a guess about it.
     #
-    # V37's four SRAM-probe buttons were pressed on the bench. TunerStudio's own
+    # 2026-09-05's four SRAM-probe buttons were pressed on the bench. TunerStudio's own
     # serial debug showed it transmitting
     #
     #     00 02 21 11 A7 F6 27 EE        payload 21 11
@@ -3441,22 +3446,22 @@ def main() -> int:
     for _nm, _what in (("cmdGrabTpsClosed", 1), ("cmdGrabTpsOpen", 2),
                        ("cmdGrabAppRest", 3), ("cmdGrabAppFull", 4)):
         cmd(_nm, "G", _what)
-    # V90: AUTO CALIBRATE ETB - hc_dbw.c drives the plate to both stops with a
+    # 2026-09-27: AUTO CALIBRATE ETB - hc_dbw.c drives the plate to both stops with a
     # bounded duty and writes both tracks' endpoints. No pedal, no dbwEnable.
     cmd("cmdEtbAutoCal", "C", 1)
     cmd("cmdEtbAutoCalAbort", "C", 0)
-    # V92: the rusEFI relay autotune (hc_dbw.c tune_step()).
+    # 2026-09-27: the rusEFI relay autotune (hc_dbw.c tune_step()).
     cmd("cmdEtbAutoTune", "C", 2)
     cmd("cmdEtbCommission", "C", 3)
     cmd("cmdEtbCharacterize", "C", 6)
     cmd("cmdEtbSaveBias", "C", 7)
-    # V92: THE TOOTH PROFILE ('!K'). 1 = compression profile, spark and fuel
+    # 2026-09-27: THE TOOTH PROFILE ('!K'). 1 = compression profile, spark and fuel
     # HELD OFF (engine must be stopped at the request), 2 = running profile,
     # 0 = abort. See hcsched_dry.h.
     cmd("cmdToothLogCompression", "K", 1)
     cmd("cmdToothLogRunning", "K", 2)
     cmd("cmdToothLogAbort", "K", 0)
-    # V97: CLEAR TROUBLE CODES ('!D', OBD mode 04) - hcdtc711.c
+    # 2026-09-29: CLEAR TROUBLE CODES ('!D', OBD mode 04) - hcdtc711.c
     cmd("cmdDtcClear", "D")
     # 2026-10-11: TEST THE REV COUNTER ('!N', hcroutes711.c) - engine
     # stopped, cavity 37 at 3000 rpm for 6 s; the needle is the answer.
@@ -3493,16 +3498,16 @@ def main() -> int:
     # then it stops. Refused unless the configured cavity is
     # assigned, RELAY_OUT capable, and one this build can reach.
     cmd("cmdTestRelay", "T", TEST_MAIN_RELAY, 1)
-    # THE THROTTLE BRIDGE, V99: rusEFI's ETB bench test made a stop test -
+    # THE THROTTLE BRIDGE, 2026-10-02: rusEFI's ETB bench test made a stop test -
     # direction A / B at the autocal duty until the plate SETTLES at its stop
     # (hcetbcal.c '!C4' / '!C5'), then released; the position is reported.
-    # V83..V98 nudged a leg for <= 50 ms and the 150-count runaway guard
+    # 2026-09-25..2026-10-01 nudged a leg for <= 50 ms and the 150-count runaway guard
     # aborted the first nudge that moved a real throttle (the car, 2026-10-02:
     # "direction A only moves briefly once").
-    # V82: THE CAM SOLENOID STAGES - MAIN POUT0 -> cavity 115 (KNWS1) and
+    # 2026-09-25: THE CAM SOLENOID STAGES - MAIN POUT0 -> cavity 115 (KNWS1) and
     # POUT1 -> cavity 120 (KNWS2), CJ920 low-side with a freewheel diode.
     # Three bursts of the OEM 250 Hz PWM at 50 %, each at most a second.
-    # V97: THE CHECK-ENGINE LAMP STAGE, cavity 47 (ASIC P7.0) - the ASIC
+    # 2026-09-29: THE CHECK-ENGINE LAMP STAGE, cavity 47 (ASIC P7.0) - the ASIC
     # test mode's channel 14: three bounded pulses, engine stopped.
     cmd("cmdTestCel", "T", TEST_BOOST, 14)
     cmd("cmdTestVvt1", "T", TEST_VVT, 1)
@@ -3510,12 +3515,12 @@ def main() -> int:
     cmd("cmdTestDbwA", "C", 4)
     cmd("cmdTestDbwB", "C", 5)
     cmd("cmdTestAbort", "X")
-    # V86: APPLY THE ENGINE PRESET SELECTED IN enginePreset. rusEFI's "Base
+    # 2026-09-26: APPLY THE ENGINE PRESET SELECTED IN enginePreset. rusEFI's "Base
     # Tunes" button: selecting a preset is only a choice, this is the act.
     # No id byte - the firmware reads the selection TunerStudio already wrote.
     cmd("cmdApplyEnginePreset", "E")
     w("")
-    # V86: AN ECU-SIDE PAGE CHANGE MUST REACH TUNERSTUDIO'S COPY. rusEFI
+    # 2026-09-26: AN ECU-SIDE PAGE CHANGE MUST REACH TUNERSTUDIO'S COPY. rusEFI
     # raises triggerPageRefreshFlag for a second after applying a preset and
     # declares `triggeredPageRefresh = <page>, { flag }` here (every generated
     # rusEFI .ini under rusEFI firmware/tunerstudio/generated/).
@@ -3601,7 +3606,7 @@ def main() -> int:
     #
     # THE BUTTONS NEVER SENT ANYTHING because of those two, not because the
     # firmware lacks the command: hcts.c's `case '!'` and hcts_target_cmd()
-    # have handled '!W' since V20, and tests/unit/test_ts_commands.py checks both
+    # have handled '!W' since 2026-08, and tests/unit/test_ts_commands.py checks both
     # directions. tests/unit/test_ts_ini_ui_contract.py is the gate that would have
     # caught this before it reached hardware.
     w('   dialog = hcBench, "I/O chip link restart"')
@@ -3609,7 +3614,7 @@ def main() -> int:
     w(label("inputs, boost valve, heaters) without a reset. Engine stopped."))
     w('      commandButton = "Restart the I/O chip link", cmdAsicRestart')
     w("")
-    # V89 UI: FOUR COLUMNS, NOT ONE. The rules, the channel buttons, the
+    # 2026-09-26 UI: FOUR COLUMNS, NOT ONE. The rules, the channel buttons, the
     # auxiliary outputs and the live state side by side - it was ~150 text
     # rows in one column (tools/tuning/ts_ini_layout_audit.py). ABORT is repeated at
     # the top of every column that carries a test button, so it is always in
@@ -3665,7 +3670,7 @@ def main() -> int:
     for pid in ("hcOutputTestRules", "hcOutputTestChannels", "hcOutputTestAux"):
         w('      panel = %s' % pid)
     w("")
-    # V89 UI: the explanation beside the controls and the result.
+    # 2026-09-26 UI: the explanation beside the controls and the result.
     w('   dialog = hcS5500Help, ""')
     for line in [
         "#Developer use only. Moves the 16-word analog window over the",
@@ -3767,7 +3772,7 @@ def main() -> int:
         w("")
 
     # The physical live-Burn screen must remain a compact multi-column bench
-    # card.  These groups preserve the V47 UI that produced the decisive
+    # card.  These groups preserve the 2026-09-06 UI that produced the decisive
     # 22-word capture; no OCH layout or scaling changes here.
     w('   indicatorPanel = hcLiveBurnStatus, 3')
     w('      indicator = { nvmStateLo == 5 && liveBurnError == 0 }, { Status: bitStringValue(hcNvmStateList, nvmStateLo)}, "DURABLE SUCCESS", white, black, green, black')
@@ -3797,9 +3802,9 @@ def main() -> int:
             w('      readout = %sGauge' % n)
         w("")
 
-    # ============================================= V89 UI: WIDTH, NOT HEIGHT
+    # ============================================= 2026-09-26 UI: WIDTH, NOT HEIGHT
     #
-    # Until V89 each dialog here was ONE COLUMN: the caption, then one full
+    # Until 2026-09-26 each dialog here was ONE COLUMN: the caption, then one full
     # gauge widget per channel - "Trigger and sync" was ~40 dials stacked,
     # ~195 text rows on tools/tuning/ts_ini_layout_audit.py, scrolling on a 1080p
     # screen at every glance. Now every dialog is rusEFI's xAxis idiom
@@ -3807,7 +3812,7 @@ def main() -> int:
     #   <did>Info   the caption and the decoded verdicts, and anything the
     #               dialog DOES (command buttons);
     #   <did>Live   the channels as a compact `readoutPanel` grid - the same
-    #               gauges, as numbers, as V45's forensic screen already does.
+    #               gauges, as numbers, as 2026-09-06's forensic screen already does.
     # A long caption gets a column of its own. The live values are the same
     # [GaugeConfigurations] entries as before; ts_ini_control_inventory.py
     # proves nothing was lost or rebound.
@@ -3838,7 +3843,7 @@ def main() -> int:
             w("")
         if did in ("hcDiagLiveBurn", "hcDiagBurnReset"):
             # Already the compact multi-column bench cards that produced the
-            # V47 capture and the V45 post-mortem. Unchanged.
+            # 2026-09-06 capture and the 2026-09-06 post-mortem. Unchanged.
             w('   dialog = %s, "%s"' % (did, title))
             for line in caption:
                 w('      field = "%s"' % line)
@@ -3928,7 +3933,7 @@ def main() -> int:
     # measurable form of "the firmware exposes its structs": the working is
     # published and the conclusion is withheld.
     #
-    # Every indicator below reads a channel the flashed V37 binary already
+    # Every indicator below reads a channel the flashed 2026-09-05 binary already
     # produces. A bitmask gets ONE INDICATOR PER BIT rather than
     # bitStringValue(), because bitStringValue indexes and a mask of 0x0005 is
     # not "state 5" - and because two faults can be true at once, which a
@@ -3960,7 +3965,7 @@ def main() -> int:
     # the V37C file - `indicator` outside an indicatorPanel is dropped with a
     # warning nobody was reading. hcPanelBenchState is declared by the UX
     # module; ts_ini_indicator_scope_proof.py is the gate.
-    # V89 UI: the verdict panels and the raw words side by side.
+    # 2026-09-26 UI: the verdict panels and the raw words side by side.
     w('      panel = hcBenchStateCols')
     w("")
 
@@ -4000,11 +4005,11 @@ def main() -> int:
     #
     # Each map appears twice on purpose: the editable cell grid FIRST, which is
     # how a map is tuned, and the 3D surface after it, which is how a map is
-    # looked at. V35 shipped only the second.
-    # V89 UI (rusEFI pass). rusEFI's &Controller holds Base Tunes, the bench
+    # looked at. 2026-09-02 shipped only the second.
+    # 2026-09-26 UI (rusEFI pass). rusEFI's &Controller holds Base Tunes, the bench
     # test and the controller internals; its &View holds live module state.
     # HaniCore follows that: Base Tunes and the bench test move under
-    # Controller, the developer forensics (V45/V49 Burn forensics, the SRAM
+    # Controller, the developer forensics (2026-09-06/2026-09-11 Burn forensics, the SRAM
     # probe, the S5500 window) go into a Controller group of their own, and
     # Diagnostics keeps what a TUNER asks - grouped by question, not struct.
     DIAG_MENU = [
@@ -4035,7 +4040,7 @@ def main() -> int:
     def diag_entries():
         """PRESENTATION ORDER ONLY. Anything DIAG_DIALOGS declares that
         neither list mentions is APPENDED to Diagnostics with its own title
-        rather than silently dropped - V37 shipped a hardcoded list of six
+        rather than silently dropped - 2026-09-05 shipped a hardcoded list of six
         beside a table of seven, and the SRAM probe nobody could open was the
         seventh."""
         named = {did for did, _lbl in DIAG_MENU + DEV_MENU}
@@ -4082,7 +4087,7 @@ def main() -> int:
     ]
 
     # WHAT THE MENU IS ALLOWED TO NAME comes from the emitted text so far, not
-    # from a plan - V37's unreachable dialog is why this file asks the OUTPUT.
+    # from a plan - 2026-09-05's unreachable dialog is why this file asks the OUTPUT.
     declared_ids = set(re.findall(
         r"^\s{0,4}(?:dialog|curve|table)\s*=\s*(\w+)\s*,",
         chr(10).join(L), re.M))
@@ -4100,7 +4105,7 @@ def main() -> int:
     # AND NOTHING ANYWHERE ELSE MAY GO MISSING EITHER. The check above reads
     # `ui_plan` - the dialogs the MODEL produced - so it was structurally blind
     # to DIAG_DIALOGS, to the bench dialogs and to every other hand-written
-    # block in this file. That is exactly how V37 shipped `hcDiagRamProbe`
+    # block in this file. That is exactly how 2026-09-05 shipped `hcDiagRamProbe`
     # unreachable with 47/47 gates green.
     #
     # So the last thing this generator does is read back ITS OWN OUTPUT and
@@ -4173,7 +4178,7 @@ def main() -> int:
     print(f"wrote {OUT_VERSIONED}")
 
     # The developer project: the tuner's project plus the developer pages
-    # (DEV_ONLY). Its V49 extended-window channels were retired 2026-10-28.
+    # (DEV_ONLY). Its 2026-09-11 extended-window channels were retired 2026-10-28.
     forensic = L_dev
     OUT_FORENSIC.write_text("\n".join(forensic) + "\n",
                             encoding="ascii", newline="\n")

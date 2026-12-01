@@ -243,9 +243,9 @@ static unsigned char build(unsigned char runtime)
      * OEM routine, `um_service` at [BIN] 0x8B1E24, called on the runtime
      * raster before the frame is built: it is the Bosch level-2
      * question/answer monitor, and it is what asserts SWRST_SM when the
-     * answer is wrong. Every image up to V13 echoed words 1..3 unchanged =
+     * answer is wrong. Every image up to 2026-08 echoed words 1..3 unchanged =
      * a valid pulse for the WRONG question = wrong answer -> reset in one or
-     * two frames (V13's faster cadence made the reset arrive EARLIER, which
+     * two frames (2026-08's faster cadence made the reset arrive EARLIER, which
      * is the signature of an error counter, not a missed beat).
      *
      * hc_umkom_service() is the recovered MAIN side of that monitor - a
@@ -255,7 +255,7 @@ static unsigned char build(unsigned char runtime)
      * the in-place buffer) and writes words 1..3 with the response. See
      * the maintainer's design notes.
      *
-     * V14 HARDWARE (2026-08-30): calling hc_umkom_service() on EVERY runtime
+     * 2026-08 HARDWARE (2026-08-30): calling hc_umkom_service() on EVERY runtime
      * frame from the first one quadrupled the pre-reset lifetime (37 ms ->
      * 140 ms) but SWRST_SM still fired. Disassembling [BIN] 0x8BE8F4 (the
      * handler [BIN] 0x8BE8CA registers for runtime exchanges right after
@@ -271,7 +271,7 @@ static unsigned char build(unsigned char runtime)
      * NEITHER of these two builds calls `um_service` (0x8B1E24) - confirmed
      * by disassembly, not inferred: the OEM's first TWO runtime frames go out
      * with words 1..3 UNTOUCHED (an echo of the S5500's last reply), exactly
-     * the V9..V13 behaviour, and only the recurring scheduler slot that takes
+     * the V9..2026-08 behaviour, and only the recurring scheduler slot that takes
      * over after that handoff calls `um_service`. Independently, RX
      * (0x8BEAB4) and TX (0x8BEAE8) - the OEM's own per-tick runtime tasks -
      * were also disassembled end to end: both are self-contained, RETS-
@@ -546,7 +546,7 @@ void hc_asic_start_service(unsigned int ms)
                    timestamp captured when this transfer started. Using the
                    completion time here silently adds the whole SSC transfer
                    duration (and any task-context polling jitter) to every
-                   nominal 10 ms period. Physical V25 telemetry proves the
+                   nominal 10 ms period. Physical 2026-08 telemetry proves the
                    result: ~251 runtime starts by tick 3000, about 11.9 ms per
                    start. During a TunerStudio full-page read that cumulative
                    slip eventually trips the S5500 and resets MAIN. Anchor
@@ -560,7 +560,7 @@ void hc_asic_start_service(unsigned int ms)
                        getting THROUGH the startup sequence, not for spinning
                        the runtime exchange flat out: the OEM's runtime
                        handler is scheduler-driven [registered at 0x8BE8E4],
-                       and a back-to-back dialogue is a behaviour change V10
+                       and a back-to-back dialogue is a behaviour change 2026-08
                        has no evidence for. */
                     hc_asic_run_ok++;
                     hc_asic_run_live = 1u;

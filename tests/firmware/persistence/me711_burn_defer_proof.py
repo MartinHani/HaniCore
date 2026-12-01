@@ -104,16 +104,22 @@ def main() -> int:
           "reply %s, NVM state %s, owed %s" % (rc, nv, pend))
 
     if has("hc_cfg_mgr_burn_due"):
-        seq = [u8(r("hc_cfg_mgr_burn_due", 1000, 0)),     # still turning
-               u8(r("hc_cfg_mgr_burn_due", 2000, 1)),     # stop first seen
-               u8(r("hc_cfg_mgr_burn_due", 2300, 1)),     # 300 ms
-               u8(r("hc_cfg_mgr_burn_due", 2600, 1)),     # 600 ms: due
-               u8(r("hc_cfg_mgr_burn_due", 2700, 1))]     # once only
+        # third argument = nvm_busy (2026-11-27: the Burn stays IN FLIGHT,
+        # still owed, until the store is idle again)
+        seq = [u8(r("hc_cfg_mgr_burn_due", 1000, 0, 0)),     # still turning
+               u8(r("hc_cfg_mgr_burn_due", 2000, 1, 0)),     # stop first seen
+               u8(r("hc_cfg_mgr_burn_due", 2300, 1, 0)),     # 300 ms
+               u8(r("hc_cfg_mgr_burn_due", 2600, 1, 0)),     # 600 ms: due
+               u8(r("hc_cfg_mgr_burn_due", 2700, 1, 1))]     # once only (writing)
+        pend_fly = u8(r("hc_cfg_mgr_burn_pending"))
+        idle = u8(r("hc_cfg_mgr_burn_due", 2800, 1, 0))      # the write is done
         pend2 = u8(r("hc_cfg_mgr_burn_pending"))
     else:
-        seq, pend2 = None, None
-    check("D2 owed Burn due once, 500 ms after the stop, never while turning",
-          seq == [0, 0, 0, 1, 0] and pend2 == 0, "%s, owed after %s" % (seq, pend2))
+        seq, pend_fly, idle, pend2 = None, None, None, None
+    check("D2 owed Burn due once, 500 ms after the stop, never while turning; "
+          "owed while written",
+          seq == [0, 0, 0, 1, 0] and pend_fly == 1 and idle == 0 and pend2 == 0,
+          "%s, owed while writing %s, after %s" % (seq, pend_fly, pend2))
 
     engine(r, 0, TRG_NO_SIGNAL)
     rc = r("hcts_cfg_burn", steps=60_000_000)
@@ -141,9 +147,26 @@ def main() -> int:
         r.m.w8(base + off, 1)                       # wait = 1, magic = 0
         r.m.w16(base + off + 4, 0x1234)             # a wrong magic
         p0 = u8(r("hc_cfg_mgr_burn_pending"))
-        due = [u8(r("hc_cfg_mgr_burn_due", t, 1)) for t in (5000, 5600, 6200)]
+        due = [u8(r("hc_cfg_mgr_burn_due", t, 1, 0)) for t in (5000, 5600, 6200)]
         check("D5 random SRAM (wait 1, no magic) owes no Burn, never due",
               p0 == 0 and due == [0, 0, 0], "pending %s due %s" % (p0, due))
+        # D6 (2026-11-27, 018DC car): a write cut by a key-off or a reset -
+        # the SRAM still says IN FLIGHT (wait 2 + magic) at the next boot.
+        # hc_cfg_mgr_burn_boot() owes it again; the next stopped engine
+        # writes it 500 ms after the stop. Without it the Burn is lost.
+        if has("hc_cfg_mgr_burn_boot"):
+            for i in range(8):
+                r.m.w8(base + off + i, 0)
+            r.m.w8(base + off, 2)                   # wait = IN FLIGHT
+            r.m.w16(base + off + 4, 0xB0D1)         # BURN_OWED_MAGIC
+            r("hc_cfg_mgr_burn_boot")
+            p6 = u8(r("hc_cfg_mgr_burn_pending"))
+            due6 = [u8(r("hc_cfg_mgr_burn_due", t, 1, 0)) for t in (7000, 7300, 7600)]
+        else:
+            p6, due6 = None, None
+        check("D6 a Burn cut inside its write is owed again after the boot "
+              "and written 500 ms after the next stop",
+              p6 == 1 and due6 == [0, 0, 1], "pending %s due %s" % (p6, due6))
     print("\nPASS" if not FAILS else "\n%d FAIL" % FAILS)
     return 1 if FAILS else 0
 

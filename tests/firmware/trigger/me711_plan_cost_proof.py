@@ -203,7 +203,7 @@ def measure_both(cylinders: int, rpm: int, teeth: int = TARGET_TEETH):
     PROJECT HAS BEEN DESIGNING AGAINST THE WRONG ONE.
 
     Tooth #1 is the first tooth after `seed_cursors()`, and it is the most
-    expensive of the revolution by a wide margin - measured on V68, 6
+    expensive of the revolution by a wide margin - measured on 2026-09-16, 6
     cylinders at 12000 rpm, **1364 against a steady-state worst of 780**. It
     recurs on every sync ACQUISITION, so it is real and the gate keeps failing
     on it: sync can be lost and re-acquired at speed.
@@ -237,22 +237,22 @@ def planning_fixture(cylinders, teeth=TARGET_TEETH):
     for offset, values in ((2551,[96,97,88,89,112,113,24,19]),
                            (2563,[102,103,94,95,110,111,8,7])):
         for i, value in enumerate(values+[255]*4): c.m.w8(0x38000c+offset+i,value)
-    # V84: MEASURE WITH THE OUTPUTS LIVE. Until V84 this rig never granted the
-    # class permissions (and never set the V63..V83 page arm), so every
+    # 2026-09-25: MEASURE WITH THE OUTPUTS LIVE. Until 2026-09-25 this rig never granted the
+    # class permissions (and never set the 2026-09-16..2026-09-25 page arm), so every
     # hc_hal_out_group() call returned at the permission check and NOT ONE
     # port write was ever in the measured tooth - the gate priced a scheduler
     # that drives nothing. Measured 2026-09-26 with outputs live and routes
-    # resolved outside the revolution: armed V83 661/672/683/706 for 4/6/8/12
-    # cylinders, V84 659/669/681/703. The per-routed-slot group write is real
+    # resolved outside the revolution: armed 2026-09-25 661/672/683/706 for 4/6/8/12
+    # cylinders, 2026-09-25 659/669/681/703. The per-routed-slot group write is real
     # work and it is now in the number. The arm byte is written for images
-    # that still read it; V84+ ignore it.
+    # that still read it; 2026-09-25+ ignore it.
     for name in ("hc_ignition_allowed", "hc_injection_allowed"):
         c.m.w16(PT.sym(name) & 0xFFFF, 1)
     c.m.w16(PT.sym("hc_cfg_validation") & 0xFFFF, 0)
     c.m.w8((PT.sym("hc_cfg") & 0xFFFF) + 68, 1)          # CFG_OUTPUTS_ARMED
     rev = PT.sym("hc_cfg_active_rev") & 0xFFFF
     c.m.w16(rev, (c.m.r16(rev) + 7) & 0xFFFF)
-    c.call("hc_hal_outputs_live")                        # refresh a V83 arm cache
+    c.call("hc_hal_outputs_live")                        # refresh a 2026-09-25 arm cache
     c.call("hc_hal_out_group", 0, 0, 0)                  # resolve routes OUTSIDE
     c.call("hc_hal_out_group", 8, 0, 0)                  # the measured revolution
     # A plausible operating point: 20 degrees advance, 3.0 ms dwell, 5 ms pulse.
@@ -354,7 +354,7 @@ def verdict(rows, rpm: int = TARGET_RPM):
     # THE COST IS O(1) IN CYLINDER COUNT, AND THE OLD CHECK COULD NOT SEE IT.
     #
     # It fitted a straight line - max |g - g(4)| / (c - 4) - through numbers
-    # that are not on a line. Measured at 12000 rpm on the V65 image:
+    # that are not on a line. Measured at 12000 rpm on the 2026-09-16 image:
     #
     #      3 cyl 1358   4 cyl 1112   5 cyl 1112   6 cyl 1358
     #      8 cyl 1112  10 cyl 1112  12 cyl 1358

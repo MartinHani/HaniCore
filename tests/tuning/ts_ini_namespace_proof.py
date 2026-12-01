@@ -11,7 +11,7 @@ WHY THIS EXISTS, and it is the second time.
 On 2026-09-02 the S5500 dialog did not load because the generated `.ini` had an
 unterminated string and four output channels bound with `field =`. The gate
 written in response, `ts_ini_ui_contract.py`, resolves every reference - and it
-still passed the V30 and V31 files that **real TunerStudio 3.3.01 refuses to
+still passed the 2026-09-02 and 2026-09-02 files that **real TunerStudio 3.3.01 refuses to
 load**, because its resolver pools `[Constants]` and `[OutputChannels]` into one
 set and asks only "does this name exist somewhere".
 
@@ -24,7 +24,7 @@ the ROLE a reference needs is fixed by the keyword using it:
     entry       = NAME, ...            CHANNEL  (datalog)
 
 So a name defined in both sections is ambiguous, and TunerStudio answers with
-`invalid Constant` / `EcuParameter not found` and stops. V31 had two:
+`invalid Constant` / `EcuParameter not found` and stops. 2026-09-02 had two:
 `outputsArmed` and `mainRelayMode`. The V29B file - the one this project has
 CONFIRMED loads - avoided exactly those two by suffixing the settings `Cfg`,
 and the generated UI dropped the suffix.

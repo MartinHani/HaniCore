@@ -16,8 +16,8 @@ POLARITY OF THE S8100 IS INFERRED AND UNMEASURED. A driven level is a guess
 about a part whose truth table is not in this repository; a released pin is
 not a guess about anything.
 
-WHY THIS EXISTS AS A GATE OF ITS OWN. The property was true on V62 and false
-from V63 to V65, and `me711_dbw_bench_proof` went red for it across three
+WHY THIS EXISTS AS A GATE OF ITS OWN. The property was true on 2026-09-16 and false
+from 2026-09-16 to 2026-09-16, and `me711_dbw_bench_proof` went red for it across three
 releases without anyone reading the red. It is asserted here on its own, in one
 short gate, against every image that has ever held it or broken it - so the
 next time it breaks, the failure names the property instead of arriving inside
@@ -32,8 +32,8 @@ THE REGRESSION IT CATCHES, both halves of it:
      while unarmed, so even a correct bench teardown was overwritten by the
      next pass of a controller that owned nothing.
 
-THE NEGATIVE CONTROLS ARE REAL FROZEN IMAGES, NOT MUTATIONS. V63, V64 and V65
-must FAIL this check and V62 must PASS it. A gate that only ever sees the fixed
+THE NEGATIVE CONTROLS ARE REAL FROZEN IMAGES, NOT MUTATIONS. 2026-09-16, 2026-09-16 and 2026-09-16
+must FAIL this check and 2026-09-16 must PASS it. A gate that only ever sees the fixed
 image cannot tell you it is measuring the fix rather than measuring nothing -
 and this project has shipped six gates that were green against the wrong image.
 

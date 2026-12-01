@@ -52,7 +52,7 @@ import me711_image as PI                 # noqa: E402
 import me711_runtime_stress as M         # noqa: E402
 import me711_runtime_stress_proof as B   # noqa: E402
 
-OCH, PAGE = 1652, 4096
+OCH, PAGE = 1652, 4480          # 4096 main + 384 extension (2026-11-03)
 STEPS_PER_MS = 10000
 BYTE_MS = 10.0 / 115.2                   # one 8N1 byte at 115200
 ENGINE_TRAPS = {0x1F, 0x18, 0x19, 0x39, 0x3A}
@@ -92,7 +92,7 @@ class Host:
         self.next_at = 0
         self.log = []                    # (kind, ok, ms, wire_ms, detail)
         self.partial_pending = None
-        self.chunks = [(o, 256) for o in range(0, PAGE, 256)]
+        self.chunks = [(o, min(256, PAGE - o)) for o in range(0, PAGE, 256)]
         self.page_buf = bytearray(PAGE)
         self.script = None
         self.starts = []                 # (kind, request-to-first-byte ms)
@@ -315,7 +315,7 @@ def main() -> int:
     dur = int(sys.argv[sys.argv.index("--ms") + 1]) if "--ms" in sys.argv else 4000
     print("=== K-line mixed traffic, 115200, %d rpm, %d ms ===" % (rpm, dur))
     print("  image   %s\n  sha256  %s\n" % (PI.image().name, PI.sha256()))
-    s = M.Stress(M.build_board_page(), ts=False, baud_div=2)
+    s = M.Stress(M.build_engine_page(), ts=False, baud_div=2)
     s.dbw_plant = True
     s.pedal = 0.25
     s.boot()

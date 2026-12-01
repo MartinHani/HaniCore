@@ -48,7 +48,7 @@ CONTROLS = [
      "        d->integ1000 = 0L;\n        d->run_ms = 0u;\n        d->p_x10 = 0;\n"
      "        d->i_x10 = 0;\n        return place(d, in, 0, range, HCIDLE_S_STOPPED);",
      "        return place(d, in, d->i_x10, range, HCIDLE_S_STOPPED);"),
-    # V97: the dashpot
+    # 2026-09-29: the dashpot
     ("dash_no_decay", "the adder never decays",
      "    if (t >= c->dash_decay_ms) return 0u;", "    if (0) return 0u;"),
     ("dash_no_hold", "the decay starts at the release",
@@ -59,7 +59,7 @@ CONTROLS = [
      "        d->dash_ms = 0u;\n        d->run_ms = 0u;"),
     ("dash_not_in_floor", "the adder is not added to the floor",
      "            return with_dash(d, add);", "            return with_dash(d, 0u);"),
-    # V97: idle ignition timing
+    # 2026-09-29: idle ignition timing
     ("timing_outside_closed", "the timing term acts outside closed-loop idle",
      "    if (!c->enabled || !closed) {", "    if (!c->enabled) {"),
     ("timing_no_soft", "no soft entry",
@@ -68,6 +68,12 @@ CONTROLS = [
      "    if (out > c->max_x10)", "    if (0 && out > c->max_x10)"),
     ("timing_wrong_sign", "retard below target",
      "    out = below ? (int)mag : -(int)mag;", "    out = below ? -(int)mag : (int)mag;"),
+    # 2026-11-27 (018DC car): the catch under the dashpot
+    ("no_catch", "a falling engine under the dashpot gets no closed loop",
+     "            if (in->rpm < in->target_rpm) {", "            if (0) {"),
+    ("catch_soft_entry", "the catch's idle spark waits for the soft entry",
+     "    if (closed == HCIDLE_TIM_CATCH && t->closed_ms < c->soft_ms)",
+     "    if (0)"),
 ]
 
 
@@ -104,7 +110,7 @@ def main() -> int:
     bad = 0
     for name, what, old, new in CONTROLS:
         assert src.count(old) == 1, "mutation point moved - update control " + name
-        mutant = Path(tempfile.gettempdir()) / ("hcidle_mutant_%s.c" % name)
+        mutant = H.TMP / ("hcidle_mutant_%s.c" % name)
         mutant.write_text(src.replace(old, new))
         exe = H.TMP / ("hc_hcidle_mutant_%s.exe" % name)
         H.build(cc, env, [mutant, TEST], H.SHARED, exe, flags=("-w",))

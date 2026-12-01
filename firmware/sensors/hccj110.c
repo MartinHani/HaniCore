@@ -51,6 +51,7 @@ void hccj110_init(hccj110_t *c)
     c->ready = 0u;
     c->rdy_ms = 0u;
     c->wait_ms = 0u;
+    c->judge = 1u;              /* the target may withhold it (hccj110.h) */
     enter(c, HCCJ110_ST_CAL_SETTLE);
 }
 
@@ -149,7 +150,11 @@ void hccj110_step(hccj110_t *c, unsigned int ua, unsigned char hot,
                     c->rdy_ms = 0u;
                 }
                 if (!c->ready) {
-                    c->wait_ms = sat_add(c->wait_ms, dt_ms);
+                    /* NO SIGNAL is judged only while c->judge (the engine
+                       runs): with no exhaust flow - or no heater supply - a
+                       cold sensor proves nothing; the wait restarts */
+                    if (c->judge) c->wait_ms = sat_add(c->wait_ms, dt_ms);
+                    else c->wait_ms = 0u;
                     if (c->wait_ms >= HCCJ110_NOSIG_MS) {
                         fault(c, HCCJ110_F_NOSIG);
                         break;

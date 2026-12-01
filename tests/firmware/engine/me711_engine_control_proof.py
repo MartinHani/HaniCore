@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 r"""
-me711_engine_control_proof.py - the V98 engine-control layer (hcengctl711.c and
+me711_engine_control_proof.py - the 2026-10-01 engine-control layer (hcengctl711.c and
 hcengine.c runtime_tail), executed in c167sim from the LINKED image over the
 applied VAG 1.8T AWT preset.
 
     py tests\firmware\engine\me711_engine_control_proof.py            the image under test
-    py tests\firmware\engine\me711_engine_control_proof.py --control  + V97 dev, which must FAIL
+    py tests\firmware\engine\me711_engine_control_proof.py --control  + 2026-09-29 dev, which must FAIL
 
 WHAT IT PROVES (each a rusEFI semantic, the maintainer's design records):
   1. NAMED FIRING ORDER: hc_fo_position(1-3-4-2) places cylinders 1..4 at
@@ -15,7 +15,7 @@ WHAT IT PROVES (each a rusEFI semantic, the maintainer's design records):
   3. SIGNED TIMING: an ignition cell below the 20-degree offset gives
      timing AFTER TDC (eng_adv_x10 < 0), not a wrapped 6553 degrees.
   4. CRANKING FUEL IS A MASS: the cranking pulse halves when the injector
-     flow doubles (V97's microsecond table did not move).
+     flow doubles (2026-09-29's microsecond table did not move).
   5. DFCO NEEDS VALID INPUTS: pedal released above the cut rpm, warm ->
      fuel cut; the same with BOTH throttle tracks failed -> NO cut (bug B4:
      a failed TPS read 0 % and cut the fuel).
@@ -27,7 +27,7 @@ WHAT IT PROVES (each a rusEFI semantic, the maintainer's design records):
   8. INJECTION TIMING: mode 0 places the single angle, mode 1 the rpm x
      load table (rusEFI injectionPhase) - the value the scheduler reads.
   9. VE ABOVE 127.5 %: one count = 1 %, a 150 % table is 150.0 % at the
-     runtime and doubles the air of a 75 % table (V97 capped at 127.5 %).
+     runtime and doubles the air of a 75 % table (2026-09-29 capped at 127.5 %).
 
 NOT PHYSICALLY VERIFIED. The engine is not simulated; each check compares
 the firmware against the rule it implements.
@@ -197,8 +197,8 @@ def main_one(stem):
 
     # ---------------------------------------------------- 9 VE range + step
     # real TunerStudio 2026-10-01: the VE byte stopped at 127.5 % (0.5 % a
-    # count); V98 made it 1 % a count, a 20..100 % step at the 1..5 %
-    # closed-throttle cells of the AWT alpha-N table. V98r2: u16, 0.1 % a
+    # count); 2026-10-01 made it 1 % a count, a 20..100 % step at the 1..5 %
+    # closed-throttle cells of the AWT alpha-N table. 2026-10-02: u16, 0.1 % a
     # count - 7.5 %, 85.0 %, 150.0 % and the 400.0 % limit reach the
     # runtime exactly, and the air scales with VE.
     vt = off("CAL_FUEL_MAP")

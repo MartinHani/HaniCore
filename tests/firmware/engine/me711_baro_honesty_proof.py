@@ -12,7 +12,7 @@ barometric pressure of 1000.6 hPa - about +22 %. Three separate mistakes were
 available and this project made two of them:
 
   1. THE WINDOW. The ASIC frame window sat four words early, so `baroRaw` was
-     not the ambient channel at all. Fixed at V61; `s5500Base == 4` is the
+     not the ambient channel at all. Fixed at 2026-09-16; `s5500Base == 4` is the
      condition, and `baroWindowOk` publishes it.
   2. THE TRANSFER FUNCTION. The old expression
      `((baroRaw * 6080.0) / 256.0 + 7040.0) * 0.0390625` implied a `baroRaw`

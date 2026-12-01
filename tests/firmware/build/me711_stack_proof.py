@@ -84,11 +84,11 @@ def _call_on(rig, name, args=()):
     saved = (cpu.csp, cpu.ip, cpu.m.sfr[0xFE12], cpu.ext)
     cpu.ext = None
     if ((addr >> 16) & 0xFF) != (cpu.csp & 0xFF):
-        # V96: A FAR TARGET RETURNS WITH RETS - IP, THEN CSP. Pushing only the
+        # 2026-09-28: A FAR TARGET RETURNS WITH RETS - IP, THEN CSP. Pushing only the
         # IP let RETS pop one word the rig never pushed: harmless while boot
         # happened to leave words on the system stack, a STACK UNDERFLOW trap
-        # on the first image whose boot ended with it empty (V96 hc_validate,
-        # FCODE since V81). The CSP word is the caller's segment.
+        # on the first image whose boot ended with it empty (2026-09-28 hc_validate,
+        # FCODE since 2026-09-25). The CSP word is the caller's segment.
         cpu.push(cpu.csp & 0xFF)
     sp0 = cpu.m.sfr[0xFE12]   # returned = SENTINEL AND the frame unwound:
     # code at seg:0002 exists (0x860002, 2026-10-25)
@@ -206,7 +206,7 @@ def largest_frames():
                    (0x850000, 0x85C000), (0x860000, 0x870000)):
         b = img[a0 - 0x800000:a1 - 0x800000]
         # WORD-ALIGNED ONLY. Every C167 instruction starts on an even
-        # address; scanning odd offsets matches operand bytes, and V79's first
+        # address; scanning odd offsets matches operand bytes, and 2026-09-25's first
         # run reported a "148-byte frame" at 0x851475 that way.
         for i in range(0, len(b) - 3, 2):
             op, mod = b[i], b[i + 1]
@@ -236,7 +236,7 @@ def measure(rx=None, steps=1_400_000, call=None, args=(), calls=None,
     unless `tick_ms != yield_mark`. On a rig where the millisecond tick does
     not advance during a call, hc_validate() is measured WITHOUT the ASIC and
     TunerStudio subtree it composes with in the car. Measured either way on
-    V69: 176 static, 180 advancing.
+    2026-09-16: 176 static, 180 advancing.
     """
     global TICK_ADDR
     if TICK_ADDR is None:
@@ -319,7 +319,7 @@ def main() -> int:
 
     # THE DEEPEST CHAIN IN THE FIRMWARE, AND FOR A LONG TIME NOTHING WALKED IT.
     #
-    # Until V64 every case above reported 28-42 bytes and this gate said the
+    # Until 2026-09-16 every case above reported 28-42 bytes and this gate said the
     # user stack kept a 6x reserve. It does not. hc_validate() reads the page
     # through rd8(), rd8() carries the tick-gated hcts_target_yield(), and the
     # yield services the S5500 raster and the watchdog - so a validation walks
@@ -327,10 +327,10 @@ def main() -> int:
     # service, and that chain is 176 bytes deep.
     #
     # It is reached on EVERY apply, from the main loop, on every image since
-    # the validator existed. V64 merely also calls it at boot, which is what
+    # the validator existed. 2026-09-16 merely also calls it at boot, which is what
     # made this gate finally see it - and made a pre-existing 1.5x margin look
-    # like a V64 regression. MEASURED, both images, one hc_validate() call on
-    # a booted rig: V63 176 bytes, V64 176 bytes.
+    # like a 2026-09-16 regression. MEASURED, both images, one hc_validate() call on
+    # a booted rig: 2026-09-16 176 bytes, 2026-09-16 176 bytes.
     #
     # Do not remove this case to make the number pretty. A workload that
     # avoids the deepest chain is how the 6x reserve was reported for nine
@@ -454,7 +454,7 @@ def main() -> int:
     # The premise is asserted below rather than assumed, so if the largest
     # frame ever moves to a function the worst chain does not contain, this
     # check goes red and the reserve has to be re-derived.
-    # V83: THE PREMISE BELOW WAS ASSERTED, AND V83 IS THE CASE IT WAS WRITTEN
+    # 2026-09-25: THE PREMISE BELOW WAS ASSERTED, AND 2026-09-25 IS THE CASE IT WAS WRITTEN
     # FOR. hc_validate()'s claim list became static (146 bytes), its frame fell
     # 154 -> 10, and the largest frame is now hcts_send_response's 64 - which
     # the deepest measured chain does NOT contain. So the rule is stated in
@@ -507,10 +507,10 @@ def main() -> int:
     rep, ovf, allocated, obs = guard_readback(call="hc_validate", args=(0,))
     check("the firmware measures its own stack depth",
           rep > 0, "hc_stack_used() reports %d bytes" % rep)
-    # V83: THE FIRMWARE CANNOT REPORT BELOW HC_STK_KEEP. hc_stack_prime()
+    # 2026-09-25: THE FIRMWARE CANNOT REPORT BELOW HC_STK_KEEP. hc_stack_prime()
     # leaves the top HC_STK_KEEP bytes unprimed because they are live when it
     # runs (12O/6: "the measurable range is 64..256"), so a real depth under
-    # that floor reads AS the floor. V83's worst chain is 40 bytes, the first
+    # that floor reads AS the floor. 2026-09-25's worst chain is 40 bytes, the first
     # image to go under it; compare against max(trace, floor).
     keep = int(re.search(r"#define\s+HC_STK_KEEP\s+(\d+)",
                          __import__("hc_board").board_text(START.parent / "hcsafety.h")).group(1))

@@ -132,7 +132,7 @@ class Bench:
         self.tracks = (102, 954, 919, 71)
         self.rev, self.stuck, self.k = reversed_motor, stuck, strength
         self.tps2_dead = tps2_dead
-        # V99: the CAR plant - wind-up at a stop (travel per % of duty
+        # 2026-10-02: the CAR plant - wind-up at a stop (travel per % of duty
         # pushed into it beyond the spring) and PWM noise on each sample
         import random
         self.comp, self.noise = comp, noise
@@ -147,6 +147,8 @@ class Bench:
         if self.is_dc:      # CJ220 SF on P2.9; the firmware writes P2, so a pin level
             hi = self.r.m.pin_hi.get(0xFFC0, 0)
             self.r.m.pin_hi[0xFFC0] = (hi & ~0x200) if asserted else (hi | 0x200)
+            if asserted:    # the latch too: a P2 write may have left bit 9 set
+                self.r.m.sfr[0xFFC0] = self.r.m.sfr.get(0xFFC0, 0) & ~0x200
             return
         v = self.r.m.sfr[P3]
         self.r.m.sfr[P3] = (v & ~0x8000) if asserted else (v | 0x8000)
@@ -217,7 +219,7 @@ class Bench:
         self.r.m.w8(T.sym("hc_dbw_allowed") & 0xFFFF, int(self.key_live))
         self.plant()
         self.r("hc_dbw_service", self.ms, rpm, 1, steps=2_000_000)
-        # V97: THE MAIN LOOP'S HAND-OFF, as on the ECU: a PASS reaches
+        # 2026-09-29: THE MAIN LOOP'S HAND-OFF, as on the ECU: a PASS reaches
         # DESIRED (hc_preset_cmd_service -> hc_etbcal_take/tune_take) and the
         # config manager makes it ACTIVE with the engine stopped. The
         # commission's VERIFY uses private candidates until its final PASS; a
@@ -428,13 +430,13 @@ def main() -> int:
         b.r("hc_cal_set_u16", T.d(T._cfg, "CAL_TPS1_MIN"), 500)
         b.r("hc_cal_set_u16", T.d(T._cfg, "CAL_TPS1_MAX"), 500)
         res, ph, why = b.run(arg=2)
-        # V93: the stored-endpoint check (NO ENDPOINTS, 20) runs first
+        # 2026-09-28: the stored-endpoint check (NO ENDPOINTS, 20) runs first
         check("autotune, TPS 1 uncalibrated: FAIL 'no endpoints'",
               res == 3 and why == 20 and b.released(),
               "result %d why %d" % (res, why))
 
     if not LEGACY:
-        # ------------------------------------------------ V93 commission
+        # ------------------------------------------------ 2026-09-28 commission
         offs = [T.d(T._cfg, n) for n in ("CAL_DBW_KP", "CAL_DBW_KI",
                                          "CAL_DBW_KD")]
 
@@ -444,7 +446,7 @@ def main() -> int:
         b = Bench()
         b.r("hc_cal_set_u16", T.d(T._cfg, "CAL_TPS2_MIN"), 600)  # stale cal
         b.r("hc_cal_set_u16", T.d(T._cfg, "CAL_TPS2_MAX"), 400)
-        res, ph, why = b.run(arg=3)
+        res, ph, why = b.run(arg=8)
         b.och_publish()
         pr = proc(b)
         got = [b.u16d(o) for o in (1220, 1222, 1224, 1226)]
@@ -473,7 +475,7 @@ def main() -> int:
                 if (bb.r("hc_etbcal_status") >> 4) & 15 == 10:
                     bb.stuck = True
             b = Bench()
-            res, ph, why = b.run(arg=3, hook=sabotage)
+            res, ph, why = b.run(arg=8, hook=sabotage)
             check("  VERIFY with a jammed plate: FAIL in VERIFY, released",
                   res == 3 and why in (21, 22, 23, 24) and b.released(),
                   "result %d why %d" % (res, why))
@@ -487,7 +489,7 @@ def main() -> int:
                 bb.stuck = True
         b = Bench()
         before = bytes(b.r.desired(i) for i in range(T.PAGE))
-        res, ph, why = b.run(arg=3, max_ms=AT_MAX_MS, hook=jam_in_verify)
+        res, ph, why = b.run(arg=8, max_ms=AT_MAX_MS, hook=jam_in_verify)
         b.och_publish()
         check("failed combined commissioning publishes no endpoints or gains",
               res == 3 and b.released()
@@ -497,7 +499,7 @@ def main() -> int:
         b = Bench(strength=0.35)
         # Endpoint capture now succeeds; include its time PLUS the relay's
         # 15 s timeout rather than stopping the harness at 16 s total.
-        res, ph, why = b.run(arg=3, max_ms=23000)
+        res, ph, why = b.run(arg=8, max_ms=23000)
         pr = proc(b)
         cyc = b.r("hc_etbcal_value", 9)
         check("commission, weak bridge: unusable commissioning rejected/released",
@@ -519,7 +521,7 @@ def main() -> int:
 
 
 def v99_cases():
-    """The first car session (V98r2, 2026-10-02) and its fix."""
+    """The first car session (2026-10-02, 2026-10-02) and its fix."""
     print("\n--- V99: the car plant (wind-up + PWM noise), the direction tests")
     car = dict(comp=0.001, noise=3)
     b = Bench(**car)
@@ -535,7 +537,7 @@ def v99_cases():
                            for g, w in zip(got, [102, 954, 919, 71])),
           "page %s" % got)
     if not V98:
-        # V101 repurposed slots 22..24 (hcetbcal.h): TPS1 / TPS2 sample AGE
+        # 2026-10-04 repurposed slots 22..24 (hcetbcal.h): TPS1 / TPS2 sample AGE
         # in ms at the last step and the freshness reason nibbles. There is
         # no push verdict any more; a healthy capture has fresh samples
         # (well inside the 100 ms deadline - the plant's TPS2 lags 3 ms) and

@@ -5,7 +5,7 @@ ranges, the gauge picker's categories and the default datalog. Imported by
 tools/tuning/gen_ts_ini_me711.py (the generator owns offsets and scales; this file
 owns presentation only, and invents no channel).
 
-WHY (the maintainer's design notes, bug B8): until V98 646 of 718
+WHY (the maintainer's design notes, bug B8): until 2026-10-01 646 of 718
 gauges were titled with the raw channel name over 0..65535 and sat in ONE
 category, so TunerStudio's right-click gauge picker was a 646-entry list.
 rusEFI groups its 344 gauges in 32 categories with plain titles.
@@ -85,10 +85,10 @@ GAUGE_META = {
     "pedalPosition": ("Pedal position", "%", 0, 100, 0, 0, 100, 100, 1),
     "coolant": ("Coolant temp", "C", -40, 140, -40, -15, 100, 110, 1),
     "intake": ("Intake air temp", "C", -40, 140, -40, -15, 60, 80, 1),
-    "VBatt": ("Battery", "V", 8, 18, 8, 11, 15, 16, 1),
+    "VBatt": ("Battery", "V", 8, 18, 8, 11, 15, 16, 2),
     "fuelLoad": ("Fuel load (VE table axis)", "", 0, 260, 0, 0, 260, 260, 1),
-    "lambdaValue": ("Lambda (measured, bank 1)", "", 0.6, 1.4, 0.6, 0.7, 1.15, 1.25, 3),
-    "targetLambda": ("Target lambda", "", 0.6, 1.4, 0.6, 0.7, 1.15, 1.25, 3),
+    "lambdaValue": ("Lambda (measured, bank 1)", "", 0.6, 1.4, 0.6, 0.7, 1.15, 1.25, 2),
+    "targetLambda": ("Target lambda", "", 0.6, 1.4, 0.6, 0.7, 1.15, 1.25, 2),
     "stftBank1": ("Fuel trim (STFT) bank 1", "%", -25, 25, -25, -15, 15, 25, 1),
     "injectorPulseWidth": ("Injector pulse width", "ms", 0, 25, 0, 0, 18, 22, 2),
     "veValue": ("VE", "%", 0, 130, 0, 0, 130, 130, 1),
@@ -106,7 +106,7 @@ GAUGE_META = {
     "sensorFlags": ("Sensor fault bits", "", 0, 1023, 0, 0, 1023, 1023, 0),
     "syncSeq": ("Sync / sequential word", "", 0, 1023, 0, 0, 1023, 1023, 0),
     "airMass": ("Cylinder air mass", "mg", 0, 1500, 0, 0, 1500, 1500, 1),
-    "lambda2Value": ("Lambda (measured, bank 2)", "", 0.6, 1.4, 0.6, 0.7, 1.15, 1.25, 3),
+    "lambda2Value": ("Lambda (measured, bank 2)", "", 0.6, 1.4, 0.6, 0.7, 1.15, 1.25, 2),
     "mapControl": ("Pressure the fuel uses", "kPa", 0, 260, 0, 0, 200, 230, 1),
     "ignCorrection": ("Ignition correction (CLT/IAT/idle)", "deg", -20, 20, -20, -10, 10, 20, 1),
     "injectorDuty": ("Injector duty", "%", 0, 100, 0, 0, 80, 90, 1),
@@ -116,12 +116,15 @@ GAUGE_META = {
     "motorsportState": ("Motorsport state", "", 0, 65535, 0, 0, 65535, 65535, 0),
     "revLimitNow": ("Rev limit in force", "rpm", 0, 9000, 0, 0, 9000, 9000, 0),
     "ignTableTiming": ("Ignition table timing", "deg", -30, 60, -30, -20, 45, 55, 1),
-    "targetAfr": ("Target AFR", "AFR", 10, 20, 10, 11, 15.5, 16.5, 1),
+    "targetAfr": ("Target AFR", "AFR", 10, 20, 10, 11, 15.5, 16.5, 2),
+    "purgeValveDuty": ("EVAP purge duty", "%", 0, 100, 0, 0, 100, 100, 1),
+    # owner 2026-11-30: lambda and AFR with two decimals everywhere
+    "afrX10": ("Target AFR (table cell)", "", 10, 20, 10, 12, 15, 16, 2),
     "primeState": ("Priming state", "", 0, 65535, 0, 0, 65535, 65535, 0),
     "injPhase": ("Injection timing", "deg", 0, 720, 0, 0, 720, 720, 0),
     "fuelCorrection": ("Fuel multiplier (trim, launch, soft limit)", "%", 50, 200, 50, 70, 130, 150, 1),
     "ignLoad": ("Ignition table load", "", 0, 260, 0, 0, 260, 260, 1),
-    "lambdaLoad": ("Target lambda table load", "", 0, 260, 0, 0, 260, 260, 1),
+    "lambdaLoad": ("Target lambda table load", "", 0, 260, 0, 0, 260, 260, 2),
     "toothLogStatus": ("Tooth logger status", "", 0, 65535, 0, 0, 65535, 65535, 0),
     # ---- older channels a tuner still reads by name
     "syncState": ("Sync state", "", 0, 4, 0, 0, 4, 4, 0),
@@ -129,7 +132,7 @@ GAUGE_META = {
     "cycleSync": ("Phase (cam) sync", "", 0, 1, 0, 0, 1, 1, 0),
     "seqActive": ("Sequential active", "", 0, 1, 0, 0, 1, 1, 0),
     "dbwFaults": ("ETB fault bits", "", 0, 511, 0, 0, 511, 511, 0),
-    # V99: the stop test's decision (AutoCal NOT A STOP A/B)
+    # 2026-10-02: the stop test's decision (AutoCal NOT A STOP A/B)
     "etbHold1": ("Capture: TPS 1", "cnt", 0, 1023, 0, 0, 1023, 1023, 0),
     "etbPush1": ("TPS1 age at calibration failure", "ms", 0, 65535, 0, 0, 100, 65535, 0),
     "etbStopMoved": ("TPS qualification nibbles", "", 0, 68, 0, 0, 1, 68, 0),
@@ -264,13 +267,13 @@ DATALOG = [
     ("pedalPosition", "Pedal", "%.1f"),
     ("coolant", "CLT", "%.1f"),
     ("intake", "IAT", "%.1f"),
-    ("VBatt", "Battery", "%.1f"),
+    ("VBatt", "Battery", "%.2f"),
     ("fuelLoad", "Fuel load", "%.1f"),
     ("veValue", "VE", "%.1f"),
     ("airMass", "Air mass", "%.1f"),
-    ("lambdaValue", "Lambda", "%.3f"),
-    ("lambda2Value", "Lambda 2", "%.3f"),
-    ("targetLambda", "Target lambda", "%.3f"),
+    ("lambdaValue", "Lambda", "%.2f"),
+    ("lambda2Value", "Lambda 2", "%.2f"),
+    ("targetLambda", "Target lambda", "%.2f"),
     ("stftBank1", "STFT", "%.1f"),
     ("fuelCorrection", "Fuel mult", "%.1f"),
     ("injectorPulseWidth", "PW", "%.2f"),

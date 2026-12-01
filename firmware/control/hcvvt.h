@@ -1,5 +1,5 @@
 /*
- * hcvvt.h - camshaft phase control (VVT) core, one cam (V97, SFR-free,
+ * hcvvt.h - camshaft phase control (VVT) core, one cam (2026-09-29, SFR-free,
  * host-tested). The target supplies the target (from its rpm x load table)
  * and the measured cam position (the cam PATTERN core's tooth-0 deviation,
  * hccam sync_dev_x10); this core returns the solenoid duty.

@@ -18,7 +18,7 @@
  *   output   POUT0 (cavity 115) or POUT1 (cavity 120), vvtFreqHz, the stage
  *            ON while PT < PW (the CJ920 inverts; latch 0), duty 0 = the
  *            pin RELEASED (the stage's input bias is OFF) - as the bench's
- *            V82 cam solenoid test, which is the only other writer and which
+ *            2026-09-25 cam solenoid test, which is the only other writer and which
  *            owns the unit while it runs;
  *   faults   no position while closing the loop (NOFB), error beyond the
  *            limit for the time (SLOW - stuck / slow phaser), the tooth
@@ -30,6 +30,7 @@
 #include "hcfarbridge.h"
 #include <reg167.h>
 #include "hctarget.h"
+#include "hccalfast.h"   /* page reads in place */
 #include "hcconfig.h"
 #include "hc_config_generated.h"
 #include "hcfarinline.h"
@@ -104,12 +105,12 @@ static int lerp_s(int v0, int v1, unsigned int f256)
 static unsigned char axis(unsigned int ax_off, unsigned int x, unsigned int *f)
 {
     unsigned char i;
-    unsigned int a0 = hc_cal_u16v(ax_off), a1;
+    unsigned int a0 = HCF_U16(ax_off), a1;
     *f = 0u;
     if (x <= a0) return 0u;
     for (i = 0u; i < 7u; i++) {
-        a0 = hc_cal_u16v((unsigned int)(ax_off + 2u * i));
-        a1 = hc_cal_u16v((unsigned int)(ax_off + 2u * (i + 1u)));
+        a0 = HCF_U16((unsigned int)(ax_off + 2u * i));
+        a1 = HCF_U16((unsigned int)(ax_off + 2u * (i + 1u)));
         if (x < a1) {
             if (a1 > a0) {
                 *f = (unsigned int)(((unsigned long)(x - a0) * 256u) / (unsigned int)(a1 - a0));
@@ -125,7 +126,7 @@ static unsigned char axis(unsigned int ax_off, unsigned int x, unsigned int *f)
    xBins = rpm, yBins = load reads it (hc_cal_map has the same order). */
 static int cell(unsigned int tbl, unsigned char r, unsigned char c)
 {
-    return (int)hc_cal_u16v((unsigned int)(tbl + 2u * (8u * c + r)));
+    return (int)HCF_U16((unsigned int)(tbl + 2u * (8u * c + r)));
 }
 
 /* r = rpm index, l = load index */
@@ -177,19 +178,19 @@ static void step_cam(unsigned char b, unsigned int ms, unsigned char bench)
     int clt;
     unsigned char u, cls;
 
-    c.mode = hc_cal_u8v((unsigned int)(CFG_U_VVT_MODE + b));
-    c.invert = hc_cal_u8v((unsigned int)(CFG_U_VVT_INVERT + b));
+    c.mode = HCF_U8((unsigned int)(CFG_U_VVT_MODE + b));
+    c.invert = HCF_U8((unsigned int)(CFG_U_VVT_INVERT + b));
     c.min_rpm = hc_cal_u16(CFG_U_VVT_MIN_RPM);
     t = hc_cal_u16(CFG_U_VVT_MIN_CLT);             /* 10*C + 10000 */
     c.min_clt_c = (t >= 10000u) ? (int)((t - 10000u) / 10u)
                                 : -(int)((10000u - t) / 10u);
     c.delay_ms = hc_cal_u16(CFG_U_VVT_DELAY_MS);
-    c.kp = hc_cal_u16v((unsigned int)(CFG_U_VVT_KP + 2u * b));
-    c.ki = hc_cal_u16v((unsigned int)(CFG_U_VVT_KI + 2u * b));
-    c.kd = hc_cal_u16v((unsigned int)(CFG_U_VVT_KD + 2u * b));
-    c.duty_min_x10 = hc_cal_u16v((unsigned int)(CFG_U_VVT_DUTY_MIN + 2u * b));
-    c.duty_max_x10 = hc_cal_u16v((unsigned int)(CFG_U_VVT_DUTY_MAX + 2u * b));
-    c.duty_on_x10 = hc_cal_u16v((unsigned int)(CFG_U_VVT_DUTY_ON + 2u * b));
+    c.kp = HCF_U16((unsigned int)(CFG_U_VVT_KP + 2u * b));
+    c.ki = HCF_U16((unsigned int)(CFG_U_VVT_KI + 2u * b));
+    c.kd = HCF_U16((unsigned int)(CFG_U_VVT_KD + 2u * b));
+    c.duty_min_x10 = HCF_U16((unsigned int)(CFG_U_VVT_DUTY_MIN + 2u * b));
+    c.duty_max_x10 = HCF_U16((unsigned int)(CFG_U_VVT_DUTY_MAX + 2u * b));
+    c.duty_on_x10 = HCF_U16((unsigned int)(CFG_U_VVT_DUTY_ON + 2u * b));
 
     pin = hc_cal_u8(b ? CFG_U_PIN_CAM2_SOL : CFG_U_PIN_CAM1_SOL);
     u = (pin == TGT_POUT0_CAV) ? 0u : (pin == TGT_POUT1_CAV) ? 1u : 0xFFu;
@@ -288,8 +289,27 @@ void far hc_vvt_service(unsigned int now_ms)
     ms = VV.acc_ms;
     VV.acc_ms = 0u;
     if (ms > 200u) ms = 200u;
-    /* the V82 bench test owns both units while it runs */
+    /* the 2026-09-25 bench test owns both units while it runs */
     bench = (unsigned char)(hcb_state == HCB_RUNNING && hcb_mode == HC_TEST_VVT);
+    /* BOTH CAMS OFF (every preset, the 018DC car - 2026-11-28): nothing to
+       steer, so no target table, no PID - 1.7k instructions every 20 ms.
+       Only once no unit is driven any more: a unit still on goes through
+       step_cam() below, which writes duty 0 (the rest position) first. */
+    if (!bench && HCF_U8(CFG_U_VVT_MODE) == HCVVT_MODE_OFF
+        && HCF_U8((unsigned int)(CFG_U_VVT_MODE + 1u)) == HCVVT_MODE_OFF
+        && !VV.unit_on[0] && !VV.unit_on[1]
+#ifdef TGT_NWS_ASIC_CAV
+        /* the ASIC valve keeps its every-step duty-0 write (its port bit is
+           shared with another function's slot on some boards) */
+        && hc_cal_u8(CFG_U_PIN_CAM1_SOL) != TGT_NWS_ASIC_CAV
+        && hc_cal_u8(CFG_U_PIN_CAM2_SOL) != TGT_NWS_ASIC_CAV
+#endif
+        ) {
+        /* the status words still say OFF (the gauge and the logger read them) */
+        o16(1120u, (unsigned int)(HCVVT_S_OFF | ((unsigned int)VV.fault[0] << 8)));
+        o16(1130u, (unsigned int)(HCVVT_S_OFF | ((unsigned int)VV.fault[1] << 8)));
+        return;
+    }
     step_cam(0u, ms, bench);
     step_cam(1u, ms, bench);
     /* a unit no cam is routed to any more (the route moved while it ran)

@@ -4,12 +4,12 @@ me711_dbw_deviation_proof.py - the ETB deviation supervisor on a SHARP target
 step, on the LINKED image (c167sim), with the ETB proof's spring plant.
 
     py tests\firmware\dbw\me711_dbw_deviation_proof.py            the image me711_image names
-    py tests\firmware\dbw\me711_dbw_deviation_proof.py --control  V98r2 (9BF22D32, the car
+    py tests\firmware\dbw\me711_dbw_deviation_proof.py --control  2026-10-02 (9BF22D32, the car
                                                      image): must FAIL
 
-THE CAR (2026-10-02, V98r2): "the engine starts and runs; when the throttle
+THE CAR (2026-10-02, 2026-10-02): "the engine starts and runs; when the throttle
 is opened more sharply and the rpm rises, it begins dying as if the ignition
-were being cut". With DBW on, V83..V98 latched DBW_F_DEV whenever the plate
+were being cut". With DBW on, 2026-09-25..2026-10-01 latched DBW_F_DEV whenever the plate
 was more than dbwDevX10 (AWT 15 %) from the RAW target for dbwDevMs (AWT
 200 ms) - a sharp pedal step on a plate that needs longer than that to
 arrive. The latch drops the bridge (the plate falls to the limp opening) and
@@ -19,10 +19,10 @@ rusEFI's jam detector is 10 % for etbJamTimeout (default OFF, 1 s).
 CASES (the AWT page values: 15 %, 200 ms)
   D1  healthy body, 10 -> 65 % step: no fault, the plate arrives.
   D2  a SLUGGISH bridge (45 % of the commanded torque - the car's AutoCal
-      showed a weak drive) travelling steadily toward 65 %: V99 no fault
-      and the plate arrives; V98r2 latches DBW_F_DEV (the reproduction).
+      showed a weak drive) travelling steadily toward 65 %: 2026-10-02 no fault
+      and the plate arrives; 2026-10-02 latches DBW_F_DEV (the reproduction).
   D3  a STUCK plate (2026-10-12: the Bosch DLR setting-range monitor,
-      hcetbcal.c, replaced the V99 window on ME7.1.1): the output sits at its
+      hcetbcal.c, replaced the 2026-10-02 window on ME7.1.1): the output sits at its
       limit, DBW_F_DEV latches after DLRPID2T = 5 s and NOT within the old
       200 ms. The 0.6 s limp request and the restart are
       me711_dbw_dlr_monitor_proof's.
@@ -67,7 +67,7 @@ def commissioned(strength=1.0):
     """A body commissioned by '!C3' (endpoints + gains ACTIVE), then the
     page's deviation window set to the AWT's own 15 % / 200 ms."""
     b = E.Bench()
-    res, _ph, why = b.run(arg=3)
+    res, _ph, why = b.run(arg=8)
     assert res == 5, "commission failed: result %d why %d" % (res, why)
     for _ in range(40):
         b.step()                          # let the hand-off become ACTIVE

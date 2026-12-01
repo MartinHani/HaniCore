@@ -68,6 +68,14 @@ typedef struct {
     unsigned char ready;    /* readiness (B_sbblsu): lambda has left 1       */
     unsigned int  rdy_ms;   /* time away from 1 (TSTBB)                      */
     unsigned int  wait_ms;  /* time hot and not ready (NOSIG)                */
+    unsigned char judge;    /* IN: 1 = NOSIG may be judged now (the target
+                               sets it to "engine running"). 2026-11-27, 018DC
+                               car: the LSU heater is fed through the fuel
+                               pump relay, so at key-on with the engine off
+                               the sensor stays cold; the heater MODEL called
+                               it hot after 27.5 s and NOSIG latched 60 s
+                               later - lambda then stayed invalid after the
+                               start until key-off. hccj110_init() sets 1.  */
 } hccj110_t;
 
 /* key-on: start in calibration (LA high). */

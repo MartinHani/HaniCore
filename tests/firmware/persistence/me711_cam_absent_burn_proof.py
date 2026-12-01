@@ -5,7 +5,7 @@ r"""me711_cam_absent_burn_proof.py - a cam nobody described cannot be missing.
 
 THE FAILURE THIS GATE EXISTS FOR, MEASURED ON HARDWARE 2026-09-15
 -----------------------------------------------------------------
-V55 is the first HaniCore build whose crank has ever turned on this ECU. With
+2026-09-15 is the first HaniCore build whose crank has ever turned on this ECU. With
 the bench generator at ~200 rpm and NO CAM CONNECTED, TunerStudio reported
 `Burn page 0 failed` over and over, and after several of those the session went
 sluggish and began reconnecting. A Burn at rpm 0 still worked.
@@ -22,7 +22,7 @@ The chain, and every link is in this repository:
     the Burn      never places a word, dies on its deadline, and the deferred
                    reply TunerStudio is waiting 8000 ms for never arrives.
 
-**That clause had never been reachable.** Until V55 no crank signal had reached
+**That clause had never been reachable.** Until 2026-09-15 no crank signal had reached
 this board, `trg_state` never passed TRG_COUNTING, and `trg_cam_error` was zero
 for the entire life of the project - which is why every live-Burn gate in this
 tree passes and always did. They all run with the decoder idle. That is the
@@ -35,7 +35,7 @@ All of it by driving the LINKED IMAGE's own `trg_service()` and `crank_edge()`.
   1. **THE REGRESSION ITSELF.** Crank synced, many revolutions, no cam
      configured -> `trg_cam_error` MUST be 0, because that is the single
      precondition `live_admit()` needs from this file while the engine turns.
-     This check FAILS against the V55 image as flashed.
+     This check FAILS against the 2026-09-15 image as flashed.
 
   2. **THE DIAGNOSTIC SURVIVES.** A cam that IS configured - enabled, with
      references, and named by the sync mode - and then never arrives MUST

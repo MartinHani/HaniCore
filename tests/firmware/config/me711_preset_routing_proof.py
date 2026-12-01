@@ -128,7 +128,7 @@ ALL = "all"     # every one of these bits
 FIRMWARE_RULE = {
     "pinCrank": (ANY, PinCap.VR_IN | PinCap.HALL_IN | PinCap.FREQ_IN),
     "pinMaf":   (ALL, PinCap.AIN),
-    # V78: hc_validation.c accepts MAIN_RELAY on a CPU-driven RELAY_OUT OR on
+    # 2026-09-25: hc_validation.c accepts MAIN_RELAY on a CPU-driven RELAY_OUT OR on
     # the supply IC's own stage (MAIN_RELAY_HW, ME7.1.1 cavity 23) - and only
     # in AUTO there, which hc_validate checks and me711_preset_validates_proof
     # executes.

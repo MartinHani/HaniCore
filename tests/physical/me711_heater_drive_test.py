@@ -10,14 +10,14 @@ Close TunerStudio first. Key ON, engine OFF.
 
 WHY: the Porsche OEM drives its LSU heaters with the peripheral ASIC's own
 PWM units (routine 0x88F3BC writes PW1/PW2), the W12 sheet says port bits
-P8.7/P7.4, and HaniCore V79..V92 toggled the port bits - the heater never
+P8.7/P7.4, and HaniCore 2026-09-25..2026-09-27 toggled the port bits - the heater never
 heated.
 
 HOW: the CJ120 watches each heater FET (DIAHG = gate, DIAHD = drain, through
 6.81 kOhm) and reports it in DIAG bits 7..6. The tool enables both CJ120s in
 RAM (lambda1Source/lambda2Source = on-board), sets the bench pulse to 1 s,
 records a baseline, then pulses each candidate three times (1 s on, 1 s off)
-with the V93 bench command '!T 5 ch':
+with the 2026-09-28 bench command '!T 5 ch':
     ch 2  ASIC P8.7 port-image bit     ch 3  ASIC P7.4 port-image bit
     ch 4..7  ASIC PWM0..PWM3 (OEM period, 100 %)
 A candidate that reaches a heater gate moves that chip's DIAG heater bits

@@ -129,7 +129,7 @@ class Engine:
         self.rig.m.w16(sym("trg_rpm") & 0xFFFF, rpm & 0xFFFF)
 
     def sensors(self):
-        """V98: VALID coolant and intake readings (S5500 window AN0/AN1, as
+        """2026-10-01: VALID coolant and intake readings (S5500 window AN0/AN1, as
         me711_alphan_start_proof feeds them). A failed sensor's correction
         is 0 (rusEFI ignition_state.cpp: `if (!clt) return 0`), so the
         correction checks need sensors that read."""
@@ -147,13 +147,13 @@ class Engine:
         # Twice: the first pass clears the cranking flag, the second reads the
         # map with it clear. The hysteresis is deliberate (a bare threshold
         # chatters at exactly the speed a starting engine hovers around).
-        # V98: then enough passes for hc_ec_spark's advance-step limiter
+        # 2026-10-01: then enough passes for hc_ec_spark's advance-step limiter
         # (+10.0 deg per pass towards advance - the scheduler's cursor walks
         # forward only) to reach any angle in the -30..60 range.
         for _ in range(11):
             self.rig("eng_service", steps=2000000)
         v = self.rig.m.r16(sym("eng_adv_x10") & 0xFFFF)
-        return v - 0x10000 if v & 0x8000 else v       # V98: signed
+        return v - 0x10000 if v & 0x8000 else v       # 2026-10-01: signed
 
     def cranking(self):
         return self.rig.m.r8(sym("eng_cranking") & 0xFFFF) & 0xFF
@@ -203,7 +203,7 @@ def main() -> int:
               "eng_adv_x10 = %d, wanted %d" % (got, expect))
 
     # ---------------------------------------------------------------- 4 ----
-    # V98: a cell below the offset is timing AFTER TDC - signed, legal
+    # 2026-10-01: a cell below the offset is timing AFTER TDC - signed, legal
     # (rusEFI), and never a wrap to 6553.6 degrees.
     e.fill_ign_map(0)
     check("cell 0 = -20.0 deg: after TDC, signed, not wrapped",
@@ -267,7 +267,7 @@ def main() -> int:
           "%d" % fresh.get16(off("CFG_U_FIXED_TIMING_X10")))
 
     # ---------------------------------------------------------------- 10 ---
-    # V97: THE CLT / IAT TIMING CORRECTIONS (hcigncorr711.c, rusEFI
+    # 2026-09-29: THE CLT / IAT TIMING CORRECTIONS (hcigncorr711.c, rusEFI
     # ignitionCltCorr / ignitionIatCorr). Added while RUNNING only - fixed
     # timing is one angle and cranking has its own - and the sum is floored
     # at 0 and still under the ceiling.
@@ -313,7 +313,7 @@ def main() -> int:
     e.set8(off("CFG_U_TIMING_MODE"), 0)
     curves(-300, -300)
     got = e.advance(RUN_RPM)
-    # V98: timing is SIGNED (after TDC is legal, rusEFI) and bounded at
+    # 2026-10-01: timing is SIGNED (after TDC is legal, rusEFI) and bounded at
     # -30.0 deg: 10 - 30 - 30 = -50 -> -30.0, never a wrap to 6553
     check("a retard past TDC is signed (ATDC) and bounded at -30.0 deg",
           got == -300, "eng_adv_x10 = %d" % got)

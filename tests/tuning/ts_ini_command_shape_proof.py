@@ -8,7 +8,7 @@ TunerStudio's rule for it is not the one this project assumed.
 
 WHY THIS EXISTS: REAL HARDWARE, AND A GATE THAT CONFIRMED ITS OWN GUESS.
 
-V37 was flashed, V37A made the SRAM-probe dialog reachable, and the four seeded
+2026-09-05 was flashed, V37A made the SRAM-probe dialog reachable, and the four seeded
 buttons were pressed on the bench. TunerStudio's own serial debug showed what it
 actually transmitted for `cmdRamProbe17 = "!M\x11"`:
 

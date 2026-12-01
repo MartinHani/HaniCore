@@ -58,7 +58,7 @@ if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" system\hcpower.c MOD167 SMALL OBJECT(%HC_BLD%\hcpower.obj) PRINT(%HC_BLD%\hcpower.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 
-rem V79: native ASIC I/O, run-on, CJ120, LSU - FAR code (NCODE is full), XRAM data
+rem 2026-09-25: native ASIC I/O, run-on, CJ120, LSU - FAR code (NCODE is full), XRAM data
 "%KEIL_BIN%\C166.EXE" asic\hcio711.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcio711.obj) PRINT(%HC_BLD%\hcio711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 
@@ -71,7 +71,7 @@ rem the unclaimed-trap catch-alls are assembly stubs (FCODE)
 "%KEIL_BIN%\A166.EXE" generated\hcvecstub_me711.a66 SET(SMALL) OBJECT(%HC_BLD%\hcvecstub_me711.obj) PRINT(%HC_BLD%\hcvecstub_me711.lst)
 if errorlevel 1 goto fail
 
-rem V81: far thunks into NCODE for the MEDIUM (FCODE) modules - hcfarbridge.h
+rem 2026-09-25: far thunks into NCODE for the MEDIUM (FCODE) modules - hcfarbridge.h
 "%KEIL_BIN%\C166.EXE" diagnostics\hcdiag711.c MOD167 MEDIUM OBJECT(%HC_BLD%\hcdiag711.obj) PRINT(%HC_BLD%\hcdiag711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 
@@ -106,23 +106,23 @@ rem the runtime monitor's cold half (stack scans) - FAR code
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" diagnostics\hcbench.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcbench.obj) PRINT(%HC_BLD%\hcbench.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V94: the VAG/KWP vehicle entry - FAR code; the shared core is pure
+rem 2026-09-28: the VAG/KWP vehicle entry - FAR code; the shared core is pure
 "%KEIL_BIN%\C166.EXE" %FW%\comms\hckline.c MOD167 MEDIUM %HC_KLDEF% RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hckline.obj) PRINT(%HC_BLD%\hckline.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V96: the wideband core - FAR code, pure (SFR-free, host-tested)
+rem 2026-09-28: the wideband core - FAR code, pure (SFR-free, host-tested)
 "%KEIL_BIN%\C166.EXE" %FW%\sensors\hcwb.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcwb.obj) PRINT(%HC_BLD%\hcwb.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V97: the cam PATTERN core - FAR code, pure (SFR-free, host-tested); the two cams in XRAM
+rem 2026-09-29: the cam PATTERN core - FAR code, pure (SFR-free, host-tested); the two cams in XRAM
 "%KEIL_BIN%\C166.EXE" %FW%\engine\hccam.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hccam.obj) PRINT(%HC_BLD%\hccam.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" comms\hckwp_me711.c MOD167 MEDIUM %HC_KWPDEF% RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hckwp_me711.obj) PRINT(%HC_BLD%\hckwp_me711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V97: boost control - the pure core (hcldr.c) and its ME7.1.1 module (thunks) - FAR code
+rem 2026-09-29: boost control - the pure core (hcldr.c) and its ME7.1.1 module (thunks) - FAR code
 "%KEIL_BIN%\C166.EXE" %FW%\control\hcldr.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcldr.obj) PRINT(%HC_BLD%\hcldr.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" control\hcboost711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcboost711.obj) PRINT(%HC_BLD%\hcboost711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V97: idle speed control - the pure core and its ME7.1.1 module - FAR code
+rem 2026-09-29: idle speed control - the pure core and its ME7.1.1 module - FAR code
 "%KEIL_BIN%\C166.EXE" %FW%\control\hcidle.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcidle.obj) PRINT(%HC_BLD%\hcidle.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" %FW%\control\hcknock.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcknock.obj) PRINT(%HC_BLD%\hcknock.lst) INCDIR(%INC%)
@@ -138,29 +138,29 @@ if errorlevel 1 goto :fail
 rem 2026-10-14: fan, A/C, programmable outputs, oil pressure - FAR code
 "%KEIL_BIN%\C166.EXE" control\hcaux711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcaux711.obj) PRINT(%HC_BLD%\hcaux711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V97: ignition timing corrections (coolant, intake air) - FAR code
+rem 2026-09-29: ignition timing corrections (coolant, intake air) - FAR code
 "%KEIL_BIN%\C166.EXE" engine\hcigncorr711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcigncorr711.obj) PRINT(%HC_BLD%\hcigncorr711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V98: the engine-control layer (load, DFCO, closed loop, motorsport, priming) - FAR code
+rem 2026-10-01: the engine-control layer (load, DFCO, closed loop, motorsport, priming) - FAR code
 "%KEIL_BIN%\C166.EXE" engine\hcengctl711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcengctl711.obj) PRINT(%HC_BLD%\hcengctl711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V99: the engine event ring + lambda dynamics - FAR code
+rem 2026-10-02: the engine event ring + lambda dynamics - FAR code
 "%KEIL_BIN%\C166.EXE" diagnostics\hcevlog711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcevlog711.obj) PRINT(%HC_BLD%\hcevlog711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V97: the check-engine lamp policy - FAR code
+rem 2026-09-29: the check-engine lamp policy - FAR code
 "%KEIL_BIN%\C166.EXE" %FW%\diagnostics\hccel.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hccel.obj) PRINT(%HC_BLD%\hccel.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V97: transient fuel - the pure core and its ME7.1.1 module - FAR code
+rem 2026-09-29: transient fuel - the pure core and its ME7.1.1 module - FAR code
 "%KEIL_BIN%\C166.EXE" %FW%\engine\hctrans.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hctrans.obj) PRINT(%HC_BLD%\hctrans.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" engine\hctrans711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hctrans711.obj) PRINT(%HC_BLD%\hctrans711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V97: trouble codes - the pure core and its ME7.1.1 module - FAR code
+rem 2026-09-29: trouble codes - the pure core and its ME7.1.1 module - FAR code
 "%KEIL_BIN%\C166.EXE" %FW%\diagnostics\hcdtc.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcdtc.obj) PRINT(%HC_BLD%\hcdtc.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" diagnostics\hcdtc711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcdtc711.obj) PRINT(%HC_BLD%\hcdtc711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V97: engine protection - the pure core and its ME7.1.1 module - FAR code
+rem 2026-09-29: engine protection - the pure core and its ME7.1.1 module - FAR code
 "%KEIL_BIN%\C166.EXE" %FW%\control\hclimp.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hclimp.obj) PRINT(%HC_BLD%\hclimp.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" control\hclimp711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hclimp711.obj) PRINT(%HC_BLD%\hclimp711.lst) INCDIR(%INC%)
@@ -168,7 +168,7 @@ if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" comms\hccan711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hccan711.obj) PRINT(%HC_BLD%\hccan711.lst) INCDIR(%INC%)
 "%KEIL_BIN%\C166.EXE" control\hcvss711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcvss711.obj) PRINT(%HC_BLD%\hcvss711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-rem V93: ETB endpoint calibration + PID autotune - FAR code, thunks via hcfarbridge.h
+rem 2026-09-28: ETB endpoint calibration + PID autotune - FAR code, thunks via hcfarbridge.h
 "%KEIL_BIN%\C166.EXE" control\hcetbcal.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcetbcal.obj) PRINT(%HC_BLD%\hcetbcal.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" hal\hcfresh711.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcfresh711.obj) PRINT(%HC_BLD%\hcfresh711.lst) INCDIR(%INC%)

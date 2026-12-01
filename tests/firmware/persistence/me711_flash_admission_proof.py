@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""V51: the flash-window admission test asks the SSC the RIGHT question.
+r"""2026-09-12: the flash-window admission test asks the SSC the RIGHT question.
 
 This gate does not re-implement live_admit().  It EXECUTES THE SHIPPED
 INSTRUCTIONS of the admission decision, in place in the linked image, and
@@ -8,7 +8,7 @@ SSC driver's own frame-in-flight byte.  It then reports which way the shipped
 code branched.
 
 WHY THE OLD RULE HAD TO GO
-  V47..V50 rejected a flash window on  (SSCEN && (SSCCON & 0x0F00)).
+  2026-09-06..2026-09-12 rejected a flash window on  (SSCEN && (SSCCON & 0x0F00)).
   In operating mode those bits are the ERROR STATUS FLAGS SSCTE/RE/PE/BE
   [C167CR Derivatives UM V3.1, section 12, "Register SSCCON (Operating Mode)"],
   and section 12.7 says they "are not reset automatically upon entry into the
@@ -33,15 +33,15 @@ WHAT THE NEW RULE ASKS
   the external bus, and the SSC's PEC endpoints are SSCTB/SSCRB and
   TGT_ASIC_FRAME in external SRAM, so no SSC activity can read a busy device.
   The real hazard is the other direction: masking interrupts across a frame
-  that is ALREADY on the wire loses supervision data.  So V51 rejects on
+  that is ALREADY on the wire loses supervision data.  So 2026-09-12 rejects on
   hc_asic_frame_in_flight(), and on SSCBSY as a hardware cross-check.
 
 THE MATRIX IS THE GATE, AND IT CUTS BOTH WAYS
-  V51 must stop rejecting the harmless thing (a latched historical flag) AND
-  start rejecting the real one (a frame in flight) that V50 admitted.
+  2026-09-12 must stop rejecting the harmless thing (a latched historical flag) AND
+  start rejecting the real one (a frame in flight) that 2026-09-12 admitted.
 
-NON-VACUOUS BY CONSTRUCTION: every row is run against BOTH the frozen V50
-binary that physically failed and the V51 image under test, and the gate fails
+NON-VACUOUS BY CONSTRUCTION: every row is run against BOTH the frozen 2026-09-12
+binary that physically failed and the 2026-09-12 image under test, and the gate fails
 unless they disagree on exactly the rows the fix is about.
 """
 from __future__ import annotations
@@ -68,8 +68,8 @@ CONTROL_SHA = ("12FA12B9F267B711941BAFEB48E32CC7"
 SSCCON_SFR = 0xFFB2
 
 # The two words this ECU actually reported, and the two hazard states.
-CLEAN = 0xC00F        # PHYSICAL: V50 preflight
-LATCHED = 0xC60F      # PHYSICAL: V50 post-Burn, SSCPE | SSCRE
+CLEAN = 0xC00F        # PHYSICAL: 2026-09-12 preflight
+LATCHED = 0xC60F      # PHYSICAL: 2026-09-12 post-Burn, SSCPE | SSCRE
 BUSY = 0xD00F         # CLEAN + SSCBSY (bit 12), a frame on the wire
 PROG_MODE = 0x461F    # TGT_ASIC_SSCCON_IDLE, SSCEN low
 

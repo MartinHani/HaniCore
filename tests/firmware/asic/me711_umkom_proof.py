@@ -57,7 +57,7 @@ OEM_8092 = 0x380092
 def _sym(name):
     """Linked linear address of a symbol, read from the L166 map so this proof
     cannot drift out of sync with the build the way hardcoded addresses did
-    across V14..V19 (every re-link shifted hc_umkom_* by tens of bytes)."""
+    across 2026-08..2026-08 (every re-link shifted hc_umkom_* by tens of bytes)."""
     import re as _re
     for m in _re.finditer(r"^\s*([0-9A-F]{6})H\s+(\w+)\s",
                           MAP.read_text(errors="replace"), _re.M):
@@ -80,7 +80,7 @@ HC_HEALTH = _sym("hc_umkom_health")
 
 # DPP values: HaniCore's own (from its start_me711.a66 / linker) vs the
 # OEM ME7.1.1 OEM application's.
-# HaniCore's DPPs are DERIVED - 0x023B was the V52 const page and V53 moved
+# HaniCore's DPPs are DERIVED - 0x023B was the 2026-09-12 const page and 2026-09-13 moved
 # NCONST to 0x85C000, which made this gate report 248 TX mismatches against a
 # firmware that was fine. The OEM's are a fixed historical fact and stay literal.
 HC_DPP = _dpp.page_dpps()

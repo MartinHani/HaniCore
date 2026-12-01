@@ -272,7 +272,7 @@ class Link:
         # A short quiet gap after the last reply: the ECU drops one received
         # byte per byte it transmitted as its own echo, and the 1 ms tick must
         # have eaten the last of them before our first byte lands (hcserial711.c
-        # hc_pecrx_tick). 20 ms (V97, before the PEC receive path) was 2/3 of
+        # hc_pecrx_tick). 20 ms (2026-09-29, before the PEC receive path) was 2/3 of
         # every chunk's time. 1 ms lost every other frame at 250 kbaud (bench
         # 2026-10-30, obd_update_16); 3 ms (--gap-ms) is the default.
         gap = self.gap_s - (time.monotonic() - self.last_rx)

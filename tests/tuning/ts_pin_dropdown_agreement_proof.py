@@ -66,7 +66,7 @@ def firmware_can(pin, need):
 
 
 def output_binding_rule():
-    """V95/V96: hc_validation.c ALSO refuses an output cavity the HAL cannot
+    """2026-09-28/2026-09-28: hc_validation.c ALSO refuses an output cavity the HAL cannot
     drive (hc_hal_out_bindable(), the project rules) - modelled from the C, like
     can(): which fields the validator binds, which fields the HAL function
     drives at all, and the one cavity boost can take (TGT_LDR_CAV)."""
@@ -171,7 +171,7 @@ def main() -> int:
                 ok = firmware_can(p, n)
             # AND hc_validation.c ADDS A RULE hc_pin_can() DOES NOT KNOW.
             #
-            # V62 refuses a crank or cam cavity that has no CAPTURE CHANNEL on
+            # 2026-09-16 refuses a crank or cam cavity that has no CAPTURE CHANNEL on
             # this board, whatever its capability bits say. Cavity 29 is the
             # case that found this: SRD_S/HFM_S is AIN|FREQ_IN on P5.0/AN0, so
             # hc_pin_can(29, FREQ_IN) is TRUE and the dropdown still - rightly

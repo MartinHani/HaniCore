@@ -5,9 +5,9 @@ RELEASED, not left driven on a compile-time polarity guess.
 
     py tests\firmware\outputs\me711_group_off_release_proof.py
 
-THE THIRD PLACE V63's RELEASE REGRESSION LIVES, and the most dangerous one.
+THE THIRD PLACE 2026-09-16's RELEASE REGRESSION LIVES, and the most dangerous one.
 
-V66 repaired `HC_OUT_THR_EN`/`HC_OUT_THR_DIR`. V67 repaired the generic cavity
+2026-09-16 repaired `HC_OUT_THR_EN`/`HC_OUT_THR_DIR`. 2026-09-16 repaired the generic cavity
 branch, which serves `CAMSOL1/2`, `FUELPUMP` and `BOOST`. **Neither touched
 `hc_hal_out_group()`** - the hot path the angle scheduler drives every coil and
 every injector through - and both of its branches end the same way:
@@ -33,7 +33,7 @@ acceptable:
 WHY NO EXISTING GATE SEES IT.
 
 * `me711_armed_off_release_proof` drives the real `hc_fuelpump_service()`, and
-  the fuel pump goes through the GENERIC branch - the one V67 fixed. It never
+  the fuel pump goes through the GENERIC branch - the one 2026-09-16 fixed. It never
   touches the group path.
 * `me711_output_safety_test` ends with `DP2=0000 DP7=0000 DP8=0000`, but its
   run finishes with arming WITHDRAWN, and withdrawal calls
@@ -178,9 +178,9 @@ class Rig:
 
         The cavities are this board's own, from 12M/1: ZUE1..ZUE7 on
         102/103/94/95/110/111/8 and EV1..EV8 on 96/97/88/89/112/113/24/19.
-        V85: ZUE8 on cavity 7 (P2.7) is routable too - CC7, the serial drain,
+        2026-09-25: ZUE8 on cavity 7 (P2.7) is routable too - CC7, the serial drain,
         is in compare mode 0, which leaves the pin alone (C167 UM)."""
-        ign = (102, 103, 94, 95, 110, 111, 8, 7)     # V85: + ZUE8
+        ign = (102, 103, 94, 95, 110, 111, 8, 7)     # 2026-09-25: + ZUE8
         inj = (96, 97, 88, 89, 112, 113, 24, 19)
         # THROUGH hc_cal_set_u8(), NOT BY POKING hc_cfg. The UNIVERSAL block is
         # not simply hc_cfg + offset - a direct write to

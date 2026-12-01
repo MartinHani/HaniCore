@@ -67,6 +67,10 @@ typedef struct {
     unsigned int  blim_x10;         /* boost ceiling in force, kPa x10    */
     unsigned int  fuel_pm;          /* dfco fade / restore factor          */
     unsigned char kad_cell, kstr;    /* kstr: last knock strength x10 */
+    unsigned int  purge_ms;         /* EVAP purge: running ms (to 1 s)    */
+    unsigned int  purge_x10;        /* EVAP purge duty in force, 0.1 %    */
+    unsigned char purge_s;          /* running seconds (to 255)           */
+    unsigned char purge_on;         /* the POUT3 unit runs                */
 } hcx_t;
 
 #define HCX (*(hcx_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_XSTATE))

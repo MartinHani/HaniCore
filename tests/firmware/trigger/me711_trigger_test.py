@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute V27's linked decoder/scheduler against realistic Bosch 60-2."""
+"""Execute 2026-09-01's linked decoder/scheduler against realistic Bosch 60-2."""
 from __future__ import annotations
 
 import re
@@ -79,7 +79,7 @@ class Call:
         self.m = S.Mem(PI.image().read_bytes())
         self.m._cbank = bytearray(0x10000)
         self.c = S.CPU(self.m, 0, 0)
-        # DPP1 WAS A LITERAL, AND IT WAS THE V52 CONST PAGE.
+        # DPP1 WAS A LITERAL, AND IT WAS THE 2026-09-12 CONST PAGE.
         # tools/lib/me711_dpp.py reads it from the map, as the startup does.
         _dpp.apply(self.m)
         self.m.sfr[0xFE10] = PI.main_regbank()   # 0xFD00 on the 2.7T
@@ -226,7 +226,7 @@ def _uni(call, off):
 def describe_cam(call, refs=4, ref_x10=1220, window_x10=90, sync_mode=1):
     """Write the cam geometry the decoder reads, and make it re-read it.
 
-    THIS IS WHAT V54 HAD NO WAY TO SAY. The four references at 122/302/482/662
+    THIS IS WHAT 2026-09-14 HAD NO WAY TO SAY. The four references at 122/302/482/662
     degrees and their 9.0 degree window were a const array inside
     hctrig_me711.c, so a rig could not describe a different cam and could not
     notice that it was testing the Porsche V8's. Defaults here reproduce that
@@ -315,7 +315,7 @@ def describe_engine(call, cylinders=8, strokes=4, teeth=60, gap=2,
     w16(off("CFG_INJ_START_DEG_X10"), soi_x10)
     # DESCRIBING A CAM MEANS ENABLING ITS INPUT. camEnable is a CORE byte and
     # describe_engine() never wrote it, so every rig here ran with the cam
-    # switched off while writing cam geometry beside it - and from V56 the
+    # switched off while writing cam geometry beside it - and from 2026-09-15 the
     # decoder reads camEnable to decide whether this engine has a cam at all.
     call.m.w8(base + off("CFG_CAM_ENABLE"), 1 if cam_refs else 0)
     describe_cam(call, refs=cam_refs, ref_x10=cam_ref_x10,
@@ -446,9 +446,9 @@ def main():
     # 0 is asserted to give 3500: 10.0 degrees minus 20.0 wraps to 350.0. Phase
     # 1 adds a whole revolution, so it is 710.0 degrees. The 7000 that stood
     # here was a typo, and it survived because this gate has been SKIPPED since
-    # V47 - hcsched_dry.c's planner was compiled out by TGT_LIVE_BURN_HYBRID_QUAL
+    # 2026-09-06 - hcsched_dry.c's planner was compiled out by TGT_LIVE_BURN_HYBRID_QUAL
     # and the suite skipped the whole file rather than the scheduler checks in
-    # it. Eight gate-runs of "green" over V47..V54 contained no run of this
+    # it. Eight gate-runs of "green" over 2026-09-06..2026-09-14 contained no run of this
     # line at all.
     check("fixed 10-degree BTDC coordinate rotates only globally",
         angle.call("trg_engine_angle_x10", 100, 1, -200) == 7100)
@@ -502,10 +502,10 @@ def main():
         bad.rev(p)
     check("loss is followed by deterministic reacquisition", bad.x.u8("trg_state") >= 3)
 
-    # V92: ONE missing edge at a confirmed gap is a TOOTH CORRECTION (Bosch
+    # 2026-09-27: ONE missing edge at a confirmed gap is a TOOTH CORRECTION (Bosch
     # B_fbm/CORTINC; the AWT lost crank sync four times while cranking on
     # 2026-09-27, each one missing edge).
-    # Two in consecutive revolutions are still a loss. Before V92 the first
+    # Two in consecutive revolutions are still a loss. Before 2026-09-27 the first
     # disagreement already dropped sync, so this case never needed the edge
     # that CONFIRMS the second gap; a gap is judged on its successor.
     one, _, p = stable_case(800)
@@ -603,7 +603,7 @@ def main():
     wrong.x.call("trg_test_cam_edge", 1)
     check("wrong cam window is rejected", bool(wrong.x.u16("trg_cam_error") & 1))
 
-    # A DUAL-CAM ENGINE, SAID SO IN THE PAGE. From V56 a cam bank is only
+    # A DUAL-CAM ENGINE, SAID SO IN THE PAGE. From 2026-09-15 a cam bank is only
     # reported missing when the configuration states the engine has it -
     # g_sync_bank, which HC_SYNC_DUAL_CAM (4) sets for both banks. With the
     # previous CRANK_ONLY fixture this check was asserting that a cam nobody

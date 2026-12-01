@@ -27,18 +27,32 @@
 #include "hc_presets.h"
 #include "hcfuelpump.h"
 #include "hcmainrelay.h"
-#include "hc_dbw.h"           /* V92 thunks */
-#include "hcsched_dry.h"      /* V97 knock snapshot */
+#include "hc_dbw.h"           /* 2026-09-27 thunks */
+#include "hcsched_dry.h"      /* 2026-09-29 knock snapshot */
 #include "hcdeadline711.h"
+#include "hccalfast.h"   /* page reads in place */
 
 unsigned int far hc_hal_deadline_ports_f(unsigned char base, unsigned int mask, unsigned char physical, unsigned char on) { return hc_hal_deadline_ports(base, mask, physical, on); }
 
-unsigned char far hc_cal_u8_f(unsigned int off)            { return hc_cal_u8(off); }
-unsigned int  far hc_cal_u16_f(unsigned int off)           { return hc_cal_u16(off); }
+unsigned char far hc_cal_u8_f(unsigned int off)
+{
+    /* in place (2026-11-28, hccalfast.h): no second call on the hot path */
+    if (off >= HC_CFG_CORE && off < HC_CFG_MAIN) return HCF_MAIN[off];
+    if (off >= HC_CFG_MAIN && off < HC_CFG_SIZE) return HCF_EXT[off - HC_CFG_MAIN];
+    return hc_cal_u8(off);
+}
+unsigned int  far hc_cal_u16_f(unsigned int off)
+{
+    if (off >= HC_CFG_CORE && off < HC_CFG_MAIN - 1u)
+        return (unsigned int)(((unsigned int)HCF_MAIN[off] << 8) | HCF_MAIN[off + 1u]);
+    if (off >= HC_CFG_MAIN && off < HC_CFG_SIZE - 1u)
+        return (unsigned int)(((unsigned int)HCF_EXT[off - HC_CFG_MAIN] << 8)
+                              | HCF_EXT[off - HC_CFG_MAIN + 1u]);
+    return hc_cal_u16(off);
+}
 void far hc_cal_set_u8_f(unsigned int off, unsigned char v) { hc_cal_set_u8(off, v); }
 void far hc_cal_set_u16_f(unsigned int off, unsigned int v) { hc_cal_set_u16(off, v); }
 void          far hc_cfg_commit_f(void)                    { hc_cfg_commit(); }
-unsigned int  far hc_cfg_faults_f(void)                    { return hc_cfg_faults(); }
 
 void far hcts_target_yield_f(void)                         { hcts_target_yield(); }
 
@@ -56,7 +70,7 @@ void far hc_hal_ain_bind_f(unsigned char sem, unsigned char adc_ch)
 unsigned char far hc_hal_ain_phys_f(unsigned char sem)     { return hc_hal_ain_phys(sem); }
 unsigned char far hc_hal_dbw_sf_faulted_f(void)            { return hc_hal_dbw_sf_faulted(); }
 unsigned char far hc_hal_dbw_sf_level_f(void)              { return hc_hal_dbw_sf_level(); }
-/* V92 */
+/* 2026-09-27 */
 unsigned char far hc_dbw_state_f(void)                     { return hc_dbw_state(); }
 /* hckwp_me711.c */
 void          far hcts_tx_f(unsigned char c)               { hcts_tx(c); }
@@ -113,6 +127,7 @@ const hc_cfg_slot_t *far hc_cfg_slot_at_f(unsigned int off) { return hc_cfg_slot
 /* the HAL, for hcfuelpump.c / hcmainrelay.c (now FAR) */
 unsigned int  far cfg_u16_f(unsigned char off)            { return cfg_u16(off); }
 void          far hc_hal_out_f(unsigned char sem, unsigned char on) { hc_hal_out(sem, on); }
+void          far hc_hal_out_cold_f(unsigned char sem, unsigned char on) { hc_hal_out_cold(sem, on); }
 void far hc_hal_out_duty_f(unsigned char sem, unsigned int duty)
 { hc_hal_out_duty(sem, duty); }
 /* What the bridge PWM ended up switching at (hcetbcal.c publishes it).

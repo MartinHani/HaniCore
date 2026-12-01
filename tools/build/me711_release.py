@@ -7,9 +7,9 @@ every number DERIVED from the artefacts rather than typed.
 
 WHY IT DERIVES EVERYTHING. Four separate incidents in this project came from
 two artefacts that had to agree and nothing that made them agree: six gates
-auditing a V19 binary after the build moved to V20; a manifest disagreeing with
+auditing a 2026-08 binary after the build moved to 2026-08; a manifest disagreeing with
 its header; an ME7.5 image two commits older than its tools; and - on real
-hardware - the frozen V29 binary opened beside a `.ini` whose `ochBlockSize`
+hardware - the frozen 2026-09-02 binary opened beside a `.ini` whose `ochBlockSize`
 had drifted four bytes.
 
 So this tool:
@@ -73,8 +73,8 @@ def main(argv) -> int:
     ver = re.search(r'#define TGT_VERSIONTXT\s+"([^"]+)"', tgt).group(1)
     och = int(re.search(r"#define\s+TGT_OCH_SIZE\s+(\d+)", tgt).group(1))
 
-    # The identity check the V29 package failed: its binary reported
-    # "HaniCore V28 TRIGGER COMM" while its filename said v29, so a real
+    # The identity check the 2026-09-02 package failed: its binary reported
+    # "HaniCore 2026-09-01 TRIGGER COMM" while its filename said v29, so a real
     # hardware log recorded the wrong build against a real result.
     if not re.match(r"HaniCore V\d+\.\d+", ver):
         raise SystemExit("the image %s reports %r, no version - refusing"
@@ -110,7 +110,7 @@ def main(argv) -> int:
         elif re.search(r"#define\s+TGT_OCH_READ_SIZE\s+\(TGT_OCH_SIZE"
                        r"\s*\+\s*(\d+)u?\s*\+\s*TGT_TL_EXPORT_BYTES\)",
                        tgt) and tl_m:
-            # V92: the read window ends with the tooth-profile export, which
+            # 2026-09-27: the read window ends with the tooth-profile export, which
             # only the vehicle logger reads (hc_och_ext_byte). The forensic
             # .ini covers the block and the live-Burn record, i.e. the
             # window WITHOUT that tail.
@@ -120,7 +120,7 @@ def main(argv) -> int:
         elif re.search(r"#define\s+TGT_OCH_READ_SIZE\s+\(TGT_OCH_SIZE"
                        r"\s*\+\s*(\d+)u?\s*\+\s*TGT_TL_EXPORT_BYTES\s*"
                        r"\+\s*TGT_BH_EXPORT_BYTES\)", tgt) and tl_m:
-            # V93: the boot history follows the profile; the forensic view
+            # 2026-09-28: the boot history follows the profile; the forensic view
             # is still the block + the live-Burn record.
             want_read = och + int(re.search(
                 r"#define\s+TGT_OCH_READ_SIZE\s+\(TGT_OCH_SIZE"
@@ -145,7 +145,7 @@ def main(argv) -> int:
         written.append(out / FORENSIC_INI.name)
 
     # Release-specific extras (README, evidence, the version's own proofs)
-    # used to be hard-coded here per frozen release (V49..V52). Those
+    # used to be hard-coded here per frozen release (2026-09-11..2026-09-12). Those
     # packages are frozen; a new release adds its README and bench card to
     # the package directory by hand after this tool has written it.
     if ROLLBACK.exists():

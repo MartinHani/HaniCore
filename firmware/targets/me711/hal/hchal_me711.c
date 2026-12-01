@@ -43,6 +43,9 @@
 #include "hcio711.h"
 
 extern unsigned int adc_raw[];
+#if TGT_HWCMP_IGN
+static void hw_disarm(unsigned int lanes);
+#endif
 
 /* The census lives in the external SRAM - see hchal.h. TGT_RAM_HALCENSUS is
    declared in hctarget.h, once, like every other region of that chip. */
@@ -228,7 +231,7 @@ void hc_hal_s5500_window(unsigned char base)
  *
  * 0xFF = no such channel on this board.
  * HC_ADC_ASIC(n) = the peripheral ASIC's AN n, read out of the S5500 frame -
- * see s5500_sample(). V86: the SAME code the descriptor gives cavities 93 and
+ * see s5500_sample(). 2026-09-26: the SAME code the descriptor gives cavities 93 and
  * 26, so a page that routes pinClt = 93 / pinIat = 26 binds exactly what this
  * table already reads and hc_route_check() agrees (it was 0xFE, a code no
  * cavity could carry, so the page had to say NONE).
@@ -241,7 +244,7 @@ void hc_hal_s5500_window(unsigned char base)
  *
  * 0xFF means "the configuration routes nothing here", and every read then
  * falls back to PHYS[] - so an unconfigured page behaves exactly as every
- * image up to V61 did, and a Porsche board default, which routes the cavities
+ * image up to 2026-09-16 did, and a Porsche board default, which routes the cavities
  * this board actually has, resolves to the same channels PHYS[] names.
  * hc_route_check() is the number that proves those two agree, and it reads 0.
  *
@@ -269,7 +272,7 @@ unsigned char hc_hal_ain_bound(unsigned char sem)
  * only when the ADC itself tagged it AN0 (or AN1), on every read, and a
  * moved window, a garbled frame or a different reply layout reads as "no
  * sensor" (substitute + sensorErr), never as a wrong temperature. BARO
- * (AN8, slot 8) was confirmed physically this same way at V61.
+ * (AN8, slot 8) was confirmed physically this same way at 2026-09-16.
  *
  * WHAT IS STILL A MEASUREMENT: the transfer curve. The ASIC's pull-up is not
  * legible on the sheet, so cltSensAx/Val and iatSensAx/Val are calibrated with
@@ -300,7 +303,7 @@ unsigned char hc_hal_ain_phys(unsigned char sem)
 /* A SWITCH INPUT, BY CAVITY. Only the camshaft inputs are readable as
    a level on this board - open-collector front ends with the 2.61 k
    pull-up the sheet shows, CPU pins P2.8 (cavity 86) and P2.9 (cavity 87),
-   whose live level the V77 outputPins word already publishes. A switch to
+   whose live level the 2026-09-25 outputPins word already publishes. A switch to
    ground reads 0. Any other cavity: 0xFF (no read path - the validator
    refuses routing a motorsport switch there). */
 /* THE DIGITAL SWITCH INPUTS (hw_descriptors.SWITCH_INPUTS, the one
@@ -408,7 +411,7 @@ unsigned char hc_hal_capture_channel(unsigned char pin)
 
 /* ---------------------------------------------------------------- position -
  *
- * Disabled by default in V27, and that is a decision rather than an omission.
+ * Disabled by default in 2026-09-01, and that is a decision rather than an omission.
  *
  * The pins are confirmed from Bosch's own port map - KWDG on P2.15/CC15 and
  * also P3.0/T0IN, NWDG1 on P2.8/CC8, NWDG2 on P2.9/CC9. Exact OEM ME7.1.1 code
@@ -417,7 +420,7 @@ unsigned char hc_hal_capture_channel(unsigned char pin)
  * makes its own edges, the decoder read 20000 rpm, and the interrupt load
  * stopped the ECU answering TunerStudio.
  *
- * V27 therefore leaves the captures down by default and gates them on
+ * 2026-09-01 therefore leaves the captures down by default and gates them on
  * CFG_TRIG_SOURCE, whose default is 0 = bench generator only, and reads it
  * LIVE. Arming is a deliberate TunerStudio edit, not a rebuild. rpm reads 0
  * on a stationary bench, which is the correct answer.
@@ -448,7 +451,7 @@ void hc_hal_trig_disarm(void)
  */
 /* ======================================================= THE OUTPUT BACK END
  *
- * V63. Until now hc_hal_out() counted and returned, hc_hal_outputs_live()
+ * 2026-09-16. Until now hc_hal_out() counted and returned, hc_hal_outputs_live()
  * returned 0 behind an #error, and nothing on this board could drive a pin.
  * The #error's text was precise about why - "the output back end does not
  * exist" - and that sentence is what this section makes false.
@@ -474,10 +477,10 @@ void hc_hal_trig_disarm(void)
  * being true. hc_hal_outputs_safe() is called from hc_hal_init(), before the
  * configuration has even been read.
  *
- * THE CONDITIONS FOR AN ON, and all are required (V84 - there is no longer a
+ * THE CONDITIONS FOR AN ON, and all are required (2026-09-25 - there is no longer a
  * user-facing arm; CFG_OUTPUTS_ARMED is a retired page byte):
  *
- *   1. the back end is compiled in (always, since V63)
+ *   1. the back end is compiled in (always, since 2026-09-16)
  *   2. the CLASS is permitted by hcsafety.c  - spark/fuel need the crank;
  *                                              throttle/pump/relay need only
  *                                              the ALWAYS set (link, page,
@@ -488,10 +491,10 @@ void hc_hal_trig_disarm(void)
  *
  * Condition 3 is what stops a configuration that hc_validate() has already
  * refused from reaching a motor anyway. An OFF needs none of them: releasing
- * is safe whatever the permission (V75 cold path, V84 hot path).
+ * is safe whatever the permission (2026-09-16 cold path, 2026-09-25 hot path).
  *
  * WHAT IS STILL NOT PROVEN, and must not be claimed: which way round each
- * stage is - EXCEPT EKP, which V76 measured ACTIVE-LOW (see
+ * stage is - EXCEPT EKP, which 2026-09-25 measured ACTIVE-LOW (see
  * stage_active_high() below and hctarget.h TGT_EKP_ACTIVE_HIGH).
  *
  * THIS PARAGRAPH USED TO DESCRIBE A FUNCTION THAT DOES NOT EXIST. It said
@@ -514,7 +517,7 @@ void hc_hal_trig_disarm(void)
  * "write inactive level" and "drop the direction" on the OFF path, during
  * which an inverted stage conducts.
  *
- * BOTH HALVES WERE MEASURED ON EKP (V75, 2026-09-25): "ON" left cavity 65
+ * BOTH HALVES WERE MEASURED ON EKP (2026-09-16, 2026-09-25): "ON" left cavity 65
  * open for the whole prime, and every release sank it for 13-14 us - not "a
  * few CPU cycles". Harmless for a relay coil; not harmless for an injector,
  * which is why the other stages stay unenergised until measured.
@@ -590,7 +593,7 @@ static unsigned char out_cavity_of(unsigned char sem)
                                           : !TGT_INJ_ACTIVE_HIGH))
 /* THE TOOTH PATH PAYS NOTHING FOR THE SPLIT while the two classes agree: the
    class test folds away at compile time, so the per-event code is the same
-   shape as V76's single constant (me711_plan_cost_proof: worst tooth 653
+   shape as 2026-09-25's single constant (me711_plan_cost_proof: worst tooth 653
    instructions on both). Should a measurement ever make the classes differ,
    the runtime selection is what compiles - and the cost gate will say so. */
 #if TGT_IGN_ACTIVE_HIGH == TGT_INJ_ACTIVE_HIGH
@@ -695,6 +698,9 @@ void hc_hal_outputs_safe(void)
         65u, 0u
     };
     unsigned char i, port, bitno;
+#if TGT_HWCMP_IGN
+    hw_disarm(TGT_HWCMP_IGN_LANES);      /* no compare may toggle a coil */
+#endif
     for (i = 0u; CAVS[i] != 0u; i++) {
         hc_hal_port_of(CAVS[i], &port, &bitno);
         if (port != OP_NONE) {
@@ -819,7 +825,7 @@ unsigned char hc_hal_outputs_live(void)
        It weighs ASIC health, calibration, key-off, crank and cycle, and it
        is the one place that decides. This asks it.
 
-       V84: THE PAGE ARMING BYTE IS GONE FROM THIS CHAIN. CFG_OUTPUTS_ARMED
+       2026-09-25: THE PAGE ARMING BYTE IS GONE FROM THIS CHAIN. CFG_OUTPUTS_ARMED
        used to be ANDed in here, cached against hc_cfg_active_rev, and it made
        every normal engine output wait for a manual arm - which a standalone
        ECU must not need. The byte stays in the page, retired,
@@ -827,10 +833,12 @@ unsigned char hc_hal_outputs_live(void)
     if (!hc_dbw_allowed && !hc_ignition_allowed && !hc_injection_allowed) {
         return 0u;
     }
-    /* A CONFIGURATION hc_validate() HAS REFUSED MUST NOT REACH A MOTOR.
-       Defence in depth: cfg_fault_cache already feeds the supervisor above,
-       and this reads the live verdict directly so a stale cache cannot arm. */
-    if (hc_cfg_validation != 0u) {
+    /* A CONFIGURATION hc_validate() HAS REFUSED MUST NOT START A MOTOR.
+       Defence in depth beside the supervisor: the gate is the verdict
+       recomputed every pass at standstill and HELD while the engine turns
+       (hctarget.h TGT_RAM_CFGGATE) - a Burn validated while driving refused
+       a pending edit and this, reading hc_cfg_validation, stopped the engine. */
+    if (HC_CFG_GATE != 0u) {
         return 0u;
     }
     return 1u;
@@ -876,6 +884,141 @@ unsigned char hc_hal_out_class_live(unsigned char sem)
  * before the permission is consulted, so a refused request is still visible to
  * a bench, and an unrouted slot silently drives nothing.
  */
+#if TGT_HWCMP_IGN
+/* ================================================ HARDWARE-COMPARE COILS ==
+ * (2026-11-22, hctarget.h TGT_HWCMP_IGN.) Coil n is P2.n and CAPCOM1 CCn:
+ * loaded with the edge's T1 tick in compare mode 1 the CCn match TOGGLES the
+ * latch at that tick. Armed by CC25 HC_DL_HW_LEAD ahead (hcdeadline711.c),
+ * always under the ILVL-13 lock. A CPU write to P2 in the same cycle as a
+ * match wins over the toggle (C167CR UM 7-20), so every armed lane is
+ * verified after its tick and corrected by software if needed (counted in
+ * hc_hw_lost): a lost toggle is a late edge, never a missing one. */
+#define CCX(l) (((unsigned int volatile *)0xFE80u)[l])   /* CC0..CC7 */
+#define HC_HW_ARM_GUARD 10u   /* T1 ticks (8 us): CCn written, then the match must still be ahead */
+unsigned char HC_C4FAR hc_hw_on_pend, hc_hw_off_pend;   /* armed, not verified */
+unsigned int HC_C4FAR hc_hw_lost, hc_hw_armed, hc_hw_late;
+static unsigned char HC_C4FAR hw_mode_lanes;   /* lanes in compare mode 1 */
+
+/* one lane's mode nibble: CC0..3 in CCM0, CC4..6 in CCM1 (CC7, bits 15..12
+   of CCM1, is the serial drain and never touched) */
+static void hw_mode1(unsigned char l, unsigned int nib)
+{
+    unsigned int sh = (unsigned int)((unsigned int)(l & 3u) << 2);
+    unsigned int m = (unsigned int)(0x000Fu << sh);
+    if (l < 4u) CCM0 = (unsigned int)((CCM0 & ~m) | (unsigned int)(nib << sh));
+    else CCM1 = (unsigned int)((CCM1 & ~m) | (unsigned int)(nib << sh));
+    if (nib) hw_mode_lanes |= (unsigned char)(1u << l);
+    else hw_mode_lanes &= (unsigned char)~(1u << l);
+}
+
+/* every compare of these lanes off; nothing pending on them */
+static void hw_disarm(unsigned int lanes)
+{
+    unsigned char l;
+    lanes &= (unsigned int)hw_mode_lanes;      /* only lanes in compare mode */
+    if (!lanes) return;
+    if (lanes & 0x000Fu) CCM0 = (unsigned int)(CCM0 & ~((lanes & 1u ? 0x000Fu : 0u)
+        | (lanes & 2u ? 0x00F0u : 0u) | (lanes & 4u ? 0x0F00u : 0u) | (lanes & 8u ? 0xF000u : 0u)));
+    if (lanes & 0x0070u) CCM1 = (unsigned int)(CCM1 & ~((lanes & 0x10u ? 0x000Fu : 0u)
+        | (lanes & 0x20u ? 0x00F0u : 0u) | (lanes & 0x40u ? 0x0F00u : 0u)));
+    l = (unsigned char)lanes;
+    hw_mode_lanes &= (unsigned char)~l;
+    hc_hw_on_pend &= (unsigned char)~l;
+    hc_hw_off_pend &= (unsigned char)~l;
+}
+
+/* ARM: the same permission gate as hc_hal_deadline_ports(); ON = latch to the
+   inactive level, output, compare; OFF = toggle a lane that IS on. A lane
+   that is not on (its ON refused or never armed) is released at once rather
+   than toggled - a toggle there would switch it ON. */
+unsigned int hc_hal_ign_arm(unsigned int which, unsigned char physical,
+                            unsigned char on, unsigned int at)
+{
+    unsigned int a, bm;
+    unsigned char l;
+    if (!physical) return 0u;
+    if (on && (HC_CFG_GATE || !hc_ignition_allowed)) return 0u;
+    a = (unsigned int)physical & TGT_IGN_P2_MASK & TGT_HWCMP_IGN_LANES;
+    for (l = 0u, bm = 1u; a; l++, bm <<= 1, a >>= 1) {
+        if (!(a & 1u)) continue;
+        /* TOO LATE TO ARM (2026-11-27, bench LA): the executor spends ~100 us
+           between measuring "HW_MIN ahead" and getting here, so a tick 32
+           ahead is already behind T1 when CCn is written - the match then
+           comes a whole T1 lap later (52 ms): a lost ON = a late short
+           dwell, a lost OFF = a coil left charged until the next CC25 entry
+           (up to 13.8 ms). T1 is re-read PER LANE: the second lane of a pair
+           (94/95) is armed ~10 ticks after the first, and one read for the
+           whole edge let exactly those lanes' compares land behind T1. An
+           edge this close is taken in software NOW, like the software
+           executor does (its own lateness bound is 125 ticks). */
+        if ((int)(at - T1) < (int)HC_HW_ARM_GUARD) {
+            hc_hw_on_pend &= (unsigned char)~bm; hc_hw_off_pend &= (unsigned char)~bm;
+            hw_disarm(bm);
+            if (on) { P2 &= ~bm; DP2 |= bm; }
+            else { P2 |= bm; DP2 &= ~bm; }
+            hc_hw_late++;      /* counted apart from hc_hw_lost: nothing was lost, the arm came too late */
+            continue;
+        }
+        if (on) {
+            /* the lane's last spark first (lazy verification can leave it
+               pending): its tick is long past - settle it, or the stale
+               OFF-pending would later "correct" this new dwell to OFF */
+            if (hc_hw_off_pend & bm) {
+                if (!(P2 & bm) || (int)(CCX(l) - T1) > -2) { P2 |= bm; hc_hw_lost++; }
+                hc_hw_off_pend &= (unsigned char)~bm;
+            }
+            CCX(l) = at;
+            P2 |= bm; DP2 |= bm;            /* inactive, driven: = released */
+            hw_mode1(l, 0xDu);               /* mode 1 on T1 */
+            hc_hw_on_pend |= (unsigned char)bm;
+        } else {
+            /* the lane's ON first: its tick passed -> settle it here */
+            if ((hc_hw_on_pend & bm) && (int)(CCX(l) - T1) <= -2) {
+                if (P2 & bm) { P2 &= ~bm; hc_hw_lost++; }
+                hc_hw_on_pend &= (unsigned char)~bm;
+            }
+            if (!(hc_hw_on_pend & bm) && !(P2 & bm) && (DP2 & bm)) {
+                CCX(l) = at;                  /* ON: toggle it OFF at the tick */
+                hw_mode1(l, 0xDu);
+                hc_hw_off_pend |= (unsigned char)bm;
+            } else {
+                /* not on, or its ON still ahead (dwell shorter than the
+                   lead): never toggle - cancel and release, no charge */
+                if (hc_hw_on_pend & bm) hc_hw_lost++;
+                hw_disarm(bm);
+                P2 |= bm; DP2 &= ~bm;
+            }
+        }
+        hc_hw_armed++;
+    }
+    if (on) out_on_ign |= which; else out_on_ign &= (unsigned int)~which;
+    return which;
+}
+
+/* RELEASE, under the lock, once per CC25 entry (the executor wakes at least
+   every HC_DL_CHECKPOINT, so a sparked lane is high impedance again within
+   12.8 ms; until then it is DRIVEN at the inactive level - electrically off):
+   every OFF lane whose tick has passed is checked inactive, released, its
+   compare off. An ON lane is settled when its spark is armed (above). */
+void hc_hal_ign_hw_service(void)
+{
+    unsigned char m = hc_hw_off_pend, l;
+    unsigned int bm, t;
+    if (!m) return;
+    t = T1;
+    for (l = 0u; m; l++, m >>= 1) {
+        if (!(m & 1u) || (int)(CCX(l) - t) > -2) continue;     /* not yet */
+        bm = (unsigned int)(1u << l);
+        if (!(P2 & bm)) { P2 |= bm; hc_hw_lost++; }          /* lost: spark late */
+        hw_mode1(l, 0u);
+        DP2 &= ~bm;                                           /* released */
+        hc_hw_off_pend &= (unsigned char)~bm;
+        return;          /* one lane per entry: bounds the CC25 slice */
+    }
+}
+
+#endif
+
 /* Engine ISR supplies sealed physical masks after token checks. Fixed GPIO
    writes contain no routing scan. The task adapter below is OFF-only. */
 unsigned int hc_hal_deadline_ports(unsigned char base, unsigned int which,
@@ -883,7 +1026,9 @@ unsigned int hc_hal_deadline_ports(unsigned char base, unsigned int which,
 {
     unsigned int a, b;
     if (!physical) return 0u;
-    if (on && (hc_cfg_validation || (base == HC_OUT_IGN1
+    /* the page verdict LATCHED AT STANDSTILL (hctarget.h CFGGATE), not
+       hc_cfg_validation: a Burn while driving re-validates the pending page */
+    if (on && (HC_CFG_GATE || (base == HC_OUT_IGN1
         ? !hc_ignition_allowed : (!hc_injection_allowed && !hc_prime_on)))) return 0u;
     if (base == HC_OUT_IGN1) {
         /* Widen BEFORE the complement. Keil compiles ~(unsigned char) as
@@ -892,6 +1037,9 @@ unsigned int hc_hal_deadline_ports(unsigned char base, unsigned int which,
            directions) - the fuel pump P2.12 and the bridge enable P2.11
            among them. me711_port_mask_proof reads the image for this. */
         a = (unsigned int)physical & TGT_IGN_P2_MASK;   /* only this board's coils */
+#if TGT_HWCMP_IGN
+        if (hw_mode_lanes & a) hw_disarm(a);   /* software owns these lanes now: no stale toggle */
+#endif
         if (on) { P2 &= ~a; DP2 |= a; out_on_ign |= which; }
         else { P2 |= a; DP2 &= ~a; out_on_ign &= (unsigned int)~which; }
     } else {
@@ -911,18 +1059,17 @@ void hc_hal_out_group(unsigned char base, unsigned int which, unsigned char on)
 
 void hc_hal_out(unsigned char sem, unsigned char on)
 {
-    unsigned char port, bitno, act, cav;
 
     if (sem >= HC_OUT_COUNT) {
         return;
     }
-    hc_hal_out_calls++;
 
     /* ------------------------------------------------- THE HOT PATH ----
        Coils and injectors, scheduled against an engine angle. Near memory
        only: see the note on hc_hal_actuator_route[] above for why nothing here needs to
        ask the configuration anything. */
     if (sem < OUT_HOT_N) {
+        hc_hal_out_calls++;
         /* An ON command needs a deadline token and an independent ending.
            Engine ON enters only through hc_hal_deadline_out from CC25.
            The board-index bench adapter reserves its own ending first. */
@@ -930,6 +1077,20 @@ void hc_hal_out(unsigned char sem, unsigned char on)
                                   (unsigned int)(1u << (sem & 7u)), 0u);
         return;
     }
+    hc_hal_out_cold(sem, on);
+}
+
+/* THE COLD PATH ALONE (2026-11-28): the throttle motor calls this directly,
+   so the 5 ms throttle slot's stack never carries the coil/injector branch
+   above (hc_deadline_cancel), which a bridge output can never take. */
+void hc_hal_out_cold(unsigned char sem, unsigned char on)
+{
+    unsigned char port, bitno, act, cav;
+
+    if (sem < OUT_HOT_N || sem >= HC_OUT_COUNT) {
+        return;
+    }
+    hc_hal_out_calls++;
 
     /* ------------------------------------------------ THE COLD PATH ----
        The pump, the throttle bridge and everything a bench drives by hand.
@@ -959,14 +1120,14 @@ void hc_hal_out(unsigned char sem, unsigned char on)
     /* OFF IS HIGH-IMPEDANCE, NOT DRIVEN LOW, AND THAT IS A SAFETY REGRESSION
      * BEING REPAIRED - see the maintainer's design notes.
      *
-     * Until V62 the bench owned these pins directly and its dbw_disarm() put
-     * the direction back to INPUT on the way out. V63 routed the bridge
+     * Until 2026-09-16 the bench owned these pins directly and its dbw_disarm() put
+     * the direction back to INPUT on the way out. 2026-09-16 routed the bridge
      * through here, and this branch set the direction to OUTPUT
      * UNCONDITIONALLY - so hc_dbw_shutdown()'s `hc_hal_out(THR_EN, 0)`, the
      * call whose entire job is to DISABLE the bridge, left EGENFR a driven
      * output instead of releasing it.
      *
-     * MEASURED, me711_dbw_bench_proof: V62 34/34, V63/V64/V65 23/34, with
+     * MEASURED, me711_dbw_bench_proof: 2026-09-16 34/34, 2026-09-16/2026-09-16/2026-09-16 23/34, with
      * `DP2 = 0x0800` and `DP7 = 0x0084` after a completed bounded bench
      * command - the bridge enable and the direction leg both left driven.
      *
@@ -979,13 +1140,13 @@ void hc_hal_out(unsigned char sem, unsigned char on)
     /* THE BRIDGE, READ OFF THE CJ220's OWN TRUTH TABLE (the Bosch CJ220 datasheet).
      *
      *   EN (our P2.11 -> DI): ACTIVE LOW - TGT_DBW_EN_ACTIVE_HIGH is 0 and
-     *   hctarget.h carries the chain. V63..V82 drove it HIGH for "on", which
+     *   hctarget.h carries the chain. 2026-09-16..2026-09-25 drove it HIGH for "on", which
      *   is DISABLE, so the bridge never conducted.
      *
      *   DIR (P7.7 -> IN2): AN OPEN IN2 IS NOT "0". Row 8, "IN2 disconnected",
      *   gives OU2 = H - the input pulls itself HIGH. So while the bridge is
      *   enabled, direction 0 has to be DRIVEN LOW; releasing it there (what
-     *   V63..V82 did for every forward step) commands reverse/freewheel. It is
+     *   2026-09-16..2026-09-25 did for every forward step) commands reverse/freewheel. It is
      *   released only once EN is no longer asserted, which is the order
      *   hc_dbw_shutdown() and dbw_disarm() use: enable down first.
      *
@@ -994,7 +1155,7 @@ void hc_hal_out(unsigned char sem, unsigned char on)
      *   with the latch equal to IN2: duty d forward is IN1 high for d (H,L);
      *   duty d reverse is IN1 LOW for d (L,H); and zero duty, with the channel
      *   disconnected, is IN1 = IN2 - a freewheel, never a full-on leg. Until
-     *   V83 zero duty in reverse was IN1 = L, IN2 = H: FULL REVERSE. */
+     *   2026-09-25 zero duty in reverse was IN1 = L, IN2 = H: FULL REVERSE. */
     if (sem == HC_OUT_THR_EN) {
         if (on) {
             port_write(OP_P2, (unsigned char)TGT_DBW_EN_PORT_BIT,
@@ -1040,12 +1201,12 @@ void hc_hal_out(unsigned char sem, unsigned char on)
      * the same way hc_hal_outputs_safe() always has - see the project rules and
      *
      *
-     * This branch serves CAMSOL1/2, FUELPUMP and BOOST. Until V67 it ended
+     * This branch serves CAMSOL1/2, FUELPUMP and BOOST. Until 2026-09-16 it ended
      * with port_set_dir(..., 1u) UNCONDITIONALLY, so an output the RUNTIME
      * turned off - a prime timing out, a solenoid released mid-run - was left
      * DRIVEN at `!act`, where `act` is the compile-time OUT_ACTIVE_HIGH.
      *
-     * MEASURED, me711_armed_off_release_proof on V66: the real compiled
+     * MEASURED, me711_armed_off_release_proof on 2026-09-16: the real compiled
      * hc_fuelpump_service() commands the pump off with the page still ARMED
      * and DP2 bit 12 stays SET. hc_hal_outputs_safe() masked it in every
      * other gate, because those runs end by withdrawing arming.
@@ -1056,7 +1217,7 @@ void hc_hal_out(unsigned char sem, unsigned char on)
      * stage is wired. Write the inactive level FIRST so the pin is never left
      * floating at whatever the driver pulls it to for the instruction in
      * between - and with the level right, that write is a no-op at the
-     * cavity, where V75's wrong one sank cavity 65 for 13-14 us. */
+     * cavity, where 2026-09-16's wrong one sank cavity 65 for 13-14 us. */
     act = stage_active_high(port, bitno);
     if (on) {
         port_write(port, bitno, act);
@@ -1152,7 +1313,7 @@ void hc_hal_dbw_pwm_poll(void)
  * WHAT IS INFERRED HERE AND MUST BE MEASURED: that IN1 carries the modulation
  * while IN2 selects the direction. That is the ordinary arrangement for a
  * two-input bridge and it matches the THR_PWM / THR_DIR / THR_EN semantics
- * this HAL has always exposed. V83: the S8100 IS a CJ220 and its truth table
+ * this HAL has always exposed. 2026-09-25: the S8100 IS a CJ220 and its truth table
  * IS in this repository (the Bosch CJ220 datasheet):
  * H/L forward, L/H reverse, L/L and H/H freewheel, an open input reads HIGH.
  * Which of forward/reverse OPENS a given throttle body is still the page's
@@ -1235,9 +1396,9 @@ void hc_hal_out_duty(unsigned char sem, unsigned int duty_x10)
      * level when the timer contents are equal to or greater than the contents
      * of the pulse width shadow register ... For a value of 0000H the output
      * will remain at a high level, representing a duty cycle of 100 %." With
-     * PP = N-1 the period is N counts and the HIGH time is N - PW. V63..V82
+     * PP = N-1 the period is N counts and the HIGH time is N - PW. 2026-09-16..2026-09-25
      * wrote PW = N * duty, so IN1 was HIGH for (1 - duty): a 5 % request
-     * drove the bridge at 95 %. V82's own cam PWM notes had the same fact the
+     * drove the bridge at 95 %. 2026-09-25's own cam PWM notes had the same fact the
      * other way round ("PW 0 = OFF ... ON duty = PW/2500", CJ920 inverting).
      * me711_dbw_pwm_proof executes this on the linked image. */
     pw = (unsigned long)g_dbw_period
@@ -1247,7 +1408,7 @@ void hc_hal_out_duty(unsigned char sem, unsigned int duty_x10)
     if (duty_x10 == 0u) {
         /* ZERO DUTY DISCONNECTS THE CHANNEL AND LEAVES IN1 AT ITS LATCH, which
            hc_hal_out(THR_DIR) keeps equal to IN2: a freewheel whichever way
-           the direction leg points. V82 forced the latch LOW here, which with
+           the direction leg points. 2026-09-25 forced the latch LOW here, which with
            IN2 HIGH is the CJ220's "Reverse" row at full current. */
         PWMCON1 &= (unsigned int)~0x0004u;
         port_set_dir(OP_P7, (unsigned char)TGT_DBW_PWM_PORT_BIT, 1u);
@@ -1303,18 +1464,18 @@ unsigned char hc_hal_dbw_sf_faulted(void)
  *
  * THE LOGICAL MAIN_RELAY, BOUND TO THE CONFIGURED CAVITY.
  *
- * Until V75 this was a RAM write and nothing else - "unbound", with
+ * Until 2026-09-16 this was a RAM write and nothing else - "unbound", with
  * hc_hal_main_relay_bound() returning 0 on every page. That was right while
  * the only candidate anybody named was cavity 21, which is KL15, a power
  * input, and it stayed right for cavity 23, the OEM main-relay drive, which
- * this CPU cannot reach. V78 CORRECTS WHY: 23 is the CJ910's
+ * this CPU cannot reach. 2026-09-25 CORRECTS WHY: 23 is the CJ910's
  * own MR stage, enabled by KL15 and run-on alone - the ASIC only SENSES it -
  * so it is routable as a hardware function (bound = 2, see
  * hc_hal_main_relay_bound()) and nothing here ever writes it.
  *
  * What changed is not the evidence about 21 or 23. It is that MAIN_RELAY is a
  * GENERIC ROUTED FUNCTION and the generic output back
- * end has existed since V63: a cavity resolves through hc_hal_port_of() to a
+ * end has existed since 2026-09-16: a cavity resolves through hc_hal_port_of() to a
  * MAIN CPU port bit or to nothing. So the relay is driven through exactly the
  * same resolution as the fuel pump and with exactly the same rules:
  *
@@ -1418,7 +1579,7 @@ void hc_hal_main_relay_set(unsigned char on)
    Not a statement that it is being driven - see hc_hal_main_relay_driven().
    hc_hal_main_relay_set() needs no case for it: hc_hal_port_of(23) is OP_NONE,
    so set() writes nothing, which is the truth. */
-/* V95 - see hchal.h. Mirrors the drive paths exactly: the fuel pump and a
+/* 2026-09-28 - see hchal.h. Mirrors the drive paths exactly: the fuel pump and a
    CPU-driven main relay go through hc_hal_port_of() (hc_hal_out /
    hc_hal_main_relay_set), the boost valve only through the ASIC LDR image on
    TGT_LDR_CAV (hc_hal_out BOOST), the CJ910 main-relay stage is a hardware

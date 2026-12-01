@@ -5,7 +5,7 @@ a real cam produces, on the LINKED image in c167sim.
 
     py tests\firmware\trigger\me711_cam_fault_proof.py
 
-The V92 proof (me711_trigger_scheduler_proof) establishes acquisition from either
+The 2026-09-27 proof (me711_trigger_scheduler_proof) establishes acquisition from either
 half, 720-degree continuity, wasted spark across a phase move and the stuck
 cam. This gate adds what the physical cam can do that those do not cover:
 
@@ -27,7 +27,7 @@ cam. This gate adds what the physical cam can do that those do not cover:
      physical fact to be measured (tests/physical/me711_cam_qualify.py), and until
      it is, the AWT preset must stay crank-only (batch + wasted spark).
 
-Geometry and the AWT pattern are the V92 proof's (rusEFI quick-start sectors
+Geometry and the AWT pattern are the 2026-09-27 proof's (rusEFI quick-start sectors
 anchored on the car's observed edges at physical 114/294). NOT PHYSICAL.
 """
 from __future__ import annotations

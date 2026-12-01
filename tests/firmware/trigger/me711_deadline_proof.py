@@ -91,15 +91,21 @@ class Rig(P.Call):
         self.call('hc_deadline_arm_f')
         self.idle()
 
+    def coils(self):
+        # a coil is ON while its pin is an output AND its latch is low (active
+        # low): the 2.7T's hardware-compare coils (2026-11-22) set the
+        # direction ahead and toggle the latch at the tick
+        return self.m.r16(0xFFC2) & ~self.m.r16(0xFFC0) & 0xff
+
     def run(self,ticks):
         end=self.wall+ticks
-        prev=(self.m.r16(0xFFC2)&0xff,self.m.r16(0xFFD2)&0x70,self.m.r16(0xFFD6)&0xf8)
+        prev=(self.coils(),self.m.r16(0xFFD2)&0x70,self.m.r16(0xFFD6)&0xf8)
         last=self.m.r16(0xF050)
         for _ in range(ticks*12+20000):
             self.c.step()
             t=self.m.r16(0xF050)
             self.wall += (t-last)&0xffff; last=t
-            now=(self.m.r16(0xFFC2)&0xff,self.m.r16(0xFFD2)&0x70,self.m.r16(0xFFD6)&0xf8)
+            now=(self.coils(),self.m.r16(0xFFD2)&0x70,self.m.r16(0xFFD6)&0xf8)
             if now != prev:
                 self.log.append((self.wall,self.m.r16(0xFE52),now));prev=now
                 self.levels.append(tuple(self.m.r16(a) for a in (0xFFC0,0xFFD0,0xFFD4)))

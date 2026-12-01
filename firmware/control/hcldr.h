@@ -1,5 +1,5 @@
 /*
- * hcldr.h - boost control (Bosch "LDR") decision core (V97, SFR-free,
+ * hcldr.h - boost control (Bosch "LDR") decision core (2026-09-29, SFR-free,
  * host-tested). The target looks up the tables (open-loop duty with its
  * temperature multipliers, closed-loop target) and drives the valve; this
  * core decides what the valve gets and whether fuel must be cut.
@@ -13,7 +13,7 @@
  *
  * Where HaniCore differs, and why:
  *  - a pressure sensor that is not valid gives duty 0 in BOTH modes (rusEFI
- *    keeps open loop): a MAP fault reads 0 kPa (V97; 100 kPa before), and a
+ *    keeps open loop): a MAP fault reads 0 kPa (2026-09-29; 100 kPa before), and a
  *    closed loop fed a fault value would drive the wastegate shut;
  *  - the integrator does not run while the pressure is more than i_band
  *    BELOW target (above target it always may: down is the safe way), and

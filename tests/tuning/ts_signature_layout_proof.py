@@ -11,17 +11,17 @@ describe the controller in front of it, and that mechanism is the signature
 string. It compares what the .ini declares against what the ECU answers to `S`,
 and if they match it trusts every offset in the file.
 
-`TGT_SIGNATURE` was the frozen literal `"rusEFI Hanicore v1"` from V21 to V59.
-**Five releases moved the calibration page underneath it.** V55 alone inserted
-eight bytes at offset 2540 - `trigAngleX10` (V96: `trigOffsetX10`), `camRefs`, `camPad`, `camRefX10`,
+`TGT_SIGNATURE` was the frozen literal `"rusEFI Hanicore v1"` from 2026-08 to 2026-09-15.
+**Five releases moved the calibration page underneath it.** 2026-09-15 alone inserted
+eight bytes at offset 2540 - `trigAngleX10` (2026-09-28: `trigOffsetX10`), `camRefs`, `camPad`, `camRefX10`,
 `camWindowX10` - so everything above it shifted:
 
-    field        V48 .ini says        V59 firmware reads
+    field        2026-09-06 .ini says        2026-09-15 firmware reads
     pinCrank          2540                   2548
     pinCam1           2541                   2549
     injPin[0]         2543                   2551
 
-MEASURED ON THE ECU, 2026-09-16. The operator ran the V48 .ini against V59
+MEASURED ON THE ECU, 2026-09-16. The operator ran the 2026-09-06 .ini against 2026-09-15
 firmware. TunerStudio accepted it without a word, because the signatures match.
 The Trigger dialog showed a crank pin that was assigned - byte 2540, which
 really did hold 0x00 - while the byte the firmware validates, 2548, read 0xFF.
@@ -31,7 +31,7 @@ unfixable from the file they were using.**
 
 `HC_CFG_LAYOUT_ID` already exists: a CRC32 over every field's slot name,
 offset, C type and element count, emitted by the config generator, and
-`hcnvm.c` has refused a STORED record whose layout id does not match since V39.
+`hcnvm.c` has refused a STORED record whose layout id does not match since 2026-09-06.
 A calibration in flash was protected from this and a live tuning tool was not.
 It is the same question, and the answer is to put the layout id in the
 signature so an .ini for another layout CANNOT connect.
@@ -44,7 +44,7 @@ WHAT IS CHECKED
 3. every generated .ini declares exactly that signature, in both
    `[MegaTune]` and `[TunerStudio]`, and the generated `.dash` agrees;
 4. `blockReadTimeout` outwaits `TGT_LIVE_BURN_DEADLINE_MS`;
-5. THE CONTROL: the frozen V48 and V59 .ini files disagree about a real page
+5. THE CONTROL: the frozen 2026-09-06 and 2026-09-15 .ini files disagree about a real page
    offset AND declare the same signature - the defect, reproduced from the two
    artefacts that actually met on the bench - while the current .ini's
    signature matches neither of them.

@@ -1,15 +1,15 @@
-"""Compare complete linked engine-service results with the frozen exact V101.
+"""Compare complete linked engine-service results with the frozen exact 2026-10-04.
 
 Both workers receive the same ADC completion fixtures and legacy calibration.
 New policy diagnostics are intentionally separate from fuel/advance results.
 
 2026-10-12: THE THROTTLE LOAD CHANGED ON PURPOSE for the throttle load
-sources (1 alpha-N x pressure, 2 pure alpha-N). V101 fuelled from the 1/16-
+sources (1 alpha-N x pressure, 2 pure alpha-N). 2026-10-04 fuelled from the 1/16-
 per-pass filtered throttle (a second, unstable lag - the car's quick-press
 stumble); the image now takes the throttle itself through the FR BGSRM
 filling model (hcengctl711.c hc_ec_load_lag, me711_tipin_fill_proof). For
 those sources the transient frames differ by design, so they are compared
-ONCE V101's filter has settled (SETTLE passes): the same fuel, advance and
+ONCE 2026-10-04's filter has settled (SETTLE passes): the same fuel, advance and
 every other field for the same settled throttle. Source 0 (speed density)
 still matches frame by frame.
 """
@@ -19,7 +19,7 @@ ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
 import hcpaths  # noqa: F401,E402  (puts every tools/ and tests/ module on sys.path)
 
-SETTLE = 140      # V101's 1/16 filter: 312 * (15/16)^140 < 0.1 count
+SETTLE = 140      # 2026-10-04's 1/16 filter: 312 * (15/16)^140 < 0.1 count
 THROTTLE_LOAD = (1, 2)
 
 
@@ -60,7 +60,7 @@ def main():
         if p.returncode:print(p.stdout,p.stderr);return 1
         rows.append(json.loads(p.stdout));print(stem,rows[-1]['sha256'])
     a,b=rows
-    # Diagnostics added after V101 are policy, not engine results: the TPS
+    # Diagnostics added after 2026-10-04 are policy, not engine results: the TPS
     # pair check (eng_sensor_err 0x0040) flags this fixture's two tracks.
     # Every other field, and every other error bit, must match exactly.
     NEW_DIAG=0x0040

@@ -11,6 +11,7 @@
  */
 #include "hcfarbridge.h"
 #include "hctarget.h"
+#include "hccalfast.h"   /* page reads in place */
 #include "hcconfig.h"
 #include "hc_config_generated.h"
 #include "hcfarinline.h"
@@ -43,21 +44,21 @@ static int curve(unsigned int ax, unsigned int val, unsigned char n,
                  unsigned int x)
 {
     unsigned char i;
-    unsigned int a0 = hc_cal_u16v(ax), a1;
+    unsigned int a0 = HCF_U16(ax), a1;
 
     if (x <= a0) {
-        return (int)hc_cal_u16v(val);
+        return (int)HCF_U16(val);
     }
     for (i = 1u; i < n; i++) {
-        a1 = hc_cal_u16v((unsigned int)(ax + 2u * i));
+        a1 = HCF_U16((unsigned int)(ax + 2u * i));
         if (x < a1) {
             return lerp16(a0, a1,
-                          (int)hc_cal_u16v((unsigned int)(val + 2u * (i - 1u))),
-                          (int)hc_cal_u16v((unsigned int)(val + 2u * i)), x);
+                          (int)HCF_U16((unsigned int)(val + 2u * (i - 1u))),
+                          (int)HCF_U16((unsigned int)(val + 2u * i)), x);
         }
         a0 = a1;
     }
-    return (int)hc_cal_u16v((unsigned int)(val + 2u * (n - 1u)));
+    return (int)HCF_U16((unsigned int)(val + 2u * (n - 1u)));
 }
 
 static int bound(int v)

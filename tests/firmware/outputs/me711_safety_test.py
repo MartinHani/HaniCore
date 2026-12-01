@@ -3,13 +3,13 @@
 
 WHAT THIS GATE USED TO SAY, AND WHY IT CHANGED.
 
-Until V63 it asserted one thing: that HANICORE_BENCH_SAFE was absolute, so
+Until 2026-09-16 it asserted one thing: that HANICORE_BENCH_SAFE was absolute, so
 "all five prerequisites healthy" still denied every output. That was true and
 worth pinning while the board had no output back end at all - but it meant the
 only case the gate could ever exercise was the deny-everything case. It could
 not tell a permission layer that works from one that returns 0 unconditionally.
 
-V63 built the back end, withdrew the compile-time veto, and split the inhibits
+2026-09-16 built the back end, withdrew the compile-time veto, and split the inhibits
 per class. So the gate now tests what it could not before:
 
   * that all five prerequisites together actually GRANT;
@@ -19,7 +19,7 @@ per class. So the gate now tests what it could not before:
     be allowed to hold one before the crank is synchronised, while a coil is
     an ANGLE and must not fire until it is.
 
-The last one is the V63 behaviour change and it is the reason a throttle can
+The last one is the 2026-09-16 behaviour change and it is the reason a throttle can
 now help start an engine instead of waiting for the engine to start first.
 """
 import sys

@@ -33,6 +33,9 @@ MUTANTS = {
                  "c->ready = 1u;"),
     # never the NO SIGNAL fault
     "no_nosig": ("fault(c, HCCJ110_F_NOSIG);", "c->wait_ms = 0u;"),
+    # 2026-11-27 (018DC car): NO SIGNAL judged with the engine off
+    "nosig_engine_off": ("if (c->judge) c->wait_ms = sat_add(c->wait_ms, dt_ms);",
+                         "if (1) c->wait_ms = sat_add(c->wait_ms, dt_ms);"),
     # chip diagnosis latched at once instead of after TVCJLSU
     "diag_at_once": ("if (c->t_ms >= HCCJ110_DIAG_MS) fault(c, HCCJ110_F_CHIP);",
                      "fault(c, HCCJ110_F_CHIP);"),
@@ -40,7 +43,7 @@ MUTANTS = {
 
 
 def mutant_fails(cc, env, name, old, new) -> bool:
-    mutant = Path(tempfile.gettempdir()) / ("hccj110_mutant_%s.c" % name)
+    mutant = H.TMP / ("hccj110_mutant_%s.c" % name)
     src = SOURCE.read_text()
     assert src.count(old) == 1, "mutation point moved - update the control"
     mutant.write_text(src.replace(old, new))

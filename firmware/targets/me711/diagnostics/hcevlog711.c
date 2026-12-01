@@ -1,8 +1,8 @@
 /*
- * hcevlog711.c - V99: the engine EVENT RING, the lambda dynamics check and
+ * hcevlog711.c - 2026-10-02: the engine EVENT RING, the lambda dynamics check and
  * the vehicle-test telemetry. FAR code (FCODE), TASK CONTEXT ONLY.
  *
- * WHY (the first V98r2 car session, 2026-10-02). The engine died on a sharp
+ * WHY (the first 2026-10-02 car session, 2026-10-02). The engine died on a sharp
  * throttle "as if the ignition were cut", AutoCal failed "NOT A STOP A",
  * lambda read ~1.04 whatever the fuel - and nothing recorded what the
  * firmware decided at the moment it mattered. A logger polling the output

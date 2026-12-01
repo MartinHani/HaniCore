@@ -1,4 +1,4 @@
-/* Replays independent audit failures; usable against task-start V100 hcwb.c. */
+/* Replays independent audit failures; usable against task-start 2026-10-03 hcwb.c. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +35,6 @@ int main(int argc, char **argv)
         }
         assert(left && saw);
     }
-    puts("PASS: V101 audit replay");
+    puts("PASS: 2026-10-04 audit replay");
     return 0;
 }

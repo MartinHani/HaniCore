@@ -72,7 +72,7 @@ def presets():
     body = txt[txt.index("const hc_preset_t hc_engine_presets[]"):]
     body = body[:body.index("};")]
     out = []
-    # THE ROW GAINED A FIELD AT V61 AND THIS PATTERN PINNED THE OLD ARITY.
+    # THE ROW GAINED A FIELD AT 2026-09-16 AND THIS PATTERN PINNED THE OLD ARITY.
     #
     # hc_preset_t grew `board_default`, so every row became five fields and
     # this regex - which required the row to END after the target id - matched
@@ -99,7 +99,7 @@ def snapshot(r, n=512):
 
     AND IT NOW READS EVERY BYTE, WHICH IS WHAT THIS DOCSTRING ALWAYS CLAIMED.
     It sampled every EIGHTH byte, and that was invisible while a preset moved
-    every pin field off 0xFF - some sample always moved with it. V61's board
+    every pin field off 0xFF - some sample always moved with it. 2026-09-16's board
     default pre-seeds those fields, so preset 2's only remaining universal-block
     change is `trigDecoder` at offset 2539 - and 2539 is not a multiple of 8
     from the block base, so the stride stepped straight over it and the gate
@@ -114,8 +114,8 @@ def snapshot(r, n=512):
 
 
 # THE BUDGET FOLLOWS THE PRESET, BECAUSE A LITERAL ONE WENT MARGINAL.
-# The rig's call ran on a flat 400 000 steps. MEASURED on V93 r2: the AWT
-# preset (id 3) - the V92 stock base maps made it the largest - needs 710 513
+# The rig's call ran on a flat 400 000 steps. MEASURED on 2026-09-28 r2: the AWT
+# preset (id 3) - the 2026-09-27 stock base maps made it the largest - needs 710 513
 # steps to stage, validate and apply; the Porsche V8 donor 105 499 (refused on
 # content); the board default 146 927. The gate then reported "did not return
 # within 400000 steps", which reads like a hung firmware and is a budget. So
@@ -229,7 +229,7 @@ def main() -> int:
         before = snapshot(r)
         rc = apply_preset(r, pid, n)
         after = snapshot(r)
-        # V86: hc_preset_apply_engine() VALIDATES THE WHOLE RESULT FIRST, so
+        # 2026-09-26: hc_preset_apply_engine() VALIDATES THE WHOLE RESULT FIRST, so
         # a native preset is either applied (0) or refused on its CONTENT (4,
         # HC_PRESET_PAGE_INVALID) - never as another board's (2). Preset 2,
         # the Porsche V8 donor, is the documented content refusal

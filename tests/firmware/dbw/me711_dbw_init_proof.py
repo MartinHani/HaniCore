@@ -15,7 +15,7 @@ That is a state the UI claimed and the firmware did not have - the same family
 as the dead calibration knobs §12Q captioned, and worse, because this one is
 about when a throttle motor is allowed to start moving.
 
-WHAT V73 ADDS, and what this asserts:
+WHAT 2026-09-16 ADDS, and what this asserts:
 
   1. the controller REACHES `DBW_INIT` (state 1) - not `OFF`, not straight to
      `RUN`;
@@ -28,14 +28,14 @@ WHAT V73 ADDS, and what this asserts:
      a sensor pair that agrees, disagrees and agrees again must not arrive at
      `RUN` on the strength of the good passes alone.
 
-THE V66/V70 RELEASE PROPERTIES ARE NOT DISTURBED, and that is checked here
+THE 2026-09-16/2026-09-16 RELEASE PROPERTIES ARE NOT DISTURBED, and that is checked here
 rather than assumed: `hc_dbw_shutdown()` still releases only what the
 controller HOLDS, so the INIT passes after the first touch no port at all.
 `me711_dbw_enable_release_proof` and `me711_group_off_release_proof` remain the
 gates for those properties; this one asserts that INIT did not quietly
 reintroduce the re-assert §12P removed.
 
-CONTROL: the frozen V72 binary, where the state machine has no INIT at all.
+CONTROL: the frozen 2026-09-16 binary, where the state machine has no INIT at all.
 
 NOT PHYSICALLY VERIFIED: no throttle body has ever been connected to this ECU.
 """

@@ -85,7 +85,7 @@ def audit(text):
         if hi < 255 or top < 255:
             bad.append("veTable reaches only %.1f %% (max %s, scale %s)"
                        % (min(hi, top), hi, scale))
-        # V98r2: the AWT alpha-N table holds 0.6..9 % cells at a closed
+        # 2026-10-02: the AWT alpha-N table holds 0.6..9 % cells at a closed
         # throttle; a 1 % count is a 10..100 % step there
         if scale > 0.1:
             bad.append("veTable step %.2f %% is coarser than 0.1 %%" % scale)

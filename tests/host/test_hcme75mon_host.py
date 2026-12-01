@@ -59,7 +59,7 @@ def cross_check_decode() -> bool:
 
 
 def mutant_fails(cc, env, name, old, new) -> bool:
-    mutant = Path(tempfile.gettempdir()) / ("hcme75mon_mutant_%s.c" % name)
+    mutant = H.TMP / ("hcme75mon_mutant_%s.c" % name)
     src = SOURCE.read_text()
     assert src.count(old) == 1, "mutation point moved - update the control: %s" % name
     mutant.write_text(src.replace(old, new))

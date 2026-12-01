@@ -70,6 +70,13 @@ typedef struct {
     unsigned int as_decay_ms; /* after-start decays to 0 over this         */
     unsigned int as_hold_ms;  /* ...after being held this long (2026-11-03,
                                  aseHold; 0 = decay at once as before)      */
+    unsigned int out_pm;      /* TIP-OUT share, per mille (2026-11-27, 018DC
+                                 car: the film took the injector to 0.8 ms /
+                                 0 on a release, lambda 2.6, the engine
+                                 stalled): of the fuel the film model takes
+                                 AWAY (I < M), only this share is taken;
+                                 1..999 = less, 0 or >= 1000 = all, as
+                                 before. Tip-in (I > M) is not touched.    */
 } hctrans_in_t;
 
 void HCTRANS_FAR hctrans_reset(hctrans_t HCTRANS_MEM *s);

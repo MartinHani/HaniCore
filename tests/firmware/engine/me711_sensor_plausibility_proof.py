@@ -4,16 +4,16 @@ me711_sensor_plausibility_proof.py - CLT past its curve is a fault, and the
 pedal/throttle pair lamps follow the configured correlation.
 
     py tests\firmware\engine\me711_sensor_plausibility_proof.py            the current image
-    py tests\firmware\engine\me711_sensor_plausibility_proof.py --control  + the V89 control
+    py tests\firmware\engine\me711_sensor_plausibility_proof.py --control  + the 2026-09-26 control
 
 THE DEFECTS (first AWT vehicle test, 2026-09-26):
 
-  * CLT read raw 923 on ASIC AN0 and showed -40 C. V91 ROOT CAUSE: the
+  * CLT read raw 923 on ASIC AN0 and showed -40 C. 2026-09-27 ROOT CAUSE: the
     board holds TMOT's switched 340 R pull-up ON (bench open 1015 = the
     FET-on model; TANS, which has no switch, opens at 958), and the preset
     used the OEM curve for the OFF state. With the OEM ON-state curve
     [BIN 0x81F976] raw 923 is ~15.6 C. And the measurement is published even
-    when invalid (no displayed 80 C substitute). V97 (2026-09-30): an
+    when invalid (no displayed 80 C substitute). 2026-09-29 (2026-09-30): an
     invalid CLT reads -40 C for display AND control
     (me711_sensor_fallback_proof.py owns that rule).
   * The PEDAL PLAUSIBILITY lamp (sensorErr 0x80) assumed opposing tracks
@@ -32,7 +32,7 @@ S5500 window word for ASIC AN0 and the main ADC channels set from this test:
   * a broken second track (APP2 stuck at 75 with APP1 floored) -> bit SET;
   * the throttle pair at the car's rest reading (155/866) -> no TPS_DIFF.
 
-NEGATIVE CONTROL: V90 (frozen) reads CLT 923 as a fault with no measurement published.
+NEGATIVE CONTROL: 2026-09-27 (frozen) reads CLT 923 as a fault with no measurement published.
 """
 from __future__ import annotations
 

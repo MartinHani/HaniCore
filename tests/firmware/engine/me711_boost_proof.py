@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""me711_boost_proof.py - boost control on the LINKED IMAGE (V97).
+r"""me711_boost_proof.py - boost control on the LINKED IMAGE (2026-09-29).
 
     py tests\firmware\engine\me711_boost_proof.py
 
@@ -187,6 +187,10 @@ def main() -> int:
     check("20 ms raster: the first 10 ms pass holds, the second steps",
           d1 == 492 and i1 == 12 and i2 == 24 and d2 == 504,
           f"{d1}/{i1} then {d2}/{i2}")
+    d3 = step(x2, 60)
+    i3 = ldr(x2)["i"]
+    check("a 60 ms pass does the three steps it owes (I +36), not one (+12)",
+          i3 == 60 and d3 == 540, f"{d3}/{i3}")
 
     # the cut reaches the injectors
     w = Wheel(60, 2, 1200, plan=True)
@@ -194,7 +198,7 @@ def main() -> int:
     setup(wx)
     ram16(wx, "trg_rpm", 1200)
     ram16(wx, "eng_ti_us", 3000)
-    # V97: the scheduler fuels from the CYCLE's open time (two halves in
+    # 2026-09-29: the scheduler fuels from the CYCLE's open time (two halves in
     # batch) + dead time per pulse
     ram16(wx, "eng_ti_base_us", 6000)
     ram16(wx, "eng_deadtime_us", 0)

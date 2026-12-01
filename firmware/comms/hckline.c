@@ -58,11 +58,334 @@ static void rx_reset(hckline_t HCKL_FAR *k)
     k->rx_need = 0u;
 }
 
+/* A target byte that is ours: the primary KWP address or the alternate one. */
+static unsigned char is_ours(const hckline_t HCKL_FAR *k, unsigned char a)
+{
+    return (unsigned char)((a == k->cfg.ecu_addr) ||
+                           (k->cfg.ecu_addr_alt != 0u && a == k->cfg.ecu_addr_alt));
+}
+
 static void enter(hckline_t HCKL_FAR *k, unsigned char st, unsigned long now)
 {
     k->state = st;
     k->t_state = now;
 }
+
+/* ============================================================== KW1281 ====
+ * The older VAG block protocol (VCDS-Lite, VAG-COM, 1551/1552, kw1281test),
+ * 10400 baud after the 5-baud init (2026-11-24). Captured from the owner's
+ * stock 4B0907551F on the bench (key bytes 01 8A; four ident blocks; group
+ * reads 29 gg; Basic Settings 28 gg):
+ *     block  = len cnt title data... 03        (len counts every byte after
+ *              itself, the 03 included)
+ *     every byte of a block EXCEPT its 03 is answered by the receiver with
+ *     its complement; the sender waits for it before the next byte.
+ *     cnt    = running block counter, the answer carries the tester's + 1.
+ * Our ECU: key bytes, then the ident blocks (title F6), one each time the
+ * tester acknowledges (title 09); then 29/28 group (answer E7 = four cells of
+ * type a b, the SAME cells a KWP 21 gg gives), 07 fault codes (FC), 05 clear,
+ * 06 end. Anything else: NAK (0A). The ECU's own data comes from the
+ * target through the KWP services (hckline_ext), so there is one set of
+ * numbers.
+ *
+ * State, kept in fields the KWP framing leaves unused in this mode:
+ *   rx_len   byte index (sending) / position (receiving)
+ *   rx_need  block length (sending: bytes stored before the 03)
+ *   retry_used  1 = we are sending
+ *   bad_run  the block counter       identified  ident blocks sent
+ *   rx[]     the block being sent / the request just received; the KWP
+ *            service request goes to rx[8..], its answer to rx[16..63].
+ */
+#ifdef HCKLINE_EXT
+#define KW_TITLE_ACK    0x09u
+#define KW_TITLE_END    0x06u
+#define KW_TITLE_CLEAR  0x05u
+#define KW_TITLE_DTC    0x07u
+#define KW_TITLE_BASIC  0x28u
+#define KW_TITLE_GROUP  0x29u
+#define KW_TITLE_NAK    0x0Au
+#define KW_TITLE_ACTUATOR 0x04u  /* output test (VCDS-Lite 'Output Tests') */
+#define KW_TITLE_ADREAD 0x21u    /* adaptation read / test / save */
+#define KW_TITLE_ADTEST 0x22u
+#define KW_TITLE_ADSAVE 0x2Au
+#define KW_TITLE_ADRESP 0xE6u
+#define KW_TITLE_ACTRESP 0xF5u
+#define KW_TITLE_ASCII  0xF6u
+#define KW_TITLE_CELLS  0xE7u
+#define KW_TITLE_DTCR   0xFCu
+#define KW_IDENT_BLOCKS 4u
+#define KW_TITLE_IDENT  0x00u    /* read ident again: the 'more data' lines (VCDS 'Extra') */
+#define KW_REQ  8u      /* rx[] offset of the KWP request we build           */
+#define KW_RSP  16u     /* rx[] offset of the answer (48 bytes: to the end)  */
+
+static unsigned char kw_byte(const hckline_t HCKL_FAR *k, unsigned char i)
+{
+    return (i < k->rx_need) ? k->rx[(unsigned char)(k->kw_s + i)] : 0x03u;
+}
+
+/* Send the block stored at rx[s..] (its title already in rx[s+2]). */
+static void kw_send(hckline_t HCKL_FAR *k, unsigned char s, unsigned char len)
+{
+    k->bad_run = (unsigned char)(k->bad_run + 1u);      /* our counter */
+    k->kw_s = s;
+    k->rx[s] = len;
+    k->rx[(unsigned char)(s + 1u)] = k->bad_run;
+    k->rx_need = len;
+    k->rx_len = 0u;
+    k->retry_used = 1u;                                  /* sending */
+    tx_put(k, len);
+}
+
+static void kw_simple(hckline_t HCKL_FAR *k, unsigned char title)
+{
+    k->rx[2] = title;
+    kw_send(k, 0u, 3u);
+}
+
+/* One of the four ident blocks, from the KWP 1A 9B answer (rx[16..63]). */
+static void kw_ident_block(hckline_t HCKL_FAR *k, unsigned char i)
+{
+    unsigned char HCKL_FAR *d = &k->rx[KW_REQ];
+    unsigned char HCKL_FAR *r = &k->rx[KW_RSP];
+    unsigned int c;
+    unsigned char n, j;
+
+    d[0] = 0x1Au;
+    d[1] = 0x9Bu;
+    if (i == 4u) {
+        d[0] = 0xB4u;                         /* the extra text */
+    } else {
+        (void)hckline_ext(d, 2u, r);
+    }
+    switch (i) {
+    case 0u:            /* the VAG number, 12 characters (r[2..13]); bit 7 of its first
+                           character says 'more data via read ident' (kw1281test
+                           AsciiDataBlock.MoreDataAvailable): VCDS then asks again
+                           (title 00) and shows the answer as 'Extra' */
+        k->rx[18] = (unsigned char)(k->rx[18] | 0x80u);
+        k->rx[17] = KW_TITLE_ASCII;
+        kw_send(k, 15u, 15u);
+        return;
+    case 1u:            /* the component text, 20 characters (r[28..47]) */
+        k->rx[43] = KW_TITLE_ASCII;
+        kw_send(k, 41u, 23u);
+        return;
+    case 2u:            /* the software version, 4 characters (r[14..17]) */
+        k->rx[29] = KW_TITLE_ASCII;
+        kw_send(k, 27u, 7u);
+        return;
+    case 4u:            /* an extra line (VCDS-Lite 'Extra', AFTER the coding block): the target's text, <= 20 chars */
+        n = hckline_ext(d, 1u, r);            /* d[0] = 0xB4 below */
+        if (n < 2u) {
+            n = 1u;                           /* nothing: an empty line */
+        }
+        for (j = (unsigned char)(n - 2u); j != 0xFFu; j--) {   /* r[1..] -> rx[18..] */
+            k->rx[(unsigned char)(18u + j)] = k->rx[(unsigned char)(17u + j)];
+        }
+        k->rx[17] = KW_TITLE_ASCII;
+        kw_send(k, 15u, (unsigned char)(n + 2u));
+        return;
+    default:            /* block 3 = coding x 2 (the stock ECU's 5712 is 2C A0), workshop code (VCDS shows the 4th ident block as Soft. Coding) */
+        c = (unsigned int)(((unsigned int)r[20] << 8) | r[21]);
+        c = (unsigned int)(c << 1);
+        k->rx[20] = 0u;
+        k->rx[21] = (unsigned char)(c >> 8);
+        k->rx[22] = (unsigned char)(c & 0xFFu);
+        k->rx[23] = 0u;
+        k->rx[24] = 0u;
+        k->rx[19] = KW_TITLE_ASCII;
+        kw_send(k, 17u, 8u);
+        return;
+    }
+}
+
+/* one tester block is complete: answer it */
+static void kw_process(hckline_t HCKL_FAR *k, unsigned long now)
+{
+    unsigned char title = k->rx[2];
+    unsigned char g = k->rx[3];
+    unsigned char HCKL_FAR *d = &k->rx[KW_REQ];
+    unsigned char HCKL_FAR *r = &k->rx[KW_RSP];
+    unsigned char n, i;
+
+    k->bad_run = k->rx[1];                               /* the tester's counter */
+    if (k->identified < KW_IDENT_BLOCKS) {               /* ident phase */
+        i = k->identified;
+        k->identified++;
+        kw_ident_block(k, i);
+        return;
+    }
+    switch (title) {
+    case KW_TITLE_ACK:
+        kw_simple(k, KW_TITLE_ACK);
+        return;
+    case KW_TITLE_IDENT:
+        kw_ident_block(k, 4u);                           /* the extra line */
+        return;
+    case KW_TITLE_END:
+        d[0] = 0xB3u; d[1] = 0xFFu;                      /* stop an output test */
+        (void)hckline_ext(d, 2u, r);
+        k->identified = 0u;
+        enter(k, HCKLINE_ST_IDLE, now);
+        return;
+    case KW_TITLE_ACTUATOR:
+        /* the target's own output-test sequence (HaniCore private SID 0xB3):
+           r = F5 code-hi code-lo for the next actuator, 09 when the list is
+           done, nothing = refused */
+        d[0] = 0xB3u; d[1] = g;
+        n = hckline_ext(d, 2u, r);
+        if (n == 3u && r[0] == KW_TITLE_ACTRESP) {
+            g = r[1];                       /* r overlaps the block header: */
+            n = r[2];                       /* take the values first        */
+            k->rx[17] = KW_TITLE_ACTRESP;
+            k->rx[18] = g;
+            k->rx[19] = n;
+            kw_send(k, 15u, 5u);
+            return;
+        }
+        if (n == 1u && r[0] == KW_TITLE_ACK) {
+            kw_simple(k, KW_TITLE_ACK);
+            return;
+        }
+        break;
+    case KW_TITLE_ADREAD:
+    case KW_TITLE_ADTEST:
+    case KW_TITLE_ADSAVE:
+        /* adaptation (HaniCore private SID 0xB2): op 0 read, 1 test, 2 save;
+           the answer is E6 channel value-hi value-lo */
+        d[0] = 0xB2u;
+        d[1] = (title == KW_TITLE_ADREAD) ? 0u : (title == KW_TITLE_ADTEST) ? 1u : 2u;
+        d[2] = g;
+        d[3] = k->rx[4];
+        d[4] = k->rx[5];
+        if (hckline_ext(d, 5u, r) == 17u) {
+            /* r = E6 ch value-hi value-lo E7 + four cells (the stock ECU's
+               reply has that one byte before the cells, bench capture
+               2026-11-24) (the label VCDS shows
+               in the four boxes above the channel). r starts one byte before
+               the data's place (the header's title): shift up, from the end */
+            for (i = 15u; i != 0xFFu; i--) {
+                k->rx[(unsigned char)(18u + i)] = k->rx[(unsigned char)(17u + i)];
+            }
+            k->rx[17] = KW_TITLE_ADRESP;
+            kw_send(k, 15u, 19u);
+            return;
+        }
+        break;
+    case KW_TITLE_CLEAR:
+        d[0] = 0x14u; d[1] = 0xFFu; d[2] = 0x00u;
+        (void)hckline_ext(d, 3u, r);
+        kw_simple(k, KW_TITLE_ACK);
+        return;
+    case KW_TITLE_DTC:
+        d[0] = 0x18u; d[1] = 0x02u; d[2] = 0xFFu; d[3] = 0x00u;
+        n = (hckline_ext(d, 4u, r) >= 2u) ? r[1] : 0u;
+        if (n > 4u) {
+            n = 4u;
+        }
+        if (n == 0u) {
+            k->rx[18] = 0xFFu; k->rx[19] = 0xFFu; k->rx[20] = 0x88u;
+            n = 1u;
+        } else {
+            for (i = 0u; i < (unsigned char)(3u * n); i++) {
+                k->rx[(unsigned char)(18u + i)] = r[(unsigned char)(2u + i)];
+            }
+        }
+        k->rx[17] = KW_TITLE_DTCR;
+        kw_send(k, 15u, (unsigned char)(3u * n + 3u));
+        return;
+    case KW_TITLE_BASIC:
+    case KW_TITLE_GROUP:
+        if (title == KW_TITLE_BASIC && k->rsrc != g) {
+            /* the adaptation starts ONCE per group (the tester polls this block
+               every few hundred ms): rsrc remembers the group it started */
+            k->rsrc = g;
+            d[0] = 0x30u; d[1] = g;
+            (void)hckline_ext(d, 2u, r);
+        }
+        d[0] = 0x21u; d[1] = g;
+        if (hckline_ext(d, 2u, r) == 14u) {
+            k->rx[17] = KW_TITLE_CELLS;
+            kw_send(k, 15u, 15u);
+            return;
+        }
+        break;
+    default:
+        break;
+    }
+    kw_simple(k, KW_TITLE_NAK);
+}
+
+static void kw_rx(hckline_t HCKL_FAR *k, unsigned char b, unsigned long now)
+{
+    unsigned char pos = k->rx_len;
+
+    k->t_rx = now;
+    if (k->retry_used) {
+        /* we are sending: b must be the complement of the byte just sent */
+        if (b != (unsigned char)~kw_byte(k, pos)) {
+            k->init_fail++;
+            enter(k, HCKLINE_ST_IDLE, now);
+            return;
+        }
+        pos++;
+        k->rx_len = pos;
+        if (pos >= k->rx_need) {
+            tx_put(k, 0x03u);                            /* the end byte: no answer */
+            k->retry_used = 0u;                          /* now the tester's block */
+            k->rx_len = 0u;
+            k->rx_need = 0u;
+            return;
+        }
+        tx_put(k, kw_byte(k, pos));
+        return;
+    }
+    /* the tester's block */
+    if (pos < 8u) {
+        k->rx[pos] = b;
+    }
+    if (pos == 0u) {
+        if (b < 3u) {
+            enter(k, HCKLINE_ST_IDLE, now);              /* nonsense */
+            return;
+        }
+        k->rx_need = b;
+    }
+    if (pos >= k->rx_need) {                             /* the 03: complete */
+        k->rx_len = 0u;
+        if (b != 0x03u) {
+            enter(k, HCKLINE_ST_IDLE, now);
+            return;
+        }
+        k->frames_ok++;
+        kw_process(k, now);
+        return;
+    }
+    tx_put(k, (unsigned char)~b);
+    k->rx_len = (unsigned char)(pos + 1u);
+}
+
+static void kw_start(hckline_t HCKL_FAR *k, unsigned long now)
+{
+    k->bad_run = 0u;
+    k->rsrc = 0u;                                        /* no adaptation started */
+    k->identified = 1u;                                  /* block 0 goes now */
+    k->t_rx = now;
+    k->frames_ok++;
+    enter(k, HCKLINE_ST_KW, now);
+    kw_ident_block(k, 0u);
+}
+#else
+static void kw_rx(hckline_t HCKL_FAR *k, unsigned char b, unsigned long now)
+{
+    (void)b;
+    enter(k, HCKLINE_ST_IDLE, now);
+}
+static void kw_start(hckline_t HCKL_FAR *k, unsigned long now)
+{
+    enter(k, HCKLINE_ST_IDLE, now);
+}
+#endif /* HCKLINE_EXT */
 
 /* ============================================================ KWP framing ==
  *
@@ -153,11 +476,11 @@ static void send_reply(hckline_t HCKL_FAR *k, const unsigned char HCKL_FAR *data
     if (n <= 0x3Fu && (unsigned int)(3u + n + 1u) <= HCKLINE_TX_MAX) {
         frame[idx++] = (unsigned char)(0x80u | n);
         frame[idx++] = k->cfg.tester_addr;   /* reply target = tester */
-        frame[idx++] = k->cfg.ecu_addr;       /* reply source = us     */
+        frame[idx++] = k->rsrc;               /* reply source = the address the tester used */
     } else if ((unsigned int)(4u + n + 1u) <= HCKLINE_TX_MAX) {
         frame[idx++] = 0x80u;                 /* addressed, len in byte */
         frame[idx++] = k->cfg.tester_addr;
-        frame[idx++] = k->cfg.ecu_addr;
+        frame[idx++] = k->rsrc;
         frame[idx++] = n;
     } else {
         k->frames_bad++;
@@ -196,7 +519,7 @@ static void service(hckline_t HCKL_FAR *k, unsigned long now)
     unsigned char len = frame_data_len(k);
     const unsigned char HCKL_FAR *d = &k->rx[off];
     unsigned char sid;
-    static unsigned char HCKL_FAR resp[HCKLINE_SIG_MAX + 2u];   /* not on the stack */
+    static unsigned char HCKL_FAR resp[HCKLINE_SIG_MAX + 16u];  /* not on the stack */
     const unsigned char *sig;
     unsigned char sig_len;
     unsigned int i;
@@ -294,6 +617,15 @@ static void service(hckline_t HCKL_FAR *k, unsigned long now)
         break;
 
     default:
+#ifdef HCKLINE_EXT
+        /* the target's own services (VAG ID / fault codes / measuring blocks
+           for a VCDS-style tester); 0 = not one of them */
+        sig_len = hckline_ext(d, len, resp);
+        if (sig_len != 0u) {
+            send_reply(k, resp, sig_len);
+            break;
+        }
+#endif
         send_negative(k, sid, HCKLINE_NRC_SVC_NOT_SUPP);
         break;
     }
@@ -328,6 +660,7 @@ void hckline_default_cfg(hckline_cfg_t HCKL_FAR *cfg)
     cfg->kb2         = 0x8Fu;   /* OEM PROVEN                                  */
     cfg->ecu_addr    = 0x01u;   /* physical KWP address of the engine ECU      */
     cfg->tester_addr = 0xF1u;   /* conventional external-tester address        */
+    cfg->ecu_addr_alt = 0x10u;  /* the address every ME7 tester (VCDS) uses for the engine ECU */
 
     cfg->w1_us       = 60000uL; /* ISO 14230 W1 min                           */
     cfg->w2_us       = 5000uL;  /* ISO 14230 W2 min                           */
@@ -340,6 +673,7 @@ void hckline_default_cfg(hckline_cfg_t HCKL_FAR *cfg)
     cfg->p2_us       = 50000uL; /* generous request->response ceiling         */
     cfg->p3_us       = 5000000uL;/* 5 s session inactivity -> idle             */
 
+    cfg->kw1281      = 0u;      /* KWP2000 answers the 5-baud init unless the target asks for KW1281 */
     cfg->retries     = 1u;      /* OEM does one complement retry               */
 
     cfg->sig         = 0;       /* use HCKLINE_DEFAULT_SIG                     */
@@ -366,6 +700,7 @@ void hckline_init(hckline_t HCKL_FAR *k, const hckline_cfg_t HCKL_FAR *cfg)
     k->cfg = *cfg;
 #endif
     k->state = HCKLINE_ST_IDLE;
+    k->rsrc = k->cfg.ecu_addr;
 }
 
 void hckline_reset(hckline_t HCKL_FAR *k)
@@ -394,6 +729,7 @@ void hckline_on_slow_init(hckline_t HCKL_FAR *k, unsigned char addr, unsigned lo
     k->identified = 0u;
     k->retry_used = 0u;
     k->baud_pending = 0u;
+    k->kwm = (unsigned char)(k->cfg.kw1281 != 0u);   /* 1 KW1281 only, 2 auto: KW1281 key bytes */
     enter(k, HCKLINE_ST_SYNC, now_us);
 }
 
@@ -405,6 +741,7 @@ void hckline_on_fast_init(hckline_t HCKL_FAR *k, unsigned long now_us)
     k->retry_used = 0u;
     k->baud_pending = 0u;
     k->bad_run = 0u;
+    k->kwm = 0u;
     enter(k, HCKLINE_ST_FAST, now_us);
 }
 
@@ -414,7 +751,13 @@ void hckline_on_rx(hckline_t HCKL_FAR *k, unsigned char b, unsigned long now_us)
 
     if (k->state == HCKLINE_ST_COMPL) {
         /* Expect the tester complement of keybyte 2. */
-        if (b == (unsigned char)(~k->cfg.kb2)) {
+        if (k->kwm && k->cfg.kw1281 == 2u && b == (unsigned char)(~k->cfg.kb2)) {
+            /* AUTO: the key bytes were KW1281's (01 8A); a tester that answers with
+               the complement of the KWP key byte (our tools: 0x70) is a KWP2000
+               one - answer it as KWP. VCDS-Lite answers 0x75 (KW1281). */
+            k->kwm = 0u;
+            enter(k, HCKLINE_ST_ECU_COMPL, now_us);
+        } else if (b == (unsigned char)(~(k->kwm ? 0x8Au : k->cfg.kb2))) {
             enter(k, HCKLINE_ST_ECU_COMPL, now_us);   /* send ~addr in tick */
         } else {
             /* Wrong complement: one retry (restart the handshake) then fail. */
@@ -426,6 +769,11 @@ void hckline_on_rx(hckline_t HCKL_FAR *k, unsigned char b, unsigned long now_us)
                 enter(k, HCKLINE_ST_IDLE, now_us);
             }
         }
+        return;
+    }
+
+    if (k->state == HCKLINE_ST_KW) {
+        kw_rx(k, b, now_us);
         return;
     }
 
@@ -451,7 +799,7 @@ void hckline_on_rx(hckline_t HCKL_FAR *k, unsigned char b, unsigned long now_us)
         if (total == 0u || k->rx_len < total) {
             return;
         }
-        if ((k->rx[1] == k->cfg.ecu_addr || k->rx[1] == HCKLINE_FUNC_ADDR)
+        if ((is_ours(k, k->rx[1]) || k->rx[1] == HCKLINE_FUNC_ADDR)
             && checksum(k->rx, total - 1u) == k->rx[total - 1u]
             && frame_data_len(k) >= 1u
             && k->rx[frame_data_off(k)] == HCKLINE_SID_START_COMM) {
@@ -463,6 +811,7 @@ void hckline_on_rx(hckline_t HCKL_FAR *k, unsigned char b, unsigned long now_us)
             r[0] = (unsigned char)(HCKLINE_SID_START_COMM + HCKLINE_RESP_OFFSET);
             r[1] = k->cfg.kb1;
             r[2] = k->cfg.kb2;
+            k->rsrc = is_ours(k, k->rx[1]) ? k->rx[1] : k->cfg.ecu_addr;
             rx_reset(k);
             send_reply(k, r, 3u);
             k->init_ok++;
@@ -511,7 +860,7 @@ void hckline_on_rx(hckline_t HCKL_FAR *k, unsigned char b, unsigned long now_us)
     }
 
     /* Complete frame. Validate address and checksum. */
-    if (k->rx[1] != k->cfg.ecu_addr) {
+    if (!is_ours(k, k->rx[1])) {
         rx_reset(k);            /* not addressed to us */
         return;
     }
@@ -523,6 +872,7 @@ void hckline_on_rx(hckline_t HCKL_FAR *k, unsigned char b, unsigned long now_us)
     k->frames_ok++;
     k->bad_run = 0u;
     k->t_rx = now_us;           /* P3 runs from the last VALID frame */
+    k->rsrc = k->rx[1];         /* answer from the address the tester used */
     service(k, now_us);
     rx_reset(k);
 }
@@ -539,14 +889,14 @@ void hckline_tick(hckline_t HCKL_FAR *k, unsigned long now_us)
 
     case HCKLINE_ST_KB1:
         if (elapsed(now_us, k->t_state) >= k->cfg.w2_us) {
-            tx_put(k, k->cfg.kb1);
+            tx_put(k, k->kwm ? 0x01u : k->cfg.kb1);
             enter(k, HCKLINE_ST_KB2, now_us);
         }
         break;
 
     case HCKLINE_ST_KB2:
         if (elapsed(now_us, k->t_state) >= k->cfg.w3_us) {
-            tx_put(k, k->cfg.kb2);
+            tx_put(k, k->kwm ? 0x8Au : k->cfg.kb2);
             enter(k, HCKLINE_ST_COMPL, now_us);
         }
         break;
@@ -568,6 +918,12 @@ void hckline_tick(hckline_t HCKL_FAR *k, unsigned long now_us)
         /* Send the ECU complement of the address (~addr), then the session is
            open. No W-timer here: the OEM sends it as soon as it has the tester
            complement. */
+        if (k->kwm) {           /* KW1281: no ECU complement, the ident blocks follow */
+            k->init_ok++;
+            rx_reset(k);
+            kw_start(k, now_us);
+            break;
+        }
         tx_put(k, (unsigned char)(~k->cfg.addr));
         k->init_ok++;
         rx_reset(k);
@@ -586,6 +942,13 @@ void hckline_tick(hckline_t HCKL_FAR *k, unsigned long now_us)
                 k->identified = 0u;
                 enter(k, HCKLINE_ST_IDLE, now_us);
             }
+        }
+        break;
+
+    case HCKLINE_ST_KW:
+        if (elapsed(now_us, k->t_rx) >= k->cfg.p3_us) {
+            k->identified = 0u;
+            enter(k, HCKLINE_ST_IDLE, now_us);
         }
         break;
 

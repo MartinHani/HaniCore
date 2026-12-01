@@ -4,7 +4,7 @@ me711_table_order_proof.py - the cell TunerStudio SHOWS is the cell the
 firmware USES, and the AWT tables mean what their axes say.
 
     py tests\firmware\config\me711_table_order_proof.py            the current image
-    py tests\firmware\config\me711_table_order_proof.py --control  + the V96 control
+    py tests\firmware\config\me711_table_order_proof.py --control  + the 2026-09-28 control
 
 THE DEFECT (real TunerStudio, 2026-09-30): the AWT VE row labelled 100 %
 throttle held ~0.5 % VE and the 0 % row ~9 %; the ignition 100 % row held
@@ -13,7 +13,7 @@ TunerStudio indexes an `[16x16]` array with xBins = rpm, yBins = load as
 y * 16 + x, i.e. [load][rpm] (rusEFI veTable[VE_LOAD_COUNT][VE_RPM_COUNT];
 its non-square ignitionIatCorrTable [4x8] = [LOAD 8][TEMP 4] proves the
 order). Every 16x16 table was shown TRANSPOSED: the "100 % row" was the
-6800 rpm row. V97 stores [load][rpm] (generate_config.TABLE_ORDER).
+6800 rpm row. 2026-09-29 stores [load][rpm] (generate_config.TABLE_ORDER).
 
 WHAT THIS RUNS - the LINKED image in c167sim over the applied AWT preset,
 against the GENERATED .ini (the TunerStudio side):
@@ -30,7 +30,7 @@ against the GENERATED .ini (the TunerStudio side):
   C. THE ENGINE AGREES: eng_service() at 3000 rpm, throttle 5 % vs 60 %:
      cylinder air mass rises, ignition advance falls.
   MUTATION: the same page with the VE rows REVERSED must fail B and C.
-  NEGATIVE CONTROL: V96 (frozen, [rpm][load]) must fail A.
+  NEGATIVE CONTROL: 2026-09-28 (frozen, [rpm][load]) must fail A.
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ T1_PER_MS = int(re.search(
     .read_text(errors="replace")).group(1)) // 10
 
 CONTROL_STEM = "HaniCore_ME711_v96_wideband"
-# the CURRENT generated file. V98r2: this named the V97 one, and passed
+# the CURRENT generated file. 2026-10-02: this named the 2026-09-29 one, and passed
 # only while no table offset had moved.
 INI = ROOT / "tuning/hanicore_me711.ini"
 CHECKS = FAILS = 0
@@ -112,7 +112,7 @@ def main_one(stem):
         xs = [u16(xo + 2 * i) for i in range(nx)]
         ys = [u16(yo + 2 * j) for j in range(ny)]
         bad = []
-        wide = z == "veTable"            # V98r2: u16 cells, hc_cal_map16
+        wide = z == "veTable"            # 2026-10-02: u16 cells, hc_cal_map16
         for j in range(ny):
             for i in range(nx):
                 k = j * nx + i
@@ -132,7 +132,7 @@ def main_one(stem):
     # ------------------------------------ B. the axes mean what they say --
     zo = consts["veTable"][0]
     ve = [(r.active(zo + 2 * k) << 8) | r.active(zo + 2 * k + 1)
-          for k in range(256)]                     # V98r2: u16, 0.1 %
+          for k in range(256)]                     # 2026-10-02: u16, 0.1 %
     io = consts["ignMap"][0]
     ign = [r.active(io + k) for k in range(256)]
     mono, bad = ve_monotonic(ve)

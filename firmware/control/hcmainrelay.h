@@ -23,7 +23,7 @@
  * build can write - on ME7.1.1 today that is cavity 65 (EKPR, P2.12, CJ920
  * low side) and nothing else; hc_hal_main_relay_bound() says which. Cavity 23
  * is the OEM main-relay drive: the CJ910's own MR stage, enabled by KL15 (EN1)
- * and run-on (/EN2) and by nothing else (CJ911 sibling datasheet). V78 routes
+ * and run-on (/EN2) and by nothing else (CJ911 sibling datasheet). 2026-09-25 routes
  * MAIN_RELAY to it as a HARDWARE function - bound = 2, AUTO only, nothing
  * written - and that is the 1.8T default (the AWT J271 wire lands on 23);
  * cavity 21 is KL15, a power input; cavity 18 (ZAS2, P8.2, CJ420) is
@@ -59,7 +59,7 @@
 #ifndef HCMAINRELAY_H
 #define HCMAINRELAY_H
 
-#include "hctarget.h"   /* HC_COLD: far on ME7.1.1 (FCODE, V97), empty elsewhere */
+#include "hctarget.h"   /* HC_COLD: far on ME7.1.1 (FCODE, 2026-09-29), empty elsewhere */
 #ifndef HC_COLD
 #define HC_COLD
 #endif

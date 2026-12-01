@@ -9,7 +9,7 @@ THE HAZARD, IN ONE SENTENCE. `build/generated/hc_hw_descriptor_bosch_me711.csv`
 is derived from `Steckerb. ME7.1.XLS`, a VW/Audi **ME7.1 C4** connector
 workbook, and against the ME7.1.1 sheet that workbook is wrong for a whole
 block: 21 is KL15 and not ZAS2, 23 is the main relay and not EV8, 19 is EV8,
-18 is ZAS2, 22 is ZAS1. **Only 24 = EV7 agrees.** (V95: and on THIS board 18
+18 is ZAS2, 22 is ZAS1. **Only 24 = EV7 agrees.** (2026-09-28: and on THIS board 18
 and 22 drive nothing - their CPU pins P8.2 / P8.1 are the CJ120 chip selects -
 so they are locked too; see BOARD_LOCKED.)
 
@@ -82,7 +82,7 @@ SETTLED = {
     43: "K-line",
     62: "Terminal 30, permanent B+",
 }
-# THE DISPUTED SET SHRANK AT V62, AND THE SPECIFIC CHECKS GOT STRONGER.
+# THE DISPUTED SET SHRANK AT 2026-09-16, AND THE SPECIFIC CHECKS GOT STRONGER.
 #
 # It was range(18, 25) - the whole block locked pending the evidence the project rules
 # section 10 asked for: "until the descriptor is regenerated against ME7.1.1
@@ -108,11 +108,11 @@ RESOLVED = {
                                            "block the workbook got right"),
 }
 
-# V95: THE SHEET NAMED 18 AND 22 AND THE BOARD TAKES THEM BACK. The W12 sheet
+# 2026-09-28: THE SHEET NAMED 18 AND 22 AND THE BOARD TAKES THEM BACK. The W12 sheet
 # draws A_S_ZAS2 / A_S_ZAS1 there with inputs P8.2 / P8.1; on THIS board those
 # pins are the CJ120 chip selects (OEM binary 0x8C0756..0x8C07A0, HaniCore's
 # CJ120 driver on the bench; hw_descriptors.RESERVED_CPU_PINS) and the A2L
-# says SY_ZAS = 0. Until V95 this gate REQUIRED them to be relay outputs.
+# says SY_ZAS = 0. Until 2026-09-28 this gate REQUIRED them to be relay outputs.
 BOARD_LOCKED = {
     18: "W12 A_S_ZAS2; its CPU pin P8.2 is the CJ120 bank-2 chip select",
     22: "W12 A_S_ZAS1; its CPU pin P8.1 is the CJ120 bank-1 chip select",
@@ -176,7 +176,7 @@ def main() -> int:
               "caps 0x%04X, OEM name %r" % (p.capabilities, p.oem_name))
 
     # --------------------------------------------------------- 2a ----
-    # V95: what the board takes back from the sheet.
+    # 2026-09-28: what the board takes back from the sheet.
     for n, why in sorted(BOARD_LOCKED.items()):
         p = d.pin(n)
         check("cavity %d offers nothing (CJ120 chip select behind it)" % n,
@@ -195,12 +195,12 @@ def main() -> int:
               "caps 0x%04X, needs 0x%04X - %s" % (got, want, why))
 
     # --------------------------------------------------------- 2c ----
-    # CAVITY 23 LEFT THE LOCKED SET AT V80, ON PURPOSE. It is the CJ910's own
+    # CAVITY 23 LEFT THE LOCKED SET AT 2026-09-25, ON PURPOSE. It is the CJ910's own
     # main-relay stage (MR): a HARDWARE function whose controls are EN1 = KL15
     # and /EN2 = keep-alive, commanded by no CPU port (the project rules, "Main
     # relay and run-on"). The descriptor gives it exactly MAIN_RELAY_HW so
     # MAIN_RELAY = AUTO can be bound there - and nothing a logical function
-    # could DRIVE. Asserting SPECIAL_LOCKED here was the pre-V80 fact.
+    # could DRIVE. Asserting SPECIAL_LOCKED here was the pre-2026-09-25 fact.
     c23 = d.pin(23).capabilities
     check("cavity 23 is the CJ910 main-relay stage: MAIN_RELAY_HW, no drive",
           c23 == PinCap.MAIN_RELAY_HW and not (c23 & DRIVE),
@@ -232,7 +232,7 @@ def main() -> int:
     _refuse = HW._refuse_reserved_resources
     try:
         HW._apply_porsche_truth = lambda _d: None
-        # V95: the counterfactual descriptor offers cavity 21 (KL15) as a relay
+        # 2026-09-28: the counterfactual descriptor offers cavity 21 (KL15) as a relay
         # on P8.2 - the reserved-pin rule would refuse to build it at all
         HW._refuse_reserved_resources = lambda _d: None
         before = HW.build_me711()

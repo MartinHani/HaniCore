@@ -12,7 +12,7 @@
  * every item of private state explicitly and commands the safe OFF state.
  */
 #ifdef HC_FAR_BRIDGE
-#include "hcfarbridge.h"  /* FIRST: FAR code on ME7.1.1 since V97 (NCODE relief) */
+#include "hcfarbridge.h"  /* FIRST: FAR code on ME7.1.1 since 2026-09-29 (NCODE relief) */
 #endif
 #include "hcconfig.h"
 #include "hc_config_generated.h"
@@ -139,7 +139,7 @@ void hc_main_relay_service(unsigned int now_ms, unsigned char run_request,
                 }
                 break;
             }
-            /* THE REQUEST DROPPED BEFORE IT SETTLED. Until V75 this entered
+            /* THE REQUEST DROPPED BEFORE IT SETTLED. Until 2026-09-16 this entered
                SHUTDOWN and broke out, so with the hold at 0 the relay was
                released one pass LATE - exactly the case the RUNNING branch
                below falls through to avoid. Same rule here: enter SHUTDOWN

@@ -165,7 +165,7 @@ def run_case(pokes, cmd_name, steps):
             s_.sfr[0xFF98] = s_.sfr.get(0xFF98, 0) | 0x80
         return out
 
-    # PAST BOOT, not a literal. V39's append-only store made hc_nvm_boot()
+    # PAST BOOT, not a literal. 2026-09-06's append-only store made hc_nvm_boot()
     # cost 1 187 437 instructions before the supervision link comes up, so
     # 1 400 000 poked the calibration page and sent the bench command while
     # the ECU was still scanning flash - and the gate reported that as
@@ -284,7 +284,7 @@ def main() -> int:
     corr = BOP.cfg_off("CFG_U_TPS_CORR")
     tol = BOP.cfg_off("CFG_U_TPS_TOL_X10")
     sfm = BOP.cfg_off("CAL_DBW_SF_MODE")
-    armed = BOP.cfg_off("CFG_OUTPUTS_ARMED")     # V84: retired, still written
+    armed = BOP.cfg_off("CFG_OUTPUTS_ARMED")     # 2026-09-25: retired, still written
     cyl = BOP.cfg_off("CFG_CYLINDERS")           # 0 = a page that cannot run
     SAME = gen_int("HC_TRACK_SAME")
     OPPOSITE = gen_int("HC_TRACK_OPPOSITE")
@@ -310,7 +310,7 @@ def main() -> int:
 
     print("\n  --- every extra DBW invariant broken in turn ---")
 
-    # V84: THERE IS NO PAGE ARM - the '!T' command is the deliberate act. The
+    # 2026-09-25: THERE IS NO PAGE ARM - the '!T' command is the deliberate act. The
     # invariant that still stands between a button and the bridge is a page
     # that describes a runnable engine, so that is the refusal tested here.
     r = sub([[armed, 1, 0], [cyl, 1, 0]] + ok_pair, DBW_A)
@@ -336,7 +336,7 @@ def main() -> int:
     # is one of the things stage A of the bench procedure exists to find out.
     r = sub([[armed, 1, 1], [corr, 1, SAME], [tol, 2, 1000],
              [sfm, 2, SF_LOW_BAD], [maxd, 2, 800]], DBW_A)
-    # V83: SF IS JUDGED AFTER THE ENABLE, NOT BEFORE IT. A CJ220 whose DI is
+    # 2026-09-25: SF IS JUDGED AFTER THE ENABLE, NOT BEFORE IT. A CJ220 whose DI is
     # inactive reports SF LOW by design (the Bosch CJ220 datasheet rows 5, 9), so the
     # pre-run refusal this vector used to demand refused every run on a
     # working board. The property now: the bridge is enabled with both legs

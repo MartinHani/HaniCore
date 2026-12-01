@@ -7,7 +7,7 @@ hardware, and a cavity the board cannot route is refused.
 
 WHAT THIS IS FOR
 ================
-Up to V61 the crank capture was compiled to CC15 and the cams to CC8/CC9, and
+Up to 2026-09-16 the crank capture was compiled to CC15 and the cams to CC8/CC9, and
 `hc_hal_ain()` read a compile-time `PHYS[]` table. `pinCrank`, `pinCam1`,
 `pinCam2`, `pinTps1` and the rest were validated against the hardware
 descriptor and then read by no runtime path at all.
@@ -16,16 +16,16 @@ descriptor and then read by no runtime path at all.
 > firmware went on capturing cavity 82.** The tuner was told the configuration
 > was accepted and the ECU read a different wire.
 
-V62 makes the binding real. This gate is what stops it quietly coming undone,
+2026-09-16 makes the binding real. This gate is what stops it quietly coming undone,
 and it is written so that it CANNOT pass against the image that had the defect:
-every positive check below is re-run against the frozen V61 binary, where the
+every positive check below is re-run against the frozen 2026-09-16 binary, where the
 capture map must NOT move.
 
 THE FOUR QUESTIONS, and the last one is the one that matters
 ===========================================================
 1. does the Porsche board default still resolve to the PROVEN hardware?
    `trigCfgCaptureMap` must read 0x0321 - crank on CC15 (cavity 82), cam 1 on
-   CC8 (86), cam 2 on CC9 (87) - which is bit-for-bit what V55..V61 compiled
+   CC8 (86), cam 2 on CC9 (87) - which is bit-for-bit what 2026-09-15..2026-09-16 compiled
    in. A routing rewrite is not allowed to move the one engine input this
    project has actually measured.
 2. does moving `pinCrank` MOVE THE HARDWARE? Set it to 86 and the crank role
@@ -35,7 +35,7 @@ THE FOUR QUESTIONS, and the last one is the one that matters
    no capture unit behind it is the harder case - it must still be refused,
    because the binding is real now and "resolved to nothing" would silently
    disarm the engine's position input while reporting success.
-4. and does V61 fail 1..3? If the control ever stops failing, this gate has
+4. and does 2026-09-16 fail 1..3? If the control ever stops failing, this gate has
    stopped testing what it says it tests.
 """
 from __future__ import annotations
@@ -52,17 +52,17 @@ import me711_image as PI                # noqa: E402
 FAILS = 0
 CHECKS = 0
 
-# THE CONTROL IS V60, NOT V61, and the reason is worth keeping.
+# THE CONTROL IS 2026-09-16, NOT 2026-09-16, and the reason is worth keeping.
 #
-# V61 is the nearer image and would be the better control - it is the one this
+# 2026-09-16 is the nearer image and would be the better control - it is the one this
 # work changed. But a control needs its OWN linker map (the rig calls firmware
-# by address) and the V61 map in the release directory was overwritten during
-# this session by a later build, so pairing it with the V61 binary would be
+# by address) and the 2026-09-16 map in the release directory was overwritten during
+# this session by a later build, so pairing it with the 2026-09-16 binary would be
 # exactly the artefact-pair defect this project has paid for four times.
-# V60 is FROZEN, committed, and its .bin and .M66 belong to each other. It
+# 2026-09-16 is FROZEN, committed, and its .bin and .M66 belong to each other. It
 # predates the board default AND the routing binding, so it fails these checks
 # for two reasons rather than one - which is fine for a control and is stated
-# here so nobody reads a V60 failure as evidence about V61.
+# here so nobody reads a 2026-09-16 failure as evidence about 2026-09-16.
 CONTROL = (Path(__file__).resolve().parents[3]
            / "release/Porsche_ME711_V60_BURN_REFUSAL"
            / "HaniCore_ME711_v60_burn_refusal.bin")
@@ -95,8 +95,8 @@ def fmt_map(v):
 class using_image:
     """Point the rig at another linked image WITH ITS OWN MAP.
 
-    The rig calls firmware by address. Running the frozen V61 binary against
-    V62's map would call whatever happens to live at V62's addresses - noise,
+    The rig calls firmware by address. Running the frozen 2026-09-16 binary against
+    2026-09-16's map would call whatever happens to live at 2026-09-16's addresses - noise,
     not a control - so image, map, symbol cache and stack top move together."""
 
     def __init__(self, img):
@@ -211,7 +211,7 @@ def main():
 
     # ---- 4b. the TunerStudio dropdown must match the capture table -------
     #
-    # V62 turned every pin field into a capability-filtered `bits` list. If
+    # 2026-09-16 turned every pin field into a capability-filtered `bits` list. If
     # that list and hc_hal_capture_channel() ever disagree, the tuner is
     # offered a cavity the ECU refuses - which is worse than the number field
     # it replaced. The .ini is generated; this is what stops it drifting.
@@ -250,12 +250,12 @@ def main():
                 # CAVITY 67 IS THE SHARP CASE, and cavity 92 was not.
                 #
                 # 92 is analog-only, so the capability test that has existed
-                # since V26 already refused it on every image - using it as a
+                # since 2026-09-01 already refused it on every image - using it as a
                 # control proved nothing about this change. 67 (CRSH_S) carries
                 # DIN|FREQ_IN, so the OLD test passes it as "a frequency input,
                 # close enough for a crank" while THIS BOARD HAS NO CAPTURE
-                # UNIT BEHIND IT. V60 accepts it and then captures cavity 82
-                # anyway; V62 refuses it.
+                # UNIT BEHIND IT. 2026-09-16 accepts it and then captures cavity 82
+                # anyway; 2026-09-16 refuses it.
                 rc61 = validate_with({"CFG_U_PIN_CRANK": 67})
                 r61 = T.boot()
                 r61("hc_cal_set_u8", off("CFG_U_PIN_CRANK"), CAV_CC8)

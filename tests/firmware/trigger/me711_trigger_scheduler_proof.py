@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 r"""
-me711_trigger_scheduler_proof.py - the V92 decoder/scheduler changes, on the LINKED
+me711_trigger_scheduler_proof.py - the 2026-09-27 decoder/scheduler changes, on the LINKED
 image in c167sim.
 
     py tests\firmware\trigger\me711_trigger_scheduler_proof.py              the image me711_image names
-    py tests\firmware\trigger\me711_trigger_scheduler_proof.py --control    also run frozen V91 (must fail)
+    py tests\firmware\trigger\me711_trigger_scheduler_proof.py --control    also run frozen 2026-09-27 (must fail)
 
 WHAT THE 2026-09-27 AWT SESSION SHOWED:
 
-  F2  every crank sync loss while cranking was ONE missing crank edge; V91
+  F2  every crank sync loss while cranking was ONE missing crank edge; 2026-09-27
       dropped sync and withdrew fuel and spark for a revolution each time.
   F3  13 % of executed events fired immediately (EARLY) because `now` was
       sampled before the capture ring was drained; schedulerLate counted
       every polled event.
-  F8  the AWT cam is a Bosch quick-start wheel; the edges V91 captured are
+  F8  the AWT cam is a Bosch quick-start wheel; the edges 2026-09-27 captured are
       the equidistant set and cannot resolve the cycle.
 
 WHAT IS CHECKED (AWT geometry: 4 cyl, 60-2, TDC#1 at physical 78 deg, offset

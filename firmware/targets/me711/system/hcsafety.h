@@ -13,7 +13,7 @@
 #define HC_INHIBIT_TEST       0x0040u
 
 /* WHICH INHIBITS APPLY TO WHICH CLASS OF OUTPUT, and they are NOT the same
- * set. Until V63 every class used the union, which meant hc_dbw_allowed was
+ * set. Until 2026-09-16 every class used the union, which meant hc_dbw_allowed was
  * 0 until the engine had 720-degree sync - and a throttle that will not move
  * until the engine is running is a throttle that cannot help start it. The
  * union is still exactly right for spark and fuel.

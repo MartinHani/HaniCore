@@ -82,7 +82,7 @@ extern unsigned int hc_tick_ms;
  *   ---- outside the CRC ----
  *   17   1   result         written by the PROGRAMMER
  *
- * THE MAGIC IS 'HCND' AND NOT 'HCNC', AND THAT IS LOAD-BEARING. A V37 ECU can
+ * THE MAGIC IS 'HCND' AND NOT 'HCNC', AND THAT IS LOAD-BEARING. A 2026-09-05 ECU can
  * be sitting with a sealed 'HCNC' block that says COMMITTING, a target SLOT
  * number in byte 6 and do_erase in byte 16. Byte 6 now means a CELL and byte
  * 16 means nothing, so a build that accepted the old block would act on a
@@ -162,12 +162,12 @@ extern unsigned int hc_tick_ms;
 #define W_STG_POS     26u   /* how far through the 4096-byte payload         */
 #define W_STG_CRC     28u   /* the rolling payload CRC                       */
 #define W_STG_GEN      30u   /* cfg_writes + cfg_burns when staging began     */
-/* V45 deliberately keeps the working block at 32 bytes.  V44 placed its
+/* 2026-09-06 deliberately keeps the working block at 32 bytes.  2026-09-06 placed its
    trace at 38:6840 and overlapped the RAM-probe magic; forensic trace now
    lives only in the separate retained record at 38:68A0. */
 #define W_LEN               32u
 
-/* V47 transient live-burn qualification data.  This is intentionally outside
+/* 2026-09-06 transient live-burn qualification data.  This is intentionally outside
    the sealed commit control block: it is diagnostic/admission state, never a
    fact used to select a calibration after reset.  It occupies 48 bytes before
    the existing forensic region at NVM_CB+160. */
@@ -195,7 +195,7 @@ extern unsigned int hc_tick_ms;
 /* ================================================ THE RECLAIM CONTROL BLOCK ==
  *
  * Sixteen never-erased cells made the store terminal: HCNV_ERR_FULL, and the
- * only way back was a 1 MiB reflash. V53 moved the store above the bootrom's
+ * only way back was a 1 MiB reflash. 2026-09-13 moved the store above the bootrom's
  * page record, which is what makes erasing it survivable; this block is what
  * drives the erase.
  *
@@ -218,7 +218,7 @@ extern unsigned int hc_tick_ms;
  *                             that it is at exactly TGT_RAM_NVM + 0xA0
  *     +224  NVM_ER      24    this block
  *
- * The first version of this put NVM_ER at +160, straight on top of the V45
+ * The first version of this put NVM_ER at +160, straight on top of the 2026-09-06
  * forensic record - the two would have overwritten each other every Burn. The
  * assert below is why that cannot happen again, and it is the same idiom the
  * RAM-probe block already uses. ONE PLACE FOR A SHARED LAYOUT is the rule; a
@@ -251,14 +251,14 @@ extern unsigned int hc_tick_ms;
 #if ((224uL + ER_LEN) > TGT_RAM_NVM_LIMIT)
 #error "the reclaim control block does not fit TGT_RAM_NVM"
 #endif
-/* The V45 forensic record sits at TGT_RAM_NVM + 0xA0 and is HCBF_LEN = 64
+/* The 2026-09-06 forensic record sits at TGT_RAM_NVM + 0xA0 and is HCBF_LEN = 64
    bytes, so it ends at +0xE0 = +224. hcburnforensics.c COMPILE-TIME ASSERTS
    its own base, so if it ever moves, that assert fires there; this one keeps
    THIS block from being the thing that moved onto it. Neither symbol is
    visible in this translation unit, which is why both are literals - and why
    they are written down together. */
 #if (224uL < (0xA0uL + 64uL))
-#error "the reclaim control block overlaps the V45 forensic record"
+#error "the reclaim control block overlaps the 2026-09-06 forensic record"
 #endif
 
 /* What the relocated routine should do on this entry. */
@@ -275,7 +275,7 @@ extern unsigned int hc_tick_ms;
  *
  * There is ONE slot and two routines, and they are never needed at the same
  * instant - a reclaim finishes before a Burn programs. Sharing the slot is
- * what lets fl_enter() stay BYTE-IDENTICAL to the V50/V52 window that is
+ * what lets fl_enter() stay BYTE-IDENTICAL to the 2026-09-12/2026-09-12 window that is
  * physically proven: it still does one CALLS to one address, and the selector
  * lives in fl_prepare() instead. Re-preparing costs a 1024-byte SRAM copy. */
 #define HCNV_PAY_WRITER  0u
@@ -337,12 +337,12 @@ void far hc_nvm_stage_payload_end(void);
    critical path of a Burn. */
 #define HCNV_RECLAIM_LOW      TGT_FLASH_CELL_PAGES
 
-/* ================================ V50: MASK xxIE, NEVER TOUCH xxIR =========
+/* ================================ 2026-09-12: MASK xxIE, NEVER TOUCH xxIR =========
  *
- * V48 and V49 saved each interrupt-control register, wrote the WHOLE register
+ * 2026-09-06 and 2026-09-11 saved each interrupt-control register, wrote the WHOLE register
  * to 0, and restored the WHOLE saved word afterwards.  On 2026-09-11 that was
  * physically proven to DESTROY every request that became pending inside the
- * writer window: the V49 record has lost_or = 3 (CC7 | T8), the tick stopped
+ * writer window: the 2026-09-11 record has lost_or = 3 (CC7 | T8), the tick stopped
  * permanently because hc_tick_isr() reloads T8 in software, and 25.80 ms of
  * S5500 silence later the CPU took an external NMI.
  *
@@ -357,7 +357,7 @@ void far hc_nvm_stage_payload_end(void);
  *
  * xxIC layout, confirmed three ways: the UM register diagram (bit 7 xxIR,
  * bit 6 xxIE, bits 5..2 ILVL, bits 1..0 GLVL), this project's own
- * hardware-proven HC_IC(ilvl,glvl) = 0x40 | (ilvl<<2) | glvl, and the V49
+ * hardware-proven HC_IC(ilvl,glvl) = 0x40 | (ilvl<<2) | glvl, and the 2026-09-11
  * physical record (save_cc7ic 0x72 = IE | ILVL 12 | GLVL 2).
  *
  * THE FIX IS THEREFORE: touch ONLY xxIE.
@@ -563,7 +563,7 @@ void far hc_nvm_stage_payload_end(void);
 /* ------------------------------------------- HOW MUCH WORK, AND FOR HOW LONG
  *
  * TWO SEPARATE BOUNDS, because they protect two different things, and the
- * first version of the V40 commit conflated them into one chunk per pass.
+ * first version of the 2026-09-06 commit conflated them into one chunk per pass.
  *
  * HCNV_PROG_CHUNK bounds THE INTERRUPT-OFF WINDOW. fl_enter() clears IEN
  * around the RAM writer because the AM29F800BB is single-bank: while a word is
@@ -608,7 +608,7 @@ void far hc_nvm_stage_payload_end(void);
 
 /* ----------------------------------------- HOW LONG ONE WORD MAY BE POLLED
  *
- * V40 SPUN 60000 TIMES, WHICH IS NOT A BOUND - it is about 30 ms of the main
+ * 2026-09-06 SPUN 60000 TIMES, WHICH IS NOT A BOUND - it is about 30 ms of the main
  * CPU with IEN clear, ten times the supervision raster and 83 times the
  * datasheet's worst word. The note above claims the interrupt-off window is
  * bounded by HCNV_PROG_CHUNK at 2.88 ms; with a 60000-iteration poll THAT
@@ -617,7 +617,7 @@ void far hc_nvm_stage_payload_end(void);
  *
  * The bound is now a TIME, read from T7, and it comes from the device:
  * tWHWH1 is 11 us typical and 500 us maximum in the final AM29F800B data
- * sheet, so 1 ms is twice the worst word the part is allowed to take.  V48's
+ * sheet, so 1 ms is twice the worst word the part is allowed to take.  2026-09-06's
  * independently admitted one-word window protects this complete timeout path
  * with TGT_LIVE_WORD_GUARD_US; the timeout is intentionally longer than the
  * device limit so a marginal part fails visibly and returns to read-array.
@@ -630,34 +630,34 @@ void far hc_nvm_stage_payload_end(void);
 #define HCNV_STAGE_WIN_TICKS  US_TO_TICKS(HCNV_STAGE_WIN_US)
 #endif
 
-/* ==================================== V42: WHAT V41 GOT WRONG, AND IT WAS
+/* ==================================== 2026-09-06: WHAT 2026-09-06 GOT WRONG, AND IT WAS
  *                                      NOT THE BUS SEQUENCE
  *
- * V41 was flashed and its first Burn failed exactly as V40's had - "a word
+ * 2026-09-06 was flashed and its first Burn failed exactly as 2026-09-06's had - "a word
  * would not program" - consuming cells 0 and 1 at words 477 and 864. So the
- * fifth-write-cycle explanation was at best incomplete, and the V41 bootmode
+ * fifth-write-cycle explanation was at best incomplete, and the 2026-09-06 bootmode
  * readback closes several doors that were open before it:
  *
  *   - the failing word is STILL completely erased, no word is skipped, no word
  *     is partially programmed, and NOTHING outside a cell body changed. The
  *     address was right, the cursor was right, and no program pulse was
  *     applied ANYWHERE in the device. The command sequence was not accepted;
- *   - V40 polled such a word for about 35 ms - 60000 iterations, a hundred
+ *   - 2026-09-06 polled such a word for about 35 ms - 60000 iterations, a hundred
  *     times the datasheet's worst word - before giving up. The part was not
  *     slow. It was not listening;
  *   - and the writer that fails is BUS-IDENTICAL to the writer that works.
- *     V39 programmed 4120 words on this ECU without one failure, issuing the
+ *     2026-09-06 programmed 4120 words on this ECU without one failure, issuing the
  *     same four write cycles and using a WEAKER single-read poll.
  *
- * What is left is the ENVIRONMENT. V39 programmed a whole record in one
+ * What is left is the ENVIRONMENT. 2026-09-06 programmed a whole record in one
  * uninterrupted RAM call at boot, before IEN had ever been set, and ended in
- * SRST. V40 and V41 program eight words at a time, 258 times, with the main
+ * SRST. 2026-09-06 and 2026-09-06 program eight words at a time, 258 times, with the main
  * loop, the supervision raster, the K-line and the ADC running in between.
  * That is the only difference the evidence leaves standing, and no bootmode
  * dump can say WHICH transient consequence of it refuses a command sequence
  * about once in eight hundred words.
  *
- * SO V42 STOPS TRYING TO OUTGUESS IT AND DOES THE TWO THINGS THAT ARE RIGHT
+ * SO 2026-09-06 STOPS TRYING TO OUTGUESS IT AND DOES THE TWO THINGS THAT ARE RIGHT
  * WHATEVER THE ANSWER TURNS OUT TO BE.
  *
  * 1. IT RE-ISSUES THE COMMAND SEQUENCE ONLY AFTER PROVING THAT IT IS LEGAL.
@@ -697,7 +697,7 @@ void far hc_nvm_stage_payload_end(void);
  * BEFORE IT RETURNS INTO FLASH AT ALL.
  *
  * The failure path issues FL_RESET. A write to an AM29F800B that has not
- * released is IGNORED - that is this project's own physically established V40
+ * released is IGNORED - that is this project's own physically established 2026-09-06
  * root cause, written down in the project rules - so issuing the command proves
  * nothing, and the instruction immediately after the RETS is fetched out of
  * the very device the command was meant to quieten. 2000 us is about 5.5x the
@@ -727,19 +727,10 @@ void far hc_nvm_stage_payload_end(void);
 
 /* =========================================================== CRC16-CCITT ==
  *
- * NIBBLE-WISE, and that is not decoration. A burn stages 4096 bytes and
- * CRC-checks them inside the TunerStudio command handler, and the bitwise form
- * costs ~32768 iterations there - measurable against the 10 ms supervision
- * raster this board runs to. Two lookups a byte costs a fraction of that.
- *
- * The table is `const`, so it lives in flash. That is fine HERE: nothing in
- * this function ever runs while the device is busy. The programmer below
- * computes no CRC at all, for exactly that reason.
+ * BYTE-WISE WITHOUT A TABLE (2026-11-30; nibble table before, bitwise before
+ * that). Nothing here ever runs while the device is busy; the programmer
+ * below computes no CRC at all, for exactly that reason.
  */
-static const unsigned int crc_tab[16] = {
-    0x0000u, 0x1021u, 0x2042u, 0x3063u, 0x4084u, 0x50A5u, 0x60C6u, 0x70E7u,
-    0x8108u, 0x9129u, 0xA14Au, 0xB16Bu, 0xC18Cu, 0xD1ADu, 0xE1CEu, 0xF1EFu
-};
 
 #ifndef HCNV_RT_ONLY
 #define HCNV_RT_ONLY 0
@@ -747,19 +738,28 @@ static const unsigned int crc_tab[16] = {
 void far hc_nvm_eraser(void);
 void far hc_nvm_eraser_end(void);
 #if !HCNV_RT_ONLY
+/* 2026-11-30: TABLE-FREE BYTE STEP, the same CRC16-CCITT result as the
+   nibble-table form for every state and byte (checked exhaustively on the
+   host). Shifts and XORs only: no table reads, no huge pointer arithmetic.
+   The record CRC at boot was ~45 % of the DC's boot time with the nibble
+   table (car key-on delay). A macro, so crc_span()'s loop has no call in it
+   and keeps the huge pointer in registers (see below). */
+#define CRC_STEP(crc, b) do { \
+    unsigned int x_ = (unsigned int)(((crc) >> 8) ^ (b)) & 0xFFu; \
+    x_ ^= (unsigned int)(x_ >> 4); \
+    (crc) = (unsigned int)(((crc) << 8) ^ (x_ << 12) ^ (x_ << 5) ^ x_); \
+} while (0)
+
 static unsigned int crc_step(unsigned int crc, unsigned char b)
 {
-    crc = (unsigned int)((crc << 4)
-                         ^ crc_tab[((crc >> 12) ^ (b >> 4)) & 0x0Fu]);
-    crc = (unsigned int)((crc << 4)
-                         ^ crc_tab[((crc >> 12) ^ (b & 0x0Fu)) & 0x0Fu]);
+    CRC_STEP(crc, b);
     return crc;
 }
 
 /* ONE PASS OVER UP TO 4096 BYTES, AND IT NOW YIELDS.
  *
- * Until V40 every caller of this ran at boot, before IEN, where a long loop
- * costs nothing because there is no raster to starve yet. V40's commit
+ * Until 2026-09-06 every caller of this ran at boot, before IEN, where a long loop
+ * costs nothing because there is no raster to starve yet. 2026-09-06's commit
  * finishes LIVE: the pass that reads the DONE marker back runs cell_scan()
  * over the record's header AND its 4096-byte payload, and the nvm_scan() that
  * follows it re-reads all sixteen cells. Measured without this, one such pass
@@ -782,7 +782,7 @@ static unsigned int crc_step(unsigned int crc, unsigned char b)
  * A CALL anywhere inside the walking loop makes Keil spill the huge pointer -
  * R8/R9 are argument registers, so they cannot survive one - and reload both
  * halves of it on every byte. Keeping the yield in the OUTER function leaves
- * the inner one exactly the shape it had before V40.
+ * the inner one exactly the shape it had before 2026-09-06.
  *
  * The chunk bound is a local, so this costs no state - and this module owns no
  * near RAM by design (see the note at the top of the file). At boot
@@ -793,7 +793,7 @@ static unsigned int crc_span(unsigned int crc, unsigned char huge *p,
     unsigned int i;
 
     for (i = 0u; i < n; i++) {
-        crc = crc_step(crc, p[i]);
+        CRC_STEP(crc, p[i]);
     }
     return crc;
 }
@@ -1214,7 +1214,7 @@ static unsigned char cell_blank(unsigned int which)
     /* Chunked exactly like crc_block() above, and split for the same measured
        reason: span_blank() contains no call, so Keil keeps the huge pointer in
        R8/R9 and closes the loop with CMPI1 - the six-instruction form the
-       V39 build had. Writing the yield INTO this walk cost four extra
+       2026-09-06 build had. Writing the yield INTO this walk cost four extra
        instructions on each of the 131008 bytes nvm_scan() reads at boot, a
        measured million instructions and about 100 ms of cold start.
 
@@ -1236,9 +1236,9 @@ static unsigned char cell_blank(unsigned int which)
  *
  * WHY THE CHEAP TEST IS ENOUGH HERE, and where the real one lives.
  *
- * Up to V52 the scan called cell_blank() on every cell - 16 x 8188 bytes of
+ * Up to 2026-09-12 the scan called cell_blank() on every cell - 16 x 8188 bytes of
  * huge reads at every boot, already about 1.19 M instructions and the reason
- * me711_ts_gap_proof's warmup had to be raised to 3.5 M. V53 has EIGHTY cells.
+ * me711_ts_gap_proof's warmup had to be raised to 3.5 M. 2026-09-13 has EIGHTY cells.
  * The same scan would read 655040 bytes, roughly 6 M instructions, and put
  * about six tenths of a second into cold start for information that is only
  * ever acted on for ONE cell.
@@ -1299,17 +1299,17 @@ static unsigned char cell_header_gen(unsigned int which, unsigned long *gen)
  * from entering hc_nvm_boot() to leaving it, executed in c167sim:
  *
  *              0 records   1 record   2 records   4 records
- *     V52       475 ms      577 ms      612 ms      682 ms
- *     V53 first   3.3 ms    135 ms      199 ms      329 ms
+ *     2026-09-12       475 ms      577 ms      612 ms      682 ms
+ *     2026-09-13 first   3.3 ms    135 ms      199 ms      329 ms
  *
- * The V52 column is the explanation for a bench observation nobody had
+ * The 2026-09-12 column is the explanation for a bench observation nobody had
  * accounted for: on 2026-09-12 the SECOND KL30 cycle produced TWO boots and
  * ended on warm-reset signature 0x001C. It had two committed records where the
  * first cycle had one, and 612 ms of silence before the supervision link comes
  * up is inside the window in which the monitoring module resets a quiet CPU.
  * The store scan WAS the second boot.
  *
- * V53's cheap blank probe fixed most of that - and then the eighty-cell store
+ * 2026-09-13's cheap blank probe fixed most of that - and then the eighty-cell store
  * put it straight back at scale. Every NON-blank cell still cost a full
  * 4120-byte double CRC, about 80 ms each, so a store with seventy records
  * would have spent SECONDS in hc_nvm_boot() and reset itself every time.
@@ -1425,8 +1425,13 @@ static void nvm_scan(void)
         bounded = 1u;
     }
 
-    if (NVW[W_CELL] == CELL_NONE && scan_why == HCNV_ERR_STAGE) {
-        /* "there is nothing here" is not an error on a virgin store. */
+    if (scan_why == HCNV_ERR_STAGE && (NVW[W_CELL] == CELL_NONE || !bounded)) {
+        /* "there is nothing here" is not an error on a virgin store - and a
+           half-written cell found by pass 1 is only a consumed cell when pass
+           2 loaded the newest record without rejecting one (an update or a
+           Burn cut short failed loudly at the time; W_REJECT still names its
+           sector). Until 2026-11-29 it lit PERSISTENCE ERROR on every boot
+           until that sector was reclaimed. */
         scan_why = HCNV_ERR_NONE;
     }
     NVW[W_NONVOL] = (unsigned char)(NVW[W_SLOT] != (unsigned char)HCNV_SLOT_NONE);
@@ -1464,7 +1469,7 @@ static unsigned int active_index(void)
  * FOUR WRITE CYCLES PER WORD. THE FIFTH ONE COST A BENCH BURN.
  * ===========================================================================
  *
- * V40's first Burn on the real ECU failed with "a word would not program",
+ * 2026-09-06's first Burn on the real ECU failed with "a word would not program",
  * five times, and the 1 MiB bootmode readback
  * (failedReadback/V40_FIRST_RESETLESS_BURN_FAIL.bin) says exactly what
  * happened: cells 0..4 each hold a PERFECT PREFIX of the record - 686, 792,
@@ -1480,23 +1485,23 @@ static unsigned int active_index(void)
  * outputs settle across successive read cycles - and an AM29F800BB that is
  * still busy IGNORES EVERY COMMAND WRITTEN TO IT.
  *
- * Now compare the generated code. V39's writer, which programmed 4120 words
- * on THIS ECU without one failure, and V40's are the same instructions except
+ * Now compare the generated code. 2026-09-06's writer, which programmed 4120 words
+ * on THIS ECU without one failure, and 2026-09-06's are the same instructions except
  * for three:
  *
  *     0A86  E6F6F000   MOV   R6,#0F0H
  *     0A8A  DC0F       EXTS  R15,#01H
  *     0A8C  B86E       MOV   [R14],R6      <- a FIFTH write cycle, per word
  *
- * The AMD program sequence is FOUR write cycles. V40 issued five, and it
+ * The AMD program sequence is FOUR write cycles. 2026-09-06 issued five, and it
  * issued the extra one three instructions after the poll matched - the
  * earliest possible moment, deep inside the window where the part may not yet
  * have released. Swallowed by a busy device, the F0 is harmless; the AA/55/A0
  * that follow it are swallowed too, and THAT is the word that stays 0xFFFF.
- * V39 escaped it because its second look at the word was a READ, and a read
+ * 2026-09-06 escaped it because its second look at the word was a READ, and a read
  * disturbs nothing.
  *
- * So V41:
+ * So 2026-09-06:
  *
  *   - the success path issues EXACTLY the four AMD write cycles per word and
  *     nothing else, which makes it bus-identical to the writer that is
@@ -1513,7 +1518,7 @@ static unsigned int active_index(void)
  *
  * tools/me711_flash_bus_proof.py counts the write cycles the LINKED IMAGE
  * actually issues per programmed word, against a modelled AM29F800BB that
- * ignores commands while busy. It fails against the frozen V40 binary.
+ * ignores commands while busy. It fails against the frozen 2026-09-06 binary.
  *
  * THE ON-CHIP WATCHDOG IS SERVICED THROUGHOUT. A sector erase takes about a
  * second and the C167's own watchdog period is milliseconds, so without a
@@ -1587,10 +1592,10 @@ void far hc_nvm_payload(void)
      * a whole main-loop pass, so the only way they disagree is that something
      * between chunks disturbed it. That is worth knowing, and worth resetting.
      *
-     * A read costs the device nothing. This is why it is here and why V40's
+     * A read costs the device nothing. This is why it is here and why 2026-09-06's
      * post-poll WRITE was not. */
     /* THE CELL BASE, COMPUTED ONCE. It was worked out twice - here and again
-       inside the word loop - and with V53's ten-sector CELL_ADDR that second
+       inside the word loop - and with 2026-09-13's ten-sector CELL_ADDR that second
        copy pushed the linked writer to 1052 bytes. It changes no bus cycle:
        the same address is formed, just not twice. */
     cellp = FLW(CELL_ADDR(cb[CB_CELL]));
@@ -1623,7 +1628,7 @@ void far hc_nvm_payload(void)
         *p = v;
 
         /* TWO AGREEING READS. A single matching read is not proof that the
-           embedded algorithm has released the device, and V40 acted on one.
+           embedded algorithm has released the device, and 2026-09-06 acted on one.
            DQ5 is consulted ONLY while DQ7 still disagrees with the datum -
            that is the datasheet's own ordering, and it matters because bit 5
            of ordinary array data is data. */
@@ -1720,7 +1725,7 @@ reset_and_return:
      * with status, until it is given a reset command. The old code issued
      * FL_RESET and returned on the spot. Under me711_flash_bus_proof's DQ5
      * injection the bus log shows that reset written at step 16098685 into a
-     * device busy until 16098758 - swallowed, exactly as V40's program commands
+     * device busy until 16098758 - swallowed, exactly as 2026-09-06's program commands
      * were - and the CPU then took FORTY instruction fetches out of a part that
      * was answering with status, executed them, wandered into segment 1 and
      * died on an illegal opcode. The Burn did not fail; it never came back, and
@@ -1950,10 +1955,10 @@ void far hc_nvm_eraser_end(void)
 /* --------------------------------------------------------- the relocation -- */
 /* WHICH payload goes into the one relocation slot. Re-preparing is a
    1024-byte SRAM copy and it is the price of leaving fl_enter() - the
-   IR-preserving window that V50 bought and V52 proved on the bench - byte for
+   IR-preserving window that 2026-09-12 bought and 2026-09-12 proved on the bench - byte for
    byte as it is. A second CALLS site would have meant a second copy of the
-   save/mask/restore discipline, and that discipline is exactly what V48 and
-   V49 got wrong. */
+   save/mask/restore discipline, and that discipline is exactly what 2026-09-06 and
+   2026-09-11 got wrong. */
 static void fl_prepare_sel(unsigned char which)
 {
     unsigned char huge *dst = SRAMB(NVM_RT);
@@ -2034,7 +2039,7 @@ static void fl_prepare_sel(unsigned char which)
 
 }
 
-/* V47's admission is deliberately separate from the SRAM writer.  The writer
+/* 2026-09-06's admission is deliberately separate from the SRAM writer.  The writer
    does one AM29 word and knows no scheduler, ASIC or interrupt policy; all
    potentially-flash-backed vector producers are dealt with BEFORE IEN returns
    high.  An in-flight PEC transfer is permitted only when both terminal
@@ -2080,7 +2085,8 @@ static unsigned char live_admit(unsigned int now_ms, unsigned int rpm,
              (unsigned int)(TGT_LIVE_BURN_DEADLINE_MS - elapsed));
 
     if (outputs_busy != 0u || page_stable == 0u || IEN == 0
-        || !hc_deadline_flash_admit((unsigned int)((TGT_LIVE_WORD_GUARD_US*5u+3u)/4u))) {
+        || !hc_deadline_flash_admit((unsigned int)((TGT_LIVE_WORD_GUARD_US*5u+3u)/4u))
+        || !HC_MON_FLASH_ADMIT()) {
         lb[L_ADMISSION] = (unsigned char)HCNV_ADMIT_ENGINE;
         lb[L_PAUSE] = 1u;
         goto reject;
@@ -2130,7 +2136,7 @@ static unsigned char live_admit(unsigned int now_ms, unsigned int rpm,
        tick starts them since 2026-10-13).  An active PEC transfer
        may continue stealing its hardware cycles, but neither PEC terminal
        vector may become pending inside the flash-busy interval. */
-    /* V51.  THE FLASH BUS AND THE SSC DO NOT SHARE ANYTHING, so the exclusion
+    /* 2026-09-12.  THE FLASH BUS AND THE SSC DO NOT SHARE ANYTHING, so the exclusion
        here is not about the AM29 at all.
      *
      * The writer's real requirement is that nothing FETCHES from the flash
@@ -2152,19 +2158,19 @@ static unsigned char live_admit(unsigned int now_ms, unsigned int rpm,
      * hc_nvm_word_owned().  So the whole hazard is "a frame is ALREADY on the
      * wire", and hc_asic_frame_in_flight() is exactly that question.
      *
-     * WHAT THIS REPLACES, AND WHY IT HAD TO GO.  V47..V50 rejected on
+     * WHAT THIS REPLACES, AND WHY IT HAD TO GO.  2026-09-06..2026-09-12 rejected on
      * (SSCEN && (SSCCON & 0x0F00)) - the error status flags.  Those flags are
      * HISTORY, not a hazard: SSCAREN is 0, the SSC keeps running with them set
-     * (V50's raster advanced asicRunOk 1618 -> 9377 with SSCPE|SSCRE latched),
+     * (2026-09-12's raster advanced asicRunOk 1618 -> 9377 with SSCPE|SSCRE latched),
      * and they say nothing about whether a frame is on the wire now.  Worse,
      * the rule was SELF-POISONING.  The manual is explicit that the flags
      * "are not reset automatically upon entry into the error interrupt service
      * routine, but must be cleared by software"; SSCEIC is left at SSCEIE = 0
-     * so hc_ssc_err_isr() never runs (V50 measured SSCEIC = 0x0080, request
+     * so hc_ssc_err_isr() never runs (2026-09-12 measured SSCEIC = 0x0080, request
      * pending and enable clear); and a write with SSCEN low targets the
      * control bits, not the flags.  Nothing clears them.  So the FIRST window
      * that straddled a frame set SSCRE and denied every window after it:
-     * V50 programmed all 36 of its words inside 79 ms and was refused 4993
+     * 2026-09-12 programmed all 36 of its words inside 79 ms and was refused 4993
      * times over the next 3.9 s, then died on the deadline. */
     /* CLAIM FIRST (2026-10-13): the S5500 exchange is started by the 1 ms
        tick now, so a frame could launch between the in-flight test below
@@ -2241,8 +2247,17 @@ static void fl_enter(void)
 #endif
     unsigned int cc7, cc8, cc9, cc15, cc16, cc25, t8, s0r, s0e, ssct, sscr, ssce;
     unsigned int cc26, s0tb, cc27, cc28;
+#if defined(TGT_DBW_SLOT)
+    unsigned int cc29;
+#endif
+#if defined(TGT_TACHO_CMP)
+    unsigned int cc13;
+#endif
 #if TGT_VSS_CC14_PIN
     unsigned int cc14;                  /* the speed capture (2026-11-04) */
+#endif
+#ifdef TGT_MON_PORT_BIT
+    unsigned int cc5;                   /* the monitor answer edge (DC)  */
 #endif
     unsigned int pending_before;
     unsigned int pending_after;
@@ -2262,8 +2277,17 @@ static void fl_enter(void)
     cc16 = CC16IC; cc25 = CC25IC;
     cc26 = TGT_PLAN_IC; s0tb = S0TBIC; cc27 = TGT_ASICX_IC;
     cc28 = TGT_SLOWTICK_IC;
+#if defined(TGT_DBW_SLOT)
+    cc29 = TGT_DBWSLOT_IC;
+#endif
+#if defined(TGT_TACHO_CMP)
+    cc13 = CC30IC;
+#endif
 #if TGT_VSS_CC14_PIN
     cc14 = CC14IC;
+#endif
+#ifdef TGT_MON_PORT_BIT
+    cc5 = CC5IC;
 #endif
     s0r = S0RIC; s0e = S0EIC;
     ssct = SSCTIC; sscr = SSCRIC; ssce = SSCEIC;
@@ -2289,7 +2313,7 @@ static void fl_enter(void)
     HCNV_IE_OFF(CC7IC); HCNV_IE_OFF(CC8IC); HCNV_IE_OFF(CC9IC);
     HCNV_IE_OFF(CC15IC); HCNV_IE_OFF(T8IC);
     /* CC25 runs clock checkpoints even with no queued actuator events.
-       Both V102 handlers are flash-backed: preserve their requests while
+       Both 2026-10-04 handlers are flash-backed: preserve their requests while
        preventing a vector fetch during the RAM programmer's busy window.
        Admission already excludes actuator deadlines inside the guard. */
     HCNV_IE_OFF(CC16IC); HCNV_IE_OFF(CC25IC);
@@ -2299,9 +2323,22 @@ static void fl_enter(void)
     /* the S5500 exchange level (CC27, requested by the tick, 2026-10-13)
        and the tick's body (CC28, requested by T8, 2026-10-28) */
     HCNV_IE_OFF(TGT_ASICX_IC); HCNV_IE_OFF(TGT_SLOWTICK_IC);
+#if defined(TGT_DBW_SLOT)
+    /* the throttle slot (CC29, requested by the tick, 2026-11-28) */
+    HCNV_IE_OFF(TGT_DBWSLOT_IC);
+#endif
+#if defined(TGT_TACHO_CMP)
+    /* the tacho edge (CC30, hc_tacho_isr, 2026-11-28) */
+    HCNV_IE_OFF(CC30IC);
+#endif
 #if TGT_VSS_CC14_PIN
     /* the vehicle-speed capture (hctrig_me711.c hc_cc14_isr) */
     HCNV_IE_OFF(CC14IC);
+#endif
+#ifdef TGT_MON_PORT_BIT
+    /* the monitor answer's edge repair (hcasicstart_dc.inc hc_mon_isr):
+       the hardware toggles the edge inside the window, the repair waits */
+    HCNV_IE_OFF(CC5IC);
 #endif
     /* ASC0 receive/error requests enter the flash-backed first-level vector
        path even where the Bosch boot block owns their final handler. */
@@ -2339,8 +2376,8 @@ static void fl_enter(void)
     IEN = 1;
 #endif
     t0 = (unsigned int)T7;
-    /* V47's opaque inline CALLS hid the separately compiled writer's register
-       use from Keil.  In the final V47 image, fl_enter kept lb in R12:R13,
+    /* 2026-09-06's opaque inline CALLS hid the separately compiled writer's register
+       use from Keil.  In the final 2026-09-06 image, fl_enter kept lb in R12:R13,
        t0 in R1 and SSCEIC in R3, while the writer returned with R12=CB_POS
        and also clobbered R1/R3.  Preserve all exposed general registers here;
        R0 is the stack pointer and the writer itself preserves R13-R15. */
@@ -2380,9 +2417,9 @@ static void fl_enter(void)
     if (elapsed > be16(lb, L_MAX_WR_US)) {
         set_be16(lb, L_MAX_WR_US, elapsed);
     }
-    /* V50 restore: set ONLY xxIE, and only where it was set at save time.
+    /* 2026-09-12 restore: set ONLY xxIE, and only where it was set at save time.
        Blindly ORing HCNV_IE_BIT would ENABLE a source the caller had found
-       disabled - save_ssctic was 0xB8 and save_sscric 0x3C on the V49 event,
+       disabled - save_ssctic was 0xB8 and save_sscric 0x3C on the 2026-09-11 event,
        both with IE already 0. */
     HCNV_IE_BACK(CC7IC,  cc7);
     HCNV_IE_BACK(CC8IC,  cc8);
@@ -2395,8 +2432,17 @@ static void fl_enter(void)
     HCNV_IE_BACK(S0TBIC, s0tb);
     HCNV_IE_BACK(T8IC,   t8);
     HCNV_IE_BACK(TGT_SLOWTICK_IC, cc28);
+#if defined(TGT_DBW_SLOT)
+    HCNV_IE_BACK(TGT_DBWSLOT_IC, cc29);
+#endif
+#if defined(TGT_TACHO_CMP)
+    HCNV_IE_BACK(CC30IC, cc13);
+#endif
 #if TGT_VSS_CC14_PIN
     HCNV_IE_BACK(CC14IC, cc14);
+#endif
+#ifdef TGT_MON_PORT_BIT
+    HCNV_IE_BACK(CC5IC, cc5);
 #endif
     HCNV_IE_BACK(S0RIC,  s0r);
     HCNV_IE_BACK(S0EIC,  s0e);
@@ -2701,12 +2747,12 @@ static unsigned int retry_target(void)
      * index. Four of six sites are right and two are wrong, in one function.
      * Read the listing; do not reason about it.
      *
-     * WHY IT NEVER SHOWED UP BEFORE, and why it is NOT a V53 defect: this
+     * WHY IT NEVER SHOWED UP BEFORE, and why it is NOT a 2026-09-13 defect: this
      * function only runs when a word fails to program, and on this ECU no word
      * ever has - 88 physical Burns, nvmRetries 0, nvmProgFlags 0, every word
-     * taken first time. V52 carried the identical miscompile; its two-sector
+     * taken first time. 2026-09-12 carried the identical miscompile; its two-sector
      * CELL_ADDR clamped ANY index to CFG_A or CFG_B, so the garbage produced a
-     * MAPPED address, it read the wrong word, and the burn limped on. V53's
+     * MAPPED address, it read the wrong word, and the burn limped on. 2026-09-13's
      * ten-sector CELL_SEG turns 0xFF into segment 0xA5, which is not mapped at
      * all - so the same latent bug finally became visible, as a hang.
      *
@@ -2762,7 +2808,7 @@ static void nvm_fail(unsigned int why)
     /* A FAILED BURN IS NOT AN UNRECOGNISED COMMAND, AND SAYING SO COST THE
      * TUNERSTUDIO SESSION.
      *
-     * This answered TS_BAD_CMD from V40 until V59. 0x83 is
+     * This answered TS_BAD_CMD from 2026-09-06 until 2026-09-15. 0x83 is
      * TS_RESPONSE_UNRECOGNIZED_COMMAND, and TunerStudio 3.3.01 said what it
      * thought of that in its own log: `Controller Reported a Unrecognized
      * Command!`, `call failed protocol validation`, `Going offline before all
@@ -2782,7 +2828,7 @@ static void nvm_fail(unsigned int why)
      * hc_val_first_bad_offset name the setting that has to change. The old
      * record still stands, which is the whole point of the append-only store.
      *
-     * MEASURED ON THIS ECU, 2026-09-16, V59, with the page left in exactly the
+     * MEASURED ON THIS ECU, 2026-09-16, 2026-09-15, with the page left in exactly the
      * state 12I's A/B/A table describes - syncMode = 1 with pinCrank
      * unassigned. Four Burns, four `00 01 83 A6 B3 3D 17` replies at 22-58 ms,
      * and rstBootCount never moved: no reset, no lost byte, no parser residue.
@@ -2841,11 +2887,11 @@ static void nvm_commit(unsigned int now_ms, unsigned int rpm,
         /* THE ENTRY PASS, AND EVERYTHING EXPENSIVE HAPPENS ONLY HERE.
          *
          * stage_valid() walks the whole 4096-byte payload and cell_blank()
-         * walks the whole 8188-byte cell body. The first version of the V40
+         * walks the whole 8188-byte cell body. The first version of the 2026-09-06
          * live commit ran BOTH on every programming chunk, and the service-gap
          * proof measured the result exactly: 322991 instructions = 32.3 ms of
          * hardware time in ONE main-loop pass, against a 10 ms raster, times
-         * the ~129 passes a record takes. That is the V35 defect one level up
+         * the ~129 passes a record takes. That is the 2026-09-02 defect one level up
          * - the long work had moved out of the command handler and into a loop
          * that runs it again for every 16 words.
          *
@@ -2868,7 +2914,7 @@ static void nvm_commit(unsigned int now_ms, unsigned int rpm,
                writing a record over a dirty cell could make a torn header look
                valid.
                
-               UP TO V52 THIS FAILED THE BURN, and with sixteen never-erased
+               UP TO 2026-09-12 THIS FAILED THE BURN, and with sixteen never-erased
                cells that was defensible. With a store that is reclaimed it is
                not: one damaged cell would refuse every Burn until a reflash.
                So step to the next candidate and let the next pass try it. The
@@ -2968,7 +3014,7 @@ static void nvm_commit(unsigned int now_ms, unsigned int rpm,
     /* ONE INDEPENDENTLY ADMITTED AM29 WORD PER WINDOW, AND AS MANY WINDOWS AS
      * HCNV_PASS_US ALLOWS.
      *
-     * V47 (138b6cc) made this exactly one word per MAIN-LOOP PASS and left
+     * 2026-09-06 (138b6cc) made this exactly one word per MAIN-LOOP PASS and left
      * the paragraph on HCNV_PASS_US standing above - the one that says, in
      * this file's own words, that one chunk per pass "made a Burn take about
      * 2.7 SECONDS end to end" and that "a TunerStudio that gives up before it
@@ -2976,7 +3022,7 @@ static void nvm_commit(unsigned int now_ms, unsigned int rpm,
      * The rationale stayed and the bound went with it.
      *
      * TWO THINGS WERE CONFLATED AND ONLY ONE OF THEM IS SAFETY.
-     *   - a fresh engine/ASIC/PEC admission before EVERY word is V48's rule
+     *   - a fresh engine/ASIC/PEC admission before EVERY word is 2026-09-06's rule
      *     and it is kept EXACTLY: the loop re-enters live_admit() at the top,
      *     so the crank horizon, TGT_LIVE_WORD_GUARD_US and the frame-phase
      *     test are evaluated again for every single word.
@@ -2986,13 +3032,13 @@ static void nvm_commit(unsigned int now_ms, unsigned int rpm,
      *     nothing in the writer needed.
      *
      * MEASURED ON THE ECU, 2026-09-16: 2.93 s stopped and 5.0 s at 199 rpm
-     * on V56, against a 6000 ms deadline and TunerStudio's 8000 ms
+     * on 2026-09-15, against a 6000 ms deadline and TunerStudio's 8000 ms
      * blockReadTimeout. The budget was being spent on the scheduler, not on
      * the flash.
      *
-     * WHAT BOUNDS IT NOW IS WHAT BOUNDED IT AT V40: HCNV_PASS_US, one quarter
+     * WHAT BOUNDS IT NOW IS WHAT BOUNDED IT AT 2026-09-06: HCNV_PASS_US, one quarter
      * of the S5500 raster, with hcts_target_yield() between words - which
-     * since V52 services the watchdog as well as the raster. Interrupts are
+     * since 2026-09-12 services the watchdog as well as the raster. Interrupts are
      * ON between words; fl_enter() restores the state it found. The retry
      * path still returns immediately, because that boundary IS a safety
      * property and is documented where it is taken. */
@@ -3105,7 +3151,7 @@ static void nvm_commit(unsigned int now_ms, unsigned int rpm,
             return;
         }
         /* Round again - and the next word takes its OWN fresh admission at
-           the top of this loop, which is the whole of V48's rule. */
+           the top of this loop, which is the whole of 2026-09-06's rule. */
     }
 }
 
@@ -3140,12 +3186,12 @@ static void nvm_select(void)
     /* No usable standby page - a cold ECU, or a corrupted one. THIS is the
        case the whole file exists for.
      *
-     * AND SINCE V40 IT ALSO RUNS LIVE, which is why the copy is now yielded.
+     * AND SINCE 2026-09-06 IT ALSO RUNS LIVE, which is why the copy is now yielded.
      * Until the Burn stopped resetting, every caller of this function was in
      * the boot path with no raster to starve. A live commit ends here, and
      * 4096 hc_cal_set_u8() calls is about 120000 instructions - measured by
      * me711_ts_gap_proof as a 12.09 ms hole in a 10 ms supervision raster,
-     * the single worst gap in the whole V40 transaction set. Chunked and
+     * the single worst gap in the whole 2026-09-06 transaction set. Chunked and
      * tick-gated like crc_block() above; at boot yield_armed is 0. */
     p = CELL_PTR(active_index()) + REC_PAYLOAD;
     for (i = 0; i < (unsigned int)HC_CFG_SIZE; i++) {
@@ -3175,7 +3221,7 @@ static void nvm_select(void)
  * byte-perfect page with a crank pin on a cavity that has no capture unit
  * passes every checksum in this file and describes an ECU that cannot run.
  *
- * V64 made that page visible - hc_cfg_mgr_init() validates the restored page
+ * 2026-09-16 made that page visible - hc_cfg_mgr_init() validates the restored page
  * and seeds the board default over it when it does not hold up - but the
  * floor it fell to was the COMPILED DEFAULT, skipping every older generation
  * the store was keeping for exactly this. A tuner who burns one bad page lost
@@ -3327,7 +3373,7 @@ void hc_nvm_lkg_walkback(void)
     }
     /* Falling out of here leaves ACTIVE holding the last thing tried.
        hc_cfg_mgr_init() validates once more and seeds the board default over
-       it if it still does not hold up, which is the floor V61 made runnable. */
+       it if it still does not hold up, which is the floor 2026-09-16 made runnable. */
 }
 
 /* ==================================================== the public entries === */
@@ -3351,7 +3397,7 @@ void hc_nvm_boot(void)
 
     /* Ownership is a transient runtime lock, never durable state.  If an
        external reset interrupts a word window, the retained VSTBY byte may
-       still say NVM.  V47 left that value set and permanently denied every
+       still say NVM.  2026-09-06 left that value set and permanently denied every
        post-reset ASIC launch.  Preserve the forensic fields, but recover the
        lock before the ASIC startup state machine can run. */
     live_init();
@@ -3360,7 +3406,7 @@ void hc_nvm_boot(void)
     cb_load();
     nvm_scan();
 
-    /* V47 never resumes a write during boot.  A previous fully committed
+    /* 2026-09-06 never resumes a write during boot.  A previous fully committed
        record is rediscovered by nvm_scan(); any incomplete retained intent is
        terminally failed and its partial cell remains consumed. */
     if (cb_state == (unsigned char)HCNV_ST_ARMED
@@ -3524,13 +3570,13 @@ static void stage_step(void)
         }
         cb_state = (unsigned char)HCNV_ST_PENDING;
         /* THE TARGET CELL IS CHOSEN HERE WHEN ONE IS FREE, AND DEFERRED WHEN
-           NONE IS. Up to V52 a full store failed the Burn right here; now a
+           NONE IS. Up to 2026-09-12 a full store failed the Burn right here; now a
            full store is a reason to RECLAIM, and a reclaim is far too much
            work for a command handler - er_victim() reads and CRC-checks every
            consumed cell in the store. So the request is simply left PENDING
            with no cell, and hc_nvm_service() picks one up once space exists.
 
-           NO LONG WORK IN A COMMAND HANDLER. EVER. That is the V35 rule, and
+           NO LONG WORK IN A COMMAND HANDLER. EVER. That is the 2026-09-02 rule, and
            this is exactly the shape of edit that broke it the first time. */
         cb_cell = (NVW[W_NEXT] == CELL_NONE) ? CELL_NONE : NVW[W_NEXT];
         cb_seal();
@@ -3566,7 +3612,7 @@ void hc_nvm_mark_dirty(void)
  * now enforced over ten sectors instead of two.
  *
  * AND THE FAILURE THAT USED TO BE UNSURVIVABLE IS NOW ORDINARY. An interrupted
- * erase leaves its sector indeterminate. Before V53 that meant the bootrom's
+ * erase leaves its sector indeterminate. Before 2026-09-13 that meant the bootrom's
  * page record stopped matching and the ECU would not start at all; the store
  * is outside that record now, so the next scan simply sees a sector that is
  * neither blank nor valid and erases it again. The recovery is derived from
@@ -3836,7 +3882,7 @@ void hc_nvm_service(unsigned int now_ms, unsigned int rpm,
          *
          * So the reclaim simply STOPS RESUMING. The device is already
          * suspended between slices; leaving it there costs nothing, and the
-         * sector is left partially erased - which V53 made an ORDINARY state.
+         * sector is left partially erased - which 2026-09-13 made an ORDINARY state.
          * The next scan sees a sector that is neither blank nor valid, it
          * sorts oldest in er_victim(), and it is erased again from the start.
          * A wasted erase is the whole price, and only when the two collide.

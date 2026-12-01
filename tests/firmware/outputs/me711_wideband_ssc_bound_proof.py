@@ -10,7 +10,7 @@ SSC and with a DEAD one (no byte ever completes), over the real serial path.
 WHY (HANDOFF_V97 E9). hcio711.c ssc_byte() polled SSCRIC for up to 2000
 passes per byte, two bytes per 25 ms CJ120 slot: an SSC that stopped
 completing cost ~6.4 ms of main loop per slot (the rig measured it before
-the byte was modelled). V97 bounds each byte by T7 (64 us, 8x the 8 us wire
+the byte was modelled). 2026-09-29 bounds each byte by T7 (64 us, 8x the 8 us wire
 time at SSCBR 0x13) and aborts the transfer after a timed-out first byte.
 
 THE CHECKS
@@ -61,7 +61,7 @@ def bound_sites(img: bytes) -> list[int]:
         46 Fn 50 00   CMP  Rn, #0x0050     (80 ticks = 64 us)
     Found once, in FCODE (hcio711 is far). SEARCHED IN THE MODULE'S OWN
     CODE SECTION, read from the linked map (2026-10-11): the fixed window
-    0x40000..0x60000 stopped containing it when FCODE grew into SA6 (V97;
+    0x40000..0x60000 stopped containing it when FCODE grew into SA6 (2026-09-29;
     hcio711 links at 0x838010), and --control could no longer run."""
     out = []
     mm = re.search(r"^([0-9A-F]{6})H\s+([0-9A-F]{6})H\s+[0-9A-F]{6}H\s+CODE"

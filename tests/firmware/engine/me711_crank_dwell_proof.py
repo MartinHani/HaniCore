@@ -4,7 +4,7 @@ me711_crank_dwell_proof.py - the "Cranking dwell" field reaches the coil.
 
     py tests\firmware\engine\me711_crank_dwell_proof.py
 
-THE DEFECT (V77). crankingDwellMsX100 is a page field at CFG_U_CRANK_DWELL_X100
+THE DEFECT (2026-09-25). crankingDwellMsX100 is a page field at CFG_U_CRANK_DWELL_X100
 (2642), seeded to 4.00 ms by hc_config_manager.c and shown to the tuner as
 "Cranking dwell". No linked module read it: eng_service() took dwell from the
 battery-voltage curve alone, whatever was typed there. rusEFI's semantics are
@@ -18,7 +18,7 @@ eng_service() in c167sim, with the page value set through hc_cal_set_u16():
   2. stopped, value 0                         -> the battery curve's value
   3. running (rpm 3000), value 450            -> the battery curve's value
 
-NEGATIVE CONTROL: the frozen V76 image fails check 1 (its dwell is the curve
+NEGATIVE CONTROL: the frozen 2026-09-25 image fails check 1 (its dwell is the curve
 whatever the field holds):
 
     set HANICORE_ME711_STEM=HaniCore_ME711_v76_ekp_polarity
@@ -69,7 +69,7 @@ def main() -> int:
     check("stopped counts as cranking", cr1 == 1, "eng_cranking=%d" % cr1)
     check("cranking with 4.50 ms configured dwells 4.50 ms", d1 == 450,
           "eng_dwell_x100=%d" % d1)
-    # V91 audit: this used to read `d1 != curve or curve == 450`, which a
+    # 2026-09-27 audit: this used to read `d1 != curve or curve == 450`, which a
     # LITERAL zero (curve == 0) also passed. Zero must give the SAME non-zero
     # dwell the running engine gets from the battery curve at this voltage.
     check("zero keeps the battery curve - a real dwell, not 0",

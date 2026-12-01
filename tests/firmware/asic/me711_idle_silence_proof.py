@@ -6,8 +6,8 @@ transmit removed.
 
     py tests\firmware\asic\me711_idle_silence_proof.py
 
-V22 removed hb_service() (the once-per-second "H\n" bench heartbeat) and this
-gate originally only checked the window AFTER the boot banner - which V22
+2026-08 removed hb_service() (the once-per-second "H\n" bench heartbeat) and this
+gate originally only checked the window AFTER the boot banner - which 2026-08
 still transmitted unsolicited. Real-hardware K-line tracing over a genuine
 KKL cable (no host-side echo cancellation) then showed the boot banner ITSELF
 - "HCRST B=...", "HC711 RELAYVxx CAL=...", "HCSTEP ST=...", and the
@@ -15,7 +15,7 @@ KKL cable (no host-side echo cancellation) then showed the boot banner ITSELF
 exactly what was competing with TunerStudio's F/Q detection and driving its
 ~4 s retry loop.
 
-V23 removes those calls (reset_report(), banner(), step_line(),
+2026-08 removes those calls (reset_report(), banner(), step_line(),
 hc_asicdump_print()) as well, so this gate now checks the FULL window: from
 the very first simulated instruction (reset) through several seconds of idle
 - zero bytes transmitted anywhere in that span unless a host request is
@@ -37,7 +37,7 @@ STEPS_PER_MS = 2500          # per tests/firmware/asic/me711_heartbeat_gap_proof
 IDLE_SECONDS = 5
 # BOOT_STEPS comes from tools/lib/me711_image.py, which is the one place a
 # fact about the image under test is written down. It was a local
-# 1 200 000 here, chosen before V39's append-only store made boot cost
+# 1 200 000 here, chosen before 2026-09-06's append-only store made boot cost
 # 2 482 756 steps - so this gate was interrogating an ECU that had not
 # finished booting, and reporting that as a firmware failure.
 BOOT_STEPS = PI.BOOT_STEPS
@@ -51,8 +51,8 @@ def main() -> int:
 
     # ---- the FULL window: reset through boot through several idle seconds,
     # ONE continuous run, no host request queued anywhere in it. This is the
-    # window V22's version of this gate did not cover - it only checked AFTER
-    # the boot banner, which V22 still transmitted unsolicited. ----
+    # window 2026-08's version of this gate did not cover - it only checked AFTER
+    # the boot banner, which 2026-08 still transmitted unsolicited. ----
     h = Harness(IMG, echo=True)
     total_steps = BOOT_STEPS + IDLE_SECONDS * 1000 * STEPS_PER_MS
     err = h.run(total_steps)

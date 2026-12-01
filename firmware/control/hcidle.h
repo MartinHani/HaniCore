@@ -1,5 +1,5 @@
 /*
- * hcidle.h - idle speed control through the electronic throttle (V97,
+ * hcidle.h - idle speed control through the electronic throttle (2026-09-29,
  * SFR-free, host-tested). The throttle IS the idle actuator on a DBW engine
  * (hcconfig.h, CAL_IDLE_*): this core turns rpm + coolant into a throttle
  * FLOOR; the DBW target becomes max(pedal demand, idle position).
@@ -68,7 +68,8 @@ typedef struct {
 #define HCIDLE_S_COAST    0x10u    /* above target + band: held trim        */
 #define HCIDLE_S_CLOSED   0x20u    /* closed loop running                   */
 #define HCIDLE_S_LIMIT    0x40u    /* trim at its authority limit           */
-#define HCIDLE_S_DASH     0x80u    /* dashpot after a release: held trim    */
+#define HCIDLE_S_DASH     0x80u    /* dashpot after a release: held trim;
+                                      with CLOSED: the catch below target   */
 
 typedef struct {
     long          integ1000;       /* I, 0.1 % x1000                        */
@@ -84,7 +85,7 @@ typedef struct {
 } hcidle_t;
 
 /*
- * IDLE IGNITION TIMING (V97, rusEFI useIdleTimingPidControl /
+ * IDLE IGNITION TIMING (2026-09-29, rusEFI useIdleTimingPidControl /
  * IdleController::getIdleTimingAdjustment): spark reacts within a cycle
  * where the throttle takes a manifold time constant, so while the throttle
  * floor is in CLOSED LOOP a proportional term adds advance below the target
@@ -112,7 +113,15 @@ void HCIDLE_FAR hcidle_reset(hcidle_t *d);
 /* one 20 ms step (ms = elapsed); returns the throttle floor, 0.1 % */
 unsigned int HCIDLE_FAR hcidle_step(hcidle_t *d, const hcidle_cfg_t *c,
                                    const hcidle_in_t *in, unsigned int ms);
-/* after hcidle_step(): closed = (state & HCIDLE_S_CLOSED); returns out_x10 */
+/* after hcidle_step(): closed = (state & HCIDLE_S_CLOSED) ? 1 : 0, or
+   HCIDLE_TIM_CATCH when the state is CLOSED | DASH (a falling engine under
+   the dashpot, 2026-11-27): full authority at once, no soft entry.
+   hcidle_closed_arg() makes that value from the state. */
+#define HCIDLE_TIM_CATCH  2u
+#define hcidle_closed_arg(st) \
+    ((unsigned char)(((st) & HCIDLE_S_CLOSED) == 0u ? 0u \
+                     : (((st) & HCIDLE_S_DASH) != 0u ? HCIDLE_TIM_CATCH : 1u)))
+/* returns out_x10 */
 int HCIDLE_FAR hcidle_timing_step(hcidle_timing_t HCIDLE_TMEM *t,
                                   const hcidle_tcfg_t *c, unsigned char closed,
                                   unsigned int rpm, unsigned int target_rpm,

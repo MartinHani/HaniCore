@@ -4,7 +4,7 @@ me711_awt_first_start_page_proof.py - APPLY, Grab, Burn and restart leave the
 AWT page the car needs, read back through the paths TunerStudio uses.
 
     py tests\firmware\config\me711_awt_first_start_page_proof.py            the current image
-    py tests\firmware\config\me711_awt_first_start_page_proof.py --control  + the V89 control
+    py tests\firmware\config\me711_awt_first_start_page_proof.py --control  + the 2026-09-26 control
 
 THE DEFECTS (first AWT vehicle test, 2026-09-26):
 
@@ -32,7 +32,7 @@ WHAT THIS RUNS, on the LINKED image in c167sim:
   6. EVERY value of the generated preset 3 compared in ACTIVE and DESIRED,
      the grabbed endpoints, and the first-start-critical list by name.
 
-NEGATIVE CONTROL: the frozen V89 image must fail (displacement after restart,
+NEGATIVE CONTROL: the frozen 2026-09-26 image must fail (displacement after restart,
 trigSource/fuelPumpMode, grabs not in DESIRED).
 
 NOT PHYSICALLY VERIFIED: the real flash store and TunerStudio are the bench
@@ -58,8 +58,8 @@ CHECKS = FAILS = 0
 CRITICAL = [
     ("cylinders", 2, 1, 4), ("strokes", 3, 1, 4),
     ("syTeeth", 20, 2, 60), ("syGap", 22, 1, 2),
-    ("trigSource", 72, 1, 1), ("syncMode", 2538, 1, 2),   # V97: cam 1 cycle
-    # V97: the PHYSICAL trigger angle - tooth #1 (the first tooth after the
+    ("trigSource", 72, 1, 1), ("syncMode", 2538, 1, 2),   # 2026-09-29: cam 1 cycle
+    # 2026-09-29: the PHYSICAL trigger angle - tooth #1 (the first tooth after the
     # gap) 78.0 deg BTDC, stored as the s16 -780 = 0xFCF4, carried whole
     # through APPLY, Burn and restart. (The car's own page keeps the -2.0 =
     # old 358.0 it ran on - the maintainer's design notes.)
@@ -72,9 +72,9 @@ CRITICAL = [
     ("loadSource", 1236, 1, 1), ("fuelPumpMode", 2680, 1, 1),
     ("pinFuelPump", 2591, 1, 65), ("pinCrank", 2548, 1, 82),
     ("pinClt", 2577, 1, 93), ("pinIat", 2578, 1, 26),
-    ("lambda1Source", 2630, 1, 1),     # V97: on-board CJ120, display/log only
+    ("lambda1Source", 2630, 1, 1),     # 2026-09-29: on-board CJ120, display/log only
     ("dbwEnable", 1240, 1, 0),
-    ("dbwMaxDutyX10", 2684, 2, 800),   # V97: Bosch DLRPIDMAX
+    ("dbwMaxDutyX10", 2684, 2, 800),   # 2026-09-29: Bosch DLRPIDMAX
     ("appCorrelation", 2621, 1, 1),
     ("tpsCorrelation", 2620, 1, 1),
 ]

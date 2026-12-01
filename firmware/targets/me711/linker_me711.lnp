@@ -89,14 +89,14 @@ TO "build\hani_me711.abs"
 ;                                         anchored here. Bosch already leaves
 ;                                         this sector OUT of the program-page
 ;                                         record - the hole between its two
-;                                         summing loops - and V53 uses that
+;                                         summing loops - and 2026-09-13 uses that
 ;                                         same idea for the store below.
 ;   file 0x020000-0x0201FF                HaniCore's INTERRUPT VECTOR TABLE.
 ;                                         Not linked here - Keil parks VECTAB
 ;                                         inside our own segment and the build
 ;                                         tool relocates it, exactly as the
 ;                                         ME7.5 target does.
-;   [2026-10-06] SA6 is FCODE since V97 (see the FCODE class below); only
+;   [2026-10-06] SA6 is FCODE since 2026-09-29 (see the FCODE class below); only
 ;   SA5 (0x020200-0x02FFFF) stays reserved for the loader.
 ;   file 0x020200-0x03FFFF   SA5..SA6     reserved for a resident recovery /
 ;                                         update loader.
@@ -104,7 +104,7 @@ TO "build\hani_me711.abs"
 ;                                         whole 64 KiB erase sector, so a
 ;                                         firmware update erases exactly one
 ;                                         sector and can touch nothing else.
-;                                         MOVED HERE FROM SA17 AT V53 - see
+;                                         MOVED HERE FROM SA17 AT 2026-09-13 - see
 ;                                         below.
 ;   file 0x050000-0x05FFFF   SA8          reserved for code growth, and it is
 ;                                         reserved rather than merely free:
@@ -115,7 +115,7 @@ TO "build\hani_me711.abs"
 ;                                         Eighty 8 KiB cells, ABOVE the
 ;                                         bootrom program-page record.
 ;
-; WHY THE CODE MOVED, V53, AND IT IS THE WHOLE POINT OF THE RELAYOUT.
+; WHY THE CODE MOVED, 2026-09-13, AND IT IS THE WHOLE POINT OF THE RELAYOUT.
 ;
 ; The bootrom's program-page record samples the first and last word of every
 ; 8 KiB page it covers, and the boot block REFUSES to enter HaniCore if the
@@ -168,7 +168,7 @@ VECTAB (0x840000)
 ; pointers, so until this carve-out existed the linker allocated ordinary
 ; variables straight on top of them.
 ;
-; WHAT THAT COST. In V29 hc_asic_state landed at 0xFCE2 = DSTP0. Every call to
+; WHAT THAT COST. In 2026-09-02 hc_asic_state landed at 0xFCE2 = DSTP0. Every call to
 ; asic_start_transfer() programs the PEC destination pointer, so every SSC
 ; block transfer overwrote the ASIC state machine's own state with the low
 ; byte of a buffer address - 0xF0B0 -> state 176, a value no case in the
@@ -176,10 +176,10 @@ VECTAB (0x840000)
 ; me711_boot_test lost six checks to it and the symptom pointed at the ASIC
 ; rather than at the linker.
 ;
-; IT IS OLDER THAN V29. V26, the only physically verified image, places
+; IT IS OLDER THAN 2026-09-02. 2026-09-01, the only physically verified image, places
 ; nothing here. V27A already placed sixteen variables here - engine ones -
 ; and passed its gates anyway, because corrupting eng_ti_us is invisible to a
-; test that never runs the engine. V29 only made it visible by moving a
+; test that never runs the engine. 2026-09-02 only made it visible by moving a
 ; variable the state machine reads onto DSTP0.
 ;
 ; The carve-out costs 32 bytes of near RAM and cannot make a correct
@@ -188,10 +188,10 @@ VECTAB (0x840000)
 ; on corrupt RAM.
 ; --------------------------------------------------------------------------
 CLASSES (
-  ; THIRD MOVE, 2026-09-06, V42. ICODE holds ?C_STARTUP_CODE and nothing else:
-  ; 208 bytes of a 3584-byte reservation, unchanged since V17. The V42 writer's
+  ; THIRD MOVE, 2026-09-06, 2026-09-06. ICODE holds ?C_STARTUP_CODE and nothing else:
+  ; 208 bytes of a 3584-byte reservation, unchanged since 2026-08. The 2026-09-06 writer's
   ; retry, settle and diary cost 352 bytes of NCODE that the 6 free bytes left
-  ; over from the V40 move could not hold, and taking them out of NCONST again
+  ; over from the 2026-09-06 move could not hold, and taking them out of NCONST again
   ; would leave both classes inside 400 bytes of their reservations - the exact
   ; state that made this an L5 spill twice in three days. So the 3 KiB ICODE has
   ; never used is given to code instead. ?C_STARTUP stays at 0x840200, which is
@@ -207,7 +207,7 @@ CLASSES (
   ; matters: an application update erases exactly one sector and touches
   ; nothing else.
   ;
-  ; SECOND MOVE, 2026-09-06, V40 RESETLESS BURN. The V39 layout left exactly
+  ; SECOND MOVE, 2026-09-06, 2026-09-06 RESETLESS BURN. The 2026-09-06 layout left exactly
   ; 28 BYTES of NCODE headroom - ?PR?HC_CONFIG_GENERATED ended at 0x84E7E3 -
   ; so the 42 bytes of tick-gated yield that keep a LIVE flash commit inside
   ; the 10 ms raster spilled the section out of the class. NCONST's own last
@@ -218,7 +218,7 @@ CLASSES (
   ; NCODE 0x840400-0x84EDFF is 59904 bytes for 56666 used; NCONST
   ; 0x84EE00-0x84FFFF is 4608 for 4402.
   ;
-  ; FOURTH MOVE, 2026-09-13, V53. THE APPLICATION NOW SPANS SA7 AND SA8.
+  ; FOURTH MOVE, 2026-09-13, 2026-09-13. THE APPLICATION NOW SPANS SA7 AND SA8.
   ;
   ; The reclaim - a relocated sector eraser, the slice state machine and the
   ; victim search - is about 1.8 KiB of code, and SA7 had roughly 700 bytes
@@ -228,7 +228,7 @@ CLASSES (
   ; than the call they replaced. It stays trimmed for the runtime, not the size.
   ;
   ; So the boundary moves into SA8 rather than the feature being cut, and SA8
-  ; is exactly what was reserved for this at the start of V53 - it is inside
+  ; is exactly what was reserved for this at the start of 2026-09-13 - it is inside
   ; the bootrom page record, so growing into it changes NOTHING about the
   ; record's boundary and therefore nothing about the store above it. That was
   ; the whole reason to reserve a protected sector rather than leave it free.
@@ -243,7 +243,7 @@ CLASSES (
   ; 0x85C000-0x85FFFF is 16384 for 4550. Both inside SA7+SA8, both inside the
   ; boot page record, and there is room for the engine work still to land.
   ;
-  ; FIFTH MOVE, 2026-09-15, V55. THAT LAST SENTENCE WAS NOT TRUE AND THE RANGE
+  ; FIFTH MOVE, 2026-09-15, 2026-09-15. THAT LAST SENTENCE WAS NOT TRUE AND THE RANGE
   ; ABOVE WAS A FICTION.
   ;
   ; NCODE is a single CGROUP. L166 refuses one larger than a segment:
@@ -265,14 +265,14 @@ CLASSES (
   ; qualification, and it is written down in the maintainer's design notes rather
   ; than discovered again.
   ;
-  ; What paid for V55 instead: the 117 unclaimed-trap catch-alls in
+  ; What paid for 2026-09-15 instead: the 117 unclaimed-trap catch-alls in
   ; hcvec_me711.c stopped calling hc_rst_vector_at() in hcconfig.c and write
   ; the same two reset-diary words themselves. A Keil C166 `interrupt`
   ; function that calls out of its module saves the whole register bank, and
   ; that convention cost 4870 bytes of this sector - the module's own header
   ; had warned about it since the ME7.5 target hit it first.
   NCODE  (0x840400-0x84FFFF),
-  ; V97: FCODE CONTINUES IN SA6. SA8 was full (the knock driver spilled
+  ; 2026-09-29: FCODE CONTINUES IN SA6. SA8 was full (the knock driver spilled
   ; 1168 bytes into 0x860000 - the persistence store's first sector - as an
   ; L5). SA6 is blank and inside the boot page record; 0x838000-0x83800F is
   ; left out because the builder writes the boot block's defensive far
@@ -291,9 +291,13 @@ CLASSES (
   ; board now carries two engine tunes (the 1.8T and the 2.7T on the
   ; Porsche/4F and 2.7T images, ~2.7 KB of runs each). FCODE used ~117 KB
   ; of 184 KB and keeps ~47 KB.
+  ; 2026-11-29: 4 KiB of SA9's HCONST tail back to FCODE (0x86C000-0x86CFFF):
+  ; the DC monitor trace (hcrtmon711.c) needed ~0.7 KB of far code with
+  ; FCODE at its reserve; HCONST used 5118 of 21312 B on the DC and keeps
+  ; ~12 KB free.
   FCODE  (0x830000-0x837FFF, 0x838010-0x83FFFF, 0x850000-0x85CEBF,
-          0x860000-0x86BFFF),
-  ; V98r2: HCONST - the generated preset item tables (hc_presets.c,
+          0x860000-0x86CFFF),
+  ; 2026-10-02: HCONST - the generated preset item tables (hc_presets.c,
   ; HC_PRESET_MEM huge) had filled NCONST; 16 KB out of FCODE's SA8 tail
   ; (FCODE used 3 KB of 0x850000-0x85BFFF).
   ; 2026-10-11: the presets are byte runs (generate_config.py), HCONST
@@ -303,7 +307,7 @@ CLASSES (
   ; pressure compensation, the K-line capture and the DTC-clear resets
   ; needed far code with FCODE 212 bytes above its reserve; HCONST held
   ; 3649 of 5440 (1791 free) and keeps 1279 free (reserve 1024).
-  HCONST (0x85CEC0-0x85E1FF, 0x86C000-0x86FFFF),
+  HCONST (0x85CEC0-0x85E1FF, 0x86D000-0x86FFFF),
   ; NCONST stays inside the near-constant page 0x85C000-0x85FFFF.
   NCONST (0x85E200-0x85FFFF),
 
@@ -327,18 +331,18 @@ CLASSES (
   SDATA0 (0xF800-0xFCDF, 0xFD00-0xFDFF),
   IDATA  (0xF800-0xFCDF, 0xFD00-0xFDFF),
   IDATA0 (0xF800-0xFCDF, 0xFD00-0xFDFF),
-  ; V77: the cold modules compiled RENAMECLASS(NDATA0=XNDATA0) - see below.
+  ; 2026-09-25: the cold modules compiled RENAMECLASS(NDATA0=XNDATA0) - see below.
   XNDATA0 (0xE000-0xE09F, 0xE200-0xE7FF)
 )
 ; --------------------------------------------------------------------------
-; V97. THE CLASS GAINED 0xE000-0xE09F (160 bytes): the boost, idle, DTC
+; 2026-09-29. THE CLASS GAINED 0xE000-0xE09F (160 bytes): the boost, idle, DTC
 ; and limp modules overflowed 0xE200-0xE7FF by 142 bytes (L5). The range
 ; ends below 0xE0A0 because the OEM placed its K-line PEC receive ring at
 ; 0xE0A2 (hcpecrx_me711.c, not linked yet - PEC6 is unwired) and below the
 ; ASIC PEC frame at 0xE100. Same XRAM, same page 3, same DPP2: nothing
 ; about the instructions changes. near_ram_hazard_proof checks both ranges.
 ;
-; V77. COLD NEAR DATA LIVES IN THE ON-CHIP XRAM, 0xE200-0xE7FF.
+; 2026-09-25. COLD NEAR DATA LIVES IN THE ON-CHIP XRAM, 0xE200-0xE7FF.
 ;
 ; Near data had 112 bytes free against a 192-byte engineering reserve. The
 ; 2 KB XRAM at 0xE000-0xE7FF is:

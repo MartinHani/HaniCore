@@ -1,6 +1,6 @@
 /*
  * hcetbcal.h - ETB endpoint calibration ('!C1') and PID relay autotune
- * ('!C2'), V93. FAR code (FCODE): the procedures run only while a tuner asks
+ * ('!C2'), 2026-09-28. FAR code (FCODE): the procedures run only while a tuner asks
  * for them, so they do not belong in the 64 KiB near group.
  *
  * hc_dbw.c owns the bridge and the closed loop; this module borrows the
@@ -17,7 +17,7 @@
 #define ETB_RES_FAIL     3u
 #define ETB_RES_TUNED    4u      /* PID written to RAM, Burn to keep         */
 #define ETB_RES_COMMISSIONED 5u  /* '!C3': endpoints AND PID written to RAM  */
-#define ETB_RES_CAPTURED     6u      /* V99 '!C4'/'!C5': bounded position captured */
+#define ETB_RES_CAPTURED     6u      /* 2026-10-02 '!C4'/'!C5': bounded position captured */
 
 /* Phases (status bits 4..7). */
 #define ETB_CAL_SWEEP    12u
@@ -37,11 +37,11 @@
 #define ETB_CAL_DRIVE_B  4u
 #define ETB_CAL_BACK_B   5u
 #define ETB_CAL_TUNE     6u      /* autotune: relay around 50 %              */
-#define ETB_CAL_PUSH_A   7u      /* reserved legacy phase, not entered V101 */
-#define ETB_CAL_PUSH_B   8u      /* reserved legacy phase, not entered V101 */
+#define ETB_CAL_PUSH_A   7u      /* reserved legacy phase, not entered 2026-10-04 */
+#define ETB_CAL_PUSH_B   8u      /* reserved legacy phase, not entered 2026-10-04 */
 #define ETB_CAL_APPROACH 9u      /* autotune: bringing the plate to 50 %     */
 #define ETB_CAL_TUNE_REST 11u    /* motor OFF, fresh settled TPS before PID */
-#define ETB_CAL_VERIFY  10u      /* V97 commission: closed-loop step response */
+#define ETB_CAL_VERIFY  10u      /* 2026-09-29 commission: closed-loop step response */
 
 /* Why it stopped (status bits 8..15). */
 #define ETB_WHY_NONE        0u
@@ -58,8 +58,8 @@
 #define ETB_WHY_NOTPS      11u   /* no configured TPS input source                 */
 #define ETB_WHY_UNCAL      12u   /* autotune: TPS 1 not calibrated           */
 #define ETB_WHY_BAND       13u   /* autotune: plate left 20..80 %            */
-#define ETB_WHY_NOTSTOP_A  14u   /* legacy reason, not emitted V101         */
-#define ETB_WHY_NOTSTOP_B  15u   /* legacy reason, not emitted V101         */
+#define ETB_WHY_NOTSTOP_A  14u   /* legacy reason, not emitted 2026-10-04         */
+#define ETB_WHY_NOTSTOP_B  15u   /* legacy reason, not emitted 2026-10-04         */
 #define ETB_WHY_REST       16u   /* the rest position is not between the ends*/
 #define ETB_WHY_TRACKS     17u   /* track 2 does not follow track 1          */
 #define ETB_WHY_UNREACHED  18u   /* autotune: never reached 50 %             */
@@ -69,7 +69,7 @@
 #define ETB_WHY_V_OVER     22u   /* verify: a step overshot                  */
 #define ETB_WHY_V_ERROR    23u   /* verify: steady-state error too large     */
 #define ETB_WHY_V_FAULT    24u   /* verify: the closed loop latched a fault  */
-#define ETB_WHY_UNSETTLED  25u   /* legacy reason, not emitted V101         */
+#define ETB_WHY_UNSETTLED  25u   /* legacy reason, not emitted 2026-10-04         */
 /* The procedure a request started (etbProc bits 0..3). */
 #define ETB_PROC_NONE      0u
 #define ETB_PROC_AUTOCAL   1u    /* '!C1' endpoint calibration only          */
@@ -153,6 +153,8 @@ unsigned int  far hc_etbcal_value(unsigned char i);
 unsigned int far hc_etbcal_u16(unsigned int field);
 void far hc_etbcal_bias_service(unsigned int now);
 int far hc_etbcal_friction(int err);
+int far hc_etbcal_breakaway(int err, unsigned char entry);
+int far hc_etbcal_ff(int err, unsigned char entry);  /* both terms, one call */
 int far hc_etbcal_derivative(unsigned int sample_ms, unsigned char entry,
                              unsigned int gain);
 /* The Bosch DLR setting-range monitor, one control step (hc_dbw.c). */
@@ -160,6 +162,8 @@ unsigned int far hc_etbcal_dlr_monitor(unsigned char saturated,
                                        unsigned char sf, unsigned int step_ms);
 void far hc_etbcal_dlr_reset(void);
 unsigned char far hc_etbcal_dlr_ska(void);
+unsigned char far hc_etbcal_active(void);
+unsigned int far hc_etbcal_config_faults_cached(unsigned char override);    /* the throttle slot defers to the loop */
 unsigned char far hc_etbcal_burn_hold(void);
 void far hc_etbcal_dbw_init(void);
 

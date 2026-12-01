@@ -23,7 +23,7 @@ symptom pointed somewhere else - at the ASIC, at checksum rejection, at the
 serial path. Two plausible theories were tried and disproven by measurement
 before anybody read the linker map.
 
-The defect was OLDER than the image that exposed it. V26, the only physically
+The defect was OLDER than the image that exposed it. 2026-09-01, the only physically
 verified image, places nothing in that window. V27A already placed sixteen
 engine variables there and passed every gate it had, because silently
 corrupting eng_ti_us is invisible to a suite that never runs an engine. That is
@@ -336,13 +336,13 @@ def external_sram_map():
               % (a0, a1, b0, b1))
 
 
-# V77. The modules whose near data the linker places in the on-chip XRAM
+# 2026-09-25. The modules whose near data the linker places in the on-chip XRAM
 # (build_me711.bat compiles them RENAMECLASS(NDATA0=XNDATA0)). A WHITELIST, so
 # a hot module - the decoder, the scheduler, the HAL output route - cannot be
 # moved out of IRAM by a one-word edit to the batch file without this gate
 # saying so. linker_me711.lnp carries the argument for each property checked.
 XRAM_NEAR_LO, XRAM_NEAR_HI = 0xE200, 0xE7FF
-# V97: the class also has 0xE000-0xE09F (linker_me711.lnp); 0xE0A0-0xE0FF is
+# 2026-09-29: the class also has 0xE000-0xE09F (linker_me711.lnp); 0xE0A0-0xE0FF is
 # kept for the OEM's K-line PEC receive ring (0xE0A2, hcpecrx_me711.c).
 XRAM_NEAR_RANGES = ((0xE000, 0xE09F), (XRAM_NEAR_LO, XRAM_NEAR_HI))
 if hc_board.IS_C4:
@@ -356,21 +356,21 @@ XRAM_COLD_MODULES = {
     # diary - written by the 1 ms tick and read by the main loop, background
     # data that cost 77 bytes of IRAM.
     "HCVEC_ME711",
-    # V102: tooth profile reporting is task-only; capture/deadline ownership
+    # 2026-10-04: tooth profile reporting is task-only; capture/deadline ownership
     # remains near. These 15 bytes are profile status and publication clocks.
     "HCPROFILE711",
     "HCTS", "HCMAIN_ME711", "HCBENCH", "HCASICSTART", "HCASIC", "HCUMKOM",
     "HCFUELPUMP", "HCMAINRELAY", "HC_CONFIG_MANAGER", "HC_VALIDATION",
-    # V79: the ASIC images, run-on, CJ120 and LSU state - main loop and the
+    # 2026-09-25: the ASIC images, run-on, CJ120 and LSU state - main loop and the
     # 10 ms frame build, never the tooth ISR.
     "HCIO711",
-    # V94: the KWP vehicle entry - the 5-baud decoder and the KWP core run
+    # 2026-09-28: the KWP vehicle entry - the 5-baud decoder and the KWP core run
     # from the main loop at millisecond granularity, never per tooth.
     "HCKWP_ME711", "HCKLINE",
-    # V97: the wideband core's two-bank step (hcwb_pair_step's static input
+    # 2026-09-29: the wideband core's two-bank step (hcwb_pair_step's static input
     # block) - called only from hc_io_lambda_service in the main loop.
     "HCWB",
-    # V97: the cam pattern core and its two instances - trg_service in the
+    # 2026-09-29: the cam pattern core and its two instances - trg_service in the
     # main loop, never the capture ISRs (they only fill a ring).
     "HCCAM",
     "HCLDR",

@@ -60,7 +60,9 @@ def page(tacho):
     import me711_preset_apply_proof as AP
     import hc_board          # the C4 image carries the 2.7T preset, not the AWT
     r = T.boot()
-    AP.press_apply(r, 6 if hc_board.IS_C4 else 3)
+    # the ME7.5 DC carries the 1.8T tune as preset 1 (as
+    # me711_runtime_stress.build_27t_page), the 2.7T its preset 6
+    AP.press_apply(r, 1 if hc_board.IS_DC else (6 if hc_board.IS_C4 else 3))
     AP.service(r)
     assert AP.och(r, 764) & 0xFF == 1, "APPLY refused"
     assert r("hc_cfg_mgr_commit_burn", 1, steps=60_000_000) == 0

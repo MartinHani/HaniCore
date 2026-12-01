@@ -26,8 +26,8 @@ static void pstep(hcwb_t w[2], model_t m[2], unsigned char en_mask)
     in.en_mask = en_mask;
     in.key_on = m[0].key_on;
     in.running = m[0].running;
-    /* V100: the heater policy is one ECU-wide verdict (hcwb_in_t.heat_allow).
-       These two-bank tests were written against the pre-V100 rule, so the
+    /* 2026-10-03: the heater policy is one ECU-wide verdict (hcwb_in_t.heat_allow).
+       These two-bank tests were written against the pre-2026-10-03 rule, so the
        model keeps HCWB_HEAT_RUNNING and this reproduces it exactly. */
     in.heat_allow = (unsigned char)(m[0].key_on && m[0].running);
     in.afterrun = 1u;
@@ -256,12 +256,12 @@ static void test_interrupted_warmup(void)
     set_running(m, 1u);
     for (i = 0u; i < 3000u && w[0].state != HCWB_ST_RAMP; i++) pstep(w, m, 3u);
     assert(w[0].state == HCWB_ST_RAMP && w[1].state == HCWB_ST_RAMP);
-    /* V100: A 3 s STALL NO LONGER THROWS THE RAMP AWAY. Both banks stay in
+    /* 2026-10-03: A 3 s STALL NO LONGER THROWS THE RAMP AWAY. Both banks stay in
        their warm-up with the heaters driven for HEAT_AFTERRUN_MS, which is
        what makes a stall-and-restart reach READY at all on this car: the
-       AWT's runs were 18..42 s against a ~40 s warm-up, so V99's
+       AWT's runs were 18..42 s against a ~40 s warm-up, so 2026-10-02's
        reset-to-WAIT meant lambda never published once
-      . Until V99 this test asserted
+      . Until 2026-10-02 this test asserted
        WAIT + duty 0 here, i.e. it asserted the defect. The BOUNDED half -
        a stop longer than the afterrun does reset - is test_hcwb_warmup W2. */
     set_running(m, 0u);                          /* the engine stalls */
@@ -364,7 +364,7 @@ static void test_ip_is_raw(void)
            "OK\n");
 }
 
-/* V97: the reason lambda is withheld, traced through a cold start on bank 1
+/* 2026-09-29: the reason lambda is withheld, traced through a cold start on bank 1
    while bank 2 has no sensor: every stage names itself, in order, and the
    unfitted bank says FAULT (fcode 2) the whole time it is judged */
 static void test_why_trace(void)
@@ -403,7 +403,7 @@ static void test_why_trace(void)
     printf("; bank 2 (no sensor) FAULT/2: OK\n");
 }
 
-/* V97: a READY bank whose pump current leaves the amplifier swing (UA at a
+/* 2026-09-29: a READY bank whose pump current leaves the amplifier swing (UA at a
    rail: an extreme mixture or a pump-line fault the DIAG cannot see) is not a
    measurement - reason UA, lambda 0, NO latched fault - and returns by
    itself; the other bank keeps measuring */
@@ -426,7 +426,7 @@ static void test_pump_saturated(void)
            "back when it returns; bank 2 valid throughout: OK\n");
 }
 
-/* V97: a pump-line (IA/IP) short reported by DIAG on a pumping bank latches
+/* 2026-09-29: a pump-line (IA/IP) short reported by DIAG on a pumping bank latches
    fault 4 on that bank only; an IA/IP code while the pump is still OFF is not
    judged (the lines mean nothing then) */
 static void test_pump_line_fault(void)
@@ -447,7 +447,7 @@ static void test_pump_line_fault(void)
            "off, pump off; bank 1 valid: OK\n");
 }
 
-/* V97: implausible Ri on a READY bank - too low (over-heat) and too high
+/* 2026-09-29: implausible Ri on a READY bank - too low (over-heat) and too high
    (under-heat) for 0.5 s latch 10 / 11 on that bank alone; a UR the ASIC
    stops tagging for 1 s latches 12 */
 static void test_ri_implausible(void)
@@ -484,7 +484,7 @@ static void test_ri_implausible(void)
            "its own bank, the other valid: OK\n");
 }
 
-/* V97: an ECU reset while both sensors are hot (the core state is lost, the
+/* 2026-09-29: an ECU reset while both sensors are hot (the core state is lost, the
    sensor is not): recalibrate, then the hot restart path - no 15 s preheat -
    back to valid in seconds */
 static void test_reset_hot(void)

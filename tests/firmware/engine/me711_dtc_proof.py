@@ -76,7 +76,7 @@ def ram16(x, name, v):
 
 def dtc(x):
     """hc_dtc: p[HCDTC_MAX] x {t_ms u16, st u8, count u8}, then mil,
-    n_active, n_stored, pad, ff_code, ff[4]. V97: the state is in external
+    n_active, n_stored, pad, ff_code, ff[4]. 2026-09-29: the state is in external
     SRAM (TGT_RAM_DTC 0x1D00) and HCDTC_MAX is read from hcdtc.h."""
     hdr = (ROOT / "firmware/diagnostics/hcdtc.h").read_text()
     n = int(re.search(r"#define\s+HCDTC_MAX\s+(\d+)u", hdr).group(1))
@@ -133,8 +133,11 @@ def cel_run(x, t, key=1, frames=3):
     st = x.call("hc_cel_state")
     # the lamp stage, active LOW: ASIC P7.0 (TX word 58 = index 6, bit 0) on
     # the Porsche; ASIC P1L.2 (word 54 = index 2, bit 2) on the C4 board
-    # (hcio711.c C4_MIL_BIT)
+    # (hcio711.c C4_MIL_BIT); on the ME7.5 DC the CC650 0x3A.3 follows
+    # hc_dc_io_on bit HC_IO_MIL (hcasicstart_dc.inc outputs_apply)
     import hc_board
+    if hc_board.IS_DC:
+        return st, bool(x.m.r8(T.sym("hc_dc_io_on") & 0xFFFF) & (1 << 6))
     w, bit = (2, 0x0004) if hc_board.IS_C4 else (6, 0x0001)
     lamp = not (x.call("hc_io_word", w) & bit)
     return st, lamp
@@ -296,7 +299,7 @@ def main() -> int:
     ram16(wx, "eng_sensor_err", 0)
     ram16(wx, "eng_fuelcut", 0)
     ram16(wx, "eng_ti_us", 3000)
-    # V97: the scheduler fuels from the CYCLE's open time (two halves in
+    # 2026-09-29: the scheduler fuels from the CYCLE's open time (two halves in
     # batch) + dead time per pulse
     ram16(wx, "eng_ti_base_us", 6000)
     ram16(wx, "eng_deadtime_us", 0)

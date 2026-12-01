@@ -1,6 +1,6 @@
 /* Central permission layer. It never drives a pin. BENCH_SAFE is an absolute
  * compile-time veto even if every runtime health input passes. There is no
- * user-facing arm (V84, hcsafety.h). */
+ * user-facing arm (2026-09-25, hcsafety.h). */
 #include "hctarget.h"
 #include "hcsafety.h"
 #include "hcsched_dry.h"         /* hc_tl_inhibit */
@@ -54,7 +54,7 @@ void hc_safety_service(unsigned int healthy, unsigned int cal_ok,
     if (!crank_ok) inhibit |= HC_INHIBIT_NO_CRANK;
     if (!cycle_ok) inhibit |= HC_INHIBIT_NO_CYCLE;
     if (!key_on) inhibit |= HC_INHIBIT_KEYOFF;
-    if (hc_tl_inhibit) inhibit |= HC_INHIBIT_TEST;       /* V92 '!K' */
+    if (hc_tl_inhibit) inhibit |= HC_INHIBIT_TEST;       /* 2026-09-27 '!K' */
     hc_safety_inhibits = inhibit;
 
     /* EACH CLASS IS JUDGED ON THE INHIBITS THAT APPLY TO IT.

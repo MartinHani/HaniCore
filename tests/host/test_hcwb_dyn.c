@@ -1,8 +1,8 @@
 /*
- * test_hcwb_dyn.c - V99: the lambda SIGNAL PATH and the LSU dynamics check
+ * test_hcwb_dyn.c - 2026-10-02: the lambda SIGNAL PATH and the LSU dynamics check
  * (firmware/sensors/hcwb.c), gcc -std=c89. Run by tools/test_hcwb_host.py.
  *
- * THE CAR (2026-10-02, V98r2 on the AWT): lambda 1 read ~1.04 almost
+ * THE CAR (2026-10-02, 2026-10-02 on the AWT): lambda 1 read ~1.04 almost
  * continuously while the VE was changed by up to 3x. This proves, on the
  * real conversion and the real dynamics core:
  *   P1 a deliberately large raw (UA) change propagates to lambda - rich,

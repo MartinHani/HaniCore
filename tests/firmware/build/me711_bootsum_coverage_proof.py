@@ -5,7 +5,7 @@ addresses its program-page checksum actually samples.
 
 WHY THIS GATE EXISTS
 --------------------
-V53 moved the calibration store above the bootrom's program-page record so a
+2026-09-13 moved the calibration store above the bootrom's program-page record so a
 reclaim erase can no longer brick the ECU. That is safe if and only if one
 thing is true of the SILICON, not of our model of it:
 

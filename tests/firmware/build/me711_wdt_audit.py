@@ -264,7 +264,7 @@ def main():
           ok_pair and bool(ein) and bset_p3_12[0] < min(ein),
           f"NLEN 0x{0x800000+bset_p3_12[0]:06X} < EINIT "
           f"0x{0x800000+min(ein):06X}" if ok_pair and ein else "n/a")
-    # H, V79: RUN-ON EXISTS, SO ONE CLEAR OF THE P3.12 LATCH IS ALLOWED - AND
+    # H, 2026-09-25: RUN-ON EXISTS, SO ONE CLEAR OF THE P3.12 LATCH IS ALLOWED - AND
     # ONLY ONE, AND ONLY IN hc_io_runon_service(). The DIRECTION may never be
     # released (that would float the veto), and no other routine may touch
     # the latch. The range is the routine's own, from the linked map.

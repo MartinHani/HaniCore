@@ -106,7 +106,7 @@ def preset_sync_modes():
 
 
 def source_sync_mode(preset_id: int) -> int:
-    """What the CONFIG SOURCE says this preset's syncMode is (V97: the AWT
+    """What the CONFIG SOURCE says this preset's syncMode is (2026-09-29: the AWT
     preset moved from SYNC_CRANK_ONLY to cam-1 cycle sync for sequential).
     The applied value must equal the source - never a number typed here."""
     sys.path.insert(0, str(ROOT / "tools" / "config_source"))

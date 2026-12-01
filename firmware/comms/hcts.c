@@ -238,11 +238,11 @@ unsigned char hcts_rx_pop(unsigned char *b)
    skipped for the rest of that response. Costs one bounded timeout, and cannot
    stall the port on hardware that behaves differently. */
 #ifdef TGT_TX_PIPELINE
-/* PIPELINED ECHO ACCOUNTING (V94, a target opts in with TGT_TX_PIPELINE).
+/* PIPELINED ECHO ACCOUNTING (2026-09-28, a target opts in with TGT_TX_PIPELINE).
  *
  * The wait-for-my-own-echo above is exact but it is a BUBBLE: the next byte
  * cannot start until this byte's echo has crossed the CC7 drain (40 us tick)
- * and the loop has seen it. MEASURED on the real ECU (V93 r2, 57600,
+ * and the loop has seen it. MEASURED on the real ECU (2026-09-28 r2, 57600,
  * tools/me711_link_timing.py): 238.7 us per reply byte against 173.6 us of
  * wire time - x1.375; at 124800 the same bubble would be ~80 % of the wire
  * time. So once the receive path is interrupt-drained (rx_irq_mode) the next
@@ -1132,7 +1132,7 @@ static unsigned long ts_got;
 static unsigned char ts_plain_cmd;
 
 #ifdef TGT_S0BG_ALT
-/* THE LINK RATE (V94, a target opts in with TGT_S0BG_ALT/_ALT2).
+/* THE LINK RATE (2026-09-28, a target opts in with TGT_S0BG_ALT/_ALT2).
  *
  * One ECU image answers at 57600 (TGT_S0BG, the proven default it boots at),
  * at 115200 nominal (TGT_S0BG_ALT: the value TunerStudio's own baud list
@@ -1169,7 +1169,7 @@ static unsigned char link_bad;
 
 /* ONE PIECE OF EVIDENCE PER BURST, AND A SWITCH DROPS THE REST OF IT.
  *
- * Measured on the bench (V94, 2026-09-28): a host at 115200 was NEVER
+ * Measured on the bench (2026-09-28, 2026-09-28): a host at 115200 was NEVER
  * followed. Its bytes, seen by a 57600 receiver, mostly carry NO framing
  * error - a 'V' request decodes as 18 CF 58 FD, four clean bytes - and the
  * parser took each as an unknown plain command and dropped it silently, so
@@ -1235,7 +1235,7 @@ static unsigned char link_bad_seen(void)
        no byte is popped and rx_idle still dated from the PREVIOUS request:
        the 2 ms test passed on the next poll, the rest of this same request -
        arriving at the new rate as garbage - counted as fresh evidence and
-       the hunt lapped all three rates (V95 bench: a locked 115200 -> 124800
+       the hunt lapped all three rates (2026-09-28 bench: a locked 115200 -> 124800
        change took 4 switches instead of 1; 2 of 36 host changes needed more
        than 8 requests). */
     rx_idle = T7;
@@ -1335,7 +1335,7 @@ void hcts_finish_deferred_response(unsigned char code)
         deferred_response = 0u;
         if (ts_pending == 0 && ts_st != 0u) {
             /* a request half received: its rest would be eaten as our echo
-               and our echo parsed as a request (the V56 class) - drop it,
+               and our echo parsed as a request (the 2026-09-15 class) - drop it,
                counted; the host retries */
 #ifdef TGT_RX_PEC
             hc_pecrx_flush();
@@ -1485,7 +1485,7 @@ void hcts_poll(void)
      * host's bytes instead - leaving our own reply in the ring to be parsed
      * back out as a command.
      *
-     * MEASURED ON THE REAL ECU, 2026-09-16, V56: one 11-byte output-channel
+     * MEASURED ON THE REAL ECU, 2026-09-16, 2026-09-15: one 11-byte output-channel
      * request sent 0.5 s into a 2.9 s Burn. The Burn's seven reply bytes ate
      * the request's first seven; the remaining four were read as plain
      * commands; and the reply's own echo - 00 01 00 D2 02 EF 8D - then

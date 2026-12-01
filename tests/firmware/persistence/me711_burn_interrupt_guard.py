@@ -1,11 +1,11 @@
-"""Execute linked V102 flash-window masks, including a missing-CC25 control.
+"""Execute linked 2026-10-04 flash-window masks, including a missing-CC25 control.
 
 This checks interrupt admission at the RAM writer boundary, not flash timing.
 Supply the exact frozen bench binary that will be flashed.
 """
 import argparse
 from pathlib import Path
-import sys
+import re, sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "lib"))
 import hcpaths  # noqa: F401,E402  (puts every tools/ and tests/ module on sys.path)
 import c167sim as S
@@ -78,6 +78,17 @@ def main():
         has_cc14 = False
     if has_cc14:
         flash_backed[0xFF94] = 'CC14 vehicle speed'
+    # 2026-11-28: the throttle slot (CC29IC 0xF184, hctarget.h TGT_DBW_SLOT)
+    try:
+        tgt = (PI.ROOT / 'firmware' / 'targets' / 'me711' / 'hctarget.h').read_text(errors='replace')
+        if (' hc_dbwslot_isr ' in PI.MAP.read_text(errors='replace')
+                and re.search(r'^#define\s+TGT_DBW_SLOT\s', tgt, re.M)):
+            flash_backed[0xF184] = 'CC29 throttle slot'
+        if (' hc_tacho_isr ' in PI.MAP.read_text(errors='replace')
+                and re.search(r'^#define\s+TGT_TACHO_CMP\s', tgt, re.M)):
+            flash_backed[0xF18C] = 'CC30 tacho edge'
+    except OSError:
+        pass
     m=S.Mem(image);c=S.CPU(m,0,0)
     m.w16(0xFE10,0xFC00);m.w16(0xFE12,0xF700);m.w16(0xFF10,0)
     for ic in flash_backed: m.w16(ic,0xF4)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Execute the V21 generic main-relay subsystem from the linked C167 image.
+r"""Execute the 2026-08 generic main-relay subsystem from the linked C167 image.
 
 The Bosch electrical backend is intentionally unbound. This test proves the
 software contract still works (OFF/ON/AUTO, explicit init, telemetry getters)
@@ -222,7 +222,7 @@ def main() -> int:
 
 
 def native_stage():
-    """V78, executed from the linked image. Cavity 23 is the CJ910's MR stage:
+    """2026-09-25, executed from the linked image. Cavity 23 is the CJ910's MR stage:
     MAIN_RELAY may route to it only in AUTO, the HAL reports bound = 2 and
     writes no port, and 'driven' is the CJ910's KL15_STAT line (P6.2)."""
     print()

@@ -43,6 +43,7 @@ class AB:
         self.log_lines = []
         self.cut_kind = []
         self.switches = None
+        self.t_ok = 0.0                 # time of the last good answer (a cut is noticed LATER)
 
     def t(self):
         return time.perf_counter() - self.t0
@@ -86,6 +87,8 @@ class AB:
         self.row(phase, self.p.baud, payload[:1].decode("latin1"), asked,
                  int(body is not None), got, round(ms, 1),
                  "" if body is not None else ("echo only" if got <= 0 else "cut mid-reply"))
+        if body is not None:
+            self.t_ok = self.t()
         return body
 
     def och(self, off, cnt, phase):
@@ -107,7 +110,7 @@ class AB:
         time.sleep(2.6)                       # VW: >= 2.6 s between slow inits
         self.p.five_baud(0x01)
         sync = self.p.read(3, 0.8)
-        if sync != b"\x55\xEF\x8F":
+        if sync not in (b"\x55\xEF\x8F", b"\x55\x01\x8A"):   # KWP-only ECU, or the AUTO setting
             self.say("5-baud: sync %s (want 55ef8f)" % sync.hex())
             return False
         time.sleep(0.02)
@@ -145,6 +148,99 @@ class AB:
                 return True
             time.sleep(0.1)
         return False
+
+    def enter_kwp_only(self):
+        """5-baud + 70/FE + StartCommunication + IDENTIFY and NO GOFAST: the
+        session stays KWP2000 at 10400, the way VCDS holds the car's line
+        (2026-11-24 matrix)."""
+        time.sleep(2.6)                       # VW: >= 2.6 s between slow inits
+        self.p.five_baud(0x01)
+        sync = self.p.read(3, 0.8)
+        if sync not in (b"\x55\xEF\x8F", b"\x55\x01\x8A"):
+            self.say("5-baud: sync %s (want 55ef8f)" % sync.hex())
+            return False
+        time.sleep(0.02)
+        self.p.write(b"\x70")
+        self.p.read(1, 0.3)
+        if self.p.read(1, 0.3) != b"\xFE":
+            self.say("5-baud: no complement")
+            return False
+        time.sleep(0.03)
+        if (self.kwp(b"\x81") or b"")[:1] != b"\xC1":
+            self.say("5-baud: StartCommunication failed")
+            return False
+        if (self.kwp(b"\xB0HC") or b"")[:1] != b"\xF0":
+            self.say("5-baud: IDENTIFY failed")
+            return False
+        self.say("entered by 5-baud, KWP2000 at 10400 (no GOFAST)")
+        return True
+
+    def kwp_hold(self, seconds, phase):
+        """VCDS style: valid KWP frames at 10400 for `seconds`: a measuring
+        block (21 01) about every 135 ms when the ECU has it, else TesterPresent.
+        -> time of the first silence or None."""
+        use21 = (self.kwp(b"\x21\x01") or b"")[:1] == b"\x61"
+        want = b"\x61" if use21 else b"\x7E"
+        req = b"\x21\x01" if use21 else b"\x3E"
+        self.say("%s: %s frames" % (phase, "21 01 (measuring block)" if use21 else "3E (TesterPresent)"))
+        end = time.perf_counter() + seconds
+        n = 0
+        while time.perf_counter() < end:
+            t1 = time.perf_counter()
+            d = self.kwp(req)
+            if (d or b"")[:1] != want:
+                time.sleep(0.1)
+                d = self.kwp(req)             # one resend, like a tester
+            ms = (time.perf_counter() - t1) * 1e3
+            ok = (d or b"")[:1] == want
+            self.row(phase, self.p.baud, req.hex(), 0, int(ok), len(d or b""),
+                     round(ms, 1), "" if ok else "no answer")
+            if not ok:
+                return self.t()
+            self.t_ok = self.t()
+            n += 1
+            time.sleep(max(0.0, 0.135 - (time.perf_counter() - t1)))
+        self.say("%s: %d frames, no cut" % (phase, n))
+        return None
+
+    def gap_hold(self, seconds, gap_s, phase):
+        """Two short reads, then `gap_s` of quiet, again and again: does a
+        quiet line (not a rate, not a framing) cut the session?"""
+        end = time.perf_counter() + seconds
+        n = 0
+        while time.perf_counter() < end:
+            for _ in range(2):
+                c = min(self.cap(), BLOCK)
+                if self.och(0, c, phase) is None and self.och(0, c, phase) is None:
+                    return self.t()
+                n += 1
+                time.sleep(0.004)
+            time.sleep(gap_s)
+        self.say("%s: %d reads with %.1f s gaps, no cut" % (phase, n, gap_s))
+        return None
+
+    def keep_hold(self, seconds, every_s, phase):
+        """Nothing but a one-byte request every `every_s`: a keepalive
+        and nothing else."""
+        end = time.perf_counter() + seconds
+        n = 0
+        while time.perf_counter() < end:
+            t1 = time.perf_counter()
+            if self.ts(b"S", phase) is None and self.ts(b"S", phase) is None:
+                return self.t()
+            n += 1
+            time.sleep(max(0.0, every_s - (time.perf_counter() - t1)))
+        self.say("%s: %d keepalives every %.1f s, no cut" % (phase, n, every_s))
+        return None
+
+    def hold(self, mode, param, seconds, phase):
+        if mode == "kwp":
+            return self.kwp_hold(seconds, phase)
+        if mode == "gap":
+            return self.gap_hold(seconds, param, phase)
+        if mode == "keep":
+            return self.keep_hold(seconds, param, phase)
+        return self.short(seconds, phase)
 
     def enter(self, how):
         if how == "direct" and self.enter_direct():
@@ -302,11 +398,135 @@ def finder(ab, hold_s, v):
         v.append("=> nothing held %d s; longest: %s (%.1f s)" % (hold_s, best[0], best[1]))
 
 
+# THE MATRIX (2026-11-24): the finder's ways in PLUS the three open ideas, so
+# one car visit separates them. (label, way in, session rate, what runs, param)
+#   KWP    = valid KWP2000 frames at 10400 (what VCDS does, no raw framing)
+#   short  = TunerStudio-sized raw reads, no pause (what LibreTune does)
+#   gap    = two reads, then a quiet gap (ECU releases its rate after 1.5 s: stay below)
+#   keep   = only a keepalive request every `param` seconds
+MATRIX = (
+    ("DIRECT 57600, no 5-baud", "direct", 57600, "short", 0),
+    ("DIRECT 124800, no 5-baud", "direct", 124800, "short", 0),
+    ("5-baud, KWP frames at 10400 (VCDS style)", "5baud-kwp", 10400, "kwp", 0),
+    ("5-baud, raw at 10400", "5baud", 10400, "short", 0),
+    ("5-baud, raw 57600", "5baud", 57600, "short", 0),
+    ("5-baud, raw 124800", "5baud", 124800, "short", 0),
+    ("5-baud, 57600, 0.6 s gaps", "5baud", 57600, "gap", 0.6),
+    ("5-baud, 57600, 1.2 s gaps", "5baud", 57600, "gap", 1.2),
+    ("5-baud, 57600, keepalive 0.2 s", "5baud", 57600, "keep", 0.2),
+    ("5-baud, 57600, keepalive 0.8 s", "5baud", 57600, "keep", 0.8),
+    ("5-baud, 124800, keepalive 0.2 s", "5baud", 124800, "keep", 0.2),
+)
+
+
+def run_matrix(ab, hold_s, v, table=MATRIX, tries=2, pause_s=3.0, abort_after=3):
+    """Every variant `tries` times: how long did the session hold? -> {label: [held s | None]}"""
+    res = {}
+    for label, how, rate, mode, param in table:
+        ab.rate = rate
+        held = []
+        for k in range(tries):
+            ab.say("=== %s, try %d ===" % (label, k + 1))
+            try:
+                if how == "direct":
+                    ok = ab.enter_direct()
+                elif how == "5baud-kwp":
+                    ok = any(ab.enter_kwp_only() for _ in range(3))
+                else:
+                    ok = any(ab.enter_5baud() for _ in range(3))
+            except Exception as e:                       # a variant must never end the run
+                ab.say("%s: entry error %r" % (label, e))
+                ok = False
+            if not ok:
+                held.append(None)
+                ab.say("%s: NO ENTRY" % label)
+                time.sleep(pause_s)
+                continue
+            t0 = ab.t()
+            try:
+                cut = ab.hold(mode, param, hold_s, label)
+            except Exception as e:
+                ab.say("%s: error while holding %r" % (label, e))
+                cut = ab.t()
+            if cut is None:
+                held.append(hold_s)
+            else:
+                # the cut is noticed only after the request timed out (seconds at
+                # 10400): date it by the last good answer, and never as 'held'
+                held.append(round(max(0.0, min(ab.t_ok - t0, hold_s - 0.1)), 1))
+            if cut is not None and mode != "kwp":
+                try:
+                    ab.recover("cut in " + label)        # which rate answers, line closed?
+                except Exception as e:
+                    ab.say("recover error %r" % e)
+            time.sleep(pause_s)                          # the line alone before the next
+        res[label] = held
+        if len(res) == abort_after and all(h is None for hh in res.values() for h in hh):
+            v.append("%-42s no entry, no entry" % (label + ":"))
+            v.append("")
+            v.append("STOPPED: no way in worked in the first %d variants - nothing was tested. "
+                     "Check: ignition ON (engine off)? KKL in the OBD socket and the right COM port? "
+                     "Key OFF for 10 s, then ON, and start again." % abort_after)
+            return res
+        txt = ", ".join("no entry" if h is None else
+                        ("HELD %.0f s" % h if h >= hold_s else "cut after %.1f s" % h)
+                        for h in held)
+        v.append("%-42s %s" % (label + ":", txt))
+    return res
+
+
+def explain(res, hold_s):
+    """What the table says about the ideas - only what the data supports."""
+    def state(label):
+        h = res.get(label)
+        if not h or all(x is None for x in h):
+            return None                                   # never tested / no entry
+        got = [x for x in h if x is not None]
+        return "held" if all(x >= hold_s for x in got) else "cut"
+    kw = state("5-baud, KWP frames at 10400 (VCDS style)")
+    r10 = state("5-baud, raw at 10400")
+    r57 = state("5-baud, raw 57600")
+    r124 = state("5-baud, raw 124800")
+    g06 = state("5-baud, 57600, 0.6 s gaps")
+    g12 = state("5-baud, 57600, 1.2 s gaps")
+    k02 = state("5-baud, 57600, keepalive 0.2 s")
+    k08 = state("5-baud, 57600, keepalive 0.8 s")
+    out = []
+    if kw == "held" and r10 == "cut":
+        out.append("* Real KWP frames hold at 10400 but raw frames at 10400 are cut: the cluster "
+                   "wants valid KWP framing (idea 1: tunnel the requests inside KWP frames).")
+    if r10 == "held" and "cut" in (r57, r124):
+        out.append("* Raw frames hold at 10400 but are cut once the rate is switched up: the "
+                   "rate switch (or the fast rate) is the trigger (idea 2).")
+    if r57 == "cut" and k02 == "held":
+        out.append("* 57600 raw is cut with normal reads but holds with a keepalive every 0.2 s: "
+                   "line activity matters (idea 3, keepalive).")
+    if k02 == "held" and k08 == "cut":
+        out.append("* A keepalive every 0.2 s holds, every 0.8 s (LibreTune's) does not: "
+                   "LibreTune's keepalive is too slow.")
+    if "cut" in (g06, g12) and r57 == "held":
+        out.append("* Quiet gaps alone cut the session (0.6 / 1.2 s): the line must not go quiet.")
+    if kw == "cut":
+        out.append("* Even VCDS-style KWP frames were cut here: the cause is not the framing or "
+                   "the rate; look at the analyser capture.")
+    seen = [s for s in (kw, r10, r57, r124) if s]
+    if seen and all(s == "held" for s in seen):
+        out.append("* Everything held: the line did not cut in this test (try with the engine "
+                   "running / the way it failed before).")
+    if not out:
+        out.append("* No clear pattern: bring the whole folder back (ab.csv, verdict.txt).")
+    return out
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     a.add_argument("--finder", action="store_true",
                    help="try every way in (DIRECT, 5-baud + 10400/57600/124800), "
                         "two tries each, --hold-s seconds of short reads each")
+    a.add_argument("--matrix", action="store_true",
+                   help="the finder's ways in plus the open ideas (VCDS-style KWP frames "
+                        "at 10400, quiet gaps, keepalive 0.2 / 0.8 s), two tries each, "
+                        "--hold-s seconds each; ends with what the data says")
     a.add_argument("--hold-s", type=float, default=90.0)
     a.add_argument("--port", required=True)
     a.add_argument("--rate", type=int, default=57600, choices=(57600, 124800, 10400))
@@ -320,6 +540,21 @@ def main():
     o = a.parse_args()
     ab = AB(o.port, o.rate, o.out)
     v = []
+    if o.matrix:
+        try:
+            res = run_matrix(ab, o.hold_s, v)
+            v.append("")
+            v.extend(explain(res, o.hold_s))
+        except KeyboardInterrupt:
+            v.append("interrupted")
+        text = "\n".join(ab.log_lines + [""] + v) + "\n"
+        print("\n".join([""] + v))
+        with open(os.path.join(o.out, "verdict.txt"), "w") as f:
+            f.write(text)
+        ab.f.close()
+        ab.p.close()
+        print("\nfolder: %s" % o.out)
+        return
     if o.finder:
         try:
             finder(ab, o.hold_s, v)

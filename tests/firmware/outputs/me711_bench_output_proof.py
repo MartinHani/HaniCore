@@ -306,7 +306,7 @@ def main() -> int:
     # ------------------------------------------------ the negative controls
     print("  --- every invariant broken in turn; nothing may move ---")
     cases = [
-        # V84: no page arm - the '!T' command is the deliberate act. The page
+        # 2026-09-25: no page arm - the '!T' command is the deliberate act. The page
         # byte is left at 0 here to prove it no longer matters either way.
         ("the page does not describe an engine",
          dict(arm=False, valid_page=False), "CFG"),
@@ -338,8 +338,8 @@ def main() -> int:
         # and no other code may move a bench pin.
         elo, ehi = seg_range("?PR?HCDEADLINE711")
         for command, ev, want_port, want_bit, allowed_ports in candidates:
-          # V93: 13 M, WAS 9 M. Ten 50/950-ms-class pulses finish near 9 M
-          # on V92; V93's main loop does a little more per pass (the far ETB
+          # 2026-09-28: 13 M, WAS 9 M. Ten 50/950-ms-class pulses finish near 9 M
+          # on 2026-09-27; 2026-09-28's main loop does a little more per pass (the far ETB
           # procedure check, the boot-history live fields, the scheduler on
           # every serial yield) and 9 M ended at pulse 9 of 10 with the run
           # still RUNNING - the budget, not the bench: at 13 M it is DONE

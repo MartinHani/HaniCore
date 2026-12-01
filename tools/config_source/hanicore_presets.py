@@ -287,7 +287,7 @@ ENGINE_PRESETS: list[Preset] = [
                                         "channels 0..15, s5500Idx = 0xFFFF. "
                                         "bench measurements"
                                         "01_BARO_ROOT_CAUSE/"),
-               # V97: the lamp stage is a board fact (not yet on a meter), so
+               # 2026-09-29: the lamp stage is a board fact (not yet on a meter), so
                # the board default names it and carries the lamp test timing
                # - but leaves the lamp OFF until an engine preset turns it on
                "pinMil": Value(47, P, "me711.pdf W12 sheet: LUES2_PX70 -> CJ920 -> cavity 47 A_S_LUES2/A_S_SPOEKUE/A_S_MIL (SAME-GENERATION); family table 47 = MIL_S"),
@@ -295,7 +295,7 @@ ENGINE_PRESETS: list[Preset] = [
                "celTestEnable": Value(1, V, "project decision: ON 3 s, OFF 1 s"),
                "celTestOnMs": Value(3000, V, "project decision: 3.0 s"),
                "celTestGapMs": Value(1000, V, "project decision: 1.0 s"),
-               # V97: the OEM's cam-valve PWM frequency - a board fact
+               # 2026-09-29: the OEM's cam-valve PWM frequency - a board fact
                "vvtFreqHz": Value(250, V, "OEM key-on PWM init [BIN 0x8C0D78] "
                                   "PP 0x09C3 at fCPU/64 = 250 Hz"),
            },
@@ -339,7 +339,7 @@ ENGINE_PRESETS: list[Preset] = [
                    "disagree (LDR vs HYLUE). No HaniCore write path exists.",
            }),
 
-    # V86 NAMING: a preset name describes the ENGINE/VEHICLE, never the ECU -
+    # 2026-09-26 NAMING: a preset name describes the ENGINE/VEHICLE, never the ECU -
     # the hardware target is fixed (operator, 2026-09-26). "(AWT)" because the
     # routing below is the AWT harness after its connector adaptation (IAT
     # 85 -> 26, relay drive 21 -> 23) and the firing-order tables are awt_*.
@@ -362,7 +362,7 @@ ENGINE_PRESETS: list[Preset] = [
                "tdcCylDegX10": Value([0, 5400, 1800, 3600], V,
                                      S_HCCFG + " - awt_tdc[], firing order "
                                      "1-3-4-2"),
-               # V98: the NAMED order computes the TDCs above (rusEFI
+               # 2026-10-01: the NAMED order computes the TDCs above (rusEFI
                # FO_1_3_4_2 = 1); the angles stay for CUSTOM
                "firingOrder": Value(1, V, "1-3-4-2, VAG inline four"),
                "cylBank": Value([1, 1, 1, 1], V,
@@ -389,7 +389,7 @@ ENGINE_PRESETS: list[Preset] = [
                #
                # A cam cycle mode is where this engine ENDS UP, and it is the
                # case cam cycle sync exists for - an inline four with one cam
-               # sensor. But V63 made hc_validate() ask the runtime's question
+               # sensor. But 2026-09-16 made hc_validate() ask the runtime's question
                # in the runtime's terms: a cam cycle mode now
                # requires camEnable AND an ODD, non-zero CFG_U_CAM_REFS,
                # because an even equally spaced set maps onto itself under a
@@ -400,7 +400,7 @@ ENGINE_PRESETS: list[Preset] = [
                # must not be invented.
                #
                # DECLARING MODE 2 ANYWAY MADE THE PRESET UNAPPLIABLE. Measured
-               # on V70: applying preset 3 and calling hc_validate() returns
+               # on 2026-09-16: applying preset 3 and calling hc_validate() returns
                # 0x0010 FAULT_SYNC naming CFG_U_CAM_REFS - and 12M/3's rule is
                # that "a page hc_validate() refused can never reach a motor,
                # however it is armed". A factory preset for the FIRST ENGINE
@@ -413,13 +413,13 @@ ENGINE_PRESETS: list[Preset] = [
                # records that neither needs to know which revolution it is in.
                # The cam pin and camEnable stay, so the hardware is still
                # described; only the claim about what is RESOLVED steps back.
-               # V97: CYCLE SYNC FROM THE CAM, SEQUENTIAL WITH A FALLBACK. The
+               # 2026-09-29: CYCLE SYNC FROM THE CAM, SEQUENTIAL WITH A FALLBACK. The
                # quick-start wheel's LEVEL at camPhaseAngleX10 decides the half
-               # (camPhaseMode 1 below; alternation measured on the car, V92:
+               # (camPhaseMode 1 below; alternation measured on the car, 2026-09-27:
                # 194/194). Until the cycle is confirmed the sequential
                # strategies run their fallback (wasted COP + two half pulses),
                # which needs crank sync only - so this page starts exactly as
-               # the V91..V96 batch/wasted page did (the maintainer's design notes).
+               # the 2026-09-27..2026-09-28 batch/wasted page did (the maintainer's design notes).
                "syncMode": Value(2, P,
                                  "SYNC_CAM1_CYCLE - the quick-start cam on 86 "
                                  "(LEVEL method); docs/firmware/design/ME711_CAM_QUALIFICATION.md"),
@@ -430,7 +430,7 @@ ENGINE_PRESETS: list[Preset] = [
                # EVn / ZUEn are FIRING-ORDER indices. With 1-3-4-2:
                #   cyl1 = EV1 = cavity 96      cyl2 = EV4 = cavity 89
                #   cyl3 = EV2 = cavity 97      cyl4 = EV3 = cavity 88
-               # V86: slots 5..12 are written NONE. A four-cylinder preset
+               # 2026-09-26: slots 5..12 are written NONE. A four-cylinder preset
                # applied over a page that routed more must not leave a live
                # fifth injector behind; "no cylinder 5" needs no evidence.
                "injPin": Value([96, 89, 97, 88] + [PIN_NONE] * 8, P,
@@ -454,7 +454,7 @@ ENGINE_PRESETS: list[Preset] = [
                                  S_PORTMAP + " MAIN P2.15/CC15 = KWDG"),
                "pinCam1": Value(86, P, S_CONN + " pin 86 = PHA1_S; " +
                                 S_PORTMAP + " MAIN P2.8/CC8 = NWDG"),
-               # V98: the AWT has ONE camshaft sensor (G40, on 86). The
+               # 2026-10-01: the AWT has ONE camshaft sensor (G40, on 86). The
                # board default's second-cam route to 87 is not this
                # engine, and it claimed the one free switch input.
                "pinCam2": Value(255, V, "AWT: one cam sensor (G40) on 86; "
@@ -468,7 +468,7 @@ ENGINE_PRESETS: list[Preset] = [
                "pinApp2": Value(34, P, S_CONN + " pin 34 = SP2_S; " +
                                 S_PORTMAP + " MAIN AN9 = SPS2"),
 
-               # V77. THE MAP CAVITY IS RESOLVED BY THE ME7.1.1 SHEET, which the
+               # 2026-09-25. THE MAP CAVITY IS RESOLVED BY THE ME7.1.1 SHEET, which the
                # gap note below predated. The port map's two columns disagree
                # on AN14; the ME7.1.1 schematic does not.
                "pinMap": Value(101, P,
@@ -481,12 +481,12 @@ ENGINE_PRESETS: list[Preset] = [
                                "installed sensor measures is the installation's; "
                                "its transfer function is a pressure-sensor "
                                "component preset, not this."),
-               # ---- V86: the S5500 temperatures are ROUTED, not left NONE --
+               # ---- 2026-09-26: the S5500 temperatures are ROUTED, not left NONE --
                # Cavity 93 E_A_TMOT -> TMOT_PXA50 = ASIC AN0 and cavity 26
                # E_A_TANS -> TANS_PXA51 = ASIC AN1 (the ME7.1.1 schematic, read twice;
                # bench measurements). The
-               # HAL has read both since V78, accepting a sample only when the
-               # ADC's own channel tag matches. Until V86 the descriptor gave
+               # HAL has read both since 2026-09-25, accepting a sample only when the
+               # ADC's own channel tag matches. Until 2026-09-26 the descriptor gave
                # them NO resource, so the validator refused 93/26 and the page
                # had to say NONE while the ECU read them anyway - a routing
                # field that did not describe the routing. The AWT IAT wire
@@ -497,14 +497,14 @@ ENGINE_PRESETS: list[Preset] = [
                "pinIat": Value(26, P, "me711.pdf: cavity 26 E_A_TANS -> "
                                "TANS_PXA51, ASIC AN1 (w01). AWT harness IAT "
                                "wire moved 85 -> 26"),
-               # ---- V86: the execution strategy is PART of the preset -----
-               # Until V86 the preset left these to whatever the page held, so
+               # ---- 2026-09-26: the execution strategy is PART of the preset -----
+               # Until 2026-09-26 the preset left these to whatever the page held, so
                # applying it over a page set to sequential produced a page the
                # validator refuses (sequential needs a cycle; this preset is
                # crank-only). Both below need NO cycle position.
-               # V97: TRUE SEQUENTIAL, REACHED AUTOMATICALLY. Before cycle
+               # 2026-09-29: TRUE SEQUENTIAL, REACHED AUTOMATICALLY. Before cycle
                # sync each cylinder gets two half pulses and a wasted spark
-               # (the V91..V96 fuel mass per cylinder, per cycle, and the same
+               # (the 2026-09-27..2026-09-28 fuel mass per cylinder, per cycle, and the same
                # sparks); once the cam confirms the cycle each cylinder
                # switches at its own twin event. If the camPhaseLevel
                # assignment is inverted the engine stalls seconds after
@@ -518,7 +518,7 @@ ENGINE_PRESETS: list[Preset] = [
                # 2026-10-11 CAR: sequential with camPhaseLevel 1 ran (rpm sd
                # 1.4 %, lambda 1.00, seqActive 1); level 0 cranked and did not
                # start. Sequential falls back to two halves / wasted COP by
-               # itself until the cam has given the cycle (V97).
+               # itself until the cam has given the cycle (2026-09-29).
                "injStrategy": Value(2, P, "INJ_SEQUENTIAL: car 2026-10-11 "
                                     "ran with camPhaseLevel 1 (wasted "
                                     "fallback until the cycle is known)"),
@@ -535,11 +535,11 @@ ENGINE_PRESETS: list[Preset] = [
                                     "reference TDC not decodable here) is "
                                     "consistent if referenced to gas-exchange "
                                     "TDC; tune on the car."),
-               # ---- V97: lambda 1 = the on-board CJ120, bank 1 ------------
+               # ---- 2026-09-29: lambda 1 = the on-board CJ120, bank 1 ------------
                # The AWT G39 plugs straight into the bank-1 cavities (70/51/
                # 71/52, heater low side 5 - the project rules, the ME7.5 C2-2 sheet
                # uses the same cavities). The heater drive polarity is
-               # PHYSICAL (V93 r2, CJ120 heater diagnosis); the envelope is
+               # PHYSICAL (2026-09-28 r2, CJ120 heater diagnosis); the envelope is
                # rusEFI's (dew wait, 2 V preheat, 7->12 V ramp, PI on Ri) and
                # lambda reads 0 unless the sensor is READY. Heating a FITTED
                # sensor is the car's first test (physical qualification is
@@ -548,10 +548,10 @@ ENGINE_PRESETS: list[Preset] = [
                "lambda1Source": Value(1, P, "LAMBDA_INTERNAL_LSU - AWT G39 "
                                       "on the bank-1 CJ120 (cavities 70/51/71/"
                                       "52, heater 5)"),
-               # V100: LAMBDA_HEAT_IGNITION - the heater runs on key-on so
+               # 2026-10-03: LAMBDA_HEAT_IGNITION - the heater runs on key-on so
                # the LSU is a measurement BEFORE the first crank. rusEFI
                # heater_control.cpp GetNextState() permits heating on supply
-               # voltage alone; V99 required the engine to be turning, and on
+               # voltage alone; 2026-10-02 required the engine to be turning, and on
                # this car that meant lambda never became READY at all (~40 s
                # needed, runs were 18..42 s).
                "lambdaHeatPolicy": Value(1, P, "LAMBDA_HEAT_IGNITION - warm "
@@ -570,7 +570,7 @@ ENGINE_PRESETS: list[Preset] = [
                                     "and cavity unmeasured. "
                                     "docs/firmware/design/ME711_FUEL_PUMP.md."),
 
-               # ---- V79: the S5500 temperatures and the ASIC's N75 -----
+               # ---- 2026-09-25: the S5500 temperatures and the ASIC's N75 -----
                # THE OEM'S OWN CONVERSIONS, read out of this ECU's code. CLT:
                # [BIN 0x88C97A] CALLS 0x833DB8 on the 20-point word curve at
                # 0x81F9C8 (the default of the two the OEM selects between; the
@@ -581,14 +581,14 @@ ENGINE_PRESETS: list[Preset] = [
                # PROBABLE for the 1.8T: the OEM calibrated them for ITS sensors
                # on THIS board's pull-ups; the G62/G42 are the same Bosch NTC
                # family. The resistor test (CLT_IAT_TEST.md) confirms.
-               # V91: THE CLT CURVE FOR THE PULL-UP THE BOARD ACTUALLY HAS.
+               # 2026-09-27: THE CLT CURVE FOR THE PULL-UP THE BOARD ACTUALLY HAS.
                # the ME7.1.1 schematic: TMOT (cavity 93) has R1120 2.61k up / R1121 38.3k
                # down like TANS, PLUS T1120 BSP171 switching R1123||R1124
                # (681||681 = 340 R) onto it, gated by the ASIC's TMOT_UM_PX212.
                # PHYSICAL: open CLT reads 1015 = 1023*38.3/(38.3+0.301) - the
                # 340 R stage is ON (off would read 958, exactly what open TANS
                # reads). The OEM's second curve [BIN 0x81F976] is the one for
-               # that state; V88..V90 used the default [BIN 0x81F9C8], so the
+               # that state; 2026-09-26..2026-09-27 used the default [BIN 0x81F9C8], so the
                # AWT's G62 at ~15 C (raw 923) read -40 C. Resampled 20 -> 16
                # (dropped 397/607/462/366, max 0.22 C).
                "cltSensAx": Value([182, 238, 284, 337, 428, 533, 680, 751,
@@ -704,10 +704,10 @@ ENGINE_PRESETS: list[Preset] = [
                                     200, 250, 300, 400, 500, 1000], V,
                                    "throttle %, 0.1 %: dense below 10 % where "
                                    "idle and part load live"),
-               # V97: EVERY 2-D TABLE BELOW IS [load][rpm] - one LINE per
+               # 2026-09-29: EVERY 2-D TABLE BELOW IS [load][rpm] - one LINE per
                # throttle-% row (fuelLoadAx / ignLoadAx / pedalAx), one
                # COLUMN per rpm - exactly as TunerStudio shows it
-               # (generate_config.TABLE_ORDER). Until V97 they were written
+               # (generate_config.TABLE_ORDER). Until 2026-09-29 they were written
                # [rpm][load] and TunerStudio displayed them transposed.
                # ---- DBW ------------------------------------------------
                "veTable": Value([
@@ -740,7 +740,7 @@ ENGINE_PRESETS: list[Preset] = [
                                   "docs/firmware/design/ME711_DBW_PATH.md section 4."),
                "stoichAfrX100": Value(1470, V,
                                       "gasoline stoichiometry, a fuel property"),
-               # V83: A STARTING POINT FOR THE BOSCH VAG THROTTLE, FROM THE
+               # 2026-09-25: A STARTING POINT FOR THE BOSCH VAG THROTTLE, FROM THE
                # REFERENCE, NOT INVENTED. rusEFI electronic_throttle.cpp
                # setBoschVAGETB() (P 5.12, I 47, D 0.088 at a 500 Hz loop) and
                # the Bosch bias curve (bins 0 1 5 7 14 65 66 100 % -> -15 -15
@@ -758,11 +758,11 @@ ENGINE_PRESETS: list[Preset] = [
                                    "0.1 % duty"),
                # THE GRAB STORES closed -> min AND open -> max, so after it both
                # tracks of both sensors read 0 closed / 1000 open whichever way
-               # their voltage runs (hc_dbw_normalise, V83): SAME.
+               # their voltage runs (hc_dbw_normalise, 2026-09-25): SAME.
                "tpsCorrelation": Value(1, V, "SAME after a Grab calibration"),
                "appCorrelation": Value(1, V, "SAME after a Grab calibration"),
 
-               # ---- V90: FIRST-START COMPLETENESS (AWT test 2026-09-26) ------
+               # ---- 2026-09-27: FIRST-START COMPLETENESS (AWT test 2026-09-26) ------
                # A fresh page + APPLY differed from the car's working page in
                # exactly these: the car only had them from an older bench page.
                # After a full-image flash (blank store) APPLY must be enough.
@@ -773,7 +773,7 @@ ENGINE_PRESETS: list[Preset] = [
                    "Auto - prime, crank, run, stop with the engine. 0 is "
                    "'never commanded' (a fresh page's default); the AWT pump "
                    "ran in Auto on the car, 2026-09-26"),
-               # V92: THE CRANK REFERENCE IS THE EMPIRICAL START VALUE, AND IT
+               # 2026-09-27: THE CRANK REFERENCE IS THE EMPIRICAL START VALUE, AND IT
                # IS NOT PROVEN. 2026-09-27: 268.0 cranked ~10 synchronised
                # revolutions with fuel and spark and never fired; 358.0 started
                # the engine within ~4 revolutions twice and idled it. Every
@@ -782,11 +782,11 @@ ENGINE_PRESETS: list[Preset] = [
                # cranking tooth-speed ripple (TDC ~55-100
                # deg after the gap-end tooth).
                # 358 is kept because it is the only value that has run the
-               # engine; it must be resolved (V92 tooth profile '!K', bench
+               # engine; it must be resolved (2026-09-27 tooth profile '!K', bench
                # coil-vs-crank capture) BEFORE ANY LOAD OR BOOST - if the
                # geometry references are right it is ~80 deg over-advanced.
                #
-               # (V88..V91 text, the geometry chain:) rusEFI VAG 60-2 (vw.cpp setVwAba 93,
+               # (2026-09-26..2026-09-27 text, the geometry chain:) rusEFI VAG 60-2 (vw.cpp setVwAba 93,
                # vw_b6.cpp 90; rusefi_config.txt: globalTriggerAngleOffset =
                # "angle between TDC and the first trigger event, positive =
                # sync point BEFORE TDC"; the 60-2 shape's zero is the first
@@ -797,7 +797,7 @@ ENGINE_PRESETS: list[Preset] = [
                # +92 needs offset -92 = 3600 - 920. Operator's baseline 92.
                # A starting value: the final number is a timing-light
                # calibration with timingModeCfg FIXED (fixedTimingX10 10.0).
-               # V97: THE PHYSICAL CONVENTION (the maintainer's design notes).
+               # 2026-09-29: THE PHYSICAL CONVENTION (the maintainer's design notes).
                # trigAngleX10 = where tooth #1 - the first tooth after the
                # gap, the edge that ENDS it - is, in deg after cylinder-1 TDC.
                # The AWT's is -78.0. Evidence: rusEFI's Quick-Start phase with the
@@ -828,10 +828,10 @@ ENGINE_PRESETS: list[Preset] = [
                # track, 84 the falling one - both ~3..7 % open on these
                # endpoints, inside the 10 % pair tolerance. Grab Closed/Open or
                # Auto Calibrate ETB replace them on the car.
-               # V92: THE CAR'S OWN BODY, grabbed 2026-09-27 (Grab Closed /
+               # 2026-09-27: THE CAR'S OWN BODY, grabbed 2026-09-27 (Grab Closed /
                # Grab Open, both tracks): TPS1 102 -> 954 (852 counts), TPS2
                # 919 -> 71 (848). rusEFI setBoschVAGETB (102/891, 890/70) is
-               # the same shape and was the V88..V91 value.
+               # the same shape and was the 2026-09-26..2026-09-27 value.
                "tps1Min": Value(102, V, "AWT Grab 2026-09-27 closed (rising track = cavity 92)"),
                "tps1Max": Value(954, V, "AWT Grab 2026-09-27 open"),
                "tps2Min": Value(919, V, "AWT Grab 2026-09-27 closed (falling track = cavity 84)"),
@@ -851,7 +851,7 @@ ENGINE_PRESETS: list[Preset] = [
                     100, 150, 200, 270, 350, 450, 550, 650, 800, 900, 1000, 1100, 1200, 1300, 1400, 1600,
                    ], P,
                    "rl %, 0.1 %: the stock KFZW range 15..140 % + 10 / 160"),
-               # V98: the target lambda table has its own axes; the AWT keeps
+               # 2026-10-01: the target lambda table has its own axes; the AWT keeps
                # the ones it was written against (= the ignition axes)
                "lambdaRpmAx": Value([500 + 450 * i for i in range(16)], V, "= ignRpmAx (the afrMap columns below)"),
                "lambdaLoadAx": Value([
@@ -880,7 +880,7 @@ ENGINE_PRESETS: list[Preset] = [
                     100, 105, 115, 135, 150, 150, 145, 135,
                    ], P, "judgement from the stock AWT boost targets "
                    "(LDRXN ~1.5 bar abs); rich side, NOT measured"),
-               # V98: closed-loop fuel ON - it acts only while lambda 1
+               # 2026-10-01: closed-loop fuel ON - it acts only while lambda 1
                # reads READY (CJ120 heater closed loop, pump on, DIAG clean)
                # and the engine is warm. Regions [idle, overrun, power,
                # cruise]: overrun 0 (fuel is cut there), power ADDS only.
@@ -888,7 +888,7 @@ ENGINE_PRESETS: list[Preset] = [
                "stftMaxAdd": Value([10, 0, 5, 10], P, "%, conservative"),
                "stftMaxRemove": Value([10, 0, 0, 10], P,
                                       "%, never lean a full-load cell"),
-               # V98r2: THE REGION LOADS ARE IN THE FUEL LOAD'S UNITS - here
+               # 2026-10-02: THE REGION LOADS ARE IN THE FUEL LOAD'S UNITS - here
                # THROTTLE %. The board default's 35 / 85 are rusEFI's kPa
                # (maxOverrunLoad / minPowerLoad): on this alpha-N page every
                # cell below 35 % throttle - all normal driving - was
@@ -897,26 +897,26 @@ ENGINE_PRESETS: list[Preset] = [
                "stftOverrunLoad": Value(2, P, "throttle %: closed = coasting"),
                "stftPowerLoad": Value(40, P, "throttle %: where the lambda "
                                       "map enriches"),
-               # V98r2: DFCO ON - rusEFI coastingFuelCutRpmHigh/Low 1500/
+               # 2026-10-02: DFCO ON - rusEFI coastingFuelCutRpmHigh/Low 1500/
                # 1300, TPS 2 %; the driver's intent is the PEDAL once DBW is
                # on (with DBW off the limp throttle sits at ~6 % and DFCO
                # never arms). Warm only (dfcoMinClt 60 C), never with a
-               # failed pedal/TPS/coolant sensor (V98 B4).
+               # failed pedal/TPS/coolant sensor (2026-10-01 B4).
                # 2026-10-11 CAR: a cut released at 1300 rpm in neutral left the
                # engine at 1151 rpm (lambda 1.79) before the fuel caught up -
                # resume 300 rpm higher, cut from 2000.
                "overrunRpm": Value(2000, P, "car 2026-10-11 (rusEFI 1500)"),
                "overrunResume": Value(1600, P, "car 2026-10-11: 1300 dipped to 1151"),
                "overrunTpsX10": Value(20, P, "rusEFI coastingFuelCutTps 2 %"),
-               # V98r2: coolant protection ON at 115 C (fuel cut above the
+               # 2026-10-02: coolant protection ON at 115 C (fuel cut above the
                # coolant rev limit, 0 = 3000 rpm; a failed sensor is not
                # judged). The AWT thermostat opens ~87 C, the fan ~100 C.
                "cltMaxDegX10": Value(11150, P, "115 C (10*C + 10000)"),
-               # V98r2: IDLE CONTROL ON - it acts only through the ETB (a
+               # 2026-10-02: IDLE CONTROL ON - it acts only through the ETB (a
                # throttle floor: base(CLT) + bounded PI toward target(CLT),
                # the maintainer's design notes), so nothing moves while dbwEnable is 0.
                # Base 9..6.5 % / target 1300..800 rpm are the board's
-               # defaults; the V91 car idled ~1000 rpm on the 6.4 % limp
+               # defaults; the 2026-09-27 car idled ~1000 rpm on the 6.4 % limp
                # opening, which brackets them.
                "idleEnable": Value(1, P, "throttle floor + PI, ETB only"),
                # 2026-10-11 CAR (DBW on, warm 70-80 C): a 4.0-4.4 % plate held
@@ -983,9 +983,9 @@ ENGINE_PRESETS: list[Preset] = [
                    ], V,
                    "lambda 1.00 part throttle; TPS>=40 %: 0.95 <2000, 0.88 "
                    "<3000, 0.82 above (open-loop start, not an optimum)"),
-               # V93: IN THE FIELD'S OWN CONVENTION, 10*C + 10000 (the model
+               # 2026-09-28: IN THE FIELD'S OWN CONVENTION, 10*C + 10000 (the model
                # declares raw 9500..12000 = -50..200 C, and eng_clt_dc is
-               # compared against it raw). V92 wrote 700..2200 (10*C + 1000):
+               # compared against it raw). 2026-09-27 wrote 700..2200 (10*C + 1000):
                # the lookup always landed on the last cell and warm-up was
                # 100 % on the car at 17 C instead of 122 %.
                "cltEnrAx": Value([
@@ -995,7 +995,7 @@ ENGINE_PRESETS: list[Preset] = [
                     170, 160, 150, 140, 131, 122, 116, 111, 107, 104, 102, 100, 100, 100, 100, 100,
                    ], V,
                    "warm-up 170 % at -30 C .. 122 % at 20 C .. 100 % at 80 C"),
-               # V97: TRANSIENT FUEL - the X-tau wall film + after-start
+               # 2026-09-29: TRANSIENT FUEL - the X-tau wall film + after-start
                # (firmware/engine/hctrans.c), on the same -30..120 C axis. STATED
                # JUDGEMENT, rusEFI-like starting points (wwaeBeta/wwaeTau
                # class values, more film and a slower one when cold); no
@@ -1014,7 +1014,7 @@ ENGINE_PRESETS: list[Preset] = [
                                4, 4, 4, 4], P,
                               "JUDGEMENT: +60 % at -30 C -> +5 % at 80 C"),
                "asDecayMs": Value(5000, P, "JUDGEMENT: after-start over 5 s"),
-               # V97: ignition corrections vs coolant / intake air. No AWT
+               # 2026-09-29: ignition corrections vs coolant / intake air. No AWT
                # correction map is shipped, so the curves are 0 (off) - never
                # a fabricated number. The IAT
                # axis is a plain -20..120 C grid so the curve is editable.
@@ -1022,7 +1022,7 @@ ENGINE_PRESETS: list[Preset] = [
                "ignIatAx": Value([9800, 10000, 10200, 10400, 10600, 10800,
                                   11000, 11200], V, "-20..120 C as 10*C+10000"),
                "ignIatCorr": Value([0] * 8, V, "0 = off (no extracted AWT map)"),
-               # V97: idle ignition timing - rusEFI setDefaultIdleParameters
+               # 2026-09-29: idle ignition timing - rusEFI setDefaultIdleParameters
                # (P 0.1 deg/rpm, +-10 deg, I 0) and canam's 1 s soft entry;
                # OFF like idleEnable (no AWT idle calibration located:
                # the maintainer's design notes)
@@ -1032,13 +1032,13 @@ ENGINE_PRESETS: list[Preset] = [
                "idleTimingMinX10": Value(-100, P, "rusEFI default -10 deg"),
                "idleTimingMaxX10": Value(100, P, "rusEFI default +10 deg"),
                "idleTimingSoftMs": Value(1000, P, "rusEFI canam 1 s"),
-               # V97: the dashpot - OFF: rusEFI's adder is in idle-VALVE %,
+               # 2026-09-29: the dashpot - OFF: rusEFI's adder is in idle-VALVE %,
                # which says nothing about this throttle body; tune on the car
                "idleDashX10": Value(15, P, "1.5 %: every 2026-10-15 blip landed "
                                     "575..720 rpm (throttle closed to 0.3 %)"),
                "idleDashHoldMs": Value(1000, P, "1 s"),
                "idleDashDecayMs": Value(1500, P, "1.5 s"),
-               # V97: the check-engine lamp on the AWT's own MIL wire - the
+               # 2026-09-29: the check-engine lamp on the AWT's own MIL wire - the
                # AWT ME7.5 map puts the MIL lamp on cavity 47 (the harness
                # plugs it onto this ECU's ASIC P7.0 low side)
                # 2026-10-11: the cluster's rev counter. Porsche cavity 37
@@ -1055,7 +1055,7 @@ ENGINE_PRESETS: list[Preset] = [
                "pinTacho": Value(37, P, "me711.pdf W12 sheet: TN_P213 -> CJ920 S6500 -> cavity 37 A_T_TN (SAME-GENERATION); Bosch ME7.1.1 port map P2.13 = TN (SAME-FAMILY); rusEFI hellen121vag 37 = Tach Out on the VAG harness (SOFTWARE REFERENCE)"),
                "pinMil": Value(47, P, "docs/HANICORE_ENGINE_IO_MAP.md: AWT MIL "
                                "lamp 47; me711.pdf W12 sheet: LUES2_PX70 -> CJ920 -> cavity 47 A_S_LUES2/A_S_SPOEKUE/A_S_MIL (SAME-GENERATION); family table 47 = MIL_S"),
-               # V98r2: ON (project decision; the car page already ran
+               # 2026-10-02: ON (project decision; the car page already ran
                # it). The lamp bit is still the W12 sheet's (LUES2_PX70 =
                # ASIC P7.0); this binary actuator-tests BOTH P7.0
                # [0x08F8C6] and P7.1 [0x08F6C8]. First key-on at the car:
@@ -1067,7 +1067,7 @@ ENGINE_PRESETS: list[Preset] = [
                "celTestEnable": Value(1, V, "project decision: ON 3 s, OFF 1 s"),
                "celTestOnMs": Value(3000, V, "project decision: 3.0 s"),
                "celTestGapMs": Value(1000, V, "project decision: 1.0 s"),
-               # V97: VVT OFF (project decision: the AWT preset does not use
+               # 2026-09-29: VVT OFF (project decision: the AWT preset does not use
                # cam control). The AWT's own N205 (on/off intake cam
                # adjuster) is on cavity 115 = this ECU's POUT0 stage, so the
                # route is recorded - nothing is driven while the mode is Off.
@@ -1153,7 +1153,7 @@ ENGINE_PRESETS: list[Preset] = [
                    "to 100 %, rpm-independent"),
                "etbIdleRange": Value(100, P, "rusEFI etbIdleThrottleRange at "
                                      "100 %: the idle position is throttle %"),
-               # ---- V92: THE QUICK-START CAM, OBSERVED, NOT DECIDING ----
+               # ---- 2026-09-27: THE QUICK-START CAM, OBSERVED, NOT DECIDING ----
                # bench measurements. LEVEL method: at physical
                # 204 after the gap-end tooth (engine 126.0 with tooth #1 at
                # -78.0; it was 202.0 on the 358 page) the cam pin is LOW in the revolution that holds TDC#1
@@ -1172,7 +1172,7 @@ ENGINE_PRESETS: list[Preset] = [
                    "angle -78.0 (mid-sector, 50 deg margin either way); the "
                    "car page's -2.0 needs 202.0 for the same crank point"),
                "camPhaseConfirm": Value(2, V, "two alternating, consistent checks"),
-               # V98r2: inside the field's own 2..40 deg (it was never set:
+               # 2026-10-02: inside the field's own 2..40 deg (it was never set:
                # 0 made every PATTERN wheel unusable - selecting the Bosch
                # quick-start wheel and Burning was refused). The QS wheel's
                # closest edges are 80 deg apart, so 10 leaves room for noise.
@@ -1183,7 +1183,7 @@ ENGINE_PRESETS: list[Preset] = [
                # LEVEL method above ignores it
                "cam1Pattern": Value(3, V, "Bosch quick-start (VAG 1.8T 20V)"),
                "cam2Pattern": Value(0, V, "none: the AWT has one cam"),
-               # hc_dbw.c cfg_bad() refuses max duty 0 - the V89 page could
+               # hc_dbw.c cfg_bad() refuses max duty 0 - the 2026-09-26 page could
                # never have run DBW whatever the enable said.
                # 80 %: the duty limit the bench DBW qualification ran with
                # (autocal, autotune, commissioning, slams). Battery
@@ -1218,11 +1218,11 @@ ENGINE_PRESETS: list[Preset] = [
                # THE PRESET NO LONGER ASKS FOR 720-DEGREE SYNC, AND THIS
                # NOTE IS WHY IT USED TO AND WHAT CHANGED.
                #
-               # UPDATED AT V71. Everything below was written against a preset
+               # UPDATED AT 2026-09-16. Everything below was written against a preset
                # that declared syncMode = SYNC_CAM1_CYCLE, and it correctly
                # predicted what would happen once the validator was fixed:
                # "The fix belongs in the validator and is recorded for the
-               # release after V62". V63 made it. From V63 to V70 this preset
+               # release after 2026-09-16". 2026-09-16 made it. From 2026-09-16 to 2026-09-16 this preset
                # was therefore REFUSED - measured, 0x0010 FAULT_SYNC naming
                # CFG_U_CAM_REFS - and a page hc_validate() refuses can never
                # arm an output (12M/3). syncMode is now SYNC_CRANK_ONLY, which
@@ -1243,12 +1243,12 @@ ENGINE_PRESETS: list[Preset] = [
                # sequential injection and sequential COP - neither of which can
                # run without a resolved cycle.
                #
-               # IT CATCHES IT NOW. V63 added the rule this note asked for
+               # IT CATCHES IT NOW. 2026-09-16 added the rule this note asked for
                # (12M/5): a cam cycle mode requires camEnable and an ODD,
                # non-zero CFG_U_CAM_REFS, and the fault NAMES that field rather
                # than the pin so a tuner does not go looking at the wiring.
                # The consequence was that this preset became UNAPPLIABLE from
-               # V63 to V70 - measured, rc 0x0010 on CFG_U_CAM_REFS - which is
+               # 2026-09-16 to 2026-09-16 - measured, rc 0x0010 on CFG_U_CAM_REFS - which is
                # why syncMode above stepped back to SYNC_CRANK_ONLY.
                #
                # AND THE NUMBER CANNOT BE INVENTED. camRefX10 is the engine
@@ -1664,6 +1664,7 @@ ENGINE_PRESETS.append(Preset(
         "s5500WindowBase": Value(4, V, "hcasicstart_dc.inc window_fill writes "
                                  "the CC650 bytes at this base, as the C4"),
         "pinMil": Value(47, V, S_DCMAP + ": 47 = MIL, CC650 reg 0x3A bit 3"),
+        "pinVss": Value(54, V, S_DCMAP + ": 54 = VFZG road speed, P2.14/CC14"),
         "celEnable": Value(0, V, "off on the bare board"),
         "celTestEnable": Value(1, V, "project decision: ON 3 s, OFF 1 s"),
         "celTestOnMs": Value(3000, V, "project decision: 3.0 s"),
@@ -2024,6 +2025,22 @@ _CAN_18T = {
     "canEpcSource": Value(3, _J, "EPC on a throttle fault and in limp mode, "
                           "as the stock E-gas lamp"),
     "canHotClt": Value(11200, _J, "coolant lamp above 120 C"),
+    # owner 2026-11-30: EVAP purge works on the base map (judgement values:
+    # the stock TEV map is not extracted; modest duty, light load only)
+    "purgeEnable": Value(0, _J, "owner 2026-12-01: off in the release preset "
+                         "(the owner's own car tune keeps it on)"),
+    "purgeCltMin": Value(10700, _J, "70 C"),
+    "purgeDelayS": Value(60, _J, "a minute of running first"),
+    "purgeRampS": Value(5, _J, "0 -> 100 % in 5 s: closed loop follows"),
+    "purgeFreqHz": Value(15, _J, "15 Hz, typical for a VAG N80"),
+    "purgeLoadAx": Value([20, 40, 60, 90], _J, "VE table load"),
+    "purgeDuty": Value([30, 20, 8, 0], _J, "most at light load, none at "
+                       "high load / boost"),
+    # owner 2026-11-30: the speed input set up on the base map
+    "vssPulsesPerKm": Value(4131, P, S_BIN + "AIMVM (speed pulses per m, "
+                            "KwUw x 0.001) = 0x1023 = 4.131 at 0x813A80, "
+                            "located by its neighbourhood matching the X505P "
+                            "A2L's AIMVM @0x813A76 (= 4131 there too)"),
 }
 for _p in ENGINE_PRESETS:
     if _p.key.startswith("VAG_18T_"):
@@ -2038,6 +2055,19 @@ for _p in ENGINE_PRESETS:
             _p.values.setdefault(_k, _v)
         for _k, _v in _START_18T.items():
             _p.values[_k] = _v          # replaces the generic start values
+# OWNER 2026-12-01: "make my car the base map" - preset 1 (the 1.8T on the
+# 018DC) carries the owner's AWT car tune (018DC, APU injectors), which has
+# started, driven and run stable on HaniCore. hanicore_car_18t.py is generated
+# from the ECU's page (store gen 22) and leaves out what never travels: pedal /
+# TPS endpoints, board-only fields, sensor curves, dbwEnable, purgeEnable.
+from hanicore_car_18t import CAR_18T  # noqa: E402
+_S_CAR = ("PHYSICAL: the owner's 1.8T AWT car on the 018DC, tune store gen 22 "
+          "(2026-12-01), driven")
+for _p in ENGINE_PRESETS:
+    if _p.ident == 1:
+        for _k, _v in CAR_18T.items():
+            _p.values[_k] = Value(_v, V, _S_CAR)
+        _p.gaps.pop("bench", None)
 # The 2.7T presets carry NO expected endpoints (tpsExpTol 0 = no check): the
 # only 2.7T body measured is the bench's, which read track 1 FALLING
 # (920 -> 67, 2026-11-02) - the opposite of the AWT car's cavity 92. Its

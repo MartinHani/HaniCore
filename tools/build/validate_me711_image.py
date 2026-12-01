@@ -52,7 +52,7 @@ STORE_HI = GEO.file_base + GEO.sectors * GEO.sector_size - 1
 #
 # The far-branch scan is a LINEAR sweep for the JMPS (0xFA) and CALLS (0xDA)
 # opcodes. Run over data it produces coincidences, and the more const data an
-# image carries the more of them there are: V29's generated slot table put a
+# image carries the more of them there are: 2026-09-02's generated slot table put a
 # 0xDA at file 0x0EE26C, which is the low byte of the offset field 0x04DA
 # (= CAL_DBW_KP, 1242) of one hc_cfg_slots[] entry. Reported as "1 offender,
 # segment outside the flash", it looked exactly like a branch into the removed
@@ -71,7 +71,7 @@ def _class_range(name):
 
     The linker states CPU addresses (0x8Exxxx); the image file is
     0x800000-relative, which is the same convention CODE_LO already uses."""
-    # COMMENTS ARE NOT THE SCRIPT. L166's comment character is ';', and V55's
+    # COMMENTS ARE NOT THE SCRIPT. L166's comment character is ';', and 2026-09-15's
     # note about the 64 KiB CGROUP limit quotes the linker's own error text -
     # "GROUP: NCODE (1)" - which this search matched before the real
     # declaration and then reported as "NCODE has no address window". A parser
@@ -177,7 +177,7 @@ def map_symbol(path, name):
 def program_page_sum(img):
     """THIS USED TO BE A SECOND COPY OF THE RANGES, and that is precisely the
     defect this file exists to catch elsewhere. It hardcoded 0x00000-0x0FFFF
-    and 0x20000-0xFFFFF, so after V53 moved the boundary it disagreed with both
+    and 0x20000-0xFFFFF, so after 2026-09-13 moved the boundary it disagreed with both
     the builder AND the ECU while looking like an independent opinion.
 
     The page list now comes from the image's own ROMSYS header, via the
@@ -334,19 +334,19 @@ def main():
     # baud-paced and blocking, so every extra character printed before the
     # ASIC section delays every exchange that follows by a real, measured
     # amount - see the long comment in hcmain_me711.c's banner(). "UMKOM_14"
-    # is the same 8 characters long as frozen V11's "ECHO_V11" and V13's
+    # is the same 8 characters long as frozen 2026-08's "ECHO_V11" and 2026-08's
     # "FIX_10MS", so this line costs exactly what theirs did.
     #
-    # V17 removed "HCL T=" (alive_line()) and "NL=" (one of its fields)
+    # 2026-08 removed "HCL T=" (alive_line()) and "NL=" (one of its fields)
     # DELIBERATELY and PERMANENTLY, not as a trim: alive_line() is the
     # ~127 ms blocking print that was starving hc_asic_start_service() and
-    # causing the ~140 ms SWRST_SM V15's hardware log exposed (see
+    # causing the ~140 ms SWRST_SM 2026-08's hardware log exposed (see
     # the maintainer's design notes/§5h). The function no longer exists
     # in this build; the fields it used to carry are documented as a comment
     # at its former location for a future non-blocking replacement, not
     # shipped as bytes in the image. Do not add either string back to `want`.
     #
-    # V23 removed every unsolicited boot line. The frozen manifest now pins
+    # 2026-08 removed every unsolicited boot line. The frozen manifest now pins
     # the only identity text that may be emitted, and only after a request.
     want = [man.get("signature", "").encode(),
             man.get("version_text", "").encode(), b"001"]
@@ -381,7 +381,7 @@ def main():
     srvwdt = bytes.fromhex("A758A7A7")
     # The expected value is pinned by this image's manifest rather than the
     # mutable development header. This still catches a bare service or wrong
-    # immediate in the binary and remains valid after a V21 source bump.
+    # immediate in the binary and remains valid after a 2026-08 source bump.
     _lo, _hi = WDTCON_SERVICE & 0xFF, (WDTCON_SERVICE >> 8) & 0xFF
     # MOV R12,#imm ; MOV WDTCON,R12      (the startup's form)
     startup_prefix = bytes((0xE6, 0xFC, _lo, _hi, 0xF6, 0xFC, 0xAE, 0xFF))
@@ -404,7 +404,7 @@ def main():
     # appearing somewhere NEW has to be acknowledged rather than absorbed.
     #
     # 5 + 1 + 2 was "program-only persistence removed the two erase polling
-    # loops". V53 reclaims the store, so hc_nvm_eraser() brings two back: one
+    # loops". 2026-09-13 reclaims the store, so hc_nvm_eraser() brings two back: one
     # in its erase-slice poll and one in its suspend-latency wait. Both are in
     # the relocated routine, where a bare SRVWDT would be especially bad - it
     # runs with the device busy and cannot call anything to recover.
@@ -443,7 +443,7 @@ def main():
     # The boot contract, byte for byte, except the three fields the build owns.
     owned = set(range(HEADER + 0x00, HEADER + 0x04))     # entry far pointer
     owned |= set(range(HEADER + 0x38, HEADER + 0x40))    # the two sum records
-    # V53: the build also owns the record's COVERAGE, because the boot block
+    # 2026-09-13: the build also owns the record's COVERAGE, because the boot block
     # reads it from here. header+0x14 is loop 2's limit; header+0x30/+0x34 are
     # the descriptor table's loop-1 limit and loop-2 start (the table sits at
     # header+0x20). Writing them makes the image state its whole contract
@@ -624,7 +624,7 @@ def main():
           "clean" if not stray else f"{len(stray)}+ stray, first 0x{stray[0]:06X}")
 
     # 8 -------------------------------------------------------------------
-    # V53: the single SA18 calibration sector is gone; the append-only store is
+    # 2026-09-13: the single SA18 calibration sector is gone; the append-only store is
     # SA9..SA18 and it ships wholly blank so the first boot reads EMPTY rather
     # than a failed burn.
     store = img[STORE_LO:STORE_HI + 1]
@@ -633,7 +633,7 @@ def main():
           f"0x{STORE_LO:06X}-0x{STORE_HI:06X}, {GEO.cells} cells")
 
     # 8b ------------------------------------------------------------------
-    # AND IT IS OUTSIDE THE BOOT RECORD. This is the property the whole V53
+    # AND IT IS OUTSIDE THE BOOT RECORD. This is the property the whole 2026-09-13
     # relayout exists for, and it is asserted against the page list the BUILD
     # derives from the header - the same list the boot block will walk.
     pages = build.bootsum_pages(img)
@@ -655,7 +655,7 @@ def main():
     # through DPP1 instead - which points at NCONST - so it reads a CONSTANT
     # BYTE rather than the control block, silently.
     #
-    # THE FROZEN, FLASHED V52 BINARY HAS EXACTLY THIS DEFECT, twice, at
+    # THE FROZEN, FLASHED 2026-09-12 BINARY HAS EXACTLY THIS DEFECT, twice, at
     # 0x8E1D6A and 0x8E1D78: both loads of cb_cell inside retry_target().
     # CELL_ADDR() expands its argument three times inside one 32-bit address
     # expression and Keil dropped the prefix on the duplicates - four of the
@@ -663,9 +663,9 @@ def main():
     #
     # IT WAS INVISIBLE FOR FOUR RELEASES because retry_target() only runs when
     # a word fails to program, and no word ever has on this ECU: 88 physical
-    # Burns, nvmRetries 0, nvmProgFlags 0. Under fault injection V52 read a
+    # Burns, nvmRetries 0, nvmProgFlags 0. Under fault injection 2026-09-12 read a
     # garbage cell index, and its two-sector CELL_ADDR clamped ANY index to a
-    # MAPPED address, so it read the wrong word and limped on. V53's
+    # MAPPED address, so it read the wrong word and limped on. 2026-09-13's
     # ten-sector CELL_SEG turns the same garbage into segment 0xA5, which is
     # not mapped - and the Burn hung with no reply.
     #
@@ -702,7 +702,7 @@ def main():
               else ", first " + f"0x{0x800000 + _bare[0][0]:06X} "
                    f"{_bare[0][1]} 0x{_bare[0][2]:04X}"))
 
-    # AND THE CHECK MUST BE ABLE TO FAIL. Running it against the frozen V52
+    # AND THE CHECK MUST BE ABLE TO FAIL. Running it against the frozen 2026-09-12
     # binary is NOT a control - CODE_LO/CODE_HI come from the current
     # hctarget.h, so it would scan the wrong 64 KiB of that image and report a
     # clean pass. That is precisely the "a mutation that no longer applies has

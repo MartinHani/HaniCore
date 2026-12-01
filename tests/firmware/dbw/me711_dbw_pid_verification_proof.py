@@ -56,7 +56,7 @@ for mode in ([args.case] if args.case else ('clean','one_overshoot','all_oversho
   # fixture's TPS2 delay queue while still tagging that sample 3 ms old.
   b.pos+=max(-.02,min(.02,desired-b.pos));b.vel=0;b.tps()
  b.plant=plant
- result=b.run(arg=3,max_ms=E.AT_MAX_MS)
+ result=b.run(arg=8,max_ms=E.AT_MAX_MS)
  published=[b.u16d(E.AP.off(n)) for n in ('CAL_DBW_KP','CAL_DBW_KI','CAL_DBW_KD')]
  if mode=='clean':
   check('a clean response passes on the first candidate and publishes it',

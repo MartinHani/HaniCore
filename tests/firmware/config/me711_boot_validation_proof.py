@@ -14,14 +14,14 @@ capture channel, a sequential strategy with no cycle to sequence against - and
 say nothing. It would simply never run, and the reason was one apply away from
 being visible the whole time.
 
-V64 validates the restored page at boot and seeds the board defaults over it
-when it does not hold up. The floor is safe because V61 made the board default
+2026-09-16 validates the restored page at boot and seeds the board defaults over it
+when it does not hold up. The floor is safe because 2026-09-16 made the board default
 a RUNNABLE configuration rather than an inert one.
 
 WHAT THIS GATE COVERS AND WHAT ITS NEIGHBOUR DOES. This one is about the
 FLOOR: a page that cannot run is not booted into, and what replaces it is a
 board default that can. The walk back through OLDER stored generations - the
-other half, implemented at V65 - belongs to me711_lkg_walkback_proof, which
+other half, implemented at 2026-09-16 - belongs to me711_lkg_walkback_proof, which
 builds real records into real cells and boots them. Both are needed: the
 walk-back finds a better answer when the store has one, and this floor is
 what happens when it does not.
