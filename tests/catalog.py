@@ -190,6 +190,9 @@ SKIP_IF = {
     "me75_dc_runtime_proof": "not_dc_board",
     "me75_dc_monitor_line_proof": "not_dc_board",
     "me71_c4_umkom_proof": "dc_board",
+    # 2026-12-01: its subject is the S5500 reply-word switch path; the DC
+    # reads its clutch (cavity 39) from the CC650 (hchal_me711.c DC branch)
+    "me711_switch_input_proof": "dc_board",
     # the S5500 UMKOM dialogue is compiled out of the DC (hcumkom.c, 2026-11-28)
     "me711_umkom_proof": "dc_board",
     "me711_4f_umkom_proof": "dc_board",

@@ -55,8 +55,9 @@
                          are the TMCC650 test mux - never written here
    The stock sets select + gain for the next window after each close
    [0x023FC6..0x02402E]; this driver sets them when it arms that window.
-   MONITOR ONLY on this board: knockMode ACTIVE is taken as MONITOR (no car
-   log has calibrated it). The BFB keeps knock OFF (nothing reversed). */
+   2026-12-01 (owner: knock ready to go): ACTIVE works on this board too -
+   the tuner chooses it once a car log has set the thresholds; every base
+   tune stays MONITOR. The BFB keeps knock OFF (nothing reversed). */
 #if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
 #define KN_DC 1
 #define KN_CC650(reg) (*(unsigned char volatile huge *)(TGT_CC650_BASE + (reg)))
@@ -630,10 +631,9 @@ void far hc_knock_service(unsigned int now_ms)
     /* the BFB: its knock chain is not reversed (no stock read) */
     mode = KN_MODE_OFF;
 #elif KN_DC
-    /* the 018DC (2026-11-29): the CC650 path above, MONITOR ONLY - until
-       2026-11-06..28 knock was forced OFF here (P3 carries the pump relay
-       and the monitor's FPW line), whatever the page said */
-    if (mode == KN_MODE_ACTIVE) mode = KN_MODE_MONITOR;
+    /* the 018DC: the CC650 path above. 2026-11-06..28 knock was forced OFF
+       here, 2026-11-29..12-01 ACTIVE was taken as MONITOR; since
+       2026-12-01 the page decides (owner: ready to go) */
     /* (2026-11-29 afternoon: the "forced OFF" is gone again. CC16 reaches
        hc_cc16_isr by the same two-level chain as CC25..CC30, which run on the
        DC (image + 05.12 ROM model read). The 28.11 CC13 reset was most

@@ -101,13 +101,13 @@
 
 
 #if !TGT_BOARD_VAG_ME71_C4
-#define TGT_SIGNATURE         "HaniCore ME711 0E4D4AA0"
+#define TGT_SIGNATURE         "HaniCore ME711 83E02CD1"
 #else
 /* A different board's .ini must refuse this ECU and vice versa: the pin
    dropdowns, the descriptor and the defaults differ even where the page
    layout is shared. The signature names the BOARD, not the engine or the
    ECU family (owner, 2026-10-25: some 2.7T cars carry an ME7.1.1). */
-#define TGT_SIGNATURE         "HaniCore ME71C4 0E4D4AA0"
+#define TGT_SIGNATURE         "HaniCore ME71C4 83E02CD1"
 #endif
 /* THE SIGNATURE CARRIES THE PAGE LAYOUT, AND UNTIL 2026-09-16 IT DID NOT.
 
@@ -1120,6 +1120,17 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 /* the 018DC's wired EPC lamp request (cavity 48, CC650 0x3A.2), one byte:
    hcdtc711.c decides, hcasicstart_dc.inc drives (2026-11-28) */
 #define HC_DC_EPC (*(unsigned char volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0184uL))
+/* the 018DC's switch-input status, CC650 reg 0x42, as the analog service
+   last read it (2026-12-01, hcasicstart_dc.inc window_fill): bit 6 = cavity
+   39, the F36 clutch switch (switch to ground). Stock 4B0906018DC 0x070BB8:
+   write reg 0x3E, read reg 0x42 -> 0xFDD6; 0x070610 BMOVN FD6C.11 <- FDD6.6,
+   and FD6C.11 is the bit the two X505P S_kupp readers map to (0x85CA3E ->
+   DC 0x0561EE, 0x8615DE -> 0x05AA44); pinout workbook: cavity 39 F36 ->
+   CC650 pin 20. hchal_me711.c hc_hal_din() reads it. */
+#define HC_DC_SW42 (*(unsigned char volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0185uL))
+/* the tacho sweep at key-on (hcroutes711.c, 2026-12-01): 1 pending (set at
+   boot), 2 running, 0 done - hc_tacho_t is full (TGT_RAM_TACHO_LIMIT) */
+#define HC_TACHO_SWEEP (*(unsigned char volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0186uL))
 /* the table-axis search's last cell per axis (hcconfig.c cal_bracket,
    2026-11-28): 8 axis offsets at +0x188, their cell at +0x198. Battery RAM,
    never trusted - a hint is used only when the axis values confirm it. */
@@ -2443,7 +2454,7 @@ extern volatile unsigned char hc_probe_sink;
 #undef  TGT_ID
 #define TGT_ID                0x0750      /* ME7.5 DC, 4B0906018DC / 0261207636 */
 #undef  TGT_SIGNATURE
-#define TGT_SIGNATURE         "HaniCore ME75DC 0E4D4AA0"
+#define TGT_SIGNATURE         "HaniCore ME75DC 83E02CD1"
 #undef  TGT_VERSIONTXT
 #define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.5 DC"
 /* the analog CJ110 wideband controller (30345): UA on AN6, LA through the
@@ -2579,7 +2590,7 @@ extern volatile unsigned char hc_probe_sink;
 #undef  TGT_ID
 #define TGT_ID                0x0751      /* ME7.5 BFB, 8E0909518AQ / 0261208524 */
 #undef  TGT_SIGNATURE
-#define TGT_SIGNATURE         "HaniCore ME75BFB 0E4D4AA0"
+#define TGT_SIGNATURE         "HaniCore ME75BFB 83E02CD1"
 #undef  TGT_VERSIONTXT
 #define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.5 BFB"
 

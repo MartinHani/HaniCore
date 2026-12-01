@@ -5,7 +5,7 @@ CC650 bus ASIC) in c167sim: the window (MF = P8.0) opened and closed by the
 real CC16 handler at each cylinder's TDC + start, the CC650's sensor select
 (reg 0x30 bits 4..5) and gain (reg 0x32) for THAT cylinder on the bus for
 the whole window, the band in reg 0x34, KI (AN15) attributed to that
-cylinder - and no retard anywhere (MONITOR only on this board).
+cylinder - and the retard only in ACTIVE, on that cylinder.
 
     set HANICORE_BOARD=vag_me75_dc
     py tests\firmware\engine\me75_dc_knock_proof.py
@@ -36,11 +36,11 @@ CHECKS
      lands in THAT cylinder's knockIkr channel; one sample per window;
   D5 P3 is never touched (on the DC P3.7 is the fuel pump relay and P3.5
      the 68HC05 monitor's FPW line);
-  D6 MONITOR ONLY: knockMode ACTIVE with a knock on cylinder 3 - published
-     as MONITOR, detected on cylinder 3 only, no retard in any ignition slot,
-     cylinder 3's spark where the quiet run has it, and the knock
-     adaptation map (kadaptMode 2) untaught - with a reachability control
-     (hc_x_knock_learn called directly DOES teach it in this rig);
+  D6 (2026-12-01, the MONITOR-only clamp removed): a knock on cylinder 3 -
+     MONITOR moves no spark; ACTIVE is published as ACTIVE, detects it on
+     cylinder 3 only, fires cylinder 3 later by its retard at the pin, leaves
+     every other cylinder alone, and returns the retard by time once quiet
+     (the 2026-11-29..12-01 images, ACTIVE taken as MONITOR, fail D6 ACTIVE);
   D7 knock Off: MF released (DP8.0 input, low), the requests back to 0 and
      the refresh restores reg 0x30 = 0x00, reg 0x34 = 0x83.
 CONTROLS (each must FAIL):
@@ -240,42 +240,45 @@ def d2(r, tag):
 
 
 def d6():
-    # the page extension (offsets >= HC_CFG_MAIN live at TGT_RAM_CFGEXT)
-    kadp = dict(KADAPT_MODE=2, KADAPT_CYL=1, KADAPT_ATTACK=100, KADAPT_MAX=40)
-    base = DcRig(mode=2, **KP.FAST)
-    base.start(12)
-    s_ref = KP.spark_phys(base, 2, base.cum - 1440)
-    r = DcRig(mode=2, ikr=KP.knock_on(2, 2), **KP.FAST)
-    m = r.x.m
-    h = KP.V.gen_h()
-    for n, v in kadp.items():
-        off = KP.V.uoff("CFG_U_" + n, h)
-        m.w8(CFGEXT + off - 4096 if off >= 4096 else r.page("CFG_U_" + n), v)
-    for i in range(16):
-        m.w8(KAD + i, 0)
-    r.start(12)
-    mode = r.och2(1024) & 0xFF
-    cnt = [r.och2(1102 + i, 1) for i in range(4)]
-    slots = [r.kn8(i) for i in range(9)]
-    check("D6: knockMode ACTIVE on the DC runs as MONITOR",
-          mode == 1, "knockModeNow %d (1 = MONITOR)" % mode)
-    check("D6: a knock on cylinder 3 detected there only",
+    """2026-12-01 (owner: knock ready to go): ACTIVE retards on the DC."""
+    base = DcRig(mode=1, **KP.FAST)
+    base.start(14)
+    s_ref = {c: KP.spark_phys(base, c, base.cum - 1440) for c in range(4)}
+    mon = DcRig(mode=1, ikr=KP.knock_on(2, 2), **KP.FAST)
+    mon.start(14)
+    s_mon = {c: KP.spark_phys(mon, c, mon.cum - 1440) for c in range(4)}
+    check("D6 MONITOR: a knock on cylinder 3 moves no spark",
+          all(s_mon[c] and s_ref[c] and abs(s_mon[c][-1] - s_ref[c][-1]) < 1.0
+              for c in range(4)) and mon.och2(1050) == 0,
+          "knockRetardX10 %d" % mon.och2(1050))
+    a = DcRig(mode=2, ikr=KP.knock_on(2, 2), **KP.FAST)
+    a.start(14)
+    mode = a.och2(1024) & 0xFF
+    cnt = [a.och2(1102 + i, 1) for i in range(4)]
+    ret = [a.och2(1094 + i, 1) for i in range(4)]
+    s_act = {c: KP.spark_phys(a, c, a.cum - 1440) for c in range(4)}
+    check("D6 ACTIVE: knockMode ACTIVE runs as ACTIVE on the DC",
+          mode == 2, "knockModeNow %d (2 = ACTIVE)" % mode)
+    check("D6 ACTIVE: the knock on cylinder 3 detected there only",
           cnt[2] >= 3 and cnt[0] == cnt[1] == cnt[3] == 0, "counts %s" % cnt)
-    s_mon = KP.spark_phys(r, 2, r.cum - 1440)
-    check("D6: no retard - every slot 0, cylinder 3's spark unmoved",
-          all(v == 0 for v in slots) and r.och2(1050) == 0 and s_mon and s_ref
-          and abs(s_mon[-1] - s_ref[-1]) < 1.0,
-          "slot_ret %s, knockRetardX10 %d, spark %.1f vs %.1f"
-          % (slots, r.och2(1050), s_mon[-1] if s_mon else -1,
-             s_ref[-1] if s_ref else -1))
-    kad = [m.r8(KAD + i) for i in range(16)]
-    untaught = not any(kad)
-    r.x.call("hc_x_knock_learn", 12, 4)
-    taught = any(m.r8(KAD + i) for i in range(16))
-    check("D6: the knock adaptation map stays untaught (kadaptMode 2)",
-          untaught and taught,
-          "kad after the knocking run %s; direct hc_x_knock_learn teaches it: %s"
-          % ("all 0" if untaught else kad, taught))
+    d3 = (s_act[2][-1] - s_ref[2][-1]) if s_act[2] and s_ref[2] else None
+    want = ret[2] * 0.25
+    check("D6 ACTIVE: cylinder 3's spark later by its retard, at the pin",
+          d3 is not None and ret[2] > 0
+          and want - 3.0 - 1.0 <= d3 <= want + 1.0 and d3 >= 2.0,
+          "retard %.2f deg, spark moved %s deg"
+          % (want, None if d3 is None else round(d3, 2)))
+    others = [abs(s_act[c][-1] - s_ref[c][-1]) if s_act[c] and s_ref[c] else 99
+              for c in (0, 1, 3)]
+    check("D6 ACTIVE: every other cylinder's spark unchanged",
+          max(others) < 1.0 and ret[0] == ret[1] == ret[3] == 0,
+          "moves %s, retards %s" % ([round(o, 2) for o in others], ret))
+    a.ikr = lambda c, n: 200 + (n * 7 + c * 13) % 21
+    q0 = ret[2]
+    a.runrevs(6)
+    q1 = a.och2(1094 + 2, 1)
+    check("D6 ACTIVE: recovery returns the retard by time",
+          q1 < q0, "q %d -> %d" % (q0, q1))
 
 
 def d7():

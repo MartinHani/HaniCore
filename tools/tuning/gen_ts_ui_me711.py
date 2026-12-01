@@ -184,6 +184,36 @@ BIT_VIEWS = {
 }
 
 
+# owner 2026-12-01: the firing order is picked from a list for the chosen
+# cylinder count only (one long list of every engine was clumsy). One view of
+# the same byte per count; the panel shows the view whose count matches
+# `cylinders` (gen_ts_ux_me711 swEngine). Custom (0) is in every view.
+# FIRING_COUNTS: the counts with named orders, up to what the board can run.
+def _firing_views():
+    en = MODEL.ENUM_FIRING_ORDER
+    top = 1 << (GEN._bits_for(en) + 1)
+    by_val = {v: lbl for v, _i, lbl in en.options}
+    counts = sorted({GEN._order_cylinders(l) for l in by_val.values()}
+                    - {0})
+    counts = [c for c in counts if c <= GEN._max_cylinders()]
+    views = {}
+    for c in counts + [None]:
+        labels = []
+        for v in range(top):
+            lbl = by_val.get(v)
+            ok = lbl is not None and (v == 0 or (c is not None
+                                      and GEN._order_cylinders(lbl) == c))
+            labels.append(lbl if ok else "INVALID")
+        alias = "firingOrder%dcyl" % c if c else "firingOrderOther"
+        views[alias] = ("firingOrder", (0, GEN._bits_for(en)),
+                        "Firing order", labels)
+    return counts, views
+
+
+FIRING_COUNTS, _FV = _firing_views()
+BIT_VIEWS.update(_FV)
+
+
 def bit_view_lines(fields) -> list[str]:
     by = {f.meta.ts: f for f in fields}
     out = []
@@ -227,7 +257,7 @@ def element_alias_lines(fields) -> list[str]:
                 # 2026-09-29: an enum per element is a dropdown per element
                 out.append('   %-22s = bits,   %s, %4d, [0:%d], %s'
                            % (nm, t, f.offset + i * w, GEN._bits_for(m.enum),
-                              GEN._enum_labels(m.enum)))
+                              GEN._enum_labels(m.enum, m.ts)))
             else:
                 out.append('   %-22s = scalar, %s, %4d, "%s", %s, %s, %s, %s, %d'
                            % ((nm, t, f.offset + i * w, m.units)
@@ -361,7 +391,7 @@ def page_lines(fields) -> list[str]:
         elif m.enum is not None:
             out.append('   %-22s = bits,   %s, %4d, [0:%d], %s'
                        % (m.ts, t, f.offset, GEN._bits_for(m.enum),
-                          GEN._enum_labels(m.enum)))
+                          GEN._enum_labels(m.enum, m.ts)))
         elif m.ts in STAGE_A_SELECTORS:
             out.append(_selector_line(m, t, f.offset,
                                       STAGE_A_SELECTORS[m.ts][0]))
@@ -712,7 +742,7 @@ CATEGORY_ORDER = ["Engine", "Trigger", "Sensors", "Fuel", "Load and protection",
                   "VVT", "Idle", "Starting", "Overrun and closed loop",
                   "DBW", "Throttle", "Throttle safety", "Lambda", "Boost",
                   "Motorsport", "Safety", "Limp mode", "I/O", "CAN bus",
-                  "Haldex", "Vehicle speed", "Diagnostic link", "EVAP purge",
+                  "Haldex", "Vehicle speed", "Diagnostic link", "EVAP purge", "Tacho",
                   "Controller"]
 
 # Where the firmware is not finished, the dialog says so IN THE DIALOG. These

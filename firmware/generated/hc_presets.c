@@ -3818,7 +3818,7 @@ static const unsigned char HC_PRESET_MEM runs_bosch_me711_board[] = {
 /* ITEM { 2977u,     0u, 1u } vvtMode[1] */
 /* ITEM { 2594u,   115u, 1u } pinCam1Sol */
 /* ITEM { 2980u,   250u, 2u } vvtFreqHz */
-/* ITEM { 2872u,     2u, 1u } knockMode */
+/* ITEM { 2872u,     1u, 1u } knockMode */
 /* ITEM { 2975u,   100u, 1u } knockDiagN */
 /* ITEM { 2974u,    48u, 1u } knockSafeQ */
 /* ITEM { 2973u,    51u, 1u } knockMaxQ */
@@ -4724,7 +4724,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me711[] = {
     0x0Bu, 0xA4u, 2u, /* offset 2980 */
         0x00u, 0xFAu,
     0x0Bu, 0x38u, 1u, /* offset 2872 */
-        0x02u,
+        0x01u,
     0x0Bu, 0x9Fu, 1u, /* offset 2975 */
         0x64u,
     0x0Bu, 0x9Eu, 1u, /* offset 2974 */

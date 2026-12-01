@@ -147,7 +147,52 @@ void HC_COLD hc_tacho_init(void)
 {
     TA.test_ms = 0u;
     TA.test_rpm = 0u;
+    HC_TACHO_SWEEP = 1u;        /* every boot = a key-on: sweep pending */
     tacho_release();
+}
+
+/* THE NEEDLE SWEEP AT KEY-ON (owner 2026-12-01, tachoSweep): the test
+   mechanism with its rpm moved along a triangle, TACHO_MIN_RPM -> revLimit
+   in SWEEP_MS / 2 and back, then released (the needle falls to 0). Only
+   with the engine stopped and no crank signal; any crank edge ends it. */
+#define SWEEP_MS  1500u
+#define SWEEP_HALF 750u
+static void sweep_step(void)
+{
+    unsigned char st = HC_TACHO_SWEEP;
+    unsigned int top, x, el;
+
+    if (st == 0u) {
+        return;
+    }
+    if (trg_rpm != 0u || trg_state != TRG_NO_SIGNAL) {
+        if (st == 2u) TA.test_ms = 0u;
+        HC_TACHO_SWEEP = 0u;
+        return;
+    }
+    if (st == 1u) {
+        if (!hc_hal_outputs_live()) {
+            return;                     /* the page is not in force yet */
+        }
+        if (hc_cal_u8(CFG_U_TACHO_SWEEP) == 0u) {
+            HC_TACHO_SWEEP = 0u;
+            return;
+        }
+        HC_TACHO_SWEEP = 2u;
+        TA.test_rpm = TACHO_MIN_RPM;
+        TA.test_ms = SWEEP_MS;
+        return;
+    }
+    if (TA.test_ms == 0u) {
+        HC_TACHO_SWEEP = 0u;
+        return;
+    }
+    top = hc_cal_u16(CFG_REV_LIMIT);
+    if (top <= TACHO_MIN_RPM || top > 12000u) top = 6000u;
+    el = (unsigned int)(SWEEP_MS - TA.test_ms);
+    x = (el < SWEEP_HALF) ? el : (unsigned int)(SWEEP_MS - el);
+    TA.test_rpm = (unsigned int)(TACHO_MIN_RPM
+        + (unsigned int)(((unsigned long)(top - TACHO_MIN_RPM) * x) / SWEEP_HALF));
 }
 
 /* '!N': rpm / 100 in `rpm100` (0 = 3000 rpm); refused while the engine
@@ -163,8 +208,12 @@ void HC_COLD hc_tacho_test(unsigned char rpm100)
 
 void HC_COLD hc_tacho_service(void)
 {
-    unsigned int rpm = trg_rpm, cyl, half, q;
-    unsigned char test = (unsigned char)(TA.test_ms != 0u && rpm == 0u);
+    unsigned int rpm, cyl, half, q;
+    unsigned char test;
+
+    sweep_step();
+    rpm = trg_rpm;
+    test = (unsigned char)(TA.test_ms != 0u && rpm == 0u);
 
     cyl = hc_cal_u8(CFG_CYLINDERS);
     if (test) {

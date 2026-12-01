@@ -1078,8 +1078,9 @@ ENGINE_PRESETS: list[Preset] = [
                # 2026-10-16: THE AWT'S OWN KR CALIBRATION, read from 4B0906018DC at
                # the X505P A2L address - 0x199 (seven independent code matches,
                # the maintainer's records); ACTIVE = retard only
-               "knockMode": Value(2, P, "ACTIVE (owner, 2026-10-16): retard "
-                                  "only, bounded by knockMaxQ"),
+               "knockMode": Value(1, P, "MONITOR (owner 2026-12-01: a base tune "
+                                  "monitors, the tuner turns retard on after "
+                                  "calibrating; was ACTIVE 2026-10-16)"),
                "knockDiagN": Value(100, P, "JUDGEMENT: 100 windows"),
                "knockSafeQ": Value(48, P, "AWT KRDWSN 8.25..12 deg -> 12"),
                "knockMaxQ": Value(51, P, "AWT KRMXN 11.25..12.75 deg -> 12.75"),

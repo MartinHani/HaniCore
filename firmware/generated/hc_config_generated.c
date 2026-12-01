@@ -599,6 +599,7 @@ const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT] = {
     { 4410u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* purgeRampS */
     { 4411u,    4u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* purgeLoadAx */
     { 4415u,    4u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* purgeDuty */
+    { 4419u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* tachoSweep */
 };
 
 /* Apply groups that contain at least one RPM_ZERO field. A group not in
@@ -612,7 +613,7 @@ const hc_cfg_slot_t *hc_cfg_slot_at(unsigned int off)
 
     /* Strictly bounded: the table is sorted by offset and the window
        halves every pass, so this cannot run longer than 9 iterations
-       for 590 slots. No recursion, no allocation, safe from a task or
+       for 591 slots. No recursion, no allocation, safe from a task or
        from an interrupt. */
     while (lo < hi) {
         unsigned int mid = lo + ((hi - lo) >> 1);

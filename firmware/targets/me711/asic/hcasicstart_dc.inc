@@ -212,6 +212,7 @@ static void window_fill(void)
         (unsigned int)(0x1000u | ((unsigned int)CC650(0x1Eu) << 2));
     FRAME[(unsigned char)(base + 8u)] =
         (unsigned int)(0x8000u | ((unsigned int)CC650(0x16u) << 2));
+    HC_DC_SW42 = CC650(0x42u);     /* switch inputs: bit 6 = clutch (39) */
 }
 
 static void outputs_apply(void)

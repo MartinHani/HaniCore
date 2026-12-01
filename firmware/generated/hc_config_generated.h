@@ -30,7 +30,7 @@
    universal_schema(). A literal here meant that adding a field
    left a battery-backed page from the previous firmware looking
    valid, with the new bytes holding whatever SRAM had. */
-#define HC_UNIVERSAL_SCHEMA          0x4EE1u
+#define HC_UNIVERSAL_SCHEMA          0x6763u
 #define HC_UNIVERSAL_MAGIC           0x4855u   /* 'HU' */
 
 /* ------------------------------------------------- layout identity -- */
@@ -39,7 +39,7 @@
    what a stored calibration record carries so that a firmware whose page
    layout has moved REFUSES the record instead of reinterpreting it. See
    layout_id() in tools/config_source/generate_config.py. */
-#define HC_CFG_LAYOUT_ID             0x0E4D4AA0uL
+#define HC_CFG_LAYOUT_ID             0x83E02CD1uL
 
 /* -------------------------------------------------------- apply policy -- */
 /* WHEN a validated change may reach the running engine. SAFETY_CRITICAL
@@ -221,6 +221,10 @@ typedef enum {
 #define HC_INJP_REFERENCED            1u
 #define HC_INJP_FIXED_RAIL            2u
 #define HC_INJP_SENSED                3u
+
+/* CamLevel: Cam pin level */
+#define HC_CAM_LEVEL_LOW              0u
+#define HC_CAM_LEVEL_HIGH             1u
 
 /* EtbPairAction: What a throttle-sensor pair fault does to the engine */
 #define HC_ETB_PAIR_REVLIM            0u
@@ -729,6 +733,7 @@ typedef enum {
 #define CFG_U_PURGE_RAMP               4410u /* u8 Purge: ramp time */
 #define CFG_U_PURGE_LOAD_AX            4411u /* u8[4] Purge: fuel load */
 #define CFG_U_PURGE_DUTY               4415u /* u8[4] Purge: valve duty */
+#define CFG_U_TACHO_SWEEP              4419u /* u8 Needle sweep at key-on */
 
 /* ------------------------------------------------- the slot table -- */
 /* One entry per configuration field, sorted by offset. The config
@@ -746,7 +751,7 @@ typedef struct {
    They stay in the model (hanicore_config_def.py) and the generated
    .ini / descriptor; the validator checks pins from the descriptor. */
 
-#define HC_CFG_SLOT_COUNT   590u
+#define HC_CFG_SLOT_COUNT   591u
 extern const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT];
 
 /* Slot covering `off`, or 0 when the byte belongs to a reserved area.

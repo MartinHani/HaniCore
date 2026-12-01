@@ -1179,7 +1179,7 @@ def universal_ini_lines() -> list[str]:
             out.append('   %-22s = bits,   %s, %4d, [0:7], %s'
                        % (m.ts, t, f.offset, _pin_labels(m.pin_needs, m.ts)))
         elif m.enum is not None:
-            labels = _enum_labels(m.enum)
+            labels = _enum_labels(m.enum, m.ts)
             out.append('   %-22s = bits,   %s, %4d, [0:%d], %s'
                        % (m.ts, t, f.offset, _bits_for(m.enum), labels))
         else:
@@ -1320,6 +1320,12 @@ _DIN_FIELDS = {"pinLaunch", "pinFlatShift", "pinAntiLag", "pinPitLimiter"}
 _PIN_DESC_CACHE = {}
 
 
+def _switch_inputs():
+    """The switch inputs hc_hal_din() reads on the board being generated for:
+    the 018DC reads through its CC650, the others through the S5500."""
+    return HW.SWITCH_INPUTS_DC if _board_dc() else HW.SWITCH_INPUTS
+
+
 def _board_c4():
     import os
     return os.environ.get("HANICORE_BOARD") == "vag_me71_c4"
@@ -1404,13 +1410,13 @@ def _pin_labels(need: int, ts_name: str) -> str:
         elif (1 <= v <= HW.PIN_COUNT and _pin_ok(d.pin(v), n, mode)
               and (ts_name not in _CAPTURE_FIELDS or v in _CAPTURE_CAVITIES)
               and (ts_name not in _DIN_FIELDS
-                   or v in HW.SWITCH_INPUT_CAVITIES)
+                   or v in _switch_inputs())
               and (ts_name not in out_bind_cavities()
                    or v in out_bind_cavities()[ts_name])):
             if ts_name in _DIN_FIELDS:
                 # 2026-10-01: the switch-input table names the input, its wiring and
                 # the polarity that wiring needs (hw_descriptors.SWITCH_INPUTS)
-                _path, wiring, name, _ev = HW.SWITCH_INPUTS[v]
+                _path, wiring, name, _ev = _switch_inputs()[v]
                 pol = ("Active low" if ("ground" in wiring
                                         or "inverted" in wiring)
                        else "Active high")
@@ -1423,9 +1429,30 @@ def _pin_labels(need: int, ts_name: str) -> str:
     return ", ".join('"%s"' % s for s in out)
 
 
-def _enum_labels(en) -> str:
+def _max_cylinders() -> int:
+    """Cylinders the board can run: two per injector/coil output with batch
+    fuel and wasted spark (owner 2026-12-01) - the 018DC's four outputs run
+    up to 8, the others are limited by the 12 TDC slots."""
+    return 8 if _board_dc() else 12
+
+
+def _order_cylinders(label: str) -> int:
+    """'1-3-4-2 (inline 4)' -> 4, '1-2-3-...-12' -> 12, 'Custom ...' -> 0."""
+    order = label.split(" (")[0]
+    if not order[:1].isdigit():
+        return 0
+    parts = order.split("-")
+    return int(parts[-1]) if "..." in order else len(parts)
+
+
+def _enum_labels(en, ts_name="") -> str:
     top = (1 << (_bits_for(en) + 1))
     by_val = {v: lbl for v, _i, lbl in en.options}
+    if ts_name == "firingOrder":
+        # owner 2026-12-01: offer only the orders this ECU has the outputs
+        # for (the 018DC drives four cylinders - no 2026-08 in its list)
+        by_val = {v: lbl for v, lbl in by_val.items()
+                  if _order_cylinders(lbl) <= _max_cylinders()}
     return ", ".join('"%s"' % by_val.get(i, "INVALID") for i in range(top))
 
 

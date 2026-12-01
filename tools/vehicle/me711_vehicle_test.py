@@ -443,14 +443,22 @@ PROFILES = {
     # flags) in ONE exchange every row and the rest seldom, for tip-in /
     # release / idle transients. Use it at 124800.
     "car": {"fast": 0.0, "medium": 2.0, "slow": 10.0, "ring": 0.5},
+    # 2026-12-01 knock calibration: "car" + the knock block on every row
+    "knock": {"fast": 0.0, "medium": 2.0, "slow": 10.0, "ring": 0.5},
 }
 FAST_BLOCK = (1136, 1224)   # gen_ts_ini_me711.py: the 2026-10-01 fast block
+KNOCK_BLOCK = (1024, 1112)  # knockState .. knockWinUs: per-cylinder KI, ref, level, count, retard
 
 
-def fast_block_names(ini):
-    """The channels inside the fast block (FAST_BLOCK), for the car profile."""
+def fast_block_names(ini, knock=False):
+    """The channels inside the fast block (FAST_BLOCK), for the car profile;
+    with knock=True also the knock block (the knock profile)."""
     a, b = FAST_BLOCK
-    return [n for n, s in ini.scalars.items() if a <= s[1] < b]
+    out = [n for n, s in ini.scalars.items() if a <= s[1] < b]
+    if knock:
+        a, b = KNOCK_BLOCK
+        out += [n for n, s in ini.scalars.items() if a <= s[1] < b]
+    return out
 
 
 def windows(ini, names, block, gap=GROUP_GAP):
@@ -2098,8 +2106,9 @@ class Runtime:
         r.update(rates or {})
         self.rates = r
         self.g = {n: Group(ecu, sess, n,
-                           (fast_block_names(ecu.ini)
-                            if (n == "fast" and profile == "car") else GROUPS.get(n)),
+                           (fast_block_names(ecu.ini, profile == "knock")
+                            if (n == "fast" and profile in ("car", "knock"))
+                            else GROUPS.get(n)),
                            r[n])
                   for n in ("fast", "medium", "slow")}
         self.watch = Watch(sess)

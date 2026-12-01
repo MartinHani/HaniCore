@@ -618,6 +618,13 @@ def add(M) -> None:
       note="Valve duty at that load: most at light load (manifold vacuum "
            "pulls the vapour), none under boost.")
 
+    # ---- tacho sweep (2026-12-01, owner) ----
+    f("TACHO_SWEEP", "u8", 1, "tachoSweep", "Needle sweep at key-on",
+      "Tacho", hi=1, enum=onoff,
+      note="At key-on, with the engine stopped, the tacho needle goes up to "
+           "the rev limit and back to zero (about 1.5 s), once per key-on. "
+           "Cranking stops it at once.")
+
     # LAYOUT: the 16-bit fields first (even offsets without pads), then the
     # bytes; the order inside each kind is the order above.
     wide = [x for x in X if x.ctype != "u8"]

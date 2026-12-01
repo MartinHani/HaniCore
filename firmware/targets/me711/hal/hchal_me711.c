@@ -319,6 +319,25 @@ unsigned char hc_hal_ain_phys(unsigned char sem)
 
 /* Does the cavity HAVE a read path? Static - the validator's question; the
    ASIC link being down at that instant does not make a route invalid. */
+#if TGT_BOARD_VAG_ME75_DC
+/* THE 018DC (2026-12-01): its switches reach the CPU through the CC650 (no
+   S5500 reply words). Cavity 39 = the F36 clutch switch, CC650 reg 0x42
+   bit 6 (hctarget.h HC_DC_SW42). The level is the PIN's: the switch pulls
+   it to ground, so a closed switch reads 0 - the caller's polarity decides.
+   Unreadable (0xFF) while the CC650 is not running. */
+unsigned char hc_hal_din_ok(unsigned char cav)
+{
+    return (unsigned char)(cav == 39u);
+}
+
+unsigned char hc_hal_din(unsigned char cav)
+{
+    if (cav != 39u || !hc_asic_healthy()) {
+        return 0xFFu;
+    }
+    return (unsigned char)((HC_DC_SW42 & 0x40u) ? 1u : 0u);
+}
+#else
 unsigned char hc_hal_din_ok(unsigned char cav)
 {
     unsigned char i;
@@ -354,6 +373,7 @@ unsigned char hc_hal_din(unsigned char cav)
     }
     return 0xFFu;
 }
+#endif
 
 unsigned char hc_hal_ain_ok(unsigned char sem)
 {

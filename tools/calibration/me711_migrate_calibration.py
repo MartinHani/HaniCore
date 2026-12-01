@@ -89,6 +89,11 @@ def _trig_angle_from_offset(raw: int) -> int:
 RENAMED = {"trigAngleX10": ("trigOffsetX10", _trig_angle_from_offset)}
 # 2026-10-01: a label RENAMED with the same meaning (old -> new)
 LABEL_EQUIV = {"Grounded": "Active low (closed to ground = on)",
+               # 2026-12-01: the trigger input switch in plain words
+               "Bench generator only":
+                   "Off - inputs ignored (bench without sensors)",
+               "Real crank and cam captures":
+                   "On - read the crank and cam sensors",
                "High": "Active high (open = on)",
                # 2026-11-26: two rewordings that dropped the owner's Grabbed
                # correlation (value 1) and switch polarities on the first K-line
@@ -238,6 +243,20 @@ def migrate(src_page: bytes, src: dict, base_page: bytes, dst: dict,
             continue
         if s is None:
             rep["new_default"].append(name)
+            continue
+        # 2026-12-01: a 0/1 number field that became an On/Off choice keeps
+        # its raw value (the same byte, a label per value now)
+        if (s.kind == "scalar" and d.kind == "bits" and not s.shape
+                and s.off + s.width <= len(src_page)):
+            lo_d, hi_d = d.bits
+            v = _get(src_page, s.off, s.width, False)
+            if v < (1 << (hi_d - lo_d + 1)) and v < len(d.labels)                     and d.labels[v] != "INVALID":
+                mask = ((1 << (hi_d - lo_d + 1)) - 1) << lo_d
+                cur = _get(page, d.off, d.width, False)
+                _put(page, d.off, d.width, (cur & ~mask) | (v << lo_d))
+                rep["converted"].append("%s: number -> choice" % name)
+            else:
+                rep["refused"].append("%s: value %d has no choice" % (name, v))
             continue
         if s.kind != d.kind or s.shape != d.shape:
             rep["refused"].append("%s: %s%s -> %s%s" % (name, s.kind, s.shape,

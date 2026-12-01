@@ -1512,20 +1512,18 @@ dialog("hcFuelInjector", "Injector characteristics", [
 # options that decide what it means right under it.
 # Speeduino's VE Table window: the table, the one option that decides what
 # its numbers mean. Owner 2026-10-12: no "legacy" wording anywhere.
-panel("hcVeLegacy", "Load model", [
-    T("Used only when Fuel algorithm is \"Choose by load model\"."),
-    F("loadSource", "Load model", "fuelModel == 0"),
-    F("alphaNUseIat", "Use intake air temperature",
-      "fuelModel == 0 && loadSource == 2"),
-])
+# owner 2026-12-01: each setting has ONE home - the fuel algorithm, the load
+# model and the table loads live in Fuel > Fuel model; a table window names it
 panel("hcVeOptions", "", [
-    F("fuelModel", "Fuel algorithm"),
-    P("hcVeLegacy"),
+    N("Fuel algorithm and table loads: Fuel > Fuel model"),
 ])
 # owner 2026-11-28: no live graphs in table / characteristics windows (the
 # 2026-11-28 "graph in every calibration window" pass is withdrawn); the VE
 # window carries only the measured and target lambda beside the table.
-panel("hcVeLambdaLive", "Lambda", [G("lambdaValueGauge"), G("targetLambdaGauge")])
+# owner 2026-12-01: the live values a VE calibration needs, in the LIVE bar
+# at the window's bottom (a readout panel goes there by itself)
+rpanel("hcVeLambdaLive", 3, ["lambdaValueGauge", "targetLambdaGauge",
+                             "stftBank1Gauge"])
 dialog("hcVeDlg", "VE table", [
     P("veTableTbl", "North"),
     P("hcVeLambdaLive", "East"),
@@ -1533,17 +1531,22 @@ dialog("hcVeDlg", "VE table", [
 ], layout="border")
 
 panel("hcIgnTblOptions", "", [
-    F("ignLoadMode", "Ignition table load"),
+    N("Fuel algorithm and table loads: Fuel > Fuel model"),
     F("timingModeCfg", "Fixed / locked timing"),
     F("fixedTimingX10", "Fixed angle", "timingModeCfg == 1"),
 ])
+# owner 2026-12-01: lambda and knock under the spark table
+rpanel("hcIgnLive", 3, ["lambdaValueGauge", "ignitionTimingGauge",
+                        "knockRetardMaxGauge", "knockStrengthGauge",
+                        "knockCountGauge"])
 dialog("hcIgnTblDlg", "Ignition advance table", [
     P("ignMapTbl", "North"),
+    P("hcIgnLive", "East"),
     P("hcIgnTblOptions", "South"),
 ], layout="border")
 
 panel("hcLambdaTblOptions", "", [
-    F("lambdaLoadMode", "Target lambda table load"),
+    N("Fuel algorithm and table loads: Fuel > Fuel model"),
     F("stoichAfrX100"),
 ])
 dialog("hcLambdaTblDlg", "Target lambda table", [
@@ -2337,9 +2340,13 @@ panel("swReqFuel", "Calculate Required Fuel", [
     N("Injector flow: Fuel > Injector Characteristics"),
 ])
 panel("swEngine", "", [
-    F("fuelModel", "Control algorithm"),
     F("strokes", "Engine stroke"),
-    F("firingOrder", "Engine type / firing order"),
+] + [
+    # owner 2026-12-01: the orders for the chosen cylinder count only
+    BV("firingOrder%dcyl" % _c, "cylinders == %d" % _c) for _c in UI.FIRING_COUNTS
+] + [
+    BV("firingOrderOther", " && ".join("cylinders != %d" % _c
+                                       for _c in UI.FIRING_COUNTS)),
 ])
 panel("swBoard", "HaniCore board", [
     T("!This is a critical setting!"),
@@ -2470,14 +2477,27 @@ panel("swEgo", "", [
     F("stftAfterDfco", "Hold after fuel cut", "stftEnable == 1"),
     F("stftAfterAe", "Hold after acceleration enrichment", "stftEnable == 1"),
 ])
+# owner 2026-12-01: one box per region (its limit, max add, max remove, time
+# constant together) - the old list ran every "max add", then every "max
+# remove", so one region's values were spread over the whole panel
+_SG = "stftEnable == 1"
+
+
+def _ego_region(pid, title, n, limit):
+    return panel(pid, title, limit + [
+        E("stftMaxAdd", _SG, only=[n], labels=["Max add"]),
+        E("stftMaxRemove", _SG, only=[n], labels=["Max remove"]),
+        E("stftTimeConst", _SG, only=[n], labels=["Time constant"]),
+    ])
+
+
+_ego_region("swEgoIdle", "Idle", 1, [F("stftIdleRpm", "Below rpm", _SG)])
+_ego_region("swEgoOverrun", "Overrun", 2, [F("stftOverrunLoad", "Below load", _SG)])
+_ego_region("swEgoPower", "Power", 3, [F("stftPowerLoad", "Above load", _SG)])
+_ego_region("swEgoCruise", "Cruise (everything else)", 4, [])
 panel("swEgoRegions", "Controller authority by region", [
-    F("stftIdleRpm", "Idle below", "stftEnable == 1"),
-    F("stftOverrunLoad", "Overrun below load", "stftEnable == 1"),
-    F("stftPowerLoad", "Power above load", "stftEnable == 1"),
-    E("stftMaxAdd", "stftEnable == 1"),
-    E("stftMaxRemove", "stftEnable == 1"),
-    E("stftTimeConst", "stftEnable == 1"),
-])
+    P("swEgoIdle"), P("swEgoOverrun"), P("swEgoPower"), P("swEgoCruise"),
+], layout="yAxis")
 redialog("hcStftDlg", "AFR/O2", [
     P("swEgo"),
     P("swEgoRegions"),
@@ -2485,7 +2505,6 @@ redialog("hcStftDlg", "AFR/O2", [
 
 # ---- Spark Settings / Dwell -----------------------------------------------
 panel("swSpark", "Spark Settings", [
-    F("ignLoadMode", "Ignition load source"),
     F("ignStrategy", "Spark output mode"),
     F("ignAdvanceDegX10", "Cranking advance angle"),
 ])
@@ -2607,6 +2626,7 @@ redialog("swFuelPumpDlg", "Fuel pump", [
 redialog("swTachoDlg", "Tacho", [
     F("pinTacho", "Output pin"),
     F("tachoScale", "Output scale (100 = exact, 0 = 100)"),
+    F("tachoSweep", "Needle sweep at key-on"),
     C("cmdTachoTest", "Test: 3000 rpm for 6 s (engine stopped)"),
 ])
 
@@ -2729,8 +2749,8 @@ EMBEDDED_TABLES = {"boostTgtTbl", "boostDutyTbl", "veTableTbl", "ignMapTbl", "af
 panel("hcLoadPolicyPanel", "Fuel model", [
     T("#Air per cylinder = air density x cylinder volume x VE, with the VE"),
     T("#table looked up on rpm and the VE table axis."),
-    F("fuelModel"),
-    F("loadSource", None, "fuelModel == 0"),
+    F("fuelModel", "Fuel algorithm"),
+    F("loadSource", "Load model", "fuelModel == 0"),
     F("alphaNUseIat", None, "fuelModel == 0 && loadSource == 2"),
     # owner 2026-11-30 asked why the box was grey: say it in the window
     N("Legacy model: the measured intake air temperature is always used,"),
@@ -2745,8 +2765,8 @@ panel("hcLoadPolicyPanel", "Fuel model", [
     F("chargeBlendFull", None, "fuelModel == 3 && densityPolicy == 2"),
     B(),
     T("#Ignition and target lambda table loads"),
-    F("ignLoadMode"),
-    F("lambdaLoadMode"),
+    F("ignLoadMode", "Ignition table load"),
+    F("lambdaLoadMode", "Target lambda table load"),
     P("hcPanelTableAxes"),
 ])
 

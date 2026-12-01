@@ -160,8 +160,8 @@ ENUM_TRIG_EDGE = ConfigEnum("TriggerEdge", [
 ], "Capture active edge")
 
 ENUM_TRIG_SOURCE = ConfigEnum("TriggerSource", [
-    (0, "TRIG_SRC_BENCH", "Bench generator only"),
-    (1, "TRIG_SRC_REAL", "Real crank and cam captures"),
+    (0, "TRIG_SRC_BENCH", "Off - inputs ignored (bench without sensors)"),
+    (1, "TRIG_SRC_REAL", "On - read the crank and cam sensors"),
 ], "Which trigger input may be armed at all")
 
 ENUM_MAIN_RELAY = ConfigEnum("MainRelayMode", [
@@ -251,6 +251,12 @@ ENUM_OFF_ON = ConfigEnum("OffOn", [
     (0, "HC_OFF", "Off"),
     (1, "HC_ON", "On"),
 ], "Off / on")
+
+# 2026-12-01: the cam pin level at the phase angle as a choice, not 0/1
+ENUM_CAM_LEVEL = ConfigEnum("CamLevel", [
+    (0, "CAM_LEVEL_LOW", "Low"),
+    (1, "CAM_LEVEL_HIGH", "High"),
+], "Cam pin level")
 
 # 2026-10-14: the auxiliary functions (hcaux711.c). Speeduino "Programmable
 # outputs" / rusEFI gppwm on-off mode: a source, a comparison, a hysteresis.
@@ -420,6 +426,7 @@ ENUM_DENSITY_POLICY = ConfigEnum("DensityPolicy", [(0,"DENSITY_FIXED","Reference
 ENUM_BARO_SOURCE = ConfigEnum("BaroSource", [(0,"BARO_FIXED","Reference pressure (fixed)"),(1,"BARO_STOPPED","Pressure sensor with the engine stopped"),(2,"BARO_DEDICATED","Onboard barometric sensor")], "Ambient pressure source")
 ALL_ENUMS += [ENUM_FUEL_MODEL, ENUM_PRESSURE_ROLE, ENUM_DENSITY_POLICY, ENUM_BARO_SOURCE]
 ALL_ENUMS += [ENUM_INJ_PRESS]
+ALL_ENUMS += [ENUM_CAM_LEVEL]
 
 
 # ==========================================================================
@@ -1666,7 +1673,8 @@ UNIVERSAL: list[NewField] = [
     NewField("CFG_U_CAM_PHASE_LEVEL", "u8", 1,
              Meta("CFG_U_CAM_PHASE_LEVEL", "camPhaseLevel",
                   "Cam level at the phase angle", Z, G.TRIGGER_SETUP,
-                  lo=0, hi=1, category="Trigger", safety_critical=True,
+                  lo=0, hi=1, enum=ENUM_CAM_LEVEL, category="Trigger",
+                  safety_critical=True,
                   note="The CPU-pin level (0 low, 1 high) of the cam input "
                        "at camPhaseAngleX10 when the engine really is at that "
                        "angle. The opposite level means the other revolution."),
@@ -2698,11 +2706,12 @@ for _slot, _ts, _label, _enum, _hi in [
     ("PRESSURE_ROLE","pressureRole","Pressure sensor location",ENUM_PRESSURE_ROLE,2),
     ("DENSITY_POLICY","densityPolicy","Air density pressure",ENUM_DENSITY_POLICY,2),
     ("BARO_SOURCE","ambientSource","Ambient pressure source (not used: always the onboard sensor)",ENUM_BARO_SOURCE,2),
-    ("AMBIENT_CORR","ambientCorrection","Correct for ambient pressure (not used: always)",None,1),
-    ("IAT_POLICY","fuelUseIat","Use intake air temperature",None,1),
-    ("LEAN_ENABLE","leanGuardEnable","Lean protection",None,1),
-    ("LAMBDA_QUALIFIED","lambdaPhysicalQualified","Wideband commissioned for protection",None,1),
-    ("PRESSURE_GUARD","pressureGuardEnable","Pressure-loss cut, other fuel algorithms",None,1),
+    # owner 2026-12-01: On/Off choices, not 0/1 numbers (same byte)
+    ("AMBIENT_CORR","ambientCorrection","Correct for ambient pressure (not used: always)",ENUM_OFF_ON,1),
+    ("IAT_POLICY","fuelUseIat","Use intake air temperature",ENUM_OFF_ON,1),
+    ("LEAN_ENABLE","leanGuardEnable","Lean protection",ENUM_OFF_ON,1),
+    ("LAMBDA_QUALIFIED","lambdaPhysicalQualified","Wideband commissioned for protection",ENUM_OFF_ON,1),
+    ("PRESSURE_GUARD","pressureGuardEnable","Pressure-loss cut, other fuel algorithms",ENUM_OFF_ON,1),
     ("V102_PAD","v102Pad","Alignment pad",None,255),
 ]:
     UNIVERSAL.append(NewField("CFG_U_"+_slot,"u8",1,Meta("CFG_U_"+_slot,_ts,_label,Z,G.ENGINE_SETUP,lo=0,hi=_hi,enum=_enum,category="Load and protection",safety_critical=True),"V102 independent load/protection policy"))

@@ -686,6 +686,18 @@ SWITCH_INPUT_ASIC_BITS = {
     for n, p in SWITCH_INPUTS.items() if p[0].startswith("ASIC")}
 SWITCH_INPUT_CAVITIES = set(SWITCH_INPUTS)
 
+# THE 018DC (ME7.5, 2026-12-01): its switches reach the CPU through the
+# CC650, not the S5500 reply words. hchal_me711.c hc_hal_din() reads these.
+# EXACT TARGET BINARY 4B0906018DC: 0x070BB8 writes reg 0x3E and reads reg
+# 0x42 into 0xFDD6; 0x070610 BMOVN FD6C.11 <- FDD6.6; FD6C.11 is the bit the
+# X505P's two S_kupp ("Schalter Kupplung") readers map to in the DC code
+# (36-byte matches). Pinout workbook (pinouts/me75_dc): cavity 39
+# F36 clutch switch "Grounds" -> CC650 (30380) pin 20.
+SWITCH_INPUTS_DC = {
+    39: ("CC650 reg 0x42 bit 6", "switch to ground", "Clutch switch input",
+         "4B0906018DC 0x070BB8 / 0x070610 (S_kupp); workbook 39 F36 -> 30380:20"),
+}
+
 
 def _apply_switch_inputs(d: "HwDescriptor") -> None:
     for n, (path, wiring, _name, why) in SWITCH_INPUTS.items():
@@ -1056,6 +1068,9 @@ _ME75_ROWS: list[tuple[int, str, int, EvidenceClass, str, str]] = [
     (90, "G28- crank", PinCap.VR_IN | PinCap.SPECIAL_LOCKED, V, "CJ910", "crank return"),
     (86, "G40 cam", PinCap.HALL_IN | PinCap.FREQ_IN, V, "P2.8/CC8",
      "sensor takes +5 V from D141, not from the ECU pin"),
+    # 2026-12-01: the clutch switch, read through the CC650 (SWITCH_INPUTS_DC)
+    (39, "F36 clutch", PinCap.DIN, EvidenceClass.PROBABLE, "CC650 reg 0x42 bit 6",
+     "switch to ground; stock 0x070BB8 reads reg 0x42, 0x070610 S_kupp"),
     # 2026-11-04: the vehicle-speed input. The OEM image arms CC14 as a
     # rising-edge capture on T1 and leaves P2.14 an input (CCM3 0xA900,
     # DP2 0x3CBF - .scratch/me75-reverse/IO_MAP.md, EXACT TARGET BINARY);
@@ -1328,7 +1343,7 @@ FRIENDLY_CAVITY_NAMES_C4.update({
 FRIENDLY_CAVITY_NAMES_DC = {
     82: "Crankshaft position", 90: "Crankshaft position -",
     86: "Camshaft position", 29: "MAF sensor", 101: "Charge air pressure",
-    54: "Vehicle speed signal",
+    54: "Vehicle speed signal", 39: "Clutch switch",
     93: "Coolant temperature", 85: "Intake air temperature",
     17: "Spare temperature input", 26: "Battery voltage",
     106: "Knock sensor 2", 107: "Knock sensor 1",

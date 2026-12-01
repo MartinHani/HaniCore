@@ -33,7 +33,8 @@ other ECUs' current images are in v1.1.1.
 | VCDS / VAG-COM: fault codes, measuring blocks | car |
 | VCDS-Lite Basic Settings, adaptation, output tests (KW1281) | bench |
 | rev limiter, launch, flat shift, pit limiter | bench |
-| knock | detection in the car; retard not calibrated yet (1.8T: monitor only in v1.2) |
+| knock detection (base tunes: monitor) | car |
+| knock spark retard (off in base tunes) | simulator |
 | boost control (N75) and overboost cut | not yet checked in a car |
 | CAN ABS emulation | car |
 | CAN: VAG messages, wideband, OBD-II, Haldex | simulator |

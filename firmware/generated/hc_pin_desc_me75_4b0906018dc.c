@@ -56,7 +56,7 @@ const hc_pin_desc_t HC_PIN_MEM hc_pin_table[HC_PHYSICAL_PIN_COUNT] = {
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  36 not assigned in the source document */
     { 0x0060u, 0x0000u, 1u, 0xFFu }, /*  37 TN rev counter */
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  38 not assigned in the source document */
-    { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  39 not assigned in the source document */
+    { 0x0002u, 0x0000u, 1u, 0xFFu }, /*  39 F36 clutch */
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  40 not assigned in the source document */
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  41 not assigned in the source document */
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  42 not assigned in the source document */
