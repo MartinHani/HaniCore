@@ -17,55 +17,34 @@ other ECUs' current images are in v1.1.1.
 | VAG 1.8T ME7.5 (`18t`) | `4B0906018DC` / `0261207636`, C167CR 24 MHz | `HaniCore_18T_4B0906018DC_<build>` | **car** (1.8T AWT: starts, idles, driven, stable; its tune is the base map) and bench (outputs, crank to 7000 rpm, Burn, OBD update) |
 | Audi A4 B7 1.8T BFB ME7.5 (`bfb`) | `8E0909518AQ` / `0261208524`, C167CR **32 MHz** | `HaniCore_BFB_8E0909518AQ_<build>` (experimental) | bench (a contributor's ECU): K-line link up (signature and live data over cavity 43) and a firmware update over that line; the OBD port is untried. **Not the 18T's clock or bus timing** (32 MHz, BUSCON1/2 from its stock read); the K-line boots at 124800. Engine timing converted to the 1 MHz tick but never run; pin map still the 18T's, unproven on this loom; CAN bit timing for 32 MHz not yet seen on a bus. |
 
-## Features
+## What works
 
-* crank and cam sync, sequential injection and sequential coil-on-plug
-  (wasted spark until the cam has found the cycle)
-* fuel: alpha-N × charge pressure, VE, warm-up, after-start, wall film,
-  cranking, DFCO
-* ignition tables, dwell, CLT/IAT corrections
-* wideband lambda (on-board CJ120 bank 1; CJ110 on the 1.8T ME7.5) and
-  closed-loop fuel trim
-* electronic throttle: control, idle, AutoCal, PID autotune, friction
-  characterization
-* boost control (N75, open or closed loop) and overboost fuel cut
-* cable throttle: idle air valve (2- or 3-wire) on a PWM output, single-track
-  TPS (simulator only so far)
-* sensors: coolant, charge pressure, onboard baro, throttle, pedal, battery
-* vehicle speed input and gear detection (gear by speed per 1000 rpm)
-* CAN bus (off by default): VAG engine messages (Motor_1/2/3/5/6), receive
-  (brake, speed, A/C), two custom frames, wideband over CAN, OBD-II on CAN,
-  ABS emulation and Haldex control for a car without them
-* throttle safety: fuel and spark cut when the plate leaves its target or the
-  TPS pair disagrees; limp mode (lean, MAP, coolant, knock)
-* idle, start, overrun and DFCO extras (spark integral, kicks, adaptation,
-  anti-stall, cranking hold/decay, fade in/out), knock adaptation, traction
-  by rpm rise, launch below a set speed
-* knock: per-cylinder detection and retard (monitor by default; the 1.8T
-  ME7.5 is monitor only in v1.2)
-* check-engine and EPC lamps, each showing what you choose (codes,
-  throttle fault, limp mode); EVAP purge valve (off by default)
-* Burn in the car, main relay and run-on, fuel pump, tacho output
-* tuning over the K-line, direct (cavity 43) or the car's diagnostic port
-* VCDS / VAG-COM: fault codes, clear codes, measuring blocks; with KW1281
-  (Extras → Diagnostic link) also VCDS-Lite Basic Settings (throttle
-  adaptation), adaptation channels and output tests
-* firmware update over the same K-line, ECU closed, tune kept (below)
-* read-only vehicle logger with automatic analysis
-  (`tools\vehicle\me711_vehicle_test.py`, `me711_log_analyze.py`)
+| function | tested |
+|---|---|
+| crank + cam sync, sequential injection, coil-on-plug | car |
+| fuel (VE, alpha-N × pressure, warm-up, after-start, wall film, DFCO) | car |
+| ignition tables, dwell, coolant/air corrections | car |
+| wideband lambda and closed-loop fuel trim | car |
+| electronic throttle: control, idle, one-button calibration | car |
+| throttle safety cut | car |
+| check-engine and EPC lamps | car |
+| Burn while driving, main relay, fuel pump, tacho | car |
+| tuning and firmware update over the K-line (direct or OBD socket) | car |
+| VCDS / VAG-COM: fault codes, measuring blocks | car |
+| VCDS-Lite Basic Settings, adaptation, output tests (KW1281) | bench |
+| rev limiter, launch, flat shift, pit limiter | bench |
+| knock | detection in the car; retard not calibrated yet (1.8T: monitor only in v1.2) |
+| boost control (N75) and overboost cut | not yet checked in a car |
+| CAN (VAG messages, wideband, OBD-II, ABS emulation, Haldex) | simulator |
+| vehicle speed and gears | simulator |
+| limp mode, knock adaptation, traction control | simulator |
+| VVT, anti-lag | simulator |
+| EVAP purge valve | simulator |
+| cable throttle (idle air valve, single TPS) | simulator |
 
-## Not yet working / not proven
-
-* knock retard: no car calibration yet (the monitor runs in the car)
-* VVT, anti-lag: simulator only; launch and flat shift: bench only
-* CAN: simulator only - the bench ECU's controller runs, but it has not
-  talked to another node on a real bus yet
-* vehicle speed, knock adaptation, limp mode, EVAP purge: simulator only
-* VCDS: connects in the car (1.8T ME7.5); Basic Settings, adaptation and
-  output tests tried on the bench only (2.7T)
-* outputs 5–8 and the second wideband bank: unused on a 4-cylinder
-* the K-line update on the 4F: not tried on hardware (bench-proven on the
-  Porsche, the 2.7T and the 1.8T ME7.5)
+Also: read-only vehicle logger with automatic analysis
+(`tools\vehicle\me711_vehicle_test.py`, `me711_log_analyze.py`). The K-line
+update is not tried on the 4F yet.
 
 ## Known bugs
 
