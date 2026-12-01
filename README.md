@@ -35,7 +35,7 @@ other ECUs' current images are in v1.1.1.
 | rev limiter, launch, flat shift, pit limiter | bench |
 | knock | detection in the car; retard not calibrated yet (1.8T: monitor only in v1.2) |
 | boost control (N75) and overboost cut | not yet checked in a car |
-| CAN ABS emulation | car (a tester's) |
+| CAN ABS emulation | car |
 | CAN: VAG messages, wideband, OBD-II, Haldex | simulator |
 | vehicle speed and gears | simulator |
 | limp mode, knock adaptation, traction control | simulator |
