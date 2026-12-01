@@ -47,6 +47,9 @@ other ECUs' current images are in v1.1.1.
   throttle fault, limp mode); EVAP purge valve (off by default)
 * Burn in the car, main relay and run-on, fuel pump, tacho output
 * tuning over the K-line, direct (cavity 43) or the car's diagnostic port
+* VCDS / VAG-COM: fault codes, clear codes, measuring blocks; with KW1281
+  (Extras → Diagnostic link) also VCDS-Lite Basic Settings (throttle
+  adaptation), adaptation channels and output tests
 * firmware update over the same K-line, ECU closed, tune kept (below)
 * read-only vehicle logger with automatic analysis
   (`tools\vehicle\me711_vehicle_test.py`, `me711_log_analyze.py`)
@@ -58,6 +61,7 @@ other ECUs' current images are in v1.1.1.
 * CAN: simulator only - the bench ECU's controller runs, but it has not
   talked to another node on a real bus yet
 * vehicle speed, knock adaptation, limp mode, EVAP purge: simulator only
+* VCDS: bench only (2.7T with VCDS-Lite), not tried in a car yet
 * outputs 5–8 and the second wideband bank: unused on a 4-cylinder
 * the K-line update on the 4F: not tried on hardware (bench-proven on the
   Porsche, the 2.7T and the 1.8T ME7.5)
