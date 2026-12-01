@@ -61,7 +61,8 @@ other ECUs' current images are in v1.1.1.
 * CAN: simulator only - the bench ECU's controller runs, but it has not
   talked to another node on a real bus yet
 * vehicle speed, knock adaptation, limp mode, EVAP purge: simulator only
-* VCDS: bench only (2.7T with VCDS-Lite), not tried in a car yet
+* VCDS: connects in the car (1.8T ME7.5); Basic Settings, adaptation and
+  output tests tried on the bench only (2.7T)
 * outputs 5–8 and the second wideband bank: unused on a 4-cylinder
 * the K-line update on the 4F: not tried on hardware (bench-proven on the
   Porsche, the 2.7T and the 1.8T ME7.5)
