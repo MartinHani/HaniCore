@@ -13,9 +13,9 @@ other ECUs' current images are in v1.1.1.
 |---|---|---|---|
 | Porsche ME7.1.1 (`porsche`, the default) | `0261207696`, C167 40 MHz | `HaniCore_Porsche_022906032BT_<build>` | **car** (1.8T) and bench (outputs, crank, Burn, OBD update) |
 | Audi 2.7T ME7.1 (`27t`) | `4B0907551F` / `0261206378`, C167CR 24 MHz | `HaniCore_27T_4B0907551F_<build>` | bench (outputs, crank to 7500 rpm, Burn, OBD update); ceiling 7800 rpm |
-| Audi 4F 4.2 V8 ME7.1.1 (`4f`) | `0261208363`, C167 40 MHz | `HaniCore_4F_4F0910560_<build>` | experimental: simulator, and a tester's ECU connects |
+| Audi 4F 4.2 V8 ME7.1.1 (`4f`) | `0261208363`, C167 40 MHz | `HaniCore_4F_4F0910560_<build>` | experimental: connects to LibreTune |
 | VAG 1.8T ME7.5 (`18t`) | `4B0906018DC` / `0261207636`, C167CR 24 MHz | `HaniCore_18T_4B0906018DC_<build>` | **car** (1.8T AWT: starts, idles, driven, stable; its tune is the base map) and bench (outputs, crank to 7000 rpm, Burn, OBD update) |
-| Audi A4 B7 1.8T BFB ME7.5 (`bfb`) | `8E0909518AQ` / `0261208524`, C167CR **32 MHz** | `HaniCore_BFB_8E0909518AQ_<build>` (experimental) | bench (a contributor's ECU): K-line link up (signature and live data over cavity 43) and a firmware update over that line; the OBD port is untried. **Not the 18T's clock or bus timing** (32 MHz, BUSCON1/2 from its stock read); the K-line boots at 124800. Engine timing converted to the 1 MHz tick but never run; pin map still the 18T's, unproven on this loom; CAN bit timing for 32 MHz not yet seen on a bus. |
+| Audi A4 B7 1.8T BFB ME7.5 (`bfb`) | `8E0909518AQ` / `0261208524`, C167CR **32 MHz** | `HaniCore_BFB_8E0909518AQ_<build>` (experimental) | experimental: K-line link and firmware update on a bench ECU |
 
 ## What works
 
@@ -55,9 +55,6 @@ update is not tried on the 4F yet.
 * at 9600 rpm full acceleration (simulation) a few injector openings are
   skipped; 9600 rpm is far above an I4 1.8T's limit (the hardware-compare
   output executor is built and simulator-proven, off by default)
-
-Fixed, car check pending: main-loop passes of 24–41 ms (the K-line wake-up
-reply held the loop; bench worst pass 44 → 11 ms).
 
 ## Build the firmware
 
