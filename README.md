@@ -43,7 +43,7 @@ other ECUs' current images are in v1.1.1.
 | cable throttle (idle air valve, single TPS) | simulator |
 
 Also: read-only vehicle logger with automatic analysis
-(`tools\vehicle\me711_vehicle_test.py`, `me711_log_analyze.py`). The K-line
+(`tools\vehicle\me711_vehicle_test.py`, `me711_log_analyze.py`). The K-line
 update is not tried on the 4F yet.
 
 ## Known bugs
