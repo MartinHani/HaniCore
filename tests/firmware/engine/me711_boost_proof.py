@@ -20,6 +20,11 @@ through c167sim.
   6  the 20 ms raster: two 10 ms passes = one step
   7  the cut reaches the injectors: dry_inj_pulse_us > 0 without it (the
      vacuity guard), 0 with ENG_CUT_BOOST, back after release
+  8  THE VALVE PIN (2.7T and 018DC, 2026-12-03): hc_hal_out_duty(BOOST) on
+     cavity 104 runs POUT1 (P7.1) at boostFreqHz with PW1 = duty x PP / 1000
+     - the stock 018DC writes PW1 = PP1 x duty / 256, PP1 12499 (30 Hz), at
+     0x070434 - latch 0; duty 0 or another pin releases it. The Porsche's
+     valve is an ASIC port bit (hcio711.c): SKIP there.
 """
 from __future__ import annotations
 
@@ -129,6 +134,52 @@ def ldr(x):
             "p": s16(12), "i": s16(14), "cuts": m.r16(a + 18)}
 
 
+def valve_pin():
+    """8: the N75 on the main CPU's POUT1 (C4-derived boards only)"""
+    import hc_board
+    if not hc_board.IS_C4:
+        print("  [SKIP] valve pin: the Porsche drives cavity 104 through the ASIC")
+        return
+    import hcpaths as HCP
+    import me711_dbw_control_proof as D
+    reg = HCP.REG167.read_text(errors="replace")
+
+    def sfr(n):
+        return int(re.search(r"^\s*sfr\s+%s\s*=\s*(0x[0-9A-Fa-f]+);" % n,
+                             reg, re.M).group(1), 16)
+    PWMCON0, PWMCON1, PP1, PW1, DP7, P7 = (
+        sfr(n) for n in ("PWMCON0", "PWMCON1", "PP1", "PW1", "DP7", "P7"))
+    pp = (hc_board.fcpu_hz() // 64 // 10 // 30) * 10      # pout1_set's rounding
+    r = D.Rig()
+    r.baseline()
+    for a, v in ((PWMCON0, 0), (PWMCON1, 0), (DP7, 0), (P7, 0)):
+        r.mem.w16(a, v)
+    r.set8("CFG_U_PIN_BOOST", 104)
+    r.set16("CAL_BOOST_FREQ_HZ", 30)
+
+    def unit():
+        m = r.mem
+        return {"run": bool(m.r16(PWMCON0) & 0x02),
+                "pin": bool(m.r16(PWMCON1) & 0x02) and bool(m.r16(DP7) & 0x02),
+                "latch": int(bool(m.r16(P7) & 0x02)),
+                "pp": m.r16(PP1), "pw": m.r16(PW1)}
+    r.call("hc_hal_out_duty", (22, 300))                  # HC_OUT_BOOST, 30.0 %
+    u = unit()
+    check("valve: 30.0 %% on 104 = POUT1 at 30 Hz (PP %d), PW %d, latch 0"
+          % (pp - 1, 300 * pp // 1000),
+          u["run"] and u["pin"] and u["latch"] == 0 and u["pp"] == pp - 1
+          and u["pw"] == 300 * pp // 1000, str(u))
+    r.call("hc_hal_out_duty", (22, 0))
+    u = unit()
+    check("... duty 0 releases it (pin input, inactive latch)",
+          not u["run"] and not u["pin"] and u["latch"] == 1, str(u))
+    r.call("hc_hal_out_duty", (22, 300))
+    r.set8("CFG_U_PIN_BOOST", 115)
+    r.call("hc_hal_out_duty", (22, 300))
+    u = unit()
+    check("... another pin (115) never drives 104", not u["pin"], str(u))
+
+
 def main() -> int:
     print("=== boost control on the linked image ===")
     x = T.Call()
@@ -222,6 +273,8 @@ def main() -> int:
     check("... 0 with the overboost cut, restored after release, still synced",
           cut == 0 and back == base and still >= 3,
           f"cut {cut} us, back {back} us, state {still}")
+
+    valve_pin()
 
     print(f"\n{'BOOST PROOF PASSES' if not FAIL else 'BOOST PROOF FAILS'} - {FAIL} failed")
     return 1 if FAIL else 0
