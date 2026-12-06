@@ -21,7 +21,7 @@ other ECUs' current images are in v1.1.1.
 
 | function | tested |
 |---|---|
-| crank + cam sync, sequential injection, coil-on-plug | car |
+| crank + cam sync, sequential injection, sequential coil-on-plug | car |
 | fuel (VE, alpha-N × pressure, warm-up, after-start, wall film, DFCO) | car |
 | ignition tables, dwell, coolant/air corrections | car |
 | wideband lambda and closed-loop fuel trim | car |
@@ -35,7 +35,7 @@ other ECUs' current images are in v1.1.1.
 | rev limiter, launch, flat shift, pit limiter | bench |
 | knock detection (base tunes: monitor) | car |
 | knock spark retard (off in base tunes) | simulator |
-| boost control (N75) and overboost cut | not yet checked in a car |
+| boost control (N75, open loop) and overboost cut | car |
 | CAN ABS emulation | car |
 | CAN: VAG messages, wideband, OBD-II, Haldex | simulator |
 | vehicle speed and gears | simulator |
