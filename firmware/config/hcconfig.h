@@ -647,19 +647,11 @@ unsigned int  hc_cfg_faults(void);
 #define RST_ST_ARMED    8u              /* responder armed, interrupts on    */
 #define RST_ST_LOOP     9u              /* main loop entered                 */
 
-void          hc_rst_stage(unsigned int stage);
-void          hc_rst_reset_raw(unsigned int raw);
-/* tgt points at RST_TGT_WORDS words whose meaning belongs to the target. */
-void          hc_rst_progress(unsigned int ms, unsigned int loops,
-                              unsigned int firstvec, unsigned int lastvec,
-                              unsigned int wdt_count,
-                              unsigned int *tgt);
-void          hc_rst_marker(unsigned int marker);
-void          hc_rst_vector(unsigned int vector);
-/* Same, but timestamped - call it from inside a trap handler. */
-void          hc_rst_vector_at(unsigned int vector, unsigned int ms);
+void far      hc_rst_stage(unsigned int stage);
+void far      hc_rst_reset_raw(unsigned int raw);
+void far      hc_rst_marker(unsigned int marker);
 /* Which experimental condition this boot is running. */
-void          hc_rst_cond(unsigned int cond);
+void far      hc_rst_cond(unsigned int cond);
 unsigned int  hc_rst_get(unsigned int off);
 
 /* ------------------------------------------------------------ accessors -- */

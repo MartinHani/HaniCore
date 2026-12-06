@@ -62,6 +62,7 @@ extern unsigned int dry_sched_overdwell;   /* coils released by the max-dwell wa
 extern unsigned int hc_ign_ovd_latch;      /* coils latched OFF after an overdwell */
 /* the maximum-dwell watch - main loop and serial yield, 1 ms gated. */
 void hc_drysched_overdwell_service(unsigned int now);
+void hc_drysched_revlim_tick(void);        /* the rev limiter, 1 ms tick */
 extern unsigned int dry_sched_rebases;
 extern unsigned int dry_sched_pending, dry_sched_status;
 /* TRG_SYNC_CRANK or TRG_SYNC_FULL: what the CONFIGURED strategies need

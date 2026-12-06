@@ -1113,7 +1113,7 @@ CH += [
 # under Developer / Raw block).
 CH += [
     (1134, "cfgFirstBadSlot", "U16", "", "V98r2: the first refused field as its slot index (hcCfgFieldList), 65535 = none"),
-    (1132, "switchRaw", "U16", "", "V98r2: raw level of each switch input, bit i = hw_descriptors.SWITCH_INPUTS order (86 87 38 39 40 55 56 57 75 76) reads HIGH; bit 15 = an input is unreadable (ASIC link down)"),
+    (1132, "switchRaw", "U16", "", "V98r2: raw level of each switch input, bit i = hw_descriptors.SWITCH_INPUTS order (86 87 38 39 40 55 56 57 75 76) reads HIGH; bit 15 = an input is unreadable (ASIC link down). 018DC: the CC650 switch byte, bit 6 = clutch pin 39 INVERTED (1 = pin grounded), bit 8 = brake pin 56 above 0.9 x battery"),
     (1136, "RPMValue", "U16", "rpm", "engine speed"),
     (1138, "MAPValue", "U16", "kPa", "pressure AS MEASURED (0 = sensor fault)"),
     (1140, "TPSValue", "U16", "%", "throttle position, track 1"),
@@ -1121,7 +1121,18 @@ CH += [
     (1144, "coolant", "U16", "C", "coolant AS MEASURED (-40 C = sensor fault)"),
     (1146, "intake", "U16", "C", "intake air AS MEASURED (-40 C = sensor fault)"),
     (1148, "VBatt", "U16", "V", "battery"),
-    (494, "purgeValveDuty", "U16", "%", "EVAP purge valve duty in force (hcxfn711.c, 2026-11-30)"),
+    (494, "purgeValveDuty", "U16", "%", "EVAP purge valve duty in force (hcxfn711.c, 2026-11-30); valid while the engine turns (at standstill: the updater status)"),
+    (478, "knockZero", "U16", "cnt", "knock zero: the last zero-test reading (018DC; each gain step keeps its own zero, subtracted from that step's KI). 478..491 are valid only while the engine turns: at standstill they carry the updater's status"),
+    (480, "knockZeroTests", "U16", "", "knock zero tests taken"),
+    (482, "knockZeroBad", "U16", "", "knock zero tests refused (reading outside 101..221: the last zero stays)"),
+    (484, "knockVkr1", "U08", "", "cylinder 1: knock gain step in force, 0..6 = x2..x128"),
+    (485, "knockVkr2", "U08", "", "cylinder 2: knock gain step in force, 0..6 = x2..x128"),
+    (486, "knockVkr3", "U08", "", "cylinder 3: knock gain step in force, 0..6 = x2..x128"),
+    (487, "knockVkr4", "U08", "", "cylinder 4: knock gain step in force, 0..6 = x2..x128"),
+    (488, "knockVkr5", "U08", "", "cylinder 5: knock gain step in force, 0..6 = x2..x128"),
+    (489, "knockVkr6", "U08", "", "cylinder 6: knock gain step in force, 0..6 = x2..x128"),
+    (490, "knockVkr7", "U08", "", "cylinder 7: knock gain step in force, 0..6 = x2..x128"),
+    (491, "knockVkr8", "U08", "", "cylinder 8: knock gain step in force, 0..6 = x2..x128"),
     (1150, "fuelLoad", "U16", "", "the VE table's load: MAP kPa (speed density) or throttle % (alpha-N)"),
     (1152, "lambdaValue", "U16", "lambda", "measured lambda bank 1; 0 = not a measurement"),
     (1154, "targetLambda", "U16", "lambda", "target lambda"),
@@ -1327,7 +1338,7 @@ SCALE.update({544: 0.1, 470: 0.1, 472: 0.1, 474: 0.1, 604: 0.1, 606: 0.1, 608: 0
 # gear (control/hcvss711.c), CAN wideband / ABS emulation / Haldex / OBD
 # (comms/hccan711.c).
 CH += [(1664, "vehicleSpeed", "U16", "km/h", "Vehicle speed: the speed input (Road speed pin), else the CAN source (6553.5 = none)"),
-       (1666, "gearState", "U16", "", "Detected gear (low byte, 0 = neutral / unknown); bit 8 the speed input is routed, bit 9 it reads a speed"),
+       (1666, "gearState", "U16", "", "Detected gear (low byte, 0 = neutral / unknown); bit 8 the speed input is routed, bit 9 it reads a speed, bit 10 the pin's raw level (VAG boards)"),
        (1668, "speedPer1000", "U16", "km/h", "Speed per 1000 rpm now - read it in each gear for the gear table"),
        (1670, "vssEdges", "U16", "", "Speed input: edges counted (wraps) - moves when the wheels turn"),
        (1672, "canLambda1", "U16", "", "Lambda 1 from the CAN wideband controller (0 = none)"),
@@ -2498,6 +2509,12 @@ def crosscheck():
     for m in re.finditer(r"\bo16\(\(unsigned int\)\((\d+)u \+ 2u \* i\)",
                          kn_c):
         fw |= {int(m.group(1)) + 2 * i for i in range(8)}
+    # 2026-12-05: the knock zero and gain steps in the main block (om16 /
+    # one loop over the eight cylinders)
+    for m in re.finditer(r"\bom16\(\s*(\d+)u\s*,", kn_c):
+        fw.add(int(m.group(1)))
+    for m in re.finditer(r"OCHM\[\(unsigned int\)\((\d+)u \+ i\)\]", kn_c):
+        fw |= {int(m.group(1)) + i for i in range(8)}
     for m in re.finditer(r"\bo8\(\(unsigned int\)\((\d+)u \+ i\)", kn_c):
         fw |= {int(m.group(1)) + i for i in range(8)}
     # 2026-10-01: the engine-control layer (hcengctl711.c) - och(<offset>u, ...)

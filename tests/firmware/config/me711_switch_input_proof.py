@@ -123,6 +123,7 @@ def runtime(stem):
         # hcengctl711.c sw_deb) - enough passes to cover it
         for _ in range(passes):           # T1 + 2 ms (the sim does not run it)
             r.m.sfr[0xFE52] = (r.m.sfr.get(0xFE52, 0) + 2500) & 0xFFFF
+            r.m.w16(T.sym("hc_tick_ms") & 0xFFFF, (r.g16("hc_tick_ms") + 2) & 0xFFFF)
             r("eng_service", steps=3_000_000)
         try:
             r("hc_ec_publish", 0)

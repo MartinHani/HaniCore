@@ -170,7 +170,18 @@ static unsigned int  g_tooth_x10;
 static unsigned int g_pre_gap;
 
 /* 2026-09-27 overdwell watch and planner reentry guard - see hc_drysched_overdwell_service(). */
+/* the rev limiter's state, written only by hc_drysched_revlim_tick: bit 0 =
+   above the limit (with hysteresis), bit 1 = REV_FUEL = the fuel cut the
+   planner applies. Near RAM is full: the mode copy is far (task context
+   copies revlimMode, the tick reads it once a ms) */
 static unsigned char rev_cut;
+#define REV_FUEL 2u
+static unsigned char HC_C4FAR rev_mode;
+/* T1 ticks per minute: rpm = REV_TPM / revolution period. The tick compares
+   the crank ISR's own period (trg_rpm is task context's: trg_service in
+   eng_step, up to 250 ms old at 7000 rpm, me75_dc_revlim_proof) as
+   period x rpm against it - an inline 16x16 multiply, no division (NCODE) */
+#define REV_TPM ((unsigned long)TGT_TICKS_PER_MS_X10 * 6000uL)
 #define REV_HYST_RPM 200u
 static unsigned int ovd_last;
 unsigned int dry_sched_overdwell;           /* releases it had to make      */
@@ -989,7 +1000,8 @@ unsigned int hc_plan_acc;
 unsigned char hc_plan_acc_bad;
 #define plan_acc hc_plan_acc
 #define plan_acc_bad hc_plan_acc_bad
-static unsigned int plan_last;
+unsigned int hc_plan_last;             /* also hctrig_me711.c's ordinary tooth */
+#define plan_last hc_plan_last
 
 static void plan_tooth(unsigned int angle, unsigned int stamp, unsigned int dt)
 {
@@ -1070,7 +1082,7 @@ static void plan_tooth(unsigned int angle, unsigned int stamp, unsigned int dt)
     dry_spark_advance_x10 = eng_adv_x10;
     dry_dwell_x100 = eng_dwell_x100;
     /* THE FUEL CUTS REACH THE INJECTORS HERE - the rev limiter
-       (decided once a millisecond in hc_drysched_overdwell_service(), not on
+       (decided once a millisecond in hc_drysched_revlim_tick(), not on
        the tooth: rpm changes once a revolution) and the overrun cut that
        eng_service() has always decided (fuelCut bit 0) but nothing on this
        board applied. A cut plans every injector event undriven (pulse 0: ON
@@ -1085,7 +1097,8 @@ static void plan_tooth(unsigned int angle, unsigned int stamp, unsigned int dt)
      * width is sealed at publication, so a phase transition cannot alter an
      * already admitted electrical pulse. A cut plans
      * nothing (pulse 0: no ON event, so no injector opens). */
-    if ((eng_fuelcut & DRY_FUEL_CUTS) != 0u || eng_ti_base_us == 0u) {
+    if ((eng_fuelcut & DRY_FUEL_CUTS) != 0u || (rev_cut & REV_FUEL)
+        || eng_ti_base_us == 0u) {
         dry_inj_pulse_us = 0u;
     } else {
         unsigned int te = eng_ti_base_us;
@@ -1260,7 +1273,7 @@ void hc_drysched_init(void)
     dry_sched_overdwell = 0u;
     dry_sched_catchup = 0;
     cvt_dwell_src = 0xFFFFu; cvt_inj_src = 0xFFFFu;
-    rev_cut = 0u;
+    rev_cut = 0u; rev_mode = 1u;
     dry_skip_ratio = 0u; dry_rev_spark_cut = 0u; dry_spark_skips = 0u;
     dry_rev_limit = 0u; dry_rev_hyst = REV_HYST_RPM; dry_inj_phase_x10 = 0u;
     hc_prime_on = 0u;
@@ -1299,7 +1312,8 @@ void hc_drysched_init(void)
    confirms it are never skipped, so the gap step (+/- one corrected tooth)
    is never added to a skipped one. A capture that makes a walk due is
    never skipped. cap_skip counts the teeth skipped in a row. */
-static unsigned char cap_skip;
+unsigned char hc_plan_cap_skip;        /* also hctrig_me711.c's ordinary tooth */
+#define cap_skip hc_plan_cap_skip
 #endif
 void hc_drysched_tooth(unsigned int angle, unsigned int stamp, unsigned int dt)
 {
@@ -1428,26 +1442,50 @@ void hc_drysched_overdwell_service(unsigned int now)
        chooses what is cut - rusEFI cutFuelOnHardLimit / cutSparkOnHardLimit:
        0 spark, 1 fuel, 2 both; a spark cut skips every spark (rusEFI's
        hard limit; the revlimPattern byte is retired). */
-    {
-        unsigned int lim = dry_rev_limit;
-        unsigned char mode = hc_cal_u8(CAL_REVLIM_MODE);
-        if (lim == 0u || eng_cranking) {
-            rev_cut = 0u;
-        } else if (trg_rpm > lim) {
-            rev_cut = 1u;
-        } else if ((unsigned int)(trg_rpm + dry_rev_hyst) < lim) {
-            rev_cut = 0u;
-        }
-        eng_fuelcut = (unsigned int)((eng_fuelcut & ~ENG_CUT_REV)
-                                     | ((rev_cut && mode != 0u) ? ENG_CUT_REV
-                                                                : 0u));
-        /* ENG_CUT_SAFE (hcxfn711.c) stops the SPARK too: a throttle that
-           cannot be trusted, or a start waiting for oil pressure */
-        dry_rev_spark_cut = (unsigned char)((rev_cut && mode != 1u)
-                                            || (eng_fuelcut & ENG_CUT_SAFE));
-    }
+    /* THE DECISION MOVED TO THE 1 ms TICK (2026-12-05, hc_drysched_revlim_tick):
+       here, once a main-loop PASS, it came 180-220 ms apart at 6000 rpm and
+       up to 640 ms at 7000 on the 018DC bench (interrupts take 82..96 % of
+       the CPU up there) - a free-revving engine runs far past the limit in
+       that time. Task context keeps the flag word (logging, overrun bits)
+       and the release of what is queued. */
+    rev_mode = hc_cal_u8(CAL_REVLIM_MODE);
+    eng_fuelcut = (unsigned int)((eng_fuelcut & ~ENG_CUT_REV)
+                                 | ((rev_cut & REV_FUEL) ? ENG_CUT_REV : 0u));
     /* The independent CC25 max-dwell edge owns release. */
     if (eng_fuelcut & DRY_FUEL_CUTS) hc_deadline_fuel_cut();
+}
+
+/* THE REV LIMITER - a FUEL CUT, rusEFI's rpmHardLimit with
+   cutFuelOnHardLimit; revlimMode chooses what is cut (rusEFI
+   cutFuelOnHardLimit / cutSparkOnHardLimit: 0 spark, 1 fuel, 2 both; a spark
+   cut skips every spark). Fuel returns revLimitHyst below the limit, so the
+   cut cannot chatter. Spark continues under a fuel cut (no unburnt charge).
+   Never while cranking; revLimit 0 disables it. The limit and its
+   hysteresis come from hcengctl711.c (the pit limiter lowers it). ONCE A
+   MILLISECOND FROM THE TICK BODY (hcmain_me711.c hc_slowtick_isr), not on
+   the tooth (me711_plan_cost_proof: +28 instructions per tooth) and not in
+   the main loop (above). It writes only its own bytes: the planner reads
+   rev_fuel_cut beside eng_fuelcut, which stays task context's. */
+void hc_drysched_revlim_tick(void)
+{
+    unsigned long per;
+    unsigned int lim = dry_rev_limit, h = dry_rev_hyst;
+    unsigned char mode = rev_mode, over = (unsigned char)(rev_cut & 1u);
+    HC_ATOMIC_COPY(per, trg_crank_period);   /* the crank ISR writes it */
+    h = (lim > h) ? (unsigned int)(lim - h) : 0u;
+    /* a period over 16 bits is below ~1150 rpm (DC): never over the limit */
+    if (lim == 0u || eng_cranking || per == 0uL || per > 0xFFFFuL) {
+        over = 0u;
+    } else if ((unsigned long)(unsigned int)per * lim < REV_TPM) {
+        over = 1u;                               /* rpm above the limit */
+    } else if ((unsigned long)(unsigned int)per * h > REV_TPM) {
+        over = 0u;                               /* below limit - hyst  */
+    }
+    rev_cut = (unsigned char)(over | ((over && mode != 0u) ? REV_FUEL : 0u));
+    /* ENG_CUT_SAFE (hcxfn711.c) stops the SPARK too: a throttle that
+       cannot be trusted, or a start waiting for oil pressure */
+    dry_rev_spark_cut = (unsigned char)((over && mode != 1u)
+                                        || (eng_fuelcut & ENG_CUT_SAFE));
 }
 
 /* ONE DECISION PER SPARK - skip it or not - from a 16-bit LFSR
@@ -1545,7 +1583,7 @@ static void publish_edge(unsigned int target, unsigned int stamp,
                 if (dry_seq_inj_mask & sm) { dry_seq_inj_mask &= (unsigned int)~sm; if (dry_seq_leaves != 0xFFFFu) dry_seq_leaves++; }
             } else if (dry_seq_inj_mask & sm) whole = 1u;
         }
-        if ((eng_fuelcut & DRY_FUEL_CUTS) || eng_ti_base_us == 0u) return;
+        if ((eng_fuelcut & DRY_FUEL_CUTS) || (rev_cut & REV_FUEL) || eng_ti_base_us == 0u) return;
         fuel = whole ? eng_ti_base_us : (unsigned int)(eng_ti_base_us >> 1);
         period = (unsigned long)dt * (whole?hc_plan_cycle:HC_DL_WIDTH.next_angle[s?s-1u:0u]);
         /* Normal running periods fit the native DIVLU quotient. Preserve

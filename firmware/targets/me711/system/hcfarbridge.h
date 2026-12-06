@@ -179,6 +179,8 @@
 #define hcts_poll hcts_poll_f
 #define hcts_service hcts_service_f
 #define hcts_rx_pump hcts_rx_pump_f
+#define hcts_rx_pop hcts_rx_pop_f
+#define hc_srvwdt hc_srvwdt_f
 #define hc_tlog_byte hc_tlog_byte_f
 /* hcnvm.c: the one NCODE flash step the FCODE updater driver (hcdiag711.c)
    calls. Unconditional - this header is included before HC_UPDATER is defined

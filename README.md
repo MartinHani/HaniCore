@@ -5,8 +5,8 @@
 HaniCore replaces the factory software of a Bosch ME7 ECU with a configurable
 engine controller, tuned with [LibreTune](#tuning-app-libretune) over an
 ordinary KKL (K-line) cable. Every image runs on HaniCore's own boot region:
-it contains no Bosch code. v1.2, development, not road-ready. Test car: VW/Audi 1.8T
-AWT, drive-by-wire, on its own 1.8T ME7.5 ECU (018DC). v1.2 ships the 18T image; the
+it contains no Bosch code. v1.2.1, development, not road-ready. Test car: VW/Audi 1.8T,
+drive-by-wire, on its own 1.8T ME7.5 ECU (018DC). v1.2.1 ships the 18T image; the
 other ECUs' current images are in v1.1.1.
 
 | ECU (`--board`) | hardware | release files | proven |
@@ -49,6 +49,30 @@ Also: read-only vehicle logger with automatic analysis
 update is not tried on the 4F yet.
 
 ## Known bugs
+
+1.8T ME7.5 (018DC), v1.2.1 - from the test car and the bench:
+
+* **Keep the rev limit at 6000 rpm.** The 24 MHz CPU is nearly full above
+  ~6500 rpm: fuel and spark are recalculated less often, the log thins out,
+  and held at 7000 rpm (bench) the ECU resets itself (watchdog).
+* Sharp tip-in: the first engine cycle goes lean (lambda 1.1-1.5, more after a
+  fuel cut) because sequential injection has already finished for the
+  cylinders that are breathing; then acceleration enrichment keeps it rich
+  (lambda ~0.73) for up to 1-2 s. Felt as a hang, then a jerk.
+* Cold start: if the first fire flares above `crankRpmMax` + 100 rpm and falls
+  back, the ECU stays in run mode while the starter turns. Workaround:
+  `crankRpmMax` 550.
+* `lambdaValue` reads 0.000 in some log rows above ~3500 rpm (a slow main-loop
+  pass; the closed-loop trim drops for that moment).
+* One missed cam window gives up the cycle (sequential falls back to wasted
+  spark, P0340 and the lamp) - seen once at 3853 rpm in a fuel cut.
+* Vehicle speed on pin 54: no signal on the test car yet (the stock 018DC
+  reads the same wire; the cause is open).
+* The K-line link drops for ~1 s right when the engine catches.
+* Log: planned minus executed injections grows by 1-2 at each fuel-cut entry -
+  an opening already queued when the cut starts is refused. No fuel is lost.
+
+All boards:
 
 * Porsche / 2.7T: now and then an ASIC frame checksum error with the engine
   running (no reset, the next frame is good; about one in 18 min on the 2.7T

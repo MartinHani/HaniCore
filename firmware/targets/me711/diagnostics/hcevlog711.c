@@ -96,7 +96,7 @@ static void och_set(unsigned int at, unsigned int v)
     wr16((at >= 1024u) ? (OCH2B + (at - 1024u)) : (OCH1B + at), v);
 }
 
-static unsigned int ev_ms;      /* the pass's uptime, for every record */
+static unsigned int HC_C4FAR ev_ms;      /* the pass's uptime, for every record */
 
 static void ev(unsigned char type, unsigned char arg, unsigned int v1,
                unsigned int v2)

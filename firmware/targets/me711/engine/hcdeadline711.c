@@ -93,7 +93,7 @@ unsigned long hc_deadline_capture_time(void)
 #if TGT_HWCMP_IGN
 #define HC_DL_ON_LATE(t) ((t)==HC_DL_DWELL?HC_DL_HW_LATE:125uL)   /* every coil of a hardware-compare board is a lane (TGT_HWCMP_IGN_LANES) */
 #else
-#define HC_DL_ON_LATE(t) 125uL
+#define HC_DL_ON_LATE(t) TGT_DL_ON_LATE
 #endif
 static void arm_next(void)
 {

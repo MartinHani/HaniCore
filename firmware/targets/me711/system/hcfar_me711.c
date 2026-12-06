@@ -289,11 +289,6 @@ unsigned char far hc_power_hold_state_f(void) { return hc_power_hold_state(); }
 unsigned char far hc_power_nl_predict_f(unsigned char nlen_fr, unsigned char nlen_as) { return hc_power_nl_predict(nlen_fr, nlen_as); }
 
 unsigned int far hc_rst_get_f(unsigned int off) { return hc_rst_get(off); }
-/* hcrtmon711.c hc_rst_publish (moved out of NCODE, 2026-10-14) */
-void far hc_rst_progress_f(unsigned int ms, unsigned int loops,
-                           unsigned int fv, unsigned int lv,
-                           unsigned int wdt, unsigned int *tgt)
-{ hc_rst_progress(ms, loops, fv, lv, wdt, tgt); }
 
 unsigned int far hc_s5500_raw_f(unsigned char i) { return hc_s5500_raw(i); }
 
@@ -311,6 +306,8 @@ void far hcts_poll_f(void) { hcts_poll(); }
 void far hcts_service_f(void) { hcts_service(); }
 
 void far hcts_rx_pump_f(void) { hcts_rx_pump(); }
+unsigned char far hcts_rx_pop_f(unsigned char *b) { return hcts_rx_pop(b); }
+void far hc_srvwdt_f(void) { hc_srvwdt(); }
 
 unsigned char far hc_tlog_byte_f(unsigned int i) { return hc_tlog_byte(i); }
 

@@ -322,20 +322,29 @@ unsigned char hc_hal_ain_phys(unsigned char sem)
 #if TGT_BOARD_VAG_ME75_DC
 /* THE 018DC (2026-12-01): its switches reach the CPU through the CC650 (no
    S5500 reply words). Cavity 39 = the F36 clutch switch, CC650 reg 0x42
-   bit 6 (hctarget.h HC_DC_SW42). The level is the PIN's: the switch pulls
-   it to ground, so a closed switch reads 0 - the caller's polarity decides.
-   Unreadable (0xFF) while the CC650 is not running. */
+   bit 6 (hctarget.h HC_DC_SW42). The level returned is the PIN's, and bit 6
+   is the pin INVERTED (2026-12-05; until then the bit was returned as is,
+   so polarity "to ground" read an open pin as closed): FR GGEGAS (ME7.5
+   1.8T, p570-573) S_kupp = 1 = clutch pressed; the stock DC sets S_kupp =
+   NOT bit 6 (0x070610); workbook: F36 "Grounds" (closed with the pedal up);
+   bench: an open pin 39 reads bit 6 = 0 (a pull-up); car 2026-12-04: a
+   switch to +12 V never moved bit 6. INFERENCE from those four - the car
+   test is a wire from 39 to ground: bit 6 must go to 1. A switch to +12 V
+   reads like an open pin, so it cannot be told from open: wire it to
+   ground. Unreadable (0xFF) while the CC650 is not running. Cavity 56 = the
+   brake light switch (+12 V while pressed = 1), HC_DC_BLS. */
 unsigned char hc_hal_din_ok(unsigned char cav)
 {
-    return (unsigned char)(cav == 39u);
+    return (unsigned char)(cav == 39u || cav == 56u);
 }
 
 unsigned char hc_hal_din(unsigned char cav)
 {
-    if (cav != 39u || !hc_asic_healthy()) {
+    if (!hc_hal_din_ok(cav) || !hc_asic_healthy()) {
         return 0xFFu;
     }
-    return (unsigned char)((HC_DC_SW42 & 0x40u) ? 1u : 0u);
+    return (cav == 56u) ? HC_DC_BLS
+                        : (unsigned char)((HC_DC_SW42 & 0x40u) ? 0u : 1u);
 }
 #else
 unsigned char hc_hal_din_ok(unsigned char cav)

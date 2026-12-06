@@ -73,6 +73,7 @@ class Rig:
         # T1 ticks per ms of THIS board (1250, or 750 on the 2.7T)
         self.t = (self.t + TPMS // 10 * ms) & 0xFFFF
         self.r.m.w16(T1, self.t)
+        self.r.m.w16(T.sym("hc_tick_ms") & 0xFFFF, (self.r.g16("hc_tick_ms") + ms) & 0xFFFF)
         self.r.m.w16(T.sym("trg_rpm") & 0xFFFF, rpm)
         return self.r("hc_trans_fuel", base, crank, cut)
 
@@ -129,6 +130,28 @@ def main() -> int:
     w = k.r.callb("hc_trans_warmup", 10150)            # 15 C
     check("F warm-up interpolated: 15 C = half-way 131..122 % (126..127)",
           w in (126, 127), "%d %%" % w)
+
+    # 2026-12-05 (018DC car): a late pass keeps its time - 15 passes of 150 ms
+    # dry the film as 150 of 15 ms do (the T1 clock lost every wrap)
+    k.curve("CFG_U_AS_PCT", [0] * 16)
+    k.curve("CFG_U_WW_X_PCT", [60] * 16)
+
+    def dried(step):
+        for _ in range(400):
+            k.fuel(8000)
+        for _ in range(600 // step):
+            k.fuel(8000, cut=1, ms=step)
+        return k.fuel(8000, ms=1)
+    slow, fast = dried(150), dried(15)
+    check("G 0.6 s of fuel cut dries the film alike in 150 ms and 15 ms passes",
+          abs(slow - fast) <= 800, "%d / %d us" % (slow, fast))
+
+    # ... and a sagging engine keeps its fuel: film steady at 486 rpm, 380 rpm
+    for _ in range(600):
+        k.fuel(12000, rpm=486)
+    sag = [k.fuel(12000, rpm=380) for _ in range(30)]
+    check("H 486 -> 380 rpm after the start: the film takes nothing away",
+          min(sag) >= 12000, "least %d us of 12000" % min(sag))
     print("\n%d checks, %d failed" % (CHECKS, FAILS))
     return 1 if FAILS else 0
 

@@ -23,8 +23,8 @@
 #include "hcfarinline.h"   /* AFTER hcconfig.h: call-free page reads */
 #endif
 
-unsigned int hc_val_warnings = 0u;
-unsigned int hc_val_first_bad_offset = 0xFFFFu;
+unsigned int HC_C4FAR hc_val_warnings;          /* both written by every pass */
+unsigned int HC_C4FAR hc_val_first_bad_offset;
 
 /* Which image this pass is reading. Set once per hc_validate() call; every
    accessor below goes through it, so there is exactly one implementation of

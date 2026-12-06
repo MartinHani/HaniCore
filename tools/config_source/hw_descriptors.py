@@ -696,6 +696,9 @@ SWITCH_INPUT_CAVITIES = set(SWITCH_INPUTS)
 SWITCH_INPUTS_DC = {
     39: ("CC650 reg 0x42 bit 6", "switch to ground", "Clutch switch input",
          "4B0906018DC 0x070BB8 / 0x070610 (S_kupp); workbook 39 F36 -> 30380:20"),
+    56: ("CC650 reg 0x10", "+12 V while pressed", "Brake light switch input",
+         "4B0906018DC 0x03E91A (> 0.90 x KL15 -> FD10.3 = X505P S_bls); "
+         "workbook 56 = brake light switch"),
 }
 
 
@@ -1071,6 +1074,8 @@ _ME75_ROWS: list[tuple[int, str, int, EvidenceClass, str, str]] = [
     # 2026-12-01: the clutch switch, read through the CC650 (SWITCH_INPUTS_DC)
     (39, "F36 clutch", PinCap.DIN, EvidenceClass.PROBABLE, "CC650 reg 0x42 bit 6",
      "switch to ground; stock 0x070BB8 reads reg 0x42, 0x070610 S_kupp"),
+    (56, "F brake light", PinCap.DIN, EvidenceClass.PROBABLE, "CC650 reg 0x10",
+     "+12 V while pressed; stock 0x03E91A S_bls"),
     # 2026-11-04: the vehicle-speed input. The OEM image arms CC14 as a
     # rising-edge capture on T1 and leaves P2.14 an input (CCM3 0xA900,
     # DP2 0x3CBF - .scratch/me75-reverse/IO_MAP.md, EXACT TARGET BINARY);
@@ -1343,7 +1348,7 @@ FRIENDLY_CAVITY_NAMES_C4.update({
 FRIENDLY_CAVITY_NAMES_DC = {
     82: "Crankshaft position", 90: "Crankshaft position -",
     86: "Camshaft position", 29: "MAF sensor", 101: "Charge air pressure",
-    54: "Vehicle speed signal", 39: "Clutch switch",
+    54: "Vehicle speed signal", 39: "Clutch switch", 56: "Brake light switch",
     93: "Coolant temperature", 85: "Intake air temperature",
     17: "Spare temperature input", 26: "Battery voltage",
     106: "Knock sensor 2", 107: "Knock sensor 1",

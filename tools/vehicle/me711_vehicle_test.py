@@ -458,7 +458,12 @@ def fast_block_names(ini, knock=False):
     if knock:
         a, b = KNOCK_BLOCK
         out += [n for n, s in ini.scalars.items() if a <= s[1] < b]
-    return out
+        # the zero in force and the per-cylinder gain step (2026-12-05)
+        out += [n for n, s in ini.scalars.items() if 478 <= s[1] < 492]
+    # every row: the pedal switches and the speed input (edges + raw pin
+    # level, gearState bit 10) - owner 2026-12-04
+    return out + [n for n in ("switchRaw", "vehicleSpeed", "gearState",
+                              "speedPer1000", "vssEdges") if n in ini.scalars]
 
 
 def windows(ini, names, block, gap=GROUP_GAP):
@@ -733,6 +738,7 @@ class Link:
         self.s = sess
         self.path = path
         self.stage = "-"
+        self.lost_s = 0.3         # no reply byte after this: the request was lost
         self.stats = {"ok": 0, "err": 0, "retries": 0, "crc": 0, "timeout": 0,
                       "code": 0, "noecho": 0}
 
@@ -756,7 +762,7 @@ class Link:
         # the ECU answers within ~30 ms, so a read with no reply byte after
         # 300 ms never reached it - the caller may send it again at once,
         # never a Burn or a '!' command, whose replies are deferred
-        first = t0 + 0.3 + len(req) * 10.0 / float(self.p.baud or 57600)
+        first = t0 + self.lost_s + len(req) * 10.0 / float(self.p.baud or 57600)
         watch = payload[:1] in (b"S", b"Q", b"V", b"F", b"C", b"I", b"f", b"O",
                                 b"A", b"P", b"R", b"p")
         need = None
@@ -2138,6 +2144,8 @@ class Runtime:
         self.kwp = None           # Kline.kwp, when the link needed it
         self.on_reboot = None     # the guided session re-applies RAM tests
         self.ko = None            # the key-off being followed (keyoff_*)
+        self.up = None            # (ecuMs, monotonic) of the last whole block
+        self.t_start = -1e9       # monotonic when the engine last began to turn
         self.keyoffs = []
 
     # -------------------------------------------------------- snapshots ----
@@ -2154,6 +2162,7 @@ class Runtime:
                        % (reason, err))
             return None
         t = self.s.t()
+        self.note_uptime(row)
         hdr = ["t", "reason"] + sorted(row)
         self.s.row("snapshots", hdr, [t, reason] + [row.get(k)
                                                     for k in hdr[2:]])
@@ -2207,11 +2216,33 @@ class Runtime:
     def boot_count(self):
         """rstBootCount alone - two bytes, so a candidate reboot can be
         TESTED before a whole-block snapshot is spent on it."""
-        s = self.e.ini.scalars.get("rstBootCount")
+        return self.one("rstBootCount")
+
+    def one(self, name):
+        s = self.e.ini.scalars.get(name)
         if not s:
             return None
         v, err, _ms = self.e.window(s[1], VC.SIZES[s[0]])
-        return None if v is None else v.get("rstBootCount")
+        return None if v is None else v.get(name)
+
+    def note_uptime(self, row):
+        if row.get("ecuMs") is not None:
+            self.up = (int(row["ecuMs"]), time.monotonic())
+
+    def same_run(self):
+        """True: the ECU kept running through a link dropout (same boot count,
+        and its 16-bit uptime moved exactly as long as ours did).
+
+        2026-12-04: the K-line drops for ~1.2 s in every start, as the starter
+        lets go; re-reading the block and the page then cost 2 s more, so no
+        car log ever held the moment the engine catches."""
+        if self.up is None or self.boot is None:
+            return False
+        ms, boot = self.one("ecuMs"), self.boot_count()
+        if ms is None or boot != self.boot:
+            return False
+        moved = (time.monotonic() - self.up[1]) * 1000.0
+        return abs((ms - self.up[0] - moved + 32768) % 65536 - 32768) < 1000
 
     def check_reboot(self, row):
         """An ECU that restarted mid-session.
@@ -2468,6 +2499,10 @@ class Runtime:
                             0, 1])
                 # 2026-10-03 §3: a reconnect may be an ECU power cycle, so the
                 # configuration and the counters are re-read, not assumed.
+                if not (self.ko and not self.ko.get("done")) and self.same_run():
+                    self.s.say("KLINE: the ECU kept running - recording on")
+                    link.stage = "runtime"
+                    return True
                 self.keyoff_link_back(self.snapshot("reconnect"))
                 try:
                     self.klacc = kline_accounts(self.e, self.s, "reconnect",
@@ -2560,8 +2595,15 @@ class Runtime:
             st = self.engine_state(row)
             if st != self.state:
                 s.say("ENGINE: %s (rpm %s)" % (st, row.get("RPMValue")))
+                if self.state == "STOPPED":
+                    self.t_start = time.monotonic()
                 self.state = st
                 self.keyoff_engine(st)
+            # a start: the starter's noise breaks the ECU's rate lock, every lost
+            # request then costs a piece of the catch - ask again sooner (the ECU
+            # answers in < 60 ms below 1500 rpm; fast driving keeps the 0.3 s)
+            e.link.lost_s = (0.1 if st == "CRANKING"
+                             or time.monotonic() - self.t_start < 8.0 else 0.3)
             now = time.monotonic()
             if med.due(now):
                 v, _err = med.read()
@@ -2572,9 +2614,11 @@ class Runtime:
                     self.keyoff_feed(v)
                     self.stats["medium_rows"] = med.rows
                 now = time.monotonic()
-            if slow.due(now):
+            # a start: 20 s of fast rows only (the whole block takes 0.4 s)
+            if slow.due(now) and (st == "STOPPED" or now - self.t_start > 20.0):
                 v, _err = slow.read()
                 if v:
+                    self.note_uptime(v)
                     tl = slow.write(v, lead=self._lead()[1:])
                     self._keep(v, tl, "slow")
                     self.note_changes(v, tl)

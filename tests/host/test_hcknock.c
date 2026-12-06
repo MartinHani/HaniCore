@@ -376,6 +376,89 @@ static void test_bounds(void)
     printf("bounds: saturated input, zero reference, foreign cylinder index - all contained\n");
 }
 
+/* THE GAIN WINDOW (Bosch KRKE, 2026-12-05): a reading at gain step g is
+   the x8 signal s times 2^(g-2). The step must settle where the reference
+   is inside 61..205 counts, from below and from above; a knock is still
+   seen there; a sensor that stays quiet at the largest gain is a fault. */
+static unsigned int at_gain(unsigned int s, unsigned char g)
+{
+    unsigned long v = (unsigned long)s;
+    if (g >= 2u) v <<= (g - 2u); else v >>= (2u - g);
+    return (unsigned int)(v > 1023u ? 1023u : v);
+}
+
+static void run_gain(hcknock_t *k, const hcknock_cfg_t *c, unsigned int s, unsigned int n)
+{
+    unsigned int i;
+    for (i = 0u; i < n; i++) {
+        unsigned char cyl = (unsigned char)(i % c->cyls);
+        hcknock_in_t in = run_in(at_gain(noise(s), k->vkr[cyl]));
+        (void)hcknock_ignition(k, c, cyl, &in);
+    }
+}
+
+static void test_gain_auto(void)
+{
+    hcknock_cfg_t c = base_cfg();
+    hcknock_t k;
+    unsigned char i;
+    unsigned int r;
+
+    c.gain_auto = 1u;
+    for (i = 0u; i < HCKNOCK_CYL; i++) c.gain0[i] = 2u;      /* x8 start */
+    /* quiet car at 2000 rpm: ~20 counts at x8 -> x32 puts it at ~80 */
+    hcknock_reset(&k, &c);
+    run_gain(&k, &c, 20u, 4000u);
+    for (i = 0u; i < c.cyls; i++) {
+        r = k.ref16[i] >> 4;
+        assert(k.vkr[i] == 4u);
+        assert(r >= HCKNOCK_REF_LO && r <= HCKNOCK_REF_HI);
+    }
+    assert(k.knocks == 0u);
+    /* a knock 4x the background at that gain is detected */
+    {
+        hcknock_in_t in = run_in(at_gain(80u, k.vkr[2]));
+        assert(hcknock_ignition(&k, &c, 2u, &in) == 1u);
+    }
+    /* loud: ~600 counts at x8 -> x2 (150) */
+    hcknock_reset(&k, &c);
+    run_gain(&k, &c, 600u, 4000u);
+    for (i = 0u; i < c.cyls; i++) {
+        r = k.ref16[i] >> 4;
+        assert(k.vkr[i] == 0u);
+        assert(r >= HCKNOCK_REF_LO && r <= HCKNOCK_REF_HI);
+    }
+    /* fixed gain (gain_auto 0) never moves */
+    c.gain_auto = 0u;
+    hcknock_reset(&k, &c);
+    run_gain(&k, &c, 20u, 2000u);
+    for (i = 0u; i < c.cyls; i++) assert(k.vkr[i] == 2u);
+}
+
+static void test_gain_dead_sensor(void)
+{
+    hcknock_cfg_t c = base_cfg();
+    hcknock_t k;
+    unsigned int i;
+
+    /* an open input: ~30 counts whatever the gain (its own noise, the
+       zero removed) - above ref_min, so only the max-gain rule can see it */
+    c.gain_auto = 1u;
+    for (i = 0u; i < HCKNOCK_CYL; i++) c.gain0[i] = 2u;
+    hcknock_reset(&k, &c);
+    for (i = 0u; i < 3000u; i++) {
+        unsigned char cyl = (unsigned char)(i % c.cyls);
+        hcknock_in_t in = run_in(30u);
+        (void)hcknock_ignition(&k, &c, cyl, &in);
+    }
+    assert(k.vkr[0] == HCKNOCK_VKR_MAX);
+    assert(k.fault & 1u);
+    /* a real sensor at the same start is never a fault */
+    hcknock_reset(&k, &c);
+    run_gain(&k, &c, 20u, 3000u);
+    assert(k.fault == 0u);
+}
+
 int main(void)
 {
     test_thr_exhaustive();
@@ -390,6 +473,8 @@ int main(void)
     test_dynamics();
     test_sensor_diag();
     test_bounds();
+    test_gain_auto();
+    test_gain_dead_sensor();
     printf("hcknock: ALL PASS\n");
     return 0;
 }

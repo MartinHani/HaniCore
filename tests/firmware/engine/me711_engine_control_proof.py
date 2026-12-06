@@ -95,6 +95,7 @@ def main_one(stem):
         r_.m.w16(T.sym("trg_rpm") & 0xFFFF, rpm)
         for _ in range(passes):
             r_.m.sfr[0xFE52] = (r_.m.sfr.get(0xFE52, 0) + 50000) & 0xFFFF
+            r_.m.w16(T.sym("hc_tick_ms") & 0xFFFF, (r_.g16("hc_tick_ms") + 40) & 0xFFFF)
             r_("eng_service", steps=3_000_000)
         return dict(ti=r_.g16("eng_ti_base_us"), air=r_.g16("eng_air_mg_x10"),
                     err=r_.g16("eng_sensor_err"), cut=r_.g16("eng_fuelcut"),

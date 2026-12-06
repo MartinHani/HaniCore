@@ -54,6 +54,7 @@ def main():
     tick=0
     for ms in range(0,90001,30):
         tick=(tick+37500)&65535; r.m.sfr[t1]=tick
+        r.m.w16(T.sym('hc_tick_ms')&65535,(r.g16('hc_tick_ms')+30)&65535)
         r('hc_lamdyn_step',0,1,307,1,ms&65535)
         r('hc_lamdyn_step',1,1,307,1,ms&65535)
         r('hc_ec_pre',900); r('hc_ec_target_lambda',900,500)
@@ -97,6 +98,7 @@ def main():
         nonlocal tick
         for ms in range(0,n,30):
             tick=(tick+37500)&65535; r.m.sfr[t1]=tick
+            r.m.w16(T.sym('hc_tick_ms')&65535,(r.g16('hc_tick_ms')+30)&65535)
             r('hc_ec_pre',900); r('hc_ec_target_lambda',900,500)
             r('hc_ec_post',900,500)
         r('hc_ec_publish',0)

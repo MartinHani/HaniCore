@@ -78,6 +78,20 @@ typedef struct {
        seen at - a stopped crank is recognised in ms, not by the 16-bit T1
        age (which wraps at 52 ms and would make a stale tooth look new) */
     unsigned int  stamp_seen, stamp_ms;
+    /* THE INTEGRATOR'S ZERO (2026-12-05, Bosch GGKS 'Nulltest'): subtracted
+       from every KI before the strategy. Starts at TGT_KNOCK_KI_ZERO; on the
+       018DC a zero-test window (sensors switched off, CC650 reg 0x30 bit 6)
+       measures it 16 windows after boot and then every 255 windows */
+    unsigned int  zero;             /* the last test's reading (telemetry) */
+    unsigned int  zero_n, zero_bad; /* tests taken / refused (out of range) */
+    unsigned char zt_cnt, zt_win;   /* windows since the last test; this
+                                       window is a zero test              */
+    /* the zero in force PER GAIN STEP (x2..x128): a zero test runs at the
+       step of the cylinder it lands on and is applied only to that step
+       (bench, open input: 151-155 at x2..x16 but 178-195 at x128 - whether
+       the sensors-off zero moves with gain is not measured, so one step's
+       zero never feeds another). A step never tested uses the start value. */
+    unsigned int  zero_g[7];
 } hc_kn711_t;
 
 #define HC_KN711 (*(hc_kn711_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_KNOCK))
@@ -94,6 +108,7 @@ void far hc_knock_init(void);
 void far hc_knock_service(unsigned int now_ms);
 /* far, main loop AND the serial yield: arms the next window */
 void far hc_knock_arm(void);
+void far hc_knock_step(void);     /* read a closed window, arm the next */
 /* the retard in force, 0.1 deg: the most any cylinder has (telemetry) */
 unsigned int far hc_knock_max_x10(void);
 /* one cylinder's knock retard, 0.1 deg (VCDS groups 20..25) */

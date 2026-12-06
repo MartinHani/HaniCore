@@ -3,6 +3,7 @@
 #include <reg167.h>
 #include "hctarget.h"
 #include "hcsafety.h"
+#include "hcconfig.h"
 #include "hcrtmon711.h"
 #include "hcdeadline711.h"
 #include "hcdeadline_state.h"
@@ -75,9 +76,6 @@ static unsigned int rt_scan_ms;
 #define WT ((unsigned int huge *)(TGT_EXTRAM_BASE + TGT_RAM_RSTWIT))
 typedef char hc_rtwit_fits[(2u * WT_N * 2u <= TGT_RAM_RSTWIT_LIMIT) ? 1 : -1];
 extern unsigned int  far hc_nvm_state_f(void);
-extern void far hc_rst_progress_f(unsigned int ms, unsigned int loops,
-                                  unsigned int fv, unsigned int lv,
-                                  unsigned int wdt, unsigned int *tgt);
 extern unsigned int loop_count, hc_firstvec, hc_lastvec, hc_wdt_services;
 extern unsigned int hc_ssc_rx_vec, hc_ssc_err_vec, hc_tick_ms;
 extern unsigned int  far hc_etbcal_status(void);
@@ -408,6 +406,130 @@ void far hc_irq_disable_all(void)
     XP0IC  = 0; XP1IC  = 0; XP2IC  = 0; XP3IC  = 0;
 }
 
+/* ------------------------------------------------------ the reset log ---
+ * Written here, read by hc_rst_get() (hcconfig.c, where its place is). */
+#define RSTLOG ((unsigned char huge *)(TGT_EXTRAM_BASE + TGT_RAM_RSTLOG))
+
+static unsigned int rst_u16(unsigned int off)
+{
+    return (unsigned int)(((unsigned int)RSTLOG[off] << 8) | RSTLOG[off + 1u]);
+}
+
+static void rst_set_u16(unsigned int off, unsigned int v)
+{
+    RSTLOG[off] = (unsigned char)(v >> 8);
+    RSTLOG[off + 1u] = (unsigned char)(v & 0xFF);
+}
+
+/* ENTRY: each word of the last run and the word it is frozen into (2026-10-15:
+   a table instead of fifteen copies and fifteen clears - 0.4 KiB of near
+   code; the same writes in the same order). Row 0, the stage, is not
+   cleared: the caller's stage overwrites it. */
+#define RST_KEEP_N 15u
+static const unsigned int rst_keep[RST_KEEP_N][2] = {
+    {RST_PREV_STAGE, RST_STAGE}, {RST_PREV_MS, RST_MS},
+    {RST_PREV_LOOP, RST_LOOP}, {RST_PREV_FIRSTVEC, RST_FIRSTVEC},
+    {RST_PREV_LASTVEC, RST_LASTVEC}, {RST_PREV_TRAP, RST_TRAP},
+    {RST_PREV_TGT0, RST_TGT0}, {RST_PREV_TGT1, RST_TGT1},
+    {RST_PREV_TGT2, RST_TGT2}, {RST_PREV_WDT_COUNT, RST_WDT_COUNT},
+    {RST_PREV_MARKER, RST_MARKER}, {RST_PREV_TGT3, RST_TGT3},
+    {RST_PREV_TGT4, RST_TGT4}, {RST_PREV_TRAP_MS, RST_TRAP_MS},
+    {RST_PREV_COND, RST_COND},
+};
+
+void far hc_rst_stage(unsigned int stage)
+{
+    /* No hc_ram_bad guard: the very first stage is recorded BEFORE the SRAM
+       has been probed, and that is the stage that matters most - it is the one
+       a boot that dies early never gets past. Writing to an SRAM that is not
+       there simply does not stick, which is the same outcome as not writing. */
+
+    if (stage == RST_ST_ENTRY) {
+        unsigned long magic = ((unsigned long)rst_u16(0) << 16) | rst_u16(2u);
+        unsigned int off;
+        unsigned char i;
+
+        if (magic != RST_MAGIC_VAL) {
+            /* First ever boot on this ECU, or the battery was disconnected. */
+            rst_set_u16(0u, (unsigned int)(RST_MAGIC_VAL >> 16));
+            rst_set_u16(2u, (unsigned int)(RST_MAGIC_VAL & 0xFFFFuL));
+            for (off = RST_BOOTS; off <= RST_LAST; off += 2u) {
+                rst_set_u16(off, 0u);
+            }
+            rst_set_u16(RST_LAYOUT, RST_LAYOUT_CUR);
+        } else if (rst_u16(RST_LAYOUT) != RST_LAYOUT_CUR) {
+            /* Upgrade the original four-word log in place. Preserve the one
+               useful post-mortem it already had, and never print unwritten
+               SRAM as RESETDIAG_V1 progress. */
+            unsigned int legacy_stage = rst_u16(RST_STAGE);
+            unsigned int legacy_trap = rst_u16(RST_TRAP);
+
+            for (off = RST_PREV_STAGE; off <= RST_LAST; off += 2u) {
+                rst_set_u16(off, 0u);
+            }
+            rst_set_u16(RST_PREV_STAGE, legacy_stage);
+            rst_set_u16(RST_PREV_TRAP, legacy_trap);
+            rst_set_u16(RST_LAYOUT, RST_LAYOUT_CUR);
+        } else {
+            /* Freeze the last run before ENTRY starts overwriting it. */
+            for (i = 0u; i < RST_KEEP_N; i++) {
+                rst_set_u16(rst_keep[i][0], rst_u16(rst_keep[i][1]));
+            }
+        }
+        rst_set_u16(RST_BOOTS, (unsigned int)(rst_u16(RST_BOOTS) + 1u));
+        rst_set_u16(RST_RESET_RAW, 0xFFFFu);
+        /* this run's words start at zero (all but the stage, set below) */
+        for (i = 1u; i < RST_KEEP_N; i++) {
+            rst_set_u16(rst_keep[i][1], 0u);
+        }
+    }
+
+    rst_set_u16(RST_STAGE, stage);
+    if (stage > rst_u16(RST_MAXSTAGE)) {
+        rst_set_u16(RST_MAXSTAGE, stage);
+    }
+}
+
+void far hc_rst_reset_raw(unsigned int raw)
+{
+    rst_set_u16(RST_RESET_RAW, raw);
+}
+
+/* The five target words are written through a table so the log's LAYOUT stays
+   here - where the offsets are declared - while their MEANING stays with the
+   board that chose it. */
+static const unsigned int rst_tgt_off[RST_TGT_WORDS] = {
+    RST_TGT0, RST_TGT1, RST_TGT2, RST_TGT3, RST_TGT4
+};
+
+static void rst_progress(unsigned int ms, unsigned int loops,
+                         unsigned int firstvec, unsigned int lastvec,
+                         unsigned int wdt_count, unsigned int *tgt)
+{
+    unsigned char i;
+
+    rst_set_u16(RST_MS, ms);
+    rst_set_u16(RST_LOOP, loops);
+    rst_set_u16(RST_FIRSTVEC, firstvec);
+    rst_set_u16(RST_LASTVEC, lastvec);
+    rst_set_u16(RST_WDT_COUNT, wdt_count);
+    if (tgt != 0) {
+        for (i = 0; i < RST_TGT_WORDS; i++) {
+            rst_set_u16(rst_tgt_off[i], tgt[i]);
+        }
+    }
+}
+
+void far hc_rst_marker(unsigned int marker)
+{
+    rst_set_u16(RST_MARKER, marker);
+}
+
+void far hc_rst_cond(unsigned int cond)
+{
+    rst_set_u16(RST_COND, cond);
+}
+
 /* THE FIVE TARGET WORDS of the persistent reset log, every 10 ms from the
    main loop (moved here from hcmain_me711.c, 2026-10-14: NCODE). On this ECU
    they are the ASIC link's state - the S5500 is the only thing besides the
@@ -426,8 +548,8 @@ void far hc_rst_publish(void)
     t[3] = (unsigned int)((hc_asic_pec_tx_end & 0x00FFu)
                           | ((hc_asic_pec_rx_end & 0xFFu) << 8));
     t[4] = hc_asic_reply_w0;
-    hc_rst_progress_f(hc_tick_ms, loop_count, hc_firstvec, hc_lastvec,
-                      hc_wdt_services, t);
+    rst_progress(hc_tick_ms, loop_count, hc_firstvec, hc_lastvec,
+                 hc_wdt_services, t);
 }
 
 #if TGT_BOARD_VAG_ME75_DC

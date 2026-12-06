@@ -72,6 +72,7 @@ typedef char hc_kn_fits[(sizeof(hc_kn711_t) <= TGT_RAM_KNOCK_LIMIT) ? 1 : -1];
 
 #define OCH2B ((unsigned char huge *)(TGT_EXTRAM_BASE + TGT_RAM_OCH2))
 #define OCH2_BASE  1024u            /* TGT_OCH_SPLIT: OCH offset of OCH2B[0] */
+#define OCHM ((unsigned char huge *)(TGT_EXTRAM_BASE + TGT_RAM_OCH))  /* < 1024 */
 
 /* [BIN] band code per centre frequency (5,6,7,8,9,10,12,14,16 kHz) and the
    gain code per x2 step; the select code per sensor index [BIN 0x094690:
@@ -101,20 +102,23 @@ extern unsigned int adc_raw[];
 #define DYN_TPS_RATE    500                  /* 50 %/s: threshold dynamics    */
 
 /* ------------------------------------------------------------- pins -- */
-static void p3_select(unsigned char gain, unsigned char sel)
+static void p3_select(unsigned char gain, unsigned char sel, unsigned char zt)
 {
 #if KN_DC
     /* the CC650: the gain code whole into reg 0x32, the select code into
-       reg 0x30 bits 4..5 - the rest of reg 0x30 (test pulse / zero test) is
-       0 in HaniCore, hccc650.c never sets it. The request byte first: the
-       shadow refresh (CC27, hccc650.c) then writes the same 0x30, also if
-       it runs between the two bus writes. */
-    unsigned char r30 = (unsigned char)((sel & 3u) << 4);
+       reg 0x30 bits 4..5, bit 6 = the ZERO TEST (sensors off: the stock sets
+       FDC2.6 = reg 0x30 bit 6 in its Nulltest branch, DC 0x023F34 /
+       0x023F5C, and clears it at 0x023F70; bit 3 is the test pulse, never
+       set here). The request byte first: the shadow refresh (CC27,
+       hccc650.c) then writes the same 0x30, also if it runs between the two
+       bus writes. */
+    unsigned char r30 = (unsigned char)(((sel & 3u) << 4) | (zt ? 0x40u : 0u));
     hccc650_kn30 = r30;
     KN_CC650(0x32u) = (unsigned char)(gain & 7u);
     KN_CC650(0x30u) = r30;
 #else
     unsigned int set = (unsigned int)((gain & 7u) << 1);
+    (void)zt;                               /* the CC195's zero test: not yet */
     if (sel & 1u) set |= 0x0010u;           /* KSA1 P3.4 */
     if (sel & 2u) set |= 0x0080u;           /* KSA2 P3.7 */
     /* KTI (P3.5) and KSA3 (P3.6) stay LOW, the OEM's idle levels. Two
@@ -235,6 +239,15 @@ static void cfg_load(void)
     KN.cfg.ref_max = hc_cal_u16(CFG_U_KNOCK_REF_MAX);
     KN.cfg.diag_n = hc_cal_u8(CFG_U_KNOCK_DIAG_N);
     KN.cfg.stop_n = hc_cal_u8(CFG_U_KNOCK_STOP_N);
+    /* the page gain per sensor is the START step; it then adapts per
+       cylinder (hcknock.c gain_adapt, Bosch KRKE) */
+    /* only where the zero is taken off (the 018DC): on the CC195 boards an
+       uncompensated zero would read as signal and step the gain down */
+    KN.cfg.gain_auto = (unsigned char)(KN_DC ? 1u : 0u);
+    for (i = 0u; i < HCKNOCK_CYL; i++) {
+        KN.cfg.gain0[i] = (unsigned char)(hc_cal_u8v((unsigned int)(CFG_U_KNOCK_GAIN
+                                          + (KN.cfg.sensor[i] & 3u))) % 7u);
+    }
 
     e = hcknock_check(&KN.cfg);
     if (!e && n == 0u) e = HCKNOCK_E_CYLS;          /* no engine described */
@@ -286,6 +299,8 @@ void far hc_knock_init(void)
     KN.st = KN_ST_IDLE;
     KN.mode = KN_MODE_OFF;
     KN.why = KN_WHY_OFF;
+    KN.zero = TGT_KNOCK_KI_ZERO;
+    for (i = 0u; i < 7u; i++) KN.zero_g[i] = TGT_KNOCK_KI_ZERO;
     cfg_rev = 0xFFFFu;
     pins_release();
 }
@@ -364,9 +379,18 @@ void far hc_knock_arm(void)
     if ((unsigned long)KN.win_len_x10 * dt >= (unsigned long)tooth * MAX_LEAD_TICKS) {
         return;
     }
-    p3_select(gain_code[hc_cal_u8v((unsigned int)(CFG_U_KNOCK_GAIN
-                                                 + (KN.cfg.sensor[best] & 3u))) % 7u],
-              sel_code[KN.cfg.sensor[best] & 3u]);
+#if KN_DC
+    /* one zero test 16 windows after boot, then one every 255 (the stock:
+       every ~255 working cycles, alternating with its test pulse) */
+    KN.zt_win = 0u;
+    KN.zt_cnt++;
+    if (KN.zt_cnt >= ((KN.zero_n == 0u) ? 16u : 255u)) {
+        KN.zt_cnt = 0u;
+        KN.zt_win = 1u;
+    }
+#endif
+    p3_select(gain_code[KN.k.vkr[best] % 7u], sel_code[KN.cfg.sensor[best] & 3u],
+              KN.zt_win);
     KN.cyl = best;
     KN.len_ticks = muldiv(KN.win_len_x10, dt, tooth);
     if (KN.len_ticks < 10u) KN.len_ticks = 10u;
@@ -385,7 +409,7 @@ void far hc_knock_arm(void)
 static void sample(void)
 {
     unsigned int ikr, rl;
-    unsigned char cyl = KN.cyl;
+    unsigned char cyl = KN.cyl, zt = KN.zt_win;   /* both before IDLE */
     hcknock_in_t in;
     int clt;
 
@@ -411,9 +435,28 @@ static void sample(void)
     if (cyl >= 8u) {
         return;
     }
+    if (zt) {
+        /* a zero-test window measures the zero, never a combustion. The
+           stock limits the reset value to 715 mV +- 220 mV (101..191) plus
+           a bounded drift x window length (FR GGKS, DKROKMX): outside
+           101..221 the reading is refused and the last zero stays */
+        if (ikr >= 101u && ikr <= 221u) {
+            KN.zero = ikr;
+            KN.zero_g[KN.k.vkr[cyl] % 7u] = ikr;   /* the step it ran at */
+            if (KN.zero_n != 0xFFFFu) KN.zero_n++;
+        } else if (KN.zero_bad != 0xFFFFu) {
+            KN.zero_bad++;
+        }
+        return;
+    }
     KN.ikr[cyl] = ikr;
     if (KN.samples != 0xFFFFu) KN.samples++;
-    in.ikr = ikr;
+    /* the strategy sees the signal above the integrator's zero; the log
+       keeps the raw reading (hctarget.h TGT_KNOCK_KI_ZERO) */
+    {
+        unsigned int z = KN.zero_g[KN.k.vkr[cyl] % 7u];
+        in.ikr = (ikr > z) ? (unsigned int)(ikr - z) : 0u;
+    }
     in.rpm = trg_rpm;
     rl = (unsigned int)(eng_rl_x10 / 10u);
     in.load = (unsigned char)(rl > 255u ? 255u : rl);
@@ -585,6 +628,12 @@ static void o8(unsigned int off, unsigned char v)
     OCH2B[off - OCH2_BASE] = v;
 }
 
+static void om16(unsigned int off, unsigned int v)
+{
+    OCHM[off] = (unsigned char)(v >> 8);
+    OCHM[off + 1u] = (unsigned char)(v & 0xFFu);
+}
+
 static void publish(void)
 {
     unsigned char i;
@@ -614,6 +663,35 @@ static void publish(void)
         o8((unsigned int)(1102u + i), KN.k.kcount[i]);
     }
     o16(1110u, (unsigned int)(KN.t_close - KN.t_open));
+    /* 478..491 are SHARED with the updater's status channel (hcupd711.h
+       HC_UPD_OCH 478..495, not in the .ini): the knock writes them only while
+       the engine turns, the updater only while it stands (an update is
+       refused while it turns). Writing them always (release 4CE5453C)
+       overwrote the 'UP' marker at 490, and hc_update could not update the
+       ECU (bench 2026-12-05: "ECU received 514 bytes", OCH 490 = 0x0202). */
+    if (trg_rpm != 0u) {
+        om16(478u, KN.zero);
+        om16(480u, KN.zero_n);
+        om16(482u, KN.zero_bad);
+        for (i = 0u; i < 8u; i++) {
+            OCHM[(unsigned int)(484u + i)] = KN.k.vkr[i];
+        }
+    }
+}
+
+/* THE MEASURED COMBUSTION (2026-12-05, 018DC car: 4 samples a second against
+   29..133 combustions). hc_knock_service() went to the 100 ms raster and took
+   the closed window's reading with it - two visits a sample. The reading, the
+   strategy and the next window now run at every service boundary of the main
+   loop; the rest (page, window angles, recovery, telemetry) stays at 100 ms. */
+void far hc_knock_step(void)
+{
+    if (KN.st != KN_ST_CLOSED || KN.mode == KN_MODE_OFF || KN.cfg_err) return;
+    sample();
+    if (KN.st == KN_ST_IDLE) {
+        if (KN.mode == KN_MODE_ACTIVE) slot_retard();
+        hc_knock_arm();
+    }
 }
 
 void far hc_knock_service(unsigned int now_ms)

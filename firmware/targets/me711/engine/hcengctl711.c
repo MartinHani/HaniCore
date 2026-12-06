@@ -41,7 +41,7 @@
 #include "hcvss711.h"        /* 2026-11-04 vehicle speed (launch condition) */
 #include "hccan711.h"        /* 2026-11-05 the ESP's MSR request */
 
-#define T1_PER_MS  ((unsigned int)(TGT_TICKS_PER_MS_X10 / 10uL))   /* 1250 */
+extern unsigned int hc_tick_ms;  /* T1 wraps after 52..87 ms: too short */
 /* 32/16 unsigned division, quotient bounded to 16 bits by every caller. */
 #define DIV32U(n, d)  ((unsigned int)((unsigned long)(n) / (unsigned int)(d)))
 #define E HC_EC
@@ -366,8 +366,7 @@ unsigned int eng_calib_grab(unsigned char what)
 /* ================================================================== init */
 void far hc_ec_init(void)
 {
-    E.t_last = T1;
-    E.t_rem = 0u;
+    E.t_last = hc_tick_ms;
     E.ms = 0u;
     E.dt_ms = 0u;
     E.run_ms = 0u;
@@ -969,12 +968,10 @@ unsigned int far hc_ec_dt_ms(void) { return E.dt_ms; }
 
 void far hc_ec_pre(unsigned int rpm)
 {
-    unsigned int now = T1;
-    unsigned int d = (unsigned int)((unsigned int)(now - E.t_last) + E.t_rem);
-    unsigned int ms = (unsigned int)(d / T1_PER_MS);
+    unsigned int now = hc_tick_ms;
+    unsigned int ms = (unsigned int)(now - E.t_last);
 
     E.t_last = now;
-    E.t_rem = (unsigned int)(d - ms * T1_PER_MS);
     if (ms > 200u) {
         ms = 200u;
     }
@@ -1283,6 +1280,13 @@ void far hc_ec_publish(unsigned int boost_req_x10)
     /* every switch input's RAW level for commissioning (bit i =
        HC_SWITCH_CAV[i] reads high; bit 15 = an input is unreadable, i.e.
        the ASIC link is down), refreshed every 20 ms - ten HAL reads. */
+#if TGT_BOARD_VAG_ME75_DC
+    /* the 018DC: the CC650 input register itself (bit 6 = the clutch, 39),
+       bit 8 the brake light, bit 15 unreadable. The other boards' list read
+       "unreadable" for nine of its ten pins and hid both (2026-12-05). */
+    E.sw_raw = (hc_hal_din(39u) > 1u) ? 0x8000u
+        : (unsigned int)(HC_DC_SW42 | ((unsigned int)HC_DC_BLS << 8));
+#else
     if ((unsigned int)(E.ms - E.sw_raw_ms) >= 20u) {
         static const unsigned char cav[HC_SWITCH_N] = HC_SWITCH_CAV;
         unsigned char i, l;
@@ -1299,6 +1303,7 @@ void far hc_ec_publish(unsigned int boost_req_x10)
         }
         E.sw_raw = w;
     }
+#endif
     och(1132u, E.sw_raw);
     /* the FIRST REFUSED FIELD as its slot index (the .ini's
        hcCfgFieldList names it in words), 0xFFFF = none - a refused Burn says

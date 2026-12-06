@@ -173,6 +173,7 @@ def main_one(stem):
         # pass, 0.5 s in all = ~10 time constants at 3000 rpm.
         for _ in range(250):
             r.m.w16(0xFE52, (r.m.r16(0xFE52) + 2 * T1_PER_MS) & 0xFFFF)
+            r.m.w16(T.sym("hc_tick_ms") & 0xFFFF, (r.g16("hc_tick_ms") + 2) & 0xFFFF)
             r("eng_service", steps=5_000_000)
         return (r.g16("eng_tps_x10"), r.g16("eng_air_mg_x10"),
                 r.g16("eng_adv_x10"))

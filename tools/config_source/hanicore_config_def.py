@@ -2078,10 +2078,11 @@ UNIVERSAL: list[NewField] = [
     NewField("CFG_U_KNOCK_GAIN", "u8", 4,
              Meta("CFG_U_KNOCK_GAIN", "knockGain", "Sensor gain", L, G.TABLES,
                   lo=0, hi=6, enum=ENUM_KNOCK_GAIN, category="Knock",
-                  note="Per sensor. Aim for a quiet-engine reference around "
-                       "100..500 counts (knock reference): too low and knock "
-                       "is lost in the ADC step, too high and the integrator "
-                       "saturates at 1023."),
+                  note="Per sensor: the START gain. From there the ECU steps "
+                       "it per cylinder like the stock Bosch software: quiet "
+                       "level (knock reference, zero removed) above 205 "
+                       "counts = one step down, below 61 = one step up. The "
+                       "step in force is knockVkr1..8."),
              "u8[4] CC195 gain step per sensor, 0..6 = x2..x128"),
     NewField("CFG_U_KNOCK_SENSOR", "u8", 8,
              Meta("CFG_U_KNOCK_SENSOR", "knockSensor", "Sensor for cylinder", L,
@@ -2552,7 +2553,10 @@ UNIVERSAL: list[NewField] = [
                        "pit limiter): 0 = the switch connects the input to "
                        "ground (cam inputs 86/87, pull-up), 1 = to +12 V (the "
                        "OEM switch inputs 38..76, pull-down; 56 reads "
-                       "inverted - use 0 there)."),
+                       "inverted - use 0 there). 018DC: clutch 39 sees "
+                       "only a switch to GROUND (use 0; a switch to +12 V "
+                       "reads like an open pin), brake 56 a switch to "
+                       "+12 V (use 1)."),
              "u8 motorsport switch inversion bits"),
     NewField("CFG_U_LAUNCH_TPS", "u8", 1,
              Meta("CFG_U_LAUNCH_TPS", "launchTps", "Launch: pedal above", L,

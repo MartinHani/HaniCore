@@ -151,6 +151,7 @@ def main() -> int:
             check("... reason bit 'plate off target'", u8r(x.call("hc_x_cut_why")) & 1)
             x.call("hc_drysched_overdwell_service", 0)
             x.call("hc_drysched_overdwell_service", 0x2000)
+            x.call("hc_drysched_revlim_tick")   # decides the cut since 2026-12-05
             check("... and the scheduler cuts the SPARK too",
                   x.u8("dry_rev_spark_cut") == 1)
             dbw_run(x, 500, 495)          # back on target

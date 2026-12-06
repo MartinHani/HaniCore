@@ -1128,6 +1128,10 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
    DC 0x0561EE, 0x8615DE -> 0x05AA44); pinout workbook: cavity 39 F36 ->
    CC650 pin 20. hchal_me711.c hc_hal_din() reads it. */
 #define HC_DC_SW42 (*(unsigned char volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0185uL))
+/* the 018DC's brake light switch (cavity 56): 1 = its voltage is above 0.90 x
+   KL15. Stock 0x03E91A: CC650 reg 0x10 > 231/256 x (AN12 >> 2) -> FD10.3, the
+   X505P's S_bls. Written beside HC_DC_SW42 (2026-12-05). */
+#define HC_DC_BLS (*(unsigned char volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0187uL))
 /* the tacho sweep at key-on (hcroutes711.c, 2026-12-01): 1 pending (set at
    boot), 2 running, 0 done - hc_tacho_t is full (TGT_RAM_TACHO_LIMIT) */
 #define HC_TACHO_SWEEP (*(unsigned char volatile huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_C + 0x0186uL))
@@ -2295,6 +2299,18 @@ extern unsigned int adc_raw[];
 #define TGT_ADC_HFM2_CH       13      /* C-Muster only; unused on B-Muster   */
 #define TGT_ADC_AUX14_CH      14      /* TAGR (B) / DSS (C)                  */
 #define TGT_ADC_KNOCK_CH      15      /* KI                                  */
+/* THE KI ZERO: the integrator reads this many counts with no signal at all.
+   018DC bench 2026-12-05, no sensor connected: 151..155 at gains x2..x16
+   and every rpm (evidence BENCH_20261204_DC_LOOPFIX/knock_offset); the
+   car's idle KI is 154..158. The OEM compensates it (FR GGKS Nulltest,
+   DKROKO); uncompensated, a knock that doubles the signal moved the level
+   1.0 -> 1.3 against thresholds of 2..3, and a dead sensor never read
+   below the diagnosis' minimum reference. Not measured on the other boards. */
+#if TGT_BOARD_VAG_ME75_DC
+#define TGT_KNOCK_KI_ZERO     150u
+#else
+#define TGT_KNOCK_KI_ZERO     0u
+#endif
 
 /* Full scale: the battery voltage that reads 1023 counts.
  *
@@ -2439,8 +2455,11 @@ extern volatile unsigned char hc_probe_sink;
 #endif
 /* K-LINE REPLIES THROUGH PEC5 (2026-11-06, hcserial711.c): simulator-proven,
    NEVER ON HARDWARE - off unless a build asks for it (TGT_TX_PEC=1). */
+/* ON for the 018DC (2026-12-04): the per-byte interrupt took ~180
+   instructions a reply byte, 23 % of the real 24 MHz CPU while the car logger
+   polls at 57600 (the maintainer's records). */
 #ifndef TGT_TX_PEC
-#define TGT_TX_PEC 0
+#define TGT_TX_PEC TGT_BOARD_VAG_ME75_DC
 #endif
 /* THE 2026-10-22 KWP SESSION RULES (hckwp_me711.c, 2026-11-06 night): 1 takes
    back the three session changes made since OBD held on 21-22.10 (rate pin
@@ -2701,6 +2720,18 @@ extern volatile unsigned char hc_probe_sink;
    services (one compare when not due). */
 void hc_eng_yield(void);
 #define TGT_ENG_YIELD()       hc_eng_yield()
+/* A LATE ON EDGE IS STARTED, NOT THROWN AWAY (2026-12-05, 018DC): the software
+   executor refused a coil ON or injector OPEN more than 125 ticks (167 us)
+   late, and the planner one it published that late - a whole spark or a whole
+   injection lost for a delay worth ~5 % of it (bench 4300 rpm: 503 late edges,
+   15 of 958 sparks missing). Up to 1 ms late it now starts at once; the spark
+   keeps its own angle, an injection its planned CLOSE (shorter by the delay:
+   at most 1 ms, bench worst 229 ticks = 0.3 ms). rusEFI never refuses a late event. Other boards: 125. */
+#if TGT_BOARD_VAG_ME75_DC
+#define TGT_DL_ON_LATE        750uL
+#else
+#define TGT_DL_ON_LATE        125uL
+#endif
 #if TGT_HWCMP_IGN && TGT_IGN_ACTIVE_HIGH
 #error "hardware-compare coils assume an active-LOW coil stage"
 #endif

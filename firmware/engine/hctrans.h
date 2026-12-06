@@ -21,10 +21,16 @@
  *   the RE-ENTRY after an overrun cut gets the film's rebuild automatically.
  *   Units: microseconds of injector open time (mass at the flow in force).
  *
+ * THE HAND-OFF FROM CRANKING (2026-12-04, 018DC car): the film starts at its
+ *   steady value for the running fuel, so the first running pulse is what the
+ *   tables ask. Before, it carried the cranking fuel (3-4 x the running fuel
+ *   when cold): with one tune at 0 C the first pulse was 5..17 ms for a want
+ *   of 9.5 ms, by how long the starter had turned - no table could be right.
+ *
  * AFTER-START: extra fuel right after cranking ends, decaying linearly to
  * none over a time (rusEFI postCrankingFactor / postCrankingDurationSec).
  *
- * Everything bounded: F <= FILM_MAX, I in 0..60000 us, no negative mass, no
+ * Everything bounded: F <= FILM_MAX (960 ms), I in 0..60000 us, no negative mass, no
  * division by a value that can be 0, no Keil long helper (16-bit products
  * into a long, one inline division each).
  */
@@ -40,11 +46,21 @@
 #endif
 
 #define HCTRANS_OUT_MAX   60000u      /* us, the per-cycle ceiling           */
-#define HCTRANS_FILM_MAX  60000u      /* us                                  */
+/* THE FILM IS COUNTED IN 16 us (2026-12-03, 018DC car 30.11). In 1 us it
+   stopped at 60 ms, and X 60 % / tau 0.3 s at full load above ~2600 rpm
+   needs F = X*M/alpha = 61..78 ms: held at the ceiling, alpha*F never
+   reached X*M, and I = (M - alpha*F)/(1 - X) over-fuelled +10..+30 %,
+   more with every rpm (lambda 0.73 = the sensor floor against a target
+   0.90 - felt as a misfire on boost). 16 us counts reach 960 ms; the
+   deposit and the evaporation are rounded, so no bias; and a film that
+   still reaches the ceiling never asks for more than the want. */
+#define HCTRANS_FILM_UNIT 16u         /* us of open time per film count      */
+#define HCTRANS_FILM_MAX  60000u      /* counts (960 ms)                     */
+#define HCTRANS_STALL_RPM 600u        /* below: no fuel taken away           */
 #define HCTRANS_X_MAX     900u        /* per mille: X above 90 % refused     */
 
 typedef struct {
-    unsigned int film;        /* fuel on the wall, us of open time         */
+    unsigned int film;        /* fuel on the wall, HCTRANS_FILM_UNIT us    */
     unsigned int acc_ms;      /* time towards the next cycle update        */
     unsigned int as_ms;       /* ms since cranking ended (after-start)     */
     unsigned char was_crank;

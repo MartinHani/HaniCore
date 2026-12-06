@@ -81,6 +81,10 @@ void HCKNOCK_FAR hcknock_reset(hcknock_t HCKNOCK_MEM *k,
         k->kcount[i] = 0u;
         k->maxrun[i] = 0u;
     }
+    for (i = 0u; i < HCKNOCK_CYL; i++) {
+        k->vkr[i] = (unsigned char)(cfg->gain0[i] > HCKNOCK_VKR_MAX
+                                    ? HCKNOCK_VKR_MAX : cfg->gain0[i]);
+    }
     k->stop = 0u;
     for (i = 0u; i < HCKNOCK_SENS; i++) k->bad[i] = 0u;
     k->knocks = 0u;
@@ -104,6 +108,27 @@ static void learn(hcknock_t HCKNOCK_MEM *k, unsigned char cyl, unsigned int ikr,
     k->ref16[cyl] = (unsigned int)((int)k->ref16[cyl] + step);
 }
 
+/* KRKE's gain window (hcknock.h): the step takes effect at this cylinder's
+   NEXT window (the driver sets the gain when it arms one), and the reference
+   moves with it. Hysteresis 61..205 is wider than x2: no hunting.
+   ref16 < 61*16 before a doubling -> < 1952. */
+static void gain_adapt(hcknock_t HCKNOCK_MEM *k,
+                       const hcknock_cfg_t HCKNOCK_MEM *cfg, unsigned char cyl)
+{
+    unsigned int r = k->ref16[cyl] >> 4;
+
+    if (!cfg->gain_auto) return;
+    if (r > HCKNOCK_REF_HI && k->vkr[cyl] > 0u) {
+        k->vkr[cyl]--;
+        k->ref16[cyl] >>= 1;
+        k->rem[cyl] = 0;
+    } else if (r < HCKNOCK_REF_LO && k->vkr[cyl] < HCKNOCK_VKR_MAX) {
+        k->vkr[cyl]++;
+        k->ref16[cyl] <<= 1;
+        k->rem[cyl] = 0;
+    }
+}
+
 static void diagnose(hcknock_t HCKNOCK_MEM *k,
                      const hcknock_cfg_t HCKNOCK_MEM *cfg, unsigned char cyl,
                      unsigned int rpm)
@@ -113,7 +138,10 @@ static void diagnose(hcknock_t HCKNOCK_MEM *k,
     unsigned int r = k->ref16[cyl] >> 4;
 
     if (cfg->diag_n == 0u || rpm < cfg->diag_rpm) return;
-    if (r >= cfg->ref_min && r <= cfg->ref_max) {
+    /* with the gain adapting, a dead sensor shows as a reference that stays
+       below the window even at the largest gain */
+    if (r >= cfg->ref_min && r <= cfg->ref_max
+        && !(cfg->gain_auto && k->vkr[cyl] >= HCKNOCK_VKR_MAX && r < HCKNOCK_REF_LO)) {
         k->bad[s] = 0u;
         return;
     }
@@ -146,6 +174,7 @@ unsigned char HCKNOCK_FAR hcknock_ignition(hcknock_t HCKNOCK_MEM *k,
     if (k->seen[cyl] < cfg->learn) {                  /* settling: learn only */
         k->seen[cyl]++;
         learn(k, cyl, ikr, tp);
+        gain_adapt(k, cfg, cyl);
         return 0u;
     }
 
@@ -172,6 +201,7 @@ unsigned char HCKNOCK_FAR hcknock_ignition(hcknock_t HCKNOCK_MEM *k,
     }
     k->maxrun[cyl] = 0u;
     learn(k, cyl, ikr, tp);
+    gain_adapt(k, cfg, cyl);
     diagnose(k, cfg, cyl, in->rpm);
     return 0u;
 }

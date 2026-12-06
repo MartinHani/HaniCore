@@ -43,6 +43,15 @@ CHECKS
      (the 2026-11-29..12-01 images, ACTIVE taken as MONITOR, fail D6 ACTIVE);
   D7 knock Off: MF released (DP8.0 input, low), the requests back to 0 and
      the refresh restores reg 0x30 = 0x00, reg 0x34 = 0x83.
+  D8 (2026-12-05) THE ZERO TEST (Bosch GGKS Nulltest, stock FDC2.6 = reg
+     0x30 bit 6): a window with bit 6 set on the bus and in the request for
+     its whole length comes 16 windows after start; its KI is the zero in
+     force (knockZero, knockZeroTests), never a cylinder's KI; a reading
+     outside 101..221 is refused (knockZeroBad) and the zero stays.
+  D9 (2026-12-05) THE GAIN WINDOW (Bosch KRKE): the rig scales KI by the
+     gain in reg 0x32 at the opening; a quiet engine starting at x8 is
+     stepped up until its reference is inside 61..205 (x32 here), and the
+     step in force is published (knockVkr1..4).
 CONTROLS (each must FAIL):
   C1 the scheduler's exported geometry rotated by one cylinder - D1's
      attribution;
@@ -105,13 +114,20 @@ def _w8(self_, a, v, _o=_orig_w8):
     return _o(self_, a, v)
 
 
+ZT_KI = 148                               # the rig's integrator zero
+CODE_STEP = {0: 0, 1: 1, 2: 2, 3: 3, 5: 4, 6: 5, 7: 6}   # reg 0x32 -> step
+
+
 def ki_per_cyl(c, n):
-    return 180 + 50 * c + (n % 3)          # cylinder-unique, quiet
+    # cylinder-unique and quiet: zero + 100..160, inside the gain window
+    # (61..205 above the zero), so the gain stays at the page's start
+    return 250 + 20 * c + (n % 3)
 
 
 class DcRig(KP.KnockRig):
-    def __init__(self, mode=1, clobber=False, **kw):
+    def __init__(self, mode=1, clobber=False, scale=False, zt_ki=ZT_KI, **kw):
         self.clobber = clobber
+        self.scale, self.zt_ki, self.zt = scale, zt_ki, []
         self.kn30 = PT.sym("hccc650_kn30") & 0xFFFF
         self.kn34 = PT.sym("hccc650_kn34") & 0xFFFF
         super().__init__(mode=mode, ikr=kw.pop("ikr", ki_per_cyl), **kw)
@@ -166,10 +182,17 @@ class DcRig(KP.KnockRig):
             elif st_before == 2 and not mf and self.open_at:
                 c, p0, r_open, sto = self.open_at
                 self.win.append((c, p0, phys, (r_open, self.regs()), sto))
-                self.nwin[c] += 1
-                m.sfr[ADDAT] = self.ikr(c, self.nwin[c]) & 0x3FF
-                self.fed = getattr(self, "fed", {})
-                self.fed[c] = m.sfr[ADDAT]
+                if r_open[3] & 0x40:            # a zero-test window
+                    self.zt.append((c, r_open, self.regs()))
+                    m.sfr[ADDAT] = self.zt_ki
+                else:
+                    self.nwin[c] += 1
+                    v = self.ikr(c, self.nwin[c])
+                    if self.scale:              # the CC650 gain at the opening
+                        v = ZT_KI + ((v - ZT_KI) << CODE_STEP.get(r_open[1], 2)) // 4
+                    m.sfr[ADDAT] = min(v, 1023)
+                    self.fed = getattr(self, "fed", {})
+                    self.fed[c] = m.sfr[ADDAT]
                 self.open_at = None
         if self.clock >= self.ms_next:
             self.ms_next = self.clock + 1250
@@ -210,9 +233,20 @@ def d1_d5(rotate=False):
     check("D4: KI read at the close lands on THAT cylinder (knockIkr)",
           len(fed) == 4 and all(got[c] == fed[c] for c in range(4)),
           "fed %s got %s" % (fed, got))
-    check("D4: one KI sample per window",
-          nclosed - 1 <= samples <= nclosed,
-          "%d windows closed, %d samples" % (nclosed, samples))
+    nzt = len(r.zt)
+    check("D4: one KI sample per window (a zero-test window is none)",
+          nclosed - nzt - 1 <= samples <= nclosed - nzt,
+          "%d windows closed, %d zero tests, %d samples" % (nclosed, nzt, samples))
+    zt_ok = all((ro[0] & 0x40) and (rc[0] & 0x40) and (rc[3] & 0x40)
+                for _c, ro, rc in r.zt)
+    check("D8: zero-test window 16 windows in: reg 0x30 bit 6 open to close",
+          nzt == 1 and zt_ok,
+          "%d zero-test windows; %s" % (nzt, ["0x%02X/0x%02X" % (ro[0], rc[0])
+                                              for _c, ro, rc in r.zt]))
+    check("D8: its KI is the zero in force (knockZero, knockZeroTests)",
+          r.och2(478) == ZT_KI and r.och2(480) == nzt and r.och2(482) == 0,
+          "knockZero %d (fed %d) tests %d bad %d"
+          % (r.och2(478), ZT_KI, r.och2(480), r.och2(482)))
     m = r.x.m
     check("D5: P3 / DP3 untouched (pump relay P3.7, monitor FPW P3.5)",
           (m.r16(P3), m.r16(DP3)) == r.p3_0 and (m.r16(DP8) & 1) == 1,
@@ -229,8 +263,9 @@ def d2(r, tag):
             continue
         n += 1
         s = SENSOR[c]
+        want30 = SEL[s] | (ro[3] & 0x40)
         for edge, (r30, r32, _r34, kn30) in (("open", ro), ("close", rc)):
-            if r30 != SEL[s] or r32 != GAIN[s] or kn30 != SEL[s]:
+            if r30 != want30 or r32 != GAIN[s] or kn30 != want30:
                 bad.append("cyl %d %s: 0x30=0x%02X 0x32=%d req=0x%02X"
                            % (c + 1, edge, r30, r32, kn30))
     return check("D2: CC650 select + gain of THAT cylinder, open to close" + tag,
@@ -281,6 +316,76 @@ def d6():
           q1 < q0, "q %d -> %d" % (q0, q1))
 
 
+def d8_bad():
+    r = DcRig(mode=1, zt_ki=40)            # a shorted integrator
+    r.start(10)
+    check("D8: an implausible zero (40 counts) refused, the start zero stays",
+          len(r.zt) >= 1 and r.och2(482) == len(r.zt) and r.och2(480) == 0
+          and r.och2(478) == 150,
+          "%d zero tests: knockZero %d bad %d taken %d"
+          % (len(r.zt), r.och2(478), r.och2(482), r.och2(480)))
+
+
+def d9():
+    # every cylinder quiet: 20 counts above the zero at x8
+    r = DcRig(mode=1, scale=True, ikr=lambda c, n: ZT_KI + 20 + (n % 3), **KP.FAST)
+    r.start(30)
+    vkr = [r.och2(484 + c, 1) for c in range(4)]
+    last = {}
+    for c, _p0, _p1, (ro, _rc), _st in r.win:
+        last[c] = ro[1]
+    check("D9: a quiet engine stepped x8 -> x32 per cylinder, at the bus",
+          vkr == [4, 4, 4, 4] and all(last.get(c) == 5 for c in range(4)),
+          "knockVkr %s, reg 0x32 at the last openings %s" % (vkr, last))
+
+
+def d10():
+    # a zero test reading 177 lands in the zero of ITS gain step only: the
+    # seven per-step zeros (hc_kn711_t.zero_g, x2..x128) read 177 once and
+    # the start value 150 six times. One shared zero leaves all seven at 150.
+    r = DcRig(mode=1, zt_ki=177)
+    r.start(10)
+    m = r.x.m
+    base = 0x380000 + 0x1A00                    # HC_KN711 (hctarget.h)
+    w = [m.r16(base + 2 * i) for i in range(0x100)]
+    hit = [i for i in range(0x100 - 6)
+           if w[i:i + 7].count(150) == 6 and w[i:i + 7].count(177) == 1]
+    check("D10: a zero test sets the zero of its own gain step only",
+          len(r.zt) >= 1 and r.och2(478) == 177 and len(hit) == 1,
+          "%d zero tests, knockZero %d, per-step zero blocks found %d %s"
+          % (len(r.zt), r.och2(478), len(hit),
+             [w[i:i + 7] for i in hit]))
+
+
+def d11():
+    # OCH 478..491 are SHARED with the updater's status channel (hcupd711.h
+    # HC_UPD_OCH 478..495): the knock writes them only while the engine
+    # turns. Release 4CE5453C wrote them always - the 'UP' marker at 490 read
+    # 0x0202 on the bench and hc_update could not update the ECU.
+    # Control: the pre-fix plain image (BENCH_20261204_DC_LOOPFIX/
+    # control_knockoch_8880, HANICORE_ME711_BINS) fails D11.
+    r = DcRig(mode=1)
+    r.start(4)
+    m = r.x.m
+    ra = PT.sym("trg_rpm") & 0xFFFF
+    run = m.r16(ra)
+    a = PI.och_addr(478)
+    for k in range(14):
+        m.w8(a + k, 0xA5)
+    m.w16(ra, 0)
+    ms = r.clock // 1250
+    r.x.call("hc_knock_service", (ms + 200) & 0xFFFF)
+    kept = [m.r8(a + k) for k in range(14)]
+    m.w16(ra, run or 3000)
+    r.x.call("hc_knock_service", (ms + 400) & 0xFFFF)
+    zero = r.och2(478)
+    check("D11: at standstill the knock leaves the updater's OCH 478..491 alone, "
+          "running it publishes there",
+          run != 0 and kept == [0xA5] * 14 and zero != 0xA5A5,
+          "rpm %d; at rpm 0 %s; running knockZero %d"
+          % (run, " ".join("%02X" % v for v in kept), zero))
+
+
 def d7():
     r = DcRig(mode=1)
     r.start(4)
@@ -328,6 +433,12 @@ def main() -> int:
         d6()
         print("\n-- D7 off --")
         d7()
+        print("\n-- D8 zero test, D9 gain window --")
+        d8_bad()
+        d9()
+        d10()
+        print("\n-- D11 OCH 478..491 shared with the updater channel --")
+        d11()
     finally:
         S.Mem.w8 = _orig_w8
     ok = FAILS == 0 and not c1 and not c2

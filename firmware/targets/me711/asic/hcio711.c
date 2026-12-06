@@ -1369,7 +1369,9 @@ void far hc_io_publish(unsigned int boost_req_x10, unsigned char part)
         och16(1690u, hc_fresh_ain(HC_AIN_TPS2));
         och16(1692u, hc_fresh_ain(HC_AIN_APP1));
         och16(1694u, hc_fresh_ain(HC_AIN_APP2));
+#if !TGT_BOARD_VAG_ME75_DC              /* there eng_step() publishes it */
         hc_ec_publish(boost_req_x10);  /* the fast block + engine control */
+#endif
         return;
     }
     if (part == 1u) {
@@ -1644,7 +1646,8 @@ part4:
     /* transient fuel (hctrans711.c) - the causal chain of a tip-in */
     och16(992u, hc_trans.want);                 /* steady x after-start   */
     och16(994u, (unsigned int)hc_trans.corr);   /* film's share, signed   */
-    och16(996u, hc_trans.film);                 /* fuel on the wall, us   */
+    och16(996u, hc_trans.film > 4095u ? 65535u   /* fuel on the wall, us */
+                : hc_trans.film * HCTRANS_FILM_UNIT); /* (16 us counts)     */
     och16(998u, hc_trans.alpha);                /* per mille per cycle    */
     och16(1000u, hc_trans.as_pm);               /* after-start, per mille */
     och16(1002u, hc_trans.base);                /* before after-start     */

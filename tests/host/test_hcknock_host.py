@@ -45,6 +45,12 @@ CONTROLS = [
     ("kef_product", "the threshold product in one 16-bit multiply",
      "    return r4 * (unsigned int)(kef16 >> 4) + ((r4 * (unsigned int)(kef16 & 15u)) >> 4);",
      "    return (unsigned short)(r4 * kef16) >> 4;"),
+    ("no_gain_adapt", "the gain never adapts (2026-12-05, Bosch KRKE)",
+     "    if (!cfg->gain_auto) return;\n    if (r > HCKNOCK_REF_HI",
+     "    if (1) return;\n    if (r > HCKNOCK_REF_HI"),
+    ("no_dead_at_max_gain", "a sensor quiet at the largest gain is not a fault",
+     "        && !(cfg->gain_auto && k->vkr[cyl] >= HCKNOCK_VKR_MAX && r < HCKNOCK_REF_LO)) {",
+     "        ) {"),
 ]
 
 

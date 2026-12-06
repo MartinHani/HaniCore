@@ -65,6 +65,8 @@
 #include "hcvvt711.h"
 #include "hc_pin_descriptor.h"
 #include "hcvss711.h"
+extern unsigned char hc_plan_cursors_valid, hc_plan_cap_skip;    /* hcsched_dry.c */
+extern unsigned int hc_plan_last;
 extern unsigned int hc_tick_ms;
 #include <intrins.h>
 
@@ -309,7 +311,7 @@ static void roles_resolve(void)
 #endif
 }
 
-static unsigned int have_edge, last_t, prev1, prev2, good_teeth;
+static unsigned int have_edge, prev1, prev2, good_teeth;
 static unsigned int gap_pending_expected, gap_pending_count, slot;
 /* 1 while the last reference mark was a +/-1 tooth correction. A
    second one in a row is a loss. */
@@ -393,6 +395,10 @@ static unsigned int slot_angle_x10(unsigned int s)
  * unaffected: it moves the half, not the rotation. */
 static unsigned int last_rot;
 static unsigned char rot_valid;
+/* the angle of one tooth, for crank_edge()'s ordinary-tooth path: 0 = use
+   publish_angle() (a wheel whose tooth angle is not whole, or the geometry
+   moved since the last full publication) */
+static unsigned int pub_step;
 
 static void publish_angle(void)
 {
@@ -412,6 +418,7 @@ static void publish_angle(void)
     }
     last_rot = rot;
     rot_valid = 1u;
+    pub_step = (g_ang_num & 127u) ? 0u : (unsigned int)(g_ang_num >> 7);
     trg_engine_deg_x10 = (unsigned int)(rot + (trg_phase ? 3600u : 0u));
 }
 
@@ -572,6 +579,7 @@ static unsigned long geometry_read(void)
                                / (unsigned long)g_teeth);
 
     g_offset_x10 = (int)hc_trig_rotation_x10(hc_cal_u16(CFG_U_TRIG_ANGLE_X10));
+    pub_step = 0u;
 
     /* 0 = falling, 1 = rising. Bit 3 of the nibble keeps T1 as the source. */
     g_crank_ccm = (unsigned int)(cfg_u8(CFG_TRIG_EDGE) ? 0x9u : 0xAu);
@@ -792,7 +800,7 @@ void trg_init(void)
     trg_cam1_raw = 0; trg_cam2_raw = 0;
     trg_cam1_angle = 0xFFFFu; trg_cam2_angle = 0xFFFFu;
     trg_cfg_generation = 0;
-    have_edge = 0; last_t = 0; prev1 = 0; prev2 = 0; good_teeth = 0;
+    have_edge = 0; prev1 = 0; prev2 = 0; good_teeth = 0;
     gap_pending_expected = 0; slot = 0;
     disagreements = 0; stall_mark = 0; stall_t = T1; stall_ticks = 0;
     rev_ticks = 0; metric_num = 0; metric_den = 0; source_live = 0;
@@ -896,17 +904,50 @@ static void crank_edge(unsigned int t)
         if (trg_synclost != 0xFFFFu) trg_synclost++;
     }
     if (!have_edge) {
-        have_edge = 1; last_t = t; trg_last_edge_t1 = t; trg_state = TRG_COUNTING;
+        have_edge = 1; trg_last_edge_t1 = t; trg_state = TRG_COUNTING;
         trg_stall_state = 0;
         return;
     }
-    dt = (unsigned int)(t - last_t);
+    dt = (unsigned int)(t - trg_last_edge_t1);
+    /* THE ORDINARY TOOTH (2026-12-04, 018DC): in sync, nothing pending, an
+       interval within 1/8 of the last one (the gap ratio is never below 1.2,
+       geometry_read()), not at the gap and not the cam's sampling tooth. The
+       general path below does exactly this for it, in ~80 more instructions -
+       5800 times a second at 6000 rpm, 11 % of the 24 MHz CPU. */
+    if (pub_step && trg_state >= TRG_SYNC_CRANK && !trg_gap_pending && !loss_pend
+        && dt >= min_edge_ticks && dt <= (unsigned int)(prev1 + (prev1 >> 3))
+        && (unsigned int)(trg_tooth + 1u) < g_real
+        && (unsigned int)(slot + 1u) != g_ph_slot) {
+        unsigned int rot = (unsigned int)(last_rot + pub_step);
+        trg_last_edge_t1 = t; trg_last_dt = dt; trg_stall_state = 0;
+        rev_ticks += dt;
+        trg_gap_detected = 0; prev2 = prev1; prev1 = dt; trg_tooth_dt = dt;
+        if (good_teeth != 0xFFFFu) good_teeth++;
+        trg_tooth++;
+        slot++;                         /* < g_real < g_teeth: no wrap */
+        if (rot >= 3600u) { rot -= 3600u; trg_phase ^= 1u; }
+        last_rot = rot;
+        if (trg_phase) rot += 3600u;
+        trg_engine_deg_x10 = rot;
+#if TGT_PLAN_DECIM_DT
+        /* hc_drysched_tooth()'s own skip test, away from the gap where its
+           two exceptions lie; anything else asks it */
+        if (dt < TGT_PLAN_DECIM_DT && hc_plan_cap_skip < ((dt < TGT_PLAN_DECIM4_DT) ? 3u : 1u)
+            && hc_plan_cursors_valid && trg_tooth > 2u && (unsigned int)(trg_tooth + 2u) < g_real
+            && (unsigned int)(t - hc_plan_last) < HC_PLAN_PERIOD_TICKS) {
+            hc_plan_cap_skip++;
+            return;
+        }
+#endif
+        hc_drysched_tooth(rot, t, dt);
+        return;
+    }
     if (prev1 && dt < min_edge_ticks) {
         if (trg_noise_edges != 0xFFFFu) trg_noise_edges++;
         trg_loss_reason = TRG_LOSS_EXTRA_EDGE;
         return;                         /* retain last VALID timestamp */
     }
-    last_t = t; trg_last_edge_t1 = t; trg_last_dt = dt; trg_stall_state = 0;
+    trg_last_edge_t1 = t; trg_last_dt = dt; trg_stall_state = 0;
     rev_ticks += (unsigned long)dt;
 
     if (!prev1) {

@@ -161,7 +161,11 @@ void far hc_vss_service(unsigned int ms)
 
     och3(1664u, VS.sel);
     och3(1666u, (unsigned int)s.gear | (VS.routed ? 0x100u : 0u)
-                | ((VS.wire != 0xFFFFu) ? 0x200u : 0u));
+                | ((VS.wire != 0xFFFFu) ? 0x200u : 0u)
+#if TGT_VSS_CC14_PIN
+                | ((P2 & 0x4000u) ? 0x400u : 0u)     /* the pin's raw level */
+#endif
+                );
     och3(1668u, hcvss_v1000(VS.sel, trg_rpm));
     och3(1670u, VS.rec.n);
 }

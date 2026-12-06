@@ -17,6 +17,9 @@ import hc_board
 # literal 3000 here passed on the 24 MHz board and read as "inside the
 # horizon" on the 32 MHz one.
 HORIZON = hc_board.define_int("HC_PLAN_HORIZON_TICKS")
+# an ON edge later than this is refused; earlier ones start late (the 018DC:
+# 750, every other board 125 - hctarget.h TGT_DL_ON_LATE)
+ON_LATE = hc_board.define_int("TGT_DL_ON_LATE")
 # HC_DL_OFF_TICKS x 2: 100 us of software OFF separation on each side, in
 # capture ticks (TPMS = ticks per 10 ms: 250 at 1.25 MHz, 150 on the 2.7T)
 OFF2 = 2 * (HB.TPMS // 100)
@@ -323,10 +326,18 @@ def main():
     check('queue pressure/cancel cannot strand or restart outputs',r.dirs()==(0,0,0),str(r.dirs()))
     r=Rig();r.publish(3,1,1000,5000);r.m.w16(P.sym('eng_fuelcut')&0xffff,1);r.run(9000)
     check('fuel cut before compare suppresses injector ON',not r.log,str(r.log))
-    # An OPEN refused for lateness (> 100 us) must still give its channel back:
+    # A late OPEN within the board's limit starts at once and still closes at
+    # its planned time: shorter by the delay, never longer, never lost.
+    if ON_LATE > 125:
+        r=Rig();r.publish(3,1,300,2000)
+        r.m.w16(0xFF10,0xC800);r.run(600);r.m.w16(0xFF10,0x0800);r.run(4000)
+        w=r.pulse_lengths('inj')
+        check('an OPEN late within the limit still injects, not longer than planned',
+              len(w)==1 and 1700<w[0]<=2500+125 and r.u8('hc_dl_reserved_inj')==0,str(w))
+    # An OPEN refused for lateness must still give its channel back:
     # its CLOSE matched no active ticket and the reservation stayed set for good.
     r=Rig();r.publish(3,1,300,2000)
-    r.m.w16(0xFF10,0xC800);r.run(600);r.m.w16(0xFF10,0x0800);r.run(4000)
+    r.m.w16(0xFF10,0xC800);r.run(475+ON_LATE);r.m.w16(0xFF10,0x0800);r.run(4000)
     check('late OPEN is refused, not executed',not r.log and r.diag(13)==1,str((r.log,r.diag(13))))
     again=r.publish(3,1,1000,2000);r.run(5000)
     check('a refused late OPEN releases its channel for the next pulse',

@@ -104,6 +104,11 @@ static void test_knock_and_shutdown(void)
     regs[0x30] = 0x00u;                                /* a lost bus write  */
     pump(&c, 16u);
     assert(regs[0x30] == 0x20u && (c.sh[HCCC650_SH_30] & 0x30u) == 0x20u);
+    /* the zero test (bit 6) goes out with the select; the test pulse
+       (bit 3) and bit 7 never do (2026-12-05) */
+    hccc650_kn30 = 0xE8u | 0x20u;
+    pump(&c, 8u);
+    assert(regs[0x30] == 0x60u);
     hccc650_kn30 = 0x00u;                              /* knock off: stock  */
     hccc650_kn34 = 0x00u;
     pump(&c, 8u);

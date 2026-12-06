@@ -31,7 +31,9 @@ MUTANTS = {
                    "        i = 0u;"),
     # the knock sensor select not followed: the refresh writes reg 0x30 = 0
     # and switches the knock sensor back within 8 ms (2026-11-29)
-    "kn30_ignored": ("(hccc650_kn30 & 0x30u)", "0u"),
+    "kn30_ignored": ("(hccc650_kn30 & 0x70u)", "0u"),
+    "kn30_test_pulse": ("(hccc650_kn30 & 0x70u)", "(hccc650_kn30 & 0x78u)"),
+    "kn30_no_zero_test": ("(hccc650_kn30 & 0x70u)", "(hccc650_kn30 & 0x30u)"),
     # the band request written whole: a gain/junk lands in the test mux
     "kn34_test_bits": ("(0x80u | (hccc650_kn34 & 0x0Fu))", "(0x80u | hccc650_kn34)"),
 }

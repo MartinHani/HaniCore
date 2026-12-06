@@ -283,7 +283,7 @@ static unsigned char pair_bad(unsigned int a, unsigned int b,
    that changes only when a tuner edits it. Recomputed when either page
    revision moves, while a commissioning procedure or an override runs, and
    at least every 100 steps (0.5 s) whatever happens. */
-static struct { unsigned int want; unsigned char ph, pv; } HC_C4FAR cfgc;
+static struct { unsigned int want; unsigned char ph, pv, rest; } HC_C4FAR cfgc;
 /* THE PEDAL EVERY 10 ms (2026-11-28): Bosch reads the driver's demand in the
    10 ms raster and closes the position loop in 1 ms (FR ME7 1.8T, DLR p.1341:
    "im 10 ms Raster erfasst" / "1 ms - Raster des DLR"). In RUN, without an
@@ -1267,8 +1267,27 @@ void hc_dbw_service(unsigned int now_ms, unsigned int rpm, unsigned char armed)
 unsigned char hc_dbw_slot_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
 {
     if (D.busy || hc_etbcal_active()) return 0u;
+#if defined(DBW_PEDAL_10MS)
+    /* A PLATE AT REST ON ITS TARGET IS STEPPED EVERY 10 ms, NOT 5 (2026-12-05,
+       018DC: the step is 0.9 ms of CPU, 18 % at any speed). Above 2000 rpm, in
+       RUN, the demand reached and the plate within 0.5 % of it: the pedal is
+       read every 10 ms and the position is sampled every 16 ms, so the step
+       left out would repeat the last one. The next step reads the pedal; any
+       movement brings the 5 ms steps back. */
+    if (cfgc.rest == 1u) {
+        cfgc.rest = 0u;
+        if (armed && rpm > 2000u && D.st == DBW_RUN && D.ovr == 0xFFFFu) {
+            cfgc.ph = 1u;
+            return 0u;
+        }
+    }
+#endif
     D.busy = 1u;
     dbw_ctl(now_ms, rpm, armed);
+#if defined(DBW_PEDAL_10MS)
+    cfgc.rest = (unsigned char)(D.tgt == D.requested && D.pend == 0u
+                && (unsigned int)(D.tgt - D.act + 5u) <= 10u);
+#endif
     D.busy = 0u;
     return 1u;
 }

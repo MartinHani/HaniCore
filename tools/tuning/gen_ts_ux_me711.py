@@ -1083,12 +1083,17 @@ rpanel("hcReadMs", 2, ["RPMValueGauge", "pedalPositionGauge",
 # polarity-applied state (motorsportState bits 12..15). Toggle a wire and
 # watch both.
 import hw_descriptors as _HW            # noqa: E402
+# the 1.8T boards publish their own input register (hcengctl711.c), all bits:
+# press each pedal and see which one follows
+_SW_RAW = ([(1 << i, "Input register bit %d%s" % (i, " = 39 clutch" if i == 6 else ""))
+            for i in range(8)] + [(256, "56 Brake light switch")]
+           if _HB.IS_DC else
+           [(1 << i, "%d %s" % (c, _HW.SWITCH_INPUTS[c][2].replace(" input", "")))
+            for i, c in enumerate(_HW.SWITCH_INPUTS)])
 ipanel("hcPanelSwitchRaw", 2, [
-    IND("(switchRaw & %d) > 0" % (1 << i), "%d %s: low" % (c, _HW.SWITCH_INPUTS[c][2]
-                                                         .replace(" input", "")),
-        "%d %s: HIGH" % (c, _HW.SWITCH_INPUTS[c][2].replace(" input", "")),
+    IND("(switchRaw & %d) > 0" % m, n + ": low", n + ": HIGH",
         "white, black, green, black")         # a level, not a fault
-    for i, c in enumerate(_HW.SWITCH_INPUTS)
+    for m, n in _SW_RAW
 ] + [
     IND("(switchRaw & 32768) > 0", "Switch inputs readable",
         "SWITCH INPUTS UNREADABLE (board link down)", "white, black, red, black"),
@@ -2726,13 +2731,9 @@ panel("swBoost", "Boost Control", [
     F("boostKd", "D", "boostEnable == 1 && boostMode == 1"),
 ])
 redialog("hcBoostDlg", "Boost Control", [P("swBoost")])
-redialog("swBoostLoadDlg", "Boost Targets/Duty", [
-    F("boostMode", "Mode"),
-    P("swBoostTgt"),
-    P("swBoostDuty"),
-], layout="yAxis")
-panel("swBoostTgt", "Boost target table (closed loop)", [P("boostTgtTbl")])
-panel("swBoostDuty", "Base duty table (open loop)", [P("boostDutyTbl")])
+# one window per table: the two stacked left 8 of 16 rows on a 1080p laptop
+redialog("swBoostLoadDlg", "Boost duty table (open loop)", [P("boostDutyTbl")])
+dialog("swBoostTgtDlg", "Boost target table (closed loop)", [P("boostTgtTbl")])
 
 
 SEP = ("SEP", None)
@@ -3226,7 +3227,8 @@ MENU = [
 
     ("&Boost", [
         ("hcBoostDlg", "Boost Control"),
-        ("swBoostLoadDlg", "Boost Targets/Duty"),
+        ("swBoostTgtDlg", "Boost target table"),
+        ("swBoostLoadDlg", "Boost duty table"),
         ("boostCltCurve", "Boost duty by coolant"),
         ("boostIatCurve", "Boost duty by intake air"),
         ("hcXBoostDlg", "Boost limits and integrator range"),

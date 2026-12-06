@@ -93,6 +93,16 @@ if hc_board.IS_C4:
     # (~310 us, 2026-10-25) - lateness stays bounded by LATE_US.
     CRIT_US = 1.0e6 / max(POINTS) / 2.0
     ISR_US["CC25 deadline"] = 350.0
+# 2026-12-05: K-line replies through PEC5 (TGT_TX_PEC, the 018DC): the tick
+# fills the next 16-byte half, work the per-byte S0TB interrupt did before
+# (~180 instructions a byte, 23 % of the DC's CPU at 57600). Measured worst
+# body 227..246 us on the DC, the fill ~120 us of it; the per-byte path in
+# the same build: 406 us. The image has the PEC buffer only when it is on.
+try:
+    M.sym("hc_txp_buf")
+    ISR_US["CC28 tick body"] = 170.0 * _SCALE
+except KeyError:
+    pass
 DBW_GAP_MS = 20
 FAILS = 0
 

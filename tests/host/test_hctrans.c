@@ -65,7 +65,8 @@ static void test_steady_and_steps(void)
     w = run(&s, &p, &in, 200, 0, &cyl);
     assert(w < 0.01);
     assert(fabs(s.out - 5000.0) / 5000.0 < 0.01);        /* no bias          */
-    printf("steady: out %u film %u worst %.3f %%\n", s.out, s.film, w * 100);
+    printf("steady: out %u film %u us worst %.3f %%\n", s.out,
+           s.film * HCTRANS_FILM_UNIT, w * 100);
 
     in.base_us = 9000u;                   /* tip-in                       */
     w = run(&s, &p, &in, 1, 0, &cyl);
@@ -140,8 +141,8 @@ static void test_cut_and_reentry(void)
     assert(s.out > 6000u);                /* re-entry rebuilds the film   */
     w += run(&s, &p, &in, 60, 0, &cyl);
     assert(w < 0.01);
-    printf("cut + re-entry: film %u -> dry, re-entry pulse over the want, "
-           "cylinder within %.3f %%\n", film_before, w * 100);
+    printf("cut + re-entry: film %u us -> dry, re-entry pulse over the want, "
+           "cylinder within %.3f %%\n", film_before * HCTRANS_FILM_UNIT, w * 100);
 }
 
 static void test_after_start(void)
@@ -226,7 +227,7 @@ static void test_bounds(void)
     in.dt_ms = 200u;
     in.tau_ms = 100u;
     for (i = 0u; i < 50u; i++) hctrans_step(&s, &in);
-    assert(s.film < 100u);
+    assert(s.film * HCTRANS_FILM_UNIT < 100u);
     assert(hctrans_lerp8(100u, 200u, 10u, 30u, 150u) == 20u);
     assert(hctrans_lerp8(100u, 200u, 30u, 10u, 150u) == 20u);
     assert(hctrans_lerp8(100u, 200u, 10u, 30u, 50u) == 10u);
@@ -237,6 +238,68 @@ static void test_bounds(void)
            "when stopped, lerp clamps\n");
 }
 
+/* 2026-12-03, the 018DC car 30.11: X 60 %, tau 0.3 s, 13.5 ms per cycle at
+   3200 rpm needs a film of ~75 ms. In 1 us counts it stopped at 60 ms and
+   the steady pulse was ~30 % over the want (lambda 0.73 against 0.90).
+   Steady here must be the want, and the cylinder must get it; then a film
+   that still saturates (X 90 %, tau 5 s) must never ask for more. */
+static void test_car_full_load(void)
+{
+    hctrans_t s;
+    plant_t p = {0.0};
+    hctrans_in_t in = in_of(13500u, 3200u);
+    double cyl, w;
+    unsigned int i, over = 0u;
+
+    hctrans_reset(&s);
+    s.was_crank = 0u;
+    in.x_pm = 600u;
+    in.tau_ms = 300u;
+    run(&s, &p, &in, 400, 0, &cyl);
+    w = run(&s, &p, &in, 100, 0, &cyl);
+    printf("car full load 3200 rpm X 60 %% tau 0.3 s: film %u us, out %u for "
+           "a want of %u, cylinder within %.3f %%\n",
+           s.film * HCTRANS_FILM_UNIT, s.out, s.want, w * 100);
+    assert(s.film < HCTRANS_FILM_MAX);
+    assert(s.out <= 13700u && s.out >= 13300u);
+    assert(w < 0.015);
+
+    hctrans_reset(&s);
+    s.was_crank = 0u;
+    in = in_of(30000u, 7000u);
+    in.x_pm = 900u;
+    in.tau_ms = 5000u;
+    for (i = 0u; i < 3000u; i++) {
+        unsigned int full = (unsigned int)(s.film >= HCTRANS_FILM_MAX);
+        hctrans_step(&s, &in);
+        if (full && s.out > s.want) over++;   /* already at the ceiling */
+    }
+    printf("saturated film (X 90 %%, tau 5 s, 30 ms, 7000 rpm): film %u us, "
+           "out %u, want %u\n", s.film * HCTRANS_FILM_UNIT, s.out, s.want);
+    assert(s.film >= HCTRANS_FILM_MAX && over == 0u && s.out <= s.want);
+}
+
+/* 2026-12-04: the first running pulse must not depend on how long the starter
+   turned (018DC car, 0 C: 30 ms cranking fuel, 9.5 ms running). */
+static void test_crank_handoff(void)
+{
+    static const int cycles[4] = {1, 3, 6, 20};
+    int i, k;
+    for (i = 0; i < 4; i++) {
+        hctrans_t s;
+        hctrans_in_t in = in_of(30000u, 200u);
+        hctrans_reset(&s);
+        in.x_pm = 690u; in.tau_ms = 1200u; in.out_pm = 500u; in.cranking = 1u;
+        for (k = 0; k < cycles[i]; k++) hctrans_step(&s, &in);
+        in = in_of(9500u, 450u);
+        in.x_pm = 690u; in.tau_ms = 1200u; in.out_pm = 500u;
+        hctrans_step(&s, &in);
+        printf("hand-off after %2d cranking cycles: %u us for %u\n", cycles[i],
+               s.out, s.want);
+        assert(fabs((double)s.out - s.want) / s.want < 0.01);
+    }
+}
+
 int main(void)
 {
     test_steady_and_steps();
@@ -244,6 +307,8 @@ int main(void)
     test_tipout_share();
     test_after_start();
     test_bounds();
+    test_car_full_load();
+    test_crank_handoff();
     printf("hctrans: ALL PASS\n");
     return 0;
 }

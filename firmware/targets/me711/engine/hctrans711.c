@@ -6,10 +6,9 @@
  * FAR (FCODE), compiled MOD167 MEDIUM with DEFINE(HC_FAR_BRIDGE): page reads
  * through hcfarinline.h (call-free), no ?C_ helper.
  *
- * THE TIME BASE IS T1 (1.25 MHz, hctarget.h TGT_TICKS_PER_MS_X10), read here:
- * eng_service() calls this every main-loop pass (worst gap ~9 ms, far inside
- * T1's 52 ms wrap) and the remainder below a millisecond is carried, so the
- * film is stepped by the time that really passed.
+ * THE TIME BASE IS THE MILLISECOND TICK. It was T1 until 2026-12-05: T1 wraps
+ * after 52 ms (87 ms on the 24 MHz boards), the 018DC car calculated every
+ * 200-350 ms above 3000 rpm, and the film lost most of that time.
  */
 #include "hcfarbridge.h"
 #include <reg167.h>
@@ -22,18 +21,16 @@
 #include "hcengine.h"
 #include "hctrans711.h"
 
-#define T1_PER_MS  ((unsigned int)(TGT_TICKS_PER_MS_X10 / 10uL))   /* 1250 */
+extern unsigned int hc_tick_ms;
 
 typedef char hc_trans_fits[(sizeof(hc_trans711_t) <= TGT_RAM_TRANS_LIMIT)
                            ? 1 : -1];
 #define t_last (HC_TRANS711.t_last)
-#define t_rem  (HC_TRANS711.t_rem)
 
 void far hc_trans_init(void)
 {
     hctrans_reset(&hc_trans);
-    t_last = T1;
-    t_rem = 0u;
+    t_last = hc_tick_ms;
 }
 
 /* A u8 curve on the warm-up coolant axis (cltEnrAx), interpolated. */
@@ -67,12 +64,10 @@ unsigned int far hc_trans_fuel(unsigned int base_us, unsigned char cranking,
                                unsigned char cut)
 {
     hctrans_in_t in;
-    unsigned int now = T1;
-    unsigned int d = (unsigned int)(now - t_last) + t_rem;
-    unsigned int ms = (unsigned int)(d / T1_PER_MS);
+    unsigned int now = hc_tick_ms;
+    unsigned int ms = (unsigned int)(now - t_last);
 
     t_last = now;
-    t_rem = (unsigned int)(d - ms * T1_PER_MS);
     if (ms > 200u) {
         ms = 200u;
     }

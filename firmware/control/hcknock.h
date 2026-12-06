@@ -75,6 +75,12 @@ typedef struct {
     unsigned char stop_n;                   /* consecutive knocks AT the
                                                ceiling -> "at stop" (Bosch
                                                KRA, DKRAMX); 0 = off          */
+    /* 2026-12-05: the gain adapts per cylinder (Bosch KRKE, FR 'Audi R4-5V T'
+       page 530): a reference above 1.0 V -> one x2 step down and the
+       reference halved, below 0.3 V -> one step up and doubled; the usable
+       integrator swing is ~3.8 V and thresholds reach ~3.3. 0 = fixed. */
+    unsigned char gain_auto;
+    unsigned char gain0[HCKNOCK_CYL];       /* start step 0..6 (x2..x128)    */
 } hcknock_cfg_t;
 
 typedef struct {
@@ -104,7 +110,13 @@ typedef struct {
                                                problem, or a reference that
                                                cannot learn - DTC material)   */
     unsigned char active;                   /* last ignition was evaluated    */
+    unsigned char vkr[HCKNOCK_CYL];         /* gain step in force, 0..6       */
 } hcknock_t;
+
+/* the KRKE gain window, counts of a 5 V / 10-bit ADC: 1.0 V and 0.3 V */
+#define HCKNOCK_VKR_MAX  6u
+#define HCKNOCK_REF_HI   205u
+#define HCKNOCK_REF_LO   61u
 
 /* 0 = usable, else a HCKNOCK_E_* naming the first bad field */
 #define HCKNOCK_E_CYLS    1u

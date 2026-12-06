@@ -481,6 +481,9 @@ def main() -> int:
     # the interrupt-request bit set is what kicks PEC0 into moving word 0.
     print()
     print("--- the ASIC handshake, against a modelled ASIC ---")
+    # the boot chain below hooks SSCTIC on every board (2026-12-05: the DC
+    # branch never defined it - NameError)
+    SSCTIC, SSCRIC = 0x00FF72, 0x00FF74
     if os.environ.get("HANICORE_BOARD") in ("vag_me75_dc", "vag_me75_bfb"):
         # the ME7.5 DC has no S5500 and no SSC frame: its CC650 + 68HC05
         # monitor service is tests/firmware/asic/me75_dc_runtime_proof.py

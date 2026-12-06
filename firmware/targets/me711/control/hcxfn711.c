@@ -455,7 +455,10 @@ static void publish(void)
     OCHX(528u, X.wu_lam);
     OCHX(530u, X.stft_act_ms);
     OCHX(532u, X.kstr);
-    OCHX(494u, X.purge_x10);         /* purgeDuty, 0.1 % (2026-11-30) */
+    /* 494 is the updater's ERDONE too (hcupd711.h HC_UPD_OCH_ERDONE: hc_update
+       waits on it before each 64 KiB): purge publishes only while the engine
+       turns, the updater only while it stands (hcknock711.c, 478..491) */
+    if (trg_rpm != 0u) OCHX(494u, X.purge_x10);   /* purgeDuty, 0.1 % */
 }
 
 void far hc_x_service(unsigned int now_ms)

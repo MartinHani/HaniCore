@@ -202,6 +202,8 @@ SKIP_IF = {
     "me711_native_io_proof": "dc_board",
     "me711_knock_proof": "dc_board",   # the CC195 window rig; the DC has no CC195 (me75_dc_knock_proof is its CC650 twin)
     "me75_dc_knock_proof": "not_dc_only",
+    "me75_dc_engine_rate_proof": "not_dc_only",
+    "me75_dc_revlim_proof": "not_dc_only",   # 2026-12-05 the rev limit in the 1 ms tick
     "me711_s5500_command_proof": "dc_board",
     # They read the OEM binaries, the A2L, the rusEFI .ini corpus or the
     # frozen release .ini files themselves.

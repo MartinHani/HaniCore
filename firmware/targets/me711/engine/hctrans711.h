@@ -11,7 +11,7 @@
    holds the far modules' data is full. */
 typedef struct {
     hctrans_t m;
-    unsigned int t_last, t_rem;       /* the T1 time base                  */
+    unsigned int t_last;              /* hc_tick_ms of the last step       */
 } hc_trans711_t;
 #define HC_TRANS711 (*(hc_trans711_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_TRANS))
 #define hc_trans    (HC_TRANS711.m)

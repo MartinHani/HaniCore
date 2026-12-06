@@ -22,14 +22,22 @@ TARGET = H.ROOT / "firmware" / "targets" / "me711"
 
 CONTROLS = [
     ("no_film_share", "the injector ignores what the film gives back",
-     "        unsigned long af = (unsigned long)s->alpha * s->film;",
+     "        unsigned long af = (unsigned long)(s->alpha * HCTRANS_FILM_UNIT) * s->film;",
      "        unsigned long af = 0uL;"),
     ("no_wall_loss", "the injector ignores what the wall takes",
      "        unsigned int den = (unsigned int)(1000u - x);",
      "        unsigned int den = 1000u;"),
     ("film_never_dries", "the film does not evaporate",
-     "    unsigned int ev = DIV32U((unsigned long)s->alpha * s->film, 1000u);",
+     "    unsigned int ev = DIV32U((unsigned long)s->alpha * s->film + 500u, 1000u);",
      "    unsigned int ev = 0u;"),
+    # 2026-12-03 (018DC car 30.11): the film ceiling over-fuelled full load
+    ("no_ceiling_guard", "a saturated film asks for more than the want",
+     "        if (s->film >= HCTRANS_FILM_MAX && out > want) {",
+     "        if (0) {"),
+    # 2026-12-04 (018DC car): the hand-off must not depend on the crank time
+    ("no_handoff_seed", "the film carries the cranking fuel into running",
+     "    if (seed) {",
+     "    if (0) {"),
     ("as_no_decay", "the after-start never decays",
      "                              * (unsigned int)(in->as_decay_ms - t),",
      "                              * (unsigned int)(in->as_decay_ms),"),

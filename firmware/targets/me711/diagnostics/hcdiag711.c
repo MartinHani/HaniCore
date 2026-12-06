@@ -801,6 +801,9 @@ static void upd_publish(void)
 {
     unsigned char huge *u;
     unsigned long rv;
+    /* 478..491 are the knock telemetry's while the engine turns
+       (hcknock711.c publish); an update needs the engine stopped anyway */
+    if (trg_rpm != 0u) return;
     if (hc_ram_bad) {
         put16(HC_UPD_OCH_STATE, (unsigned int)HC_UPD_ST_IDLE);
         put16(HC_UPD_OCH_ERROR, (unsigned int)HCNV_ERR_RAM);

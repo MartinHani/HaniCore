@@ -74,7 +74,9 @@ def run(control: bool) -> int:
     s.ts_queue = [b"W" + rev.to_bytes(2, "big") + (20000).to_bytes(2, "big"), b"B"]
     if control:
         s.mem.w16(gate, 0x8000)
-    R.segment(s, "edit + burn at 3000", 300000, lambda t: 3000, 3000, res)
+    # a 1652-byte poll takes ~290 ms at 57600: the window holds the poll
+    # in flight when the edit is queued, then the W and the B (2026-12-05)
+    R.segment(s, "edit + burn at 3000", 700000, lambda t: 3000, 3000, res)
     val = s.r16("hc_cfg_validation")
     after = sparks(res)
     check("A refused live edit + Burn: the sparks keep coming",

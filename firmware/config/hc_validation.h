@@ -102,10 +102,10 @@
 unsigned int HC_COLD hc_validate(unsigned char src);
 
 /* Warnings from the most recent hc_validate(). */
-extern unsigned int hc_val_warnings;
+extern unsigned int HC_C4FAR hc_val_warnings;
 
 /* The first field offset that failed, or 0xFFFF. Turns "PIN_CAP" into "pin
    assignment at offset N", which is what a tuner needs to fix it. */
-extern unsigned int hc_val_first_bad_offset;
+extern unsigned int HC_C4FAR hc_val_first_bad_offset;
 
 #endif /* HC_VALIDATION_H */

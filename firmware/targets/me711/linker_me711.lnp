@@ -295,8 +295,10 @@ CLASSES (
   ; the DC monitor trace (hcrtmon711.c) needed ~0.7 KB of far code with
   ; FCODE at its reserve; HCONST used 5118 of 21312 B on the DC and keeps
   ; ~12 KB free.
+  ; 2026-12-05: 4 KiB more (0x86D000-0x86DFFF): the K-line reply generator and
+  ; the reset log moved to far code; HCONST keeps ~7 KB free.
   FCODE  (0x830000-0x837FFF, 0x838010-0x83FFFF, 0x850000-0x85CEBF,
-          0x860000-0x86CFFF),
+          0x860000-0x86DFFF),
   ; 2026-10-02: HCONST - the generated preset item tables (hc_presets.c,
   ; HC_PRESET_MEM huge) had filled NCONST; 16 KB out of FCODE's SA8 tail
   ; (FCODE used 3 KB of 0x850000-0x85BFFF).
@@ -307,7 +309,7 @@ CLASSES (
   ; pressure compensation, the K-line capture and the DTC-clear resets
   ; needed far code with FCODE 212 bytes above its reserve; HCONST held
   ; 3649 of 5440 (1791 free) and keeps 1279 free (reserve 1024).
-  HCONST (0x85CEC0-0x85E1FF, 0x86D000-0x86FFFF),
+  HCONST (0x85CEC0-0x85E1FF, 0x86E000-0x86FFFF),
   ; NCONST stays inside the near-constant page 0x85C000-0x85FFFF.
   NCONST (0x85E200-0x85FFFF),
 

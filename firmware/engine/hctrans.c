@@ -69,8 +69,9 @@ static unsigned int alpha_pm(unsigned int tc_ms, unsigned int tau_ms)
 static void film_cycle(hctrans_t HCTRANS_MEM *s, unsigned int x_pm,
                        unsigned int inj)
 {
-    unsigned int dep = DIV32U((unsigned long)x_pm * inj, 1000u);
-    unsigned int ev = DIV32U((unsigned long)s->alpha * s->film, 1000u);
+    /* film counts of HCTRANS_FILM_UNIT us, both rounded (no bias) */
+    unsigned int dep = DIV32U((unsigned long)x_pm * inj + 8000u, 16000u);
+    unsigned int ev = DIV32U((unsigned long)s->alpha * s->film + 500u, 1000u);
     unsigned long f = (unsigned long)s->film + dep;
 
     f = (f > ev) ? (f - ev) : 0uL;
@@ -83,7 +84,7 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
     unsigned int x = in->x_pm;
     unsigned int base = in->base_us;
     unsigned int want, out, tc;
-    unsigned char k;
+    unsigned char k, seed = 0u;
 
     if (x > HCTRANS_X_MAX) {
         x = HCTRANS_X_MAX;
@@ -123,6 +124,7 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
         if (s->was_crank) {
             s->was_crank = 0u;
             s->as_ms = 0u;
+            seed = 1u;
         }
         if (s->as_ms < in->as_hold_ms) {
             s->as_pm = in->as_pm;               /* held at its start value */
@@ -155,6 +157,16 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
     }
     s->want = want;
 
+    /* ---- the hand-off from cranking (hctrans.h): the film steady running
+       would hold, F = X*M/alpha, whatever the starter did before ------- */
+    if (seed) {
+        unsigned long n = (unsigned long)x * want;
+        unsigned int d = (unsigned int)(s->alpha * HCTRANS_FILM_UNIT);
+        s->film = (n >= (unsigned long)HCTRANS_FILM_MAX * d)
+                  ? HCTRANS_FILM_MAX : DIV32U(n, d);
+        s->acc_ms = 0u;
+    }
+
     /* ---- the injector's share: I = (M - alpha F) / (1 - X) ---------- */
     if (in->cut) {
         out = 0u;
@@ -162,7 +174,7 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
         out = want;
     } else {
         unsigned long m = (unsigned long)want * 1000u;
-        unsigned long af = (unsigned long)s->alpha * s->film;
+        unsigned long af = (unsigned long)(s->alpha * HCTRANS_FILM_UNIT) * s->film;
         unsigned int den = (unsigned int)(1000u - x);
         if (af >= m) {
             out = 0u;
@@ -174,12 +186,24 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
                 out = DIV32U(m, den);
             }
         }
+        /* A FILM AT ITS CEILING CANNOT BALANCE (hctrans.h): never more than
+           the want then - the over-fuelling this ceiling caused before. */
+        if (s->film >= HCTRANS_FILM_MAX && out > want) {
+            out = want;
+        }
         /* THE TIP-OUT SHARE (hctrans.h out_pm): a release takes only that
            share of what the model would remove. The film is then stepped
            with what was really injected, so the mass balance stays true. */
         if (out < want && in->out_pm != 0u && in->out_pm < 1000u) {
             out = (unsigned int)(want - DIV32U((unsigned long)(unsigned int)(want - out)
                                                * in->out_pm, 1000u));
+        }
+        /* AT STALLING SPEED THE FILM TAKES NOTHING (2026-12-05, 018DC car):
+           the first start at 2 C sagged 486 -> 380 rpm, a longer cycle means
+           a larger evaporating share, and the model took 20 % off a dying
+           engine's fuel. */
+        if (out < want && in->rpm < HCTRANS_STALL_RPM) {
+            out = want;
         }
     }
     s->out = out;

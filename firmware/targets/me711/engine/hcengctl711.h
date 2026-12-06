@@ -62,7 +62,7 @@
 #define EC_STFT_DYN       10u   /* reserved legacy activity hold, not emitted */
 
 typedef struct {
-    unsigned int t_last, t_rem;     /* T1 time base                       */
+    unsigned int t_last;            /* hc_tick_ms of the last pass        */
     unsigned int ms;                /* this module's millisecond clock    */
     unsigned int dt_ms;             /* this pass                          */
     unsigned int run_ms;            /* time running (saturates)           */

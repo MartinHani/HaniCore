@@ -294,6 +294,25 @@ def main() -> int:
     got2 = L.ask(OCH8, rate)
     check("E2 ... and the next request is answered", bool(got2))
 
+    # E3 (bench 2026-12-05, 018DC): a flash window masks S0TBIC for up to
+    # 600 us. A buffer that empties inside it must not end the reply - an
+    # update lost the ECU for good at 40-77 %.
+    start = len(L.rig.tx)
+    L.rig.queue_rx(L.rig.cpu.steps + 1, envelope(
+        b"O" + (0).to_bytes(2, "big") + (256).to_bytes(2, "big")))
+    esfr, masked = L.rig.mem.esfr, 0
+    for _ in range(400):
+        L.rig.run(int(2.3 * byte_steps))
+        if esfr.get(0xF19C, 0) & 0x40:
+            esfr[0xF19C] &= ~0x40
+            L.rig.run(int(3.5 * byte_steps))
+            esfr[0xF19C] = esfr.get(0xF19C, 0) | 0x40
+            masked += 1
+    got = envelopes(bytes(b for _t, b in L.rig.tx[start:]))
+    check("E3 the reply survives a masked transmit interrupt",
+          bool(got) and len(got[-1]) == 257 and masked > 20,
+          "%d windows, %s" % (masked, [len(g) for g in got]))
+
     N = Link(echo=False)
     got = N.ask(OCH8, 57600)
     check("E  no-echo wiring: the reply is still valid", bool(got))

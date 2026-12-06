@@ -213,6 +213,8 @@ static void window_fill(void)
     FRAME[(unsigned char)(base + 8u)] =
         (unsigned int)(0x8000u | ((unsigned int)CC650(0x16u) << 2));
     HC_DC_SW42 = CC650(0x42u);     /* switch inputs: bit 6 = clutch (39) */
+    HC_DC_BLS = (unsigned char)(CC650(0x10u) >         /* brake light (56) */
+        (unsigned char)(((adc_raw[TGT_ADC_KL15_CH] & 0x03FFu) >> 2) * 231u >> 8));
 }
 
 static void outputs_apply(void)

@@ -101,9 +101,10 @@ unsigned char hccc650_next(hccc650_t *c, unsigned char *reg, unsigned char *val)
         /* not marked dirty (NCODE, 2026-11-29): the round-robin below writes
            both within 8 ms, and the driver writes 0x30/0x32 to the bus itself
            before each window - the refresh only has to agree with it */
-        /* 0x30: only the select bits 4..5 - HaniCore never sets the test
-           pulse / zero test bits 3 and 6 */
-        c->sh[HCCC650_SH_30] = (unsigned char)(hccc650_kn30 & 0x30u);
+        /* 0x30: the select bits 4..5 and the ZERO TEST bit 6 (2026-12-05,
+           hcknock711.c: without it this refresh ended a zero-test window
+           within 8 ms). Never the test pulse bit 3. */
+        c->sh[HCCC650_SH_30] = (unsigned char)(hccc650_kn30 & 0x70u);
         c->sh[HCCC650_SH_34] = (unsigned char)(hccc650_kn34
                                ? (0x80u | (hccc650_kn34 & 0x0Fu)) : 0x83u);
 #endif

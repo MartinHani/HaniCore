@@ -7,6 +7,7 @@
 #include <reg167.h>
 #include "hctarget.h"
 #include "hcconfig.h"
+#include <intrins.h>
 #include "hcts.h"
 #include "hc_config_manager.h"
 
@@ -800,8 +801,11 @@ void hc_cal_set_u16(unsigned int off, unsigned int v)
    every table) is now read through one pointer; anything else - near-RAM
    core, the extension, a word past the page - keeps the call, so every
    value is the same. */
-#define CAL_IN_SRAM(off, bytes) ((off) >= HC_CFG_CORE     && (unsigned long)(off) + (unsigned long)(bytes) <= (unsigned long)HC_CFG_MAIN)
-#define SRAM_W(p, i) ((unsigned int)(((unsigned int)(p)[2u * (i)] << 8)                                      | (p)[2u * (i) + 1u]))
+#define CAL_IN_SRAM(off, bytes) (!((off) & 1u) && (off) >= HC_CFG_CORE     && (unsigned long)(off) + (unsigned long)(bytes) <= (unsigned long)HC_CFG_MAIN)
+/* the page is big endian and every axis and table starts on an even byte:
+   one word read and a rotate instead of two byte reads (2026-12-05) */
+#define SRAM_P(off) ((const unsigned int huge *)&RAM[(unsigned int)(HC_CFG_HDR_LEN + (off))])
+#define SRAM_W(p, i) (_irol_((p)[i], 8))
 static unsigned char cal_bracket(unsigned int ax_off, unsigned char n,
                                  unsigned int x, unsigned int *frac)
 {
@@ -810,8 +814,7 @@ static unsigned char cal_bracket(unsigned int ax_off, unsigned char n,
 
     *frac = 0;
     if (CAL_IN_SRAM(ax_off, 2u * (unsigned int)n)) {
-        const unsigned char huge *p =
-            &RAM[(unsigned int)(HC_CFG_HDR_LEN + ax_off)];
+        const unsigned int huge *p = SRAM_P(ax_off);
         if (x <= SRAM_W(p, 0u)) {
             return 0;
         }
@@ -831,28 +834,25 @@ static unsigned char cal_bracket(unsigned int ax_off, unsigned char n,
             if (HC_BRK_AX(k) == ax_off) {
                 i = HC_BRK_IX(k);
                 if (i + 1u < n) {
-                    lo = SRAM_W(p, i);
-                    hi = SRAM_W(p, i + 1u);
-                    if (x > lo && x <= hi) {
-                        if (hi > lo) {
-                            *frac = (unsigned int)(((unsigned long)(x - lo) * 256uL)
-                                                   / (unsigned long)(hi - lo));
-                        }
-                        return i;
-                    }
+                    const unsigned int huge *q = p + i;
+                    lo = SRAM_W(q, 0u);
+                    hi = SRAM_W(q, 1u);
+                    if (x > lo && x <= hi) goto found;
                 }
             }
             for (i = 1; i < n; i++) {
                 hi = SRAM_W(p, i);
                 if (x <= hi) {
-                    lo = SRAM_W(p, i - 1u);
+                    i--;
+                    lo = SRAM_W(p, i);
+                    HC_BRK_AX(k) = ax_off;
+                    HC_BRK_IX(k) = i;
+found:
                     if (hi > lo) {
                         *frac = (unsigned int)(((unsigned long)(x - lo) * 256uL)
                                                / (unsigned long)(hi - lo));
                     }
-                    HC_BRK_AX(k) = ax_off;
-                    HC_BRK_IX(k) = (unsigned char)(i - 1);
-                    return (unsigned char)(i - 1);
+                    return i;
                 }
             }
             return (unsigned char)(n - 1);
@@ -917,11 +917,6 @@ unsigned int hc_cal_curve16(unsigned int ax_off, unsigned int val_off,
 static unsigned int cal_cell(unsigned int map_off, unsigned char wide,
                              unsigned int i)
 {
-    if (CAL_IN_SRAM(map_off, wide ? 512u : 256u)) {
-        const unsigned char huge *p =
-            &RAM[(unsigned int)(HC_CFG_HDR_LEN + map_off)];
-        return wide ? SRAM_W(p, i) : (unsigned int)p[i];
-    }
     return wide ? hc_cal_u16((unsigned int)(map_off + 2u * i))
                 : (unsigned int)hc_cal_u8((unsigned int)(map_off + i));
 }
@@ -930,12 +925,15 @@ static unsigned int cal_map(unsigned int map_off, unsigned char wide,
                             unsigned int rpm_ax_off, unsigned int load_ax_off,
                             unsigned int rpm, unsigned int load)
 {
-    unsigned int rf, lf;
-    unsigned char ri = cal_bracket(rpm_ax_off, CAL_AXIS_N, rpm, &rf);
-    unsigned char li = cal_bracket(load_ax_off, CAL_AXIS_N, load, &lf);
-    unsigned char ri2 = (unsigned char)(ri + 1 < CAL_AXIS_N ? ri + 1 : ri);
-    unsigned char li2 = (unsigned char)(li + 1 < CAL_AXIS_N ? li + 1 : li);
-    unsigned long c00, c01, c10, c11, top, bot;
+    unsigned int rf, lf, rg, lg, i, r1, l1;
+    unsigned int c00, c01, c10, c11;
+    unsigned long top, bot, low;
+
+    i = cal_bracket(rpm_ax_off, CAL_AXIS_N, rpm, &rf);
+    r1 = (i + 1u < CAL_AXIS_N) ? 1u : 0u;
+    l1 = cal_bracket(load_ax_off, CAL_AXIS_N, load, &lf);
+    i += l1 << 4;
+    l1 = (l1 + 1u < CAL_AXIS_N) ? CAL_AXIS_N : 0u;
 
     /* THE CELL IS [load][rpm] - a ROW is one load, a COLUMN one rpm.
        That is TunerStudio's order for `[16x16]` with xBins = rpm, yBins =
@@ -945,14 +943,38 @@ static unsigned int cal_map(unsigned int map_off, unsigned char wide,
        throttle held the 6800 rpm row. The page layout id carries the order
        (generate_config.layout_id), so an older record is refused, not
        reinterpreted; tools/me711_migrate_calibration.py transposes it. */
-    c00 = cal_cell(map_off, wide, (unsigned int)(li * CAL_AXIS_N + ri));
-    c01 = cal_cell(map_off, wide, (unsigned int)(li2 * CAL_AXIS_N + ri));
-    c10 = cal_cell(map_off, wide, (unsigned int)(li * CAL_AXIS_N + ri2));
-    c11 = cal_cell(map_off, wide, (unsigned int)(li2 * CAL_AXIS_N + ri2));
+    if (CAL_IN_SRAM(map_off, wide ? 512u : 256u)) {
+        if (wide) {
+            const unsigned int huge *p = SRAM_P(map_off) + i;
+            c00 = SRAM_W(p, 0u); c10 = SRAM_W(p, r1);
+            p += l1;
+            c01 = SRAM_W(p, 0u); c11 = SRAM_W(p, r1);
+        } else {
+            const unsigned char huge *p =
+                &RAM[(unsigned int)(HC_CFG_HDR_LEN + map_off)] + i;
+            c00 = p[0]; c10 = p[r1];
+            p += l1;
+            c01 = p[0]; c11 = p[r1];
+        }
+    } else {
+        c00 = cal_cell(map_off, wide, i);
+        c10 = cal_cell(map_off, wide, i + r1);
+        c01 = cal_cell(map_off, wide, i + l1);
+        c11 = cal_cell(map_off, wide, i + l1 + r1);
+    }
 
-    top = c00 * (256uL - lf) + c01 * lf;
-    bot = c10 * (256uL - lf) + c11 * lf;
-    return (unsigned int)((top * (256uL - rf) + bot * rf) >> 16);
+    /* The exact 32-bit bilinear, (top * (256 - rf) + bot * rf) >> 16, in
+       16 x 16 products only: one MULU each, where the 32 x 32 library
+       multiply was called six times (2026-12-05, half of a lookup). */
+    lg = 256u - lf;
+    rg = 256u - rf;
+    top = (unsigned long)c00 * lg + (unsigned long)c01 * lf;
+    bot = (unsigned long)c10 * lg + (unsigned long)c11 * lf;
+    low = (unsigned long)(unsigned int)top * rg
+        + (unsigned long)(unsigned int)bot * rf;
+    return (unsigned int)((unsigned int)(top >> 16) * rg
+                          + (unsigned int)(bot >> 16) * rf
+                          + (unsigned int)(low >> 16));
 }
 
 unsigned char hc_cal_map(unsigned int map_off, unsigned int rpm_ax_off,
@@ -989,137 +1011,8 @@ static unsigned int rst_u16(unsigned int off)
                           | RAM[RSTLOG + off + 1u]);
 }
 
-static void rst_set_u16(unsigned int off, unsigned int v)
-{
-    RAM[RSTLOG + off] = (unsigned char)(v >> 8);
-    RAM[RSTLOG + off + 1u] = (unsigned char)(v & 0xFF);
-}
-
 unsigned int hc_rst_get(unsigned int off)
 {
     return rst_u16(off);
 }
-
-/* ENTRY: each word of the last run and the word it is frozen into (2026-10-15:
-   a table instead of fifteen copies and fifteen clears - 0.4 KiB of near
-   code; the same writes in the same order). Row 0, the stage, is not
-   cleared: the caller's stage overwrites it. */
-#define RST_KEEP_N 15u
-static const unsigned int rst_keep[RST_KEEP_N][2] = {
-    {RST_PREV_STAGE, RST_STAGE}, {RST_PREV_MS, RST_MS},
-    {RST_PREV_LOOP, RST_LOOP}, {RST_PREV_FIRSTVEC, RST_FIRSTVEC},
-    {RST_PREV_LASTVEC, RST_LASTVEC}, {RST_PREV_TRAP, RST_TRAP},
-    {RST_PREV_TGT0, RST_TGT0}, {RST_PREV_TGT1, RST_TGT1},
-    {RST_PREV_TGT2, RST_TGT2}, {RST_PREV_WDT_COUNT, RST_WDT_COUNT},
-    {RST_PREV_MARKER, RST_MARKER}, {RST_PREV_TGT3, RST_TGT3},
-    {RST_PREV_TGT4, RST_TGT4}, {RST_PREV_TRAP_MS, RST_TRAP_MS},
-    {RST_PREV_COND, RST_COND},
-};
-
-void hc_rst_stage(unsigned int stage)
-{
-    /* No hc_ram_bad guard: the very first stage is recorded BEFORE the SRAM
-       has been probed, and that is the stage that matters most - it is the one
-       a boot that dies early never gets past. Writing to an SRAM that is not
-       there simply does not stick, which is the same outcome as not writing. */
-
-    if (stage == RST_ST_ENTRY) {
-        unsigned long magic = ((unsigned long)rst_u16(0) << 16) | rst_u16(2u);
-        unsigned int off;
-        unsigned char i;
-
-        if (magic != RST_MAGIC_VAL) {
-            /* First ever boot on this ECU, or the battery was disconnected. */
-            rst_set_u16(0u, (unsigned int)(RST_MAGIC_VAL >> 16));
-            rst_set_u16(2u, (unsigned int)(RST_MAGIC_VAL & 0xFFFFuL));
-            for (off = RST_BOOTS; off <= RST_LAST; off += 2u) {
-                rst_set_u16(off, 0u);
-            }
-            rst_set_u16(RST_LAYOUT, RST_LAYOUT_CUR);
-        } else if (rst_u16(RST_LAYOUT) != RST_LAYOUT_CUR) {
-            /* Upgrade the original four-word log in place. Preserve the one
-               useful post-mortem it already had, and never print unwritten
-               SRAM as RESETDIAG_V1 progress. */
-            unsigned int legacy_stage = rst_u16(RST_STAGE);
-            unsigned int legacy_trap = rst_u16(RST_TRAP);
-
-            for (off = RST_PREV_STAGE; off <= RST_LAST; off += 2u) {
-                rst_set_u16(off, 0u);
-            }
-            rst_set_u16(RST_PREV_STAGE, legacy_stage);
-            rst_set_u16(RST_PREV_TRAP, legacy_trap);
-            rst_set_u16(RST_LAYOUT, RST_LAYOUT_CUR);
-        } else {
-            /* Freeze the last run before ENTRY starts overwriting it. */
-            for (i = 0u; i < RST_KEEP_N; i++) {
-                rst_set_u16(rst_keep[i][0], rst_u16(rst_keep[i][1]));
-            }
-        }
-        rst_set_u16(RST_BOOTS, (unsigned int)(rst_u16(RST_BOOTS) + 1u));
-        rst_set_u16(RST_RESET_RAW, 0xFFFFu);
-        /* this run's words start at zero (all but the stage, set below) */
-        for (i = 1u; i < RST_KEEP_N; i++) {
-            rst_set_u16(rst_keep[i][1], 0u);
-        }
-    }
-
-    rst_set_u16(RST_STAGE, stage);
-    if (stage > rst_u16(RST_MAXSTAGE)) {
-        rst_set_u16(RST_MAXSTAGE, stage);
-    }
-}
-
-void hc_rst_reset_raw(unsigned int raw)
-{
-    rst_set_u16(RST_RESET_RAW, raw);
-}
-
-/* The five target words are written through a table so the log's LAYOUT stays
-   here - where the offsets are declared - while their MEANING stays with the
-   board that chose it. */
-static const unsigned int rst_tgt_off[RST_TGT_WORDS] = {
-    RST_TGT0, RST_TGT1, RST_TGT2, RST_TGT3, RST_TGT4
-};
-
-void hc_rst_progress(unsigned int ms, unsigned int loops,
-                     unsigned int firstvec, unsigned int lastvec,
-                     unsigned int wdt_count, unsigned int *tgt)
-{
-    unsigned char i;
-
-    rst_set_u16(RST_MS, ms);
-    rst_set_u16(RST_LOOP, loops);
-    rst_set_u16(RST_FIRSTVEC, firstvec);
-    rst_set_u16(RST_LASTVEC, lastvec);
-    rst_set_u16(RST_WDT_COUNT, wdt_count);
-    if (tgt != 0) {
-        for (i = 0; i < RST_TGT_WORDS; i++) {
-            rst_set_u16(rst_tgt_off[i], tgt[i]);
-        }
-    }
-}
-
-void hc_rst_marker(unsigned int marker)
-{
-    rst_set_u16(RST_MARKER, marker);
-}
-
-void hc_rst_vector(unsigned int vector)
-{
-    rst_set_u16(RST_TRAP, vector);
-}
-
-/* Timestamped, and called from INSIDE the trap handler on purpose. The 10 ms
-   progress raster never gets another turn once a reset is on its way: the
-   second Bosch hardware run captured TR=0002 this way and lost FV/LV to
-   exactly that. */
-void hc_rst_vector_at(unsigned int vector, unsigned int ms)
-{
-    rst_set_u16(RST_TRAP, vector);
-    rst_set_u16(RST_TRAP_MS, ms);
-}
-
-void hc_rst_cond(unsigned int cond)
-{
-    rst_set_u16(RST_COND, cond);
-}
+/* the writers: hcrtmon711.c (far) - 2026-12-05, NCODE */

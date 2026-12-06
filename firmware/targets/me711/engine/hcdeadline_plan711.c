@@ -683,7 +683,10 @@ unsigned int hc_deadline_publish(unsigned int generation, unsigned int stamp,
     }
     if (opening && duration == 0uL) { UNLOCK(ps); return 0u; }
     if (opening && (long)(when - n) < -125L) {
-        D.reason = HC_DL_LATE; INC(D.suppressed); UNLOCK(ps); return 0u;
+        if ((long)(when - n) < -(long)TGT_DL_ON_LATE) {
+            D.reason = HC_DL_LATE; INC(D.suppressed); UNLOCK(ps); return 0u;
+        }
+        when = n;                 /* start now, whole width */
     }
     if (type == HC_DL_OPEN) {
         /* A lane whose last CLOSE already executed keeps its 100 us OFF

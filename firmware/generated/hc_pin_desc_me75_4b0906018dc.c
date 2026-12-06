@@ -73,7 +73,7 @@ const hc_pin_desc_t HC_PIN_MEM hc_pin_table[HC_PHYSICAL_PIN_COUNT] = {
     { 0x8000u, 0x8000u, 0u, 0xFFu }, /*  53 5 V sensor supply */
     { 0x0004u, 0x0000u, 1u, 0xFFu }, /*  54 vehicle speed */
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  55 not assigned in the source document */
-    { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  56 not assigned in the source document */
+    { 0x0002u, 0x0000u, 1u, 0xFFu }, /*  56 F brake light */
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  57 not assigned in the source document */
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  58 not assigned in the source document */
     { 0x0000u, 0x0000u, 0u, 0xFFu }, /*  59 not assigned in the source document */

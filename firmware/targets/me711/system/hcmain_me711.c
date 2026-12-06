@@ -41,6 +41,7 @@
 #include "hcvss711.h"
 #include "hckwp_me711.h"      /* VAG/KWP vehicle entry (far) */
 #include "hcrtmon711.h"       /* runtime health record (far) */
+#include "hcengctl711.h"       /* hc_ec_publish: the fast block */
 #include "hcserial711.h"      /* PEC6 receive, interrupt transmit */
 
 sbit TXD0_LATCH = P3 ^ 10;
@@ -320,6 +321,7 @@ void hc_slowtick_isr(void) interrupt TGT_TRAP_SLOWTICK using TICKBANK
         adc_service();   /* the main ADC's only owner (above) */
     }
     hc_rt_supervise();   /* CC25 liveness, stack guard (hcsafety.h) */
+    hc_drysched_revlim_tick();   /* the rev limiter, whatever the loop does */
 #if defined(TGT_MON_STRESS)   /* BENCH EXPERIMENT ONLY: 20 CPU writes to P2 a ms */
     hc_mt_stress_f();
 #endif
@@ -437,50 +439,8 @@ static void adc_service(void)
  * clear across it for the same reason as before: with the wire never
  * touched there is nothing on it to wait for or drop.
  */
-static void cal_measure(void)
-{
-    unsigned int t0, t1;
-    unsigned int guard;
-
-    echo_seen = 0;
-    S0LB = 1;
-
-    S0TIC &= 0x7F;
-    S0TBUF = 0x00;
-    guard = 40000u;
-    while (((S0TIC & 0x80) == 0) && --guard) {
-        hc_srvwdt();
-    }
-    S0TIC &= 0x7F;
-    t0 = T7;
-    S0TBUF = 0x00;
-    guard = 40000u;
-    while (((S0TIC & 0x80) == 0) && --guard) {
-        hc_srvwdt();
-    }
-    S0TIC &= 0x7F;
-    t1 = T7;
-    cal_ticks = (unsigned int)(t1 - t0);
-    S0LB = 0;
-
-    /* Whatever the internal loopback delivered into the receive path, drain
-       it here rather than let it surface as a phantom byte once hcts_rx_pump()
-       starts being called from the ordinary boot path. One millisecond is
-       more than five byte times at this baud. */
-    t1 = 0;
-    guard = T7;
-    while ((t1 < 2)
-           && (unsigned int)(T7 - guard) < (unsigned int)US_TO_TICKS(1000u)) {
-        unsigned char b;
-
-        hc_srvwdt();
-        hcts_rx_pump();
-        if (hcts_rx_pop(&b)) {
-            t1++;
-        }
-    }
-    echo_seen = 1;
-}
+/* moved to hcserial711.c (FCODE, boot-only) 2026-12-05: NCODE reserve */
+extern void far hc_ser_cal_measure(void);
 
 
 extern void far hc_diag_publish(void);
@@ -608,8 +568,41 @@ static void wdt_main(void)
 
 /* One bounded boundary shared by timed services; parser work stays outside
    the generic page-work yield. */
+#if defined(TGT_LOOP_RASTER)
+/* FUEL AND SPARK COME FIRST (2026-12-05, 018DC car 04.12: above 4000 rpm the
+   interrupts leave the main loop so little CPU that one pass takes 100..600 ms,
+   and the pulse and the advance were calculated once a PASS - stale through a
+   whole boost rise). The calculation runs on its own 10 ms raster at the next
+   service boundary, whatever the rest of the pass still has to do; after a run
+   of d ms the background gets at least d/4. Never nested: nothing inside it
+   reaches a service boundary. */
+static unsigned int HC_C4FAR eng_t0, HC_C4FAR eng_t1;
+static void eng_step(void)
+{
+    if ((unsigned int)(tick_ms - eng_t0) < 10u
+        || (unsigned int)(tick_ms - eng_t1) < ((unsigned int)(eng_t1 - eng_t0) >> 2)) return;
+    eng_t0 = tick_ms;
+    svc_t = T7;                 /* free here: SVC_END has read it */
+    hc_hal_ain_service();
+    trg_service();
+    eng_acquire();
+    eng_calculate();
+    /* boost control and THE OVERBOOST CUT: in the pass they came once per
+       120..600 ms above 4000 rpm (its own 20 ms steps inside) */
+    io_boost_req = hc_boost_service(tick_ms,
+                       (unsigned char)((io_ro & HC_RO_F_KEYOFF) != 0u));
+    hc_hal_out_duty(HC_OUT_BOOST, io_boost_req);
+    hc_ec_publish(io_boost_req);      /* the log's fast block, as calculated */
+    HC_RT_MAX(svc_eng, (unsigned int)(T7 - svc_t));
+    eng_t1 = tick_ms;
+}
+#endif
 static void service_boundary(void)
 {
+#if defined(TGT_LOOP_RASTER)
+    eng_step();
+    hc_knock_step();
+#endif
     dbw_poll();
     wdt_main();
     hc_serial_boundary();
@@ -1239,7 +1232,7 @@ void main(void)
     hc_cfg_stable = 1;
 
     /* --- measure the timer rate, then say so ---------------------------- */
-    cal_measure();
+    hc_ser_cal_measure();
     stage(BOOT_TIMERS);
 
     /* --- the HaniCore runtime layer -------------------------------------
@@ -1359,6 +1352,7 @@ void main(void)
     {   /* no ?C_INIT on this target: the raster marks are set here */
         unsigned char i;
         for (i = 0u; i < 3u; i++) { rs_mark[i] = tick_ms; rs_due[i] = 1u; }
+        eng_t0 = (unsigned int)(tick_ms - 10u); eng_t1 = eng_t0;
     }
 #endif
     for (;;) {
@@ -1402,8 +1396,8 @@ void main(void)
         pass_cp(3u);
 
 #if TGT_BOARD_VAG_ME75_DC
-        /* knock is not driven on this board (hcknock711.c forces it OFF):
-           only its OFF bookkeeping and telemetry run - the 100 ms raster */
+        /* page, recovery, telemetry: 100 ms. The windows themselves are read
+           by hc_knock_step() at every service boundary */
         if (R100)
 #endif
         hc_knock_service(tick_ms);  /* 2026-09-29; KI via the tick (hc_ki_req) */
@@ -1495,7 +1489,9 @@ void main(void)
         hc_tl_service(tick_ms);              /* tooth profile test */
         hc_drysched_overdwell_service(T1);   /* max dwell, 1 ms gated */
         pass_cp(4u);
-        if (R10) {              /* sensors, fuel and ignition: 10 ms */
+#if defined(TGT_LOOP_RASTER)
+        eng_step();             /* sensors, fuel and ignition: 10 ms */
+#else
         SVC_BEGIN();
         eng_acquire();
         SVC_END(svc_eng);
@@ -1503,7 +1499,7 @@ void main(void)
         SVC_BEGIN();
         eng_calculate();
         SVC_END(svc_eng);
-        }
+#endif
         pass_cp(6u);
         /* YIELD POINTS INSIDE THE PASS. The 2026-09-29 services (idle, limp,
            DTC, boost, both wideband banks) made one main-loop pass up to
@@ -1719,8 +1715,10 @@ void main(void)
         wdt_main();
         hc_serial_boundary();
         if (R20) {
+#if !defined(TGT_LOOP_RASTER)
             io_boost_req = hc_boost_service(tick_ms,
                                (unsigned char)((io_ro & HC_RO_F_KEYOFF) != 0u));
+#endif
             hc_io_test_service(tick_ms);
         }
         hc_hal_out_duty(HC_OUT_BOOST, io_boost_req);

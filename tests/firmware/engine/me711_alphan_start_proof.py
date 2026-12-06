@@ -99,6 +99,7 @@ def run(r, rpm, tps_pct, map_raw, passes=160):   # >= 5 time constants of filt()
     # 0.7 % of a 30 -> 2 % step, which is a third of a 2 % load).
     for _ in range(passes):
         r.m.w16(0xFE52, (r.m.r16(0xFE52) + 20 * T1_PER_MS) & 0xFFFF)
+        r.m.w16(T.sym("hc_tick_ms") & 0xFFFF, (r.g16("hc_tick_ms") + 20) & 0xFFFF)
         r("eng_service", steps=3_000_000)
     return dict(ti=r.g16("eng_ti_base_us"), load=r.g16("eng_load"),
                 air=r.g16("eng_air_mg_x10"), mapk=r.g16("eng_map_kpa_x10"),

@@ -259,14 +259,15 @@ void far hc_pecrx_tick(void)
         if(SER.rx_t >= 20u && !SER.pad) SER.pad=(unsigned char)(hc_rx_head|128u);
         SER.rx_t = 0u;
     } else if(SER.rx_t < 20u) SER.rx_t++;
-    ate = 0u;
-    for (rd = SER.pec_rd; rd != d; rd++) {
-        if ((unsigned int)(SER.sent - SER.eaten) != 0u) {
-            SER.eaten++;                         /* our own echo */
-            SER.echo_t = T7;
-            ate++;
-            continue;
-        }
+    rd = SER.pec_rd;
+    ate = (unsigned int)(SER.sent - SER.eaten);  /* our own echo, all at once */
+    if (ate > (unsigned int)(d - rd)) ate = (unsigned int)(d - rd);
+    if (ate != 0u) {
+        SER.eaten += ate;
+        SER.echo_t = T7;
+        rd += ate;
+    }
+    for (; rd != d; rd++) {
         h = (unsigned char)((hc_rx_head + 1u) & (HC_RXRING - 1u));
         if (h == hc_rx_tail) {
             break;                               /* the main loop is behind */
@@ -430,11 +431,113 @@ static void emit(void)
    DPP selector in bits 15..14 (0xA24E = DPP2:0x224E). The XRAM is in page 3. */
 #define TXP_PHYS(p)        ((unsigned int)(0xC000u | ((unsigned int)(p) & 0x3FFFu)))
 
+/* crc_tab2[i] = crc_tab advanced by one more zero byte: the telemetry middle
+   is sent and summed a word at a time (slicing by two, 2026-12-05 - the byte
+   loop was 400 instructions a ms at 124800 baud, 9 % of the 24 MHz CPU) */
+static const unsigned long huge crc_tab2[256] = {
+    0x00000000uL,0x191B3141uL,0x32366282uL,0x2B2D53C3uL,
+    0x646CC504uL,0x7D77F445uL,0x565AA786uL,0x4F4196C7uL,
+    0xC8D98A08uL,0xD1C2BB49uL,0xFAEFE88AuL,0xE3F4D9CBuL,
+    0xACB54F0CuL,0xB5AE7E4DuL,0x9E832D8EuL,0x87981CCFuL,
+    0x4AC21251uL,0x53D92310uL,0x78F470D3uL,0x61EF4192uL,
+    0x2EAED755uL,0x37B5E614uL,0x1C98B5D7uL,0x05838496uL,
+    0x821B9859uL,0x9B00A918uL,0xB02DFADBuL,0xA936CB9AuL,
+    0xE6775D5DuL,0xFF6C6C1CuL,0xD4413FDFuL,0xCD5A0E9EuL,
+    0x958424A2uL,0x8C9F15E3uL,0xA7B24620uL,0xBEA97761uL,
+    0xF1E8E1A6uL,0xE8F3D0E7uL,0xC3DE8324uL,0xDAC5B265uL,
+    0x5D5DAEAAuL,0x44469FEBuL,0x6F6BCC28uL,0x7670FD69uL,
+    0x39316BAEuL,0x202A5AEFuL,0x0B07092CuL,0x121C386DuL,
+    0xDF4636F3uL,0xC65D07B2uL,0xED705471uL,0xF46B6530uL,
+    0xBB2AF3F7uL,0xA231C2B6uL,0x891C9175uL,0x9007A034uL,
+    0x179FBCFBuL,0x0E848DBAuL,0x25A9DE79uL,0x3CB2EF38uL,
+    0x73F379FFuL,0x6AE848BEuL,0x41C51B7DuL,0x58DE2A3CuL,
+    0xF0794F05uL,0xE9627E44uL,0xC24F2D87uL,0xDB541CC6uL,
+    0x94158A01uL,0x8D0EBB40uL,0xA623E883uL,0xBF38D9C2uL,
+    0x38A0C50DuL,0x21BBF44CuL,0x0A96A78FuL,0x138D96CEuL,
+    0x5CCC0009uL,0x45D73148uL,0x6EFA628BuL,0x77E153CAuL,
+    0xBABB5D54uL,0xA3A06C15uL,0x888D3FD6uL,0x91960E97uL,
+    0xDED79850uL,0xC7CCA911uL,0xECE1FAD2uL,0xF5FACB93uL,
+    0x7262D75CuL,0x6B79E61DuL,0x4054B5DEuL,0x594F849FuL,
+    0x160E1258uL,0x0F152319uL,0x243870DAuL,0x3D23419BuL,
+    0x65FD6BA7uL,0x7CE65AE6uL,0x57CB0925uL,0x4ED03864uL,
+    0x0191AEA3uL,0x188A9FE2uL,0x33A7CC21uL,0x2ABCFD60uL,
+    0xAD24E1AFuL,0xB43FD0EEuL,0x9F12832DuL,0x8609B26CuL,
+    0xC94824ABuL,0xD05315EAuL,0xFB7E4629uL,0xE2657768uL,
+    0x2F3F79F6uL,0x362448B7uL,0x1D091B74uL,0x04122A35uL,
+    0x4B53BCF2uL,0x52488DB3uL,0x7965DE70uL,0x607EEF31uL,
+    0xE7E6F3FEuL,0xFEFDC2BFuL,0xD5D0917CuL,0xCCCBA03DuL,
+    0x838A36FAuL,0x9A9107BBuL,0xB1BC5478uL,0xA8A76539uL,
+    0x3B83984BuL,0x2298A90AuL,0x09B5FAC9uL,0x10AECB88uL,
+    0x5FEF5D4FuL,0x46F46C0EuL,0x6DD93FCDuL,0x74C20E8CuL,
+    0xF35A1243uL,0xEA412302uL,0xC16C70C1uL,0xD8774180uL,
+    0x9736D747uL,0x8E2DE606uL,0xA500B5C5uL,0xBC1B8484uL,
+    0x71418A1AuL,0x685ABB5BuL,0x4377E898uL,0x5A6CD9D9uL,
+    0x152D4F1EuL,0x0C367E5FuL,0x271B2D9CuL,0x3E001CDDuL,
+    0xB9980012uL,0xA0833153uL,0x8BAE6290uL,0x92B553D1uL,
+    0xDDF4C516uL,0xC4EFF457uL,0xEFC2A794uL,0xF6D996D5uL,
+    0xAE07BCE9uL,0xB71C8DA8uL,0x9C31DE6BuL,0x852AEF2AuL,
+    0xCA6B79EDuL,0xD37048ACuL,0xF85D1B6FuL,0xE1462A2EuL,
+    0x66DE36E1uL,0x7FC507A0uL,0x54E85463uL,0x4DF36522uL,
+    0x02B2F3E5uL,0x1BA9C2A4uL,0x30849167uL,0x299FA026uL,
+    0xE4C5AEB8uL,0xFDDE9FF9uL,0xD6F3CC3AuL,0xCFE8FD7BuL,
+    0x80A96BBCuL,0x99B25AFDuL,0xB29F093EuL,0xAB84387FuL,
+    0x2C1C24B0uL,0x350715F1uL,0x1E2A4632uL,0x07317773uL,
+    0x4870E1B4uL,0x516BD0F5uL,0x7A468336uL,0x635DB277uL,
+    0xCBFAD74EuL,0xD2E1E60FuL,0xF9CCB5CCuL,0xE0D7848DuL,
+    0xAF96124AuL,0xB68D230BuL,0x9DA070C8uL,0x84BB4189uL,
+    0x03235D46uL,0x1A386C07uL,0x31153FC4uL,0x280E0E85uL,
+    0x674F9842uL,0x7E54A903uL,0x5579FAC0uL,0x4C62CB81uL,
+    0x8138C51FuL,0x9823F45EuL,0xB30EA79DuL,0xAA1596DCuL,
+    0xE554001BuL,0xFC4F315AuL,0xD7626299uL,0xCE7953D8uL,
+    0x49E14F17uL,0x50FA7E56uL,0x7BD72D95uL,0x62CC1CD4uL,
+    0x2D8D8A13uL,0x3496BB52uL,0x1FBBE891uL,0x06A0D9D0uL,
+    0x5E7EF3ECuL,0x4765C2ADuL,0x6C48916EuL,0x7553A02FuL,
+    0x3A1236E8uL,0x230907A9uL,0x0824546AuL,0x113F652BuL,
+    0x96A779E4uL,0x8FBC48A5uL,0xA4911B66uL,0xBD8A2A27uL,
+    0xF2CBBCE0uL,0xEBD08DA1uL,0xC0FDDE62uL,0xD9E6EF23uL,
+    0x14BCE1BDuL,0x0DA7D0FCuL,0x268A833FuL,0x3F91B27EuL,
+    0x70D024B9uL,0x69CB15F8uL,0x42E6463BuL,0x5BFD777AuL,
+    0xDC656BB5uL,0xC57E5AF4uL,0xEE530937uL,0xF7483876uL,
+    0xB809AEB1uL,0xA1129FF0uL,0x8A3FCC33uL,0x9324FD72uL};
 static unsigned char tx_gen(unsigned char h)
 {
     unsigned char k = 0u;
     unsigned int o = h ? TX_HALF : 0u;
     while (k < TX_HALF && SER.have) {
+        /* the telemetry block's middle, a word a step: same bytes, CRC and
+           whole-channel rule as payload()/prep(), which do the odd ends */
+        if (SER.st == ST_DATA && SER.kind == HC_TXK_OCH && !SER.hold_ok) {
+            unsigned int a = (unsigned int)(SER.off + SER.i);
+            unsigned int r = (unsigned int)(SER.n - 1u - SER.i), m;
+            const unsigned int volatile huge *q = (const unsigned int volatile huge *)&OCH[a];
+            m = (unsigned int)(TGT_OCH_SPLIT - 1u - a);
+            if (a >= TGT_OCH_SPLIT) {
+                q = (const unsigned int volatile huge *)&OCH2[a - TGT_OCH_SPLIT];
+                m = (a < TGT_OCH_SPLIT2) ? (unsigned int)(TGT_OCH_SPLIT2 - 1u - a) : 0u;
+            }
+            if (m < r) r = m;
+            if (r > TX_HALF - k) r = TX_HALF - k;
+            r &= 0xFFFEu;
+            if (r != 0u && !(a & 1u)) {
+                unsigned long c = SER.crc;
+                unsigned char n = SER.nxt;
+                unsigned char *w = &hc_txp_buf[o + k];
+                k += (unsigned char)r;
+                SER.i += r;
+                do {
+                    unsigned int v = *q++;
+                    w[0] = n;
+                    w[1] = (unsigned char)v;
+                    n = (unsigned char)(v >> 8);
+                    v ^= (unsigned int)c;
+                    c = (c >> 16) ^ crc_tab2[(unsigned char)v] ^ crc_tab[v >> 8];
+                    w += 2;
+                    r -= 2u;
+                } while (r != 0u);
+                SER.crc = c; SER.nxt = n;
+                if (k >= TX_HALF) break;
+            }
+        }
         hc_txp_buf[o + k] = SER.nxt;
         k++;
         SER.have = (unsigned char)(SER.st != ST_LAST);
@@ -487,6 +590,17 @@ static void tx_fill_tick(void)
         tx_restart();
         return;
     }
+    /* A BUFFER-EMPTY REQUEST LOST IN A FLASH WINDOW (bench 2026-12-05): the
+       window masks S0TBIC for up to 600 us; if a half's last byte had just gone
+       out, the buffer empties meanwhile, its request merges with the one the
+       interrupt then takes, and the fresh half waits for ever (the ECU mute until
+       power-off, an update cut at 40-77 %). Nothing moved for 2 ms and nothing
+       is pending = S0TBUF is empty: ask for the byte. */
+    if (hc_txp_run && !S0TBIR
+        && (unsigned char)PECC5 == hc_txp_pk[hc_txp_cur]
+        && (unsigned int)(T7 - hc_txp_fin_t) > (unsigned int)US_TO_TICKS(2000u)) {
+        S0TBIR = 1;
+    }
     if (!hc_txp_run || !SER.have) return;
     h = (unsigned char)(hc_txp_cur ^ 1u);
     if (hc_txp_pk[h] != 0u) return;
@@ -521,6 +635,7 @@ void hc_s0tb_isr(void) interrupt TGT_TRAP_S0TBINT using TICKBANK
             hc_txp_cur = h;
             SRCP5 = TXP_PHYS(&hc_txp_buf[h ? TX_HALF : 0u]);
             PECC5 = (unsigned int)(PECC_BYTE_SRCINC | k);
+            hc_txp_fin_t = T7;            /* for the lost-request check (tick) */
             if (echo_seen) SER.sent += k;
             return;
         }
@@ -647,4 +762,63 @@ void far hc_tx_echo_ate(unsigned char all)
 unsigned int far hc_tx_echo_age(void)
 {
     return (unsigned int)(T7 - SER.echo_t);
+}
+
+
+/* the byte-time calibration of the boot (hcmain_me711.c's cal_measure until 2026-12-05,
+   moved to FCODE for the NCODE reserve; its comment there says why it looks so)
+ */
+extern unsigned int cal_ticks;
+void hc_ser_cal_measure(void)
+{
+    unsigned int t0, t1;
+    unsigned int guard;
+    unsigned char n;
+
+    echo_seen = 0;
+    S0LB = 1;
+
+    S0TIC &= 0x7F;
+    S0TBUF = 0x00;
+    guard = 40000u;
+    while (((S0TIC & 0x80) == 0) && --guard) {
+        hc_srvwdt();
+    }
+    /* THE SHORTEST OF FOUR byte times (2026-12-05): interrupts are already
+       on here, and one that lands between the transmit flag and the T7 read
+       makes a byte look longer - never shorter. One reading read 260 ticks
+       for 217 in c167sim once this code moved (me711_boot_test). IEN = 0 is
+       no option: it stops PEC too (hctarget.h, TGT_ILVL_CFG_CRIT). */
+    cal_ticks = 0xFFFFu;
+    for (n = 0u; n < 4u; n++) {
+        S0TIC &= 0x7F;
+        t0 = T7;
+        S0TBUF = 0x00;
+        guard = 40000u;
+        while (((S0TIC & 0x80) == 0) && --guard) {
+            hc_srvwdt();
+        }
+        S0TIC &= 0x7F;
+        t1 = (unsigned int)(T7 - t0);
+        if (t1 < cal_ticks) cal_ticks = t1;
+    }
+    S0LB = 0;
+
+    /* Whatever the internal loopback delivered into the receive path, drain
+       it here rather than let it surface as a phantom byte once hcts_rx_pump()
+       starts being called from the ordinary boot path: five bytes, two
+       milliseconds (more than ten byte times at this baud). */
+    t1 = 0;
+    guard = T7;
+    while ((t1 < 5)
+           && (unsigned int)(T7 - guard) < (unsigned int)US_TO_TICKS(2000u)) {
+        unsigned char b;
+
+        hc_srvwdt();
+        hcts_rx_pump();
+        if (hcts_rx_pop(&b)) {
+            t1++;
+        }
+    }
+    echo_seen = 1;
 }
