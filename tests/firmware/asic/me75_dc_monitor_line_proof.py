@@ -54,14 +54,38 @@ def run(img: Path):
         return None, "stage 6 never entered (stage %d)" % h.sym_u16("boot_stage")
     wr(DP2, rd(DP2) | BIT)                # an answer in progress:
     wr(P2, rd(P2) & ~BIT)                 # driven, LOW
+    # who changes P2.5 / DP2.5: the responder (hcme75mon_listen .. hc_mon_isr,
+    # one block in ?PR?HCASICSTART) may - its TX slot lands inside stage 6 on the
+    # BFB's 32 MHz clock; any other code may not
+    import re
+    mf = img.with_suffix(".M66")
+    mp = mf.read_text(errors="replace") if mf.exists() else ""
+    hits = [re.search(r"^\s*([0-9A-F]{6})H\s+%s\s" % n, mp, re.M)
+            for n in ("hcme75mon_listen", "hc_mon_flash_admit")]
+    # a control without its map: every change counts as foreign
+    lo, hi = (int(hits[0].group(1), 16), int(hits[1].group(1), 16)) if all(hits) else (0, 0)
+    foreign, own = [], []
+    orig = m.w8
+
+    def w8(a, v, _o=orig):
+        port = a & 0xFFFFFF
+        before = rd(port & ~1) & BIT if port in (P2, DP2) else None
+        _o(a, v)
+        if before is not None and (rd(port & ~1) & BIT) != before:
+            pc = (h.cpu.csp << 16) | h.cpu.ip
+            (own if lo <= pc < hi else foreign).append("%06X@%06X" % (port, pc))
+    m.w8 = w8
     for _ in range(2000):
         h.run(50)
         if h.sym_u16("boot_stage") != BOOT_TIMERS:
             break
+    m.w8 = orig
     if h.sym_u16("boot_stage") < BOOT_PROBE:
         return None, "stage 6 never left (stage %d)" % h.sym_u16("boot_stage")
     d, p = rd(DP2) & BIT, rd(P2) & BIT
-    return (d != 0 and p == 0), "after stage 6: DP2.5=%d P2.5=%d" % (d != 0, p != 0)
+    ok = not foreign and (own or (d != 0 and p == 0))
+    return ok, "after stage 6: DP2.5=%d P2.5=%d; other code %s, responder %d" % (
+        d != 0, p != 0, foreign[:3], len(own))
 
 
 def main() -> int:

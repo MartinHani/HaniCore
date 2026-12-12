@@ -255,43 +255,68 @@ def main():
     bclr_p3_12 = bitop(12, False, 0xE2)
     bclr_dp3_12 = bitop(12, False, 0xE3)
 
-    ok_pair = (len(bset_p3_12) >= 1 and len(bset_dp3_12) >= 1
-               and bset_dp3_12[0] == bset_p3_12[0] + 2)
-    check("G: NLEN_FR is latch-THEN-direction", ok_pair,
-          f"BSET P3.12 0x{0x800000+bset_p3_12[0]:06X} then BSET DP3.12 "
-          f"0x{0x800000+bset_dp3_12[0]:06X}" if ok_pair else "not paired")
-    check("   ... and before EINIT, as the OEM does",
-          ok_pair and bool(ein) and bset_p3_12[0] < min(ein),
-          f"NLEN 0x{0x800000+bset_p3_12[0]:06X} < EINIT "
-          f"0x{0x800000+min(ein):06X}" if ok_pair and ein else "n/a")
-    # H, 2026-09-25: RUN-ON EXISTS, SO ONE CLEAR OF THE P3.12 LATCH IS ALLOWED - AND
-    # ONLY ONE, AND ONLY IN hc_io_runon_service(). The DIRECTION may never be
-    # released (that would float the veto), and no other routine may touch
-    # the latch. The range is the routine's own, from the linked map.
-    import re as _re
-    labels = sorted(int(m.group(1), 16) for m in _re.finditer(
-        r"([0-9A-F]{6})H\s+PUBLIC\s+LABEL\s+---\s+---\s+hc_io_\w+",
-        PI.MAP.read_text(errors="replace")))
-    ro = _re.search(r"([0-9A-F]{6})H\s+PUBLIC\s+LABEL\s+---\s+---\s+"
-                    r"hc_io_runon_service\s",
-                    PI.MAP.read_text(errors="replace"))
-    ok_h = False
-    why = "hc_io_runon_service not in the map"
-    if ro:
-        lo = int(ro.group(1), 16) - 0x800000
-        nxt = [a for a in labels if a > lo + 0x800000]
-        hi = (min(nxt) - 0x800000) if nxt else lo + 0x200
-        inside = [x for x in bclr_p3_12 if lo <= x < hi]
-        ok_h = (not bclr_dp3_12 and len(bclr_p3_12) >= 1
-                and len(inside) == len(bclr_p3_12))
-        why = ("BCLR P3.12 only inside hc_io_runon_service (%s); DP3.12 "
-               "never cleared" % ", ".join("0x%06X" % (0x800000 + x)
-                                          for x in inside) if ok_h else
-               "BCLR P3.12 at %s, BCLR DP3.12 at %s, routine 0x%06X..0x%06X"
-               % ([hex(0x800000 + x) for x in bclr_p3_12],
-                  [hex(0x800000 + x) for x in bclr_dp3_12],
-                  0x800000 + lo, 0x800000 + hi))
-    check("H: NLEN_FR is released ONLY by the run-on routine", ok_h, why)
+    import hc_board
+    if hc_board.IS_DC:
+        # THE ME7.5 DC/BFB HOLD NLEN_FR LOW (2026-12-08): the power hold is the
+        # CC650's reg 0x44 bit 2, and the OEM drives P3.12 LOW as an output
+        # from reset [4B0906018DC 0x070316: BCLR P3.12, BSET DP3.12]
+        # (start_me711.a66 BOARD_DC, hcpower.c). The Porsche rule below (HIGH
+        # = veto, one BCLR only in the run-on routine) does not apply: here
+        # the latch is LOW-then-driven before EINIT, never set HIGH, and the
+        # direction is never released.
+        ok_pair = (len(bclr_p3_12) >= 1 and len(bset_dp3_12) >= 1
+                   and bset_dp3_12[0] == bclr_p3_12[0] + 2)
+        check("G: NLEN_FR is latch-LOW-THEN-direction (ME7.5)", ok_pair,
+              f"BCLR P3.12 0x{0x800000+bclr_p3_12[0]:06X} then BSET DP3.12 "
+              f"0x{0x800000+bset_dp3_12[0]:06X}" if ok_pair else "not paired")
+        check("   ... and before EINIT, as the OEM does",
+              ok_pair and bool(ein) and bclr_p3_12[0] < min(ein),
+              f"NLEN 0x{0x800000+bclr_p3_12[0]:06X} < EINIT "
+              f"0x{0x800000+min(ein):06X}" if ok_pair and ein else "n/a")
+        ok_h = not bset_p3_12 and not bclr_dp3_12
+        check("H: NLEN_FR is never set HIGH, its driver never released", ok_h,
+              "no BSET P3.12, no BCLR DP3.12" if ok_h else
+              "BSET P3.12 at %s, BCLR DP3.12 at %s"
+              % ([hex(0x800000 + x) for x in bset_p3_12],
+                 [hex(0x800000 + x) for x in bclr_dp3_12]))
+    else:
+        ok_pair = (len(bset_p3_12) >= 1 and len(bset_dp3_12) >= 1
+                   and bset_dp3_12[0] == bset_p3_12[0] + 2)
+        check("G: NLEN_FR is latch-THEN-direction", ok_pair,
+              f"BSET P3.12 0x{0x800000+bset_p3_12[0]:06X} then BSET DP3.12 "
+              f"0x{0x800000+bset_dp3_12[0]:06X}" if ok_pair else "not paired")
+        check("   ... and before EINIT, as the OEM does",
+              ok_pair and bool(ein) and bset_p3_12[0] < min(ein),
+              f"NLEN 0x{0x800000+bset_p3_12[0]:06X} < EINIT "
+              f"0x{0x800000+min(ein):06X}" if ok_pair and ein else "n/a")
+        # H, 2026-09-25: RUN-ON EXISTS, SO ONE CLEAR OF THE P3.12 LATCH IS ALLOWED - AND
+        # ONLY ONE, AND ONLY IN hc_io_runon_service(). The DIRECTION may never be
+        # released (that would float the veto), and no other routine may touch
+        # the latch. The range is the routine's own, from the linked map.
+        import re as _re
+        labels = sorted(int(m.group(1), 16) for m in _re.finditer(
+            r"([0-9A-F]{6})H\s+PUBLIC\s+LABEL\s+---\s+---\s+hc_io_\w+",
+            PI.MAP.read_text(errors="replace")))
+        ro = _re.search(r"([0-9A-F]{6})H\s+PUBLIC\s+LABEL\s+---\s+---\s+"
+                        r"hc_io_runon_service\s",
+                        PI.MAP.read_text(errors="replace"))
+        ok_h = False
+        why = "hc_io_runon_service not in the map"
+        if ro:
+            lo = int(ro.group(1), 16) - 0x800000
+            nxt = [a for a in labels if a > lo + 0x800000]
+            hi = (min(nxt) - 0x800000) if nxt else lo + 0x200
+            inside = [x for x in bclr_p3_12 if lo <= x < hi]
+            ok_h = (not bclr_dp3_12 and len(bclr_p3_12) >= 1
+                    and len(inside) == len(bclr_p3_12))
+            why = ("BCLR P3.12 only inside hc_io_runon_service (%s); DP3.12 "
+                   "never cleared" % ", ".join("0x%06X" % (0x800000 + x)
+                                              for x in inside) if ok_h else
+                   "BCLR P3.12 at %s, BCLR DP3.12 at %s, routine 0x%06X..0x%06X"
+                   % ([hex(0x800000 + x) for x in bclr_p3_12],
+                      [hex(0x800000 + x) for x in bclr_dp3_12],
+                      0x800000 + lo, 0x800000 + hi))
+        check("H: NLEN_FR is released ONLY by the run-on routine", ok_h, why)
 
     # P6.4 is the ASIC select and V4 DOES drive it. What matters now is that it
     # is an output whose IDLE state is HIGH - a select stuck low is a select.
@@ -314,14 +339,32 @@ def main():
     cnt76 = [x for x in find_all(img, bytes([0xE7]), CODE_LO, CODE_HI)
              if x % 2 == 0 and img[x + 2] == 0x76 and img[x + 3] == 0x00
              and (img[x + 1] & 0xF0) == 0xF0]
-    import hc_board
     # the C4 board's S5500 runs 96-word frames from start to runtime
-    # (hctarget.h TGT_ASIC_WORDS_RUN 0x60); the Porsche's runtime is 118
-    check("J: the board's frame word counts are emitted (%s)"
-          % ("96" if hc_board.IS_C4 else "96 and 118"),
-          bool(cnt60) and (bool(cnt76) or hc_board.IS_C4),
-          f"{len(cnt60)} site(s) load #60h (96 words), "
-          f"{len(cnt76)} load #76h (118 words)")
+    # (hctarget.h TGT_ASIC_WORDS_RUN 0x60); the Porsche's runtime is 118.
+    # 2026-12-08: on the C4/DC Keil folds the start and runtime returns and
+    # the 96 appears as byte compares (CMPB Rb,#60h, 47 Fx 60 00) in the
+    # ASIC modules' word loops - counted there, and #76h must be absent.
+    asic = [(lo, hi) for lo, hi, n in SEGS
+            if n in ("?PR?HCASIC", "?PR?HCASICSTART")]
+
+    def asic_imm(v):
+        return [x for x in find_all(img, bytes([v, 0x00]), CODE_LO, CODE_HI)
+                if x % 2 == 0 and img[x - 2] in (0x47, 0xE7)
+                and (img[x - 1] & 0xF0) == 0xF0
+                and any(lo <= x <= hi for lo, hi in asic)]
+    if hc_board.IS_C4:
+        # a frame count is passed as a byte LOAD (MOVB, cnt76): no load of
+        # 118 may exist; a byte compare with 0x76 in the monitor code
+        # (hcasicstart_dc.inc) is not a count
+        c60, c76 = cnt60 + asic_imm(0x60), cnt76
+        check("J: the board's frame word count is emitted (96, no 118)",
+              len(asic) == 2 and bool(c60) and not c76,
+              f"{len(c60)} site(s) use #60h (96 words), {len(c76)} #76h")
+    else:
+        check("J: the board's frame word counts are emitted (96 and 118)",
+              bool(cnt60) and bool(cnt76),
+              f"{len(cnt60)} site(s) load #60h (96 words), "
+              f"{len(cnt76)} load #76h (118 words)")
 
     # L: the SSC interrupt nodes must be CLAIMED and must disable their own
     # enable. ASICLIVE_V4 left all three on the catch-all and the hardware
@@ -414,6 +457,17 @@ def main():
     for q in (3, 4, 5, 6, 7):
         unsafe += [(f"DP8.{q}", x) for x in bitop(q, True, 0xEB)]
     unsafe = [(n, a) for n, a in unsafe if not any(lo <= a <= hi for lo, hi in owners)]
+    if hc_board.IS_DC:
+        # 2026-12-08: a 4-cylinder ME7.5 has no coils on P2.4/P2.5: P2.4 is the
+        # post-cat O2 heater (hctarget.h TGT_DC_NB_HEAT_BIT, hcio711.c) and
+        # P2.5 the 68HC05 monitor line (hcasicstart_dc.inc MON_DIR) - each
+        # allowed in exactly its own module, and the planner refuses coils
+        # 5/6 there (hcdeadline_plan711.c).
+        own = {"DP2.4": "?PR?HCIO711", "DP2.5": "?PR?HCASICSTART"}
+        seg = {n: (lo, hi) for lo, hi, n in SEGS}
+        unsafe = [(n, a) for n, a in unsafe if not (
+            n in own and own[n] in seg
+            and seg[own[n]][0] <= a <= seg[own[n]][1])]
     check("K: coil/injector pins are made outputs only by the HAL, executor or bench",
           len(owners) == 3 and not unsafe,
           "owners %d of 3; others: %s" % (len(owners), str([(n, hex(0x800000 + a))

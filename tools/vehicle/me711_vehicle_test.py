@@ -427,6 +427,7 @@ ON_CHANGE = """
     linkState kwpState linkDiag seqActive stftState primeState
     dtcStoredMask0 dtcStoredMask1 dtcActiveMask0 dtcActiveMask1
 """.split()
+QUIET_STATE = {"knockSelFault", "knockCodes"}
 
 # ---------------------------------------------------- the logging profiles --
 # A period of 0 means "as often as the link allows".  The RING period is the
@@ -495,13 +496,14 @@ def windows(ini, names, block, gap=GROUP_GAP):
 EV_NAMES = {1: "BOOT", 2: "SYNC", 3: "SYNC_LOSS", 4: "CYCLE", 5: "PHASE_CORR",
             6: "ENGINE", 7: "FLAGS", 8: "FUELCUT", 9: "OVERDWELL",
             10: "SPARK_SKIP", 11: "SCHED_MISSED", 12: "SEQ", 13: "ETB",
-            14: "DBW", 15: "LAMBDA", 16: "LIMP", 17: "LAMDYN", 18: "KLINE"}
+            14: "DBW", 15: "LAMBDA", 16: "LIMP", 17: "LAMDYN", 18: "KLINE",
+            19: "TIPIN"}
 # 2026-10-03: the ring split by SUBJECT, so a question has one file to open. `etb`
 # is spelled `etb_ring` because `etb_events.csv` is phase 2's own procedure
 # log; `faults` is the one file without the `_events` suffix (2026-10-02 name kept).
 EV_FILE = {"SYNC": "trigger", "SYNC_LOSS": "trigger", "CYCLE": "trigger",
            "PHASE_CORR": "trigger", "ENGINE": "trigger",
-           "SEQ": "injection",
+           "SEQ": "injection", "TIPIN": "injection",
            "FLAGS": "ignition", "OVERDWELL": "ignition",
            "SPARK_SKIP": "ignition", "SCHED_MISSED": "ignition",
            "BOOT": "faults", "FUELCUT": "faults", "LIMP": "faults",
@@ -511,7 +513,8 @@ SYNC_STATE = {0: "NO SIGNAL", 1: "COUNTING", 2: "GAP SEEN", 3: "CRANK SYNC",
               4: "FULL 720 SYNC"}
 LOSS = {0: "-", 1: "stall", 2: "early gap", 3: "missing gap",
         4: "malformed gap", 5: "extra edge", 6: "cam window", 7: "cam missing",
-        8: "cam level did not alternate", 9: "cam level contradicted the half"}
+        8: "cam level did not alternate", 9: "cam level contradicted the half",
+        10: "counted tooth block did not add up"}
 FUEL_CUT = {1: "overrun (DFCO)", 2: "rev limiter", 4: "overboost",
             8: "engine protection"}
 LIMP = {1: "coolant rev limit", 2: "THROTTLE FAULT rev limit (1500 rpm)",
@@ -525,7 +528,7 @@ DBW_FAULT = {1: "calibration", 2: "pedal pair", 4: "throttle pair",
              256: "outputs not live", 512: "motor supply",
              1024: "saturated > 0.6 s (limp request)"}
 KLINE_CTR = {0: "resync", 1: "hw overrun", 2: "framing", 3: "ring overflow",
-             4: "echo lost"}
+             4: "echo lost", 5: "stalled reply ended"}
 ENGINE = {0: "STOPPED", 1: "CRANKING", 2: "RUNNING"}
 
 
@@ -1826,6 +1829,8 @@ class Ring:
             return "IGNITION: SPARK CUT active (skips %d) @ %d rpm" % (v2, v1)
         if name == "SCHED_MISSED":
             return "SCHEDULER: missed events %d @ %d rpm" % (v2, v1)
+        if name == "TIPIN":
+            return "FUEL: TIP-IN extra injections %d @ %d rpm" % (v2, v1)
         if name == "ETB":
             res, ph, why = v1 & 0xF, (v1 >> 4) & 0xF, (v1 >> 8) & 0xFF
             s = "ETB: %s" % e.label("hcEtbPhaseList", ph)
@@ -2274,7 +2279,11 @@ class Runtime:
         slow one, while a channel only the whole-block read carries is still
         covered. Watch.feed() ignores a name the row does not hold."""
         for n, a, b in self.watch.feed(row, t):
-            self.s.say("STATE: %s %s -> %s" % (n, a, b))
+            # 2026-12-06: the knock driver writes these PER WINDOW (sensor select,
+            # gain step) - normal, several a second: onchange.csv keeps them,
+            # the console does not
+            if n not in QUIET_STATE:
+                self.s.say("STATE: %s %s -> %s" % (n, a, b))
             # 2026-11-27 (018DC car): two Burns were cut by a key-off and the
             # error sat in this channel unseen - say it where the tuner looks
             if n == "nvmError" and b:
@@ -4497,13 +4506,14 @@ def pick_port(want: str) -> str:
         return want
     from serial.tools import list_ports
     ports = list(list_ports.comports())
-    kkl = [p for p in ports if any(k in (p.description or "") + (p.manufacturer or "")
-                                   for k in ("FTDI", "USB Serial Port", "CH340",
-                                             "Prolific", "KKL", "CP210"))]
-    pick = kkl or [p for p in ports if "USB" in (p.description or "")]
+    # BY USB VENDOR ID ONLY (2026-12-09): the name test took the bench rig's
+    # Pico ("USB Serial Device", VID 2E8A) when the KKL was not first
+    KKL_VIDS = (0x0403, 0x1A86, 0x067B, 0x10C4)   # FTDI, CH340, Prolific, CP210x - the K-line cables; never the bench rig (RP2040 0x2E8A)
+    pick = [p for p in ports if getattr(p, "vid", None) in KKL_VIDS]
     if not pick:
-        raise SystemExit("no USB serial adapter found (%s) - plug the KKL in "
-                         "or pass --port COMx" % ", ".join(p.device for p in ports))
+        raise SystemExit("no KKL cable found (ports: %s) - plug the KKL in "
+                         "or pass --port COMx" % ", ".join(
+                             "%s %s" % (p.device, p.description) for p in ports))
     if len(pick) > 1:
         print("several adapters: %s - using %s (pass --port to choose)"
               % (", ".join(p.device for p in pick), pick[0].device))

@@ -37,6 +37,7 @@
 #include "hcigncorr711.h" /* CLT / IAT timing corrections (far) */
 #include "hcengctl711.h"  /* the engine-control layer (far) */
 #include "hcxfn711.h"     /* 2026-11-03: cranking fuel hold / first revolutions */
+extern unsigned int hc_tick_ms;
 #include "hcload711.h"
 #endif
 #include "hc_airfuel.h"
@@ -106,9 +107,11 @@ unsigned int  eng_fuelcut;
    main loop happened to run". */
 #define ACC_STEP_US   10000u
 #define ACC_STEP_MS   10u
+#if !defined(TGT_ENGINE_RUNTIME)
 static unsigned int acc_mark;
 static unsigned int acc_last_tps;
 static unsigned int acc_shot_us;
+#endif
 static unsigned char overrun_cut;
 
 /* An open or shorted analog input parks at one rail. Anything inside this
@@ -271,9 +274,11 @@ void eng_init(void)
     eng_tps_rate = 0;
     eng_accel_us = 0;
     eng_fuelcut = 0;
+#if !defined(TGT_ENGINE_RUNTIME)
     acc_mark = T7;
     acc_last_tps = 0;
     acc_shot_us = 0;
+#endif
     overrun_cut = 0;
 }
 
@@ -288,6 +293,11 @@ void eng_init(void)
  * cold engine needs more of this for exactly the same reason it needs more
  * everywhere else, and one table that is already tuned beats two that are not.
  */
+#if defined(TGT_ENGINE_RUNTIME)
+/* ME7.1.1 boards: the same function, far (hcxfn711.c hc_x_accel, 2026-12-06:
+   NCODE kept its reserve for the K-line updater) */
+#define accel_service() hc_x_accel()
+#else
 static void accel_service(void)
 {
     unsigned int now = T7;
@@ -295,9 +305,21 @@ static void accel_service(void)
     unsigned int thresh;
     unsigned int gain;
     unsigned int decay;
+    unsigned int n10;
 
     if ((unsigned int)(now - acc_mark) < (unsigned int)US_TO_TICKS(ACC_STEP_US)) {
         return;
+    }
+    /* HOW MANY 10 ms STEPS THIS CALL STANDS FOR (2026-12-06, 018DC car: the
+       main loop calls this every 10..60 ms; the rate was the change since the
+       last call taken as 10 ms - several times too big on a long pass - and
+       the decay advanced one step per call, so it lasted several times its
+       time: the 0.5..2.5 s rich tail after every tip-in). The T7 difference
+       wraps at 87 ms (24 MHz): longer gaps count as what is left. */
+    n10 = (unsigned int)((unsigned int)(now - acc_mark)
+                         / (unsigned int)US_TO_TICKS(ACC_STEP_US));
+    if (n10 == 0u) {
+        n10 = 1u;
     }
     acc_mark = now;
 
@@ -317,7 +339,18 @@ static void accel_service(void)
     if (d < -300) {
         d = -300;
     }
-    eng_tps_rate = (int)(d * 100);
+    eng_tps_rate = (int)((d * 100) / (int)n10);
+#if defined(TGT_ENGINE_RUNTIME)
+    {
+        /* accelFromTarget (hcxfn711.c): the throttle TARGET's peak rate
+           since the last call, from the 5 ms throttle slot - it leads the
+           plate and is not the 130 ms filtered position */
+        unsigned int r = hc_x_ae_rate();
+        if (r != 0xFFFFu) {
+            eng_tps_rate = (int)((r > 30000u) ? 30000u : r);
+        }
+    }
+#endif
 
     thresh = hc_cal_u16(CAL_ACCEL_THRESH_X10);
     gain = hc_cal_u16(CAL_ACCEL_GAIN);
@@ -341,7 +374,7 @@ static void accel_service(void)
     } else if (acc_shot_us != 0u) {
         /* Linear decay over CAL_ACCEL_DECAY_MS. */
         unsigned int step = (unsigned int)((unsigned long)acc_shot_us
-                                           * ACC_STEP_MS / decay);
+                                           * (ACC_STEP_MS * n10) / decay);
 
         if (step == 0u) {
             step = 1u;
@@ -350,6 +383,7 @@ static void accel_service(void)
     }
     eng_accel_us = acc_shot_us;
 }
+#endif
 
 #if !defined(TGT_ENGINE_RUNTIME)   /* ME7.1.1 has it in hcengctl711.c (far) */
 /* ==================================== ENDPOINT GRAB - see hcengine.h =======
@@ -604,7 +638,12 @@ static void runtime_tail(unsigned int rpm)
             if (rpm > (unsigned int)(crank_max + 100u)) {
                 eng_cranking = 0;
             }
-        } else if (rpm < ENG_RESTART_RPM(crank_max)) {
+        } else if (rpm < ENG_RESTART_RPM(crank_max)
+#if defined(TGT_ENGINE_RUNTIME)
+                   /* inside the start window (hcxfn711.c) */
+                   || hc_x_crank_back(rpm, crank_max)
+#endif
+                   ) {
             eng_cranking = 1;
         }
     }
@@ -713,6 +752,9 @@ static void runtime_tail(unsigned int rpm)
                                    (unsigned char)((eng_fuelcut
                                        & ENG_CUT_ALL)
                                        != 0u));
+    /* the Bosch late shot (hcxfn711.c): the open time has grown - the
+       planner tops up the cylinders already holding their fuel */
+    hc_x_lateshot(eng_ti_base_us, hc_tick_ms);
     hc_load_protect(rpm, lam);
 #ifdef TGT_ENG_YIELD
     TGT_ENG_YIELD();   /* the throttle's raster inside this long calculation */

@@ -29,6 +29,7 @@
 #define EV_LAMDYN       17u      /* lamDyn low byte / rpm  / bank-1 span     */
 #define EV_KLINE        18u      /* counter 0 resync 1 hw ovr 2 frame 3 ovf
                                     4 echo lost / rpm / its value           */
+#define EV_TIPIN        19u      /* -         / rpm        / tip-in extra injections (2026-12-06) */
 
 void          far hc_evlog_init(unsigned int boots, unsigned int reset_raw);
 void          far hc_evlog_service(unsigned int ms);

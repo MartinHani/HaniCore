@@ -51,6 +51,11 @@ typedef struct {
     unsigned int  dash_x10;        /* extra throttle, 0.1 %, <= 20.0 %      */
     unsigned int  dash_hold_ms;
     unsigned int  dash_decay_ms;
+    /* COAST (2026-12-09, owner): pedal released and rpm above coast_rpm,
+       the throttle is closed (hcidle711.c) and the dashpot is held at its
+       start - it begins when the rpm falls below coast_rpm, so a long
+       coast in gear does not use it up before the catch. 0 = off. */
+    unsigned int  coast_rpm;
 } hcidle_cfg_t;
 
 typedef struct {

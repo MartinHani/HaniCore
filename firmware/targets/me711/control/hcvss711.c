@@ -145,7 +145,16 @@ void far hc_vss_service(unsigned int ms)
     } else {
         VS.wire = 0xFFFFu;
     }
-    VS.sel = (VS.wire != 0xFFFFu) ? VS.wire : hc_can_vss_x10();
+    /* THE WIRE FIRST, CAN WHEN THE WIRE SAYS STANDSTILL (2026-12-06, the
+       018DC car: pin 54 routed, 0 edges in every drive - the 2001 harness
+       may carry the speed only on CAN). A routed wire that reads 0 while the
+       chosen CAN source reports a speed is a dead wire, not a stopped car;
+       with no CAN source (0xFFFF) the wire's 0 stands. */
+    {
+        unsigned int c = hc_can_vss_x10();
+        VS.sel = (VS.wire != 0xFFFFu && (VS.wire != 0u || c == 0xFFFFu))
+               ? VS.wire : c;
+    }
 
     ng = (unsigned char)hc_cal_u8v(CFG_U_GEAR_N);
     if (ng > HCVSS_GEARS) {

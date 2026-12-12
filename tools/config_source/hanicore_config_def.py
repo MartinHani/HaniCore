@@ -722,11 +722,14 @@ LEGACY: list[Meta] = [
               "throttle) x density(measured inlet pressure) - for a pressure "
               "sensor BEFORE the throttle (VAG 1.8T G31). Alpha-N: VE(rpm, "
               "throttle) at 101.3 kPa - no pressure sensor needed."),
-    Meta("CAL_INJ_MODE", "injModeLegacy", "Injection mode, old field", Z,
+    Meta("CAL_INJ_MODE", "injModeLegacy", "Retired: no effect", Z,
          G.INJECTOR_ROUTING, lo=0, hi=1, safety_critical=True, category="Fuel",
-         note="0 batch / 1 sequential. Superseded by injStrategy in the "
-              "universal block, which can also say semi-sequential; the "
-              "router keeps them consistent."),
+         note="RETIRED. Was 0 batch / 1 sequential; injStrategy (Injection "
+              "strategy) replaced it and no firmware path reads it - the "
+              "defaults still write 0. Kept in the page so HC_CFG_LAYOUT_ID "
+              "and every Burned calibration are unchanged. Not shown in "
+              "TunerStudio (owner 2026-12-10: it read 'Batch' in a "
+              "sequential tune)."),
     Meta("CAL_FUELPUMP_PRIME_MS", "fuelPumpPrimeMs", "Fuel pump prime", L,
          G.OUTPUT_ROUTING, units="ms", lo=0, hi=5000, category="I/O",
          note="Key-on prime, once per key cycle, in AUTO. This is the time "

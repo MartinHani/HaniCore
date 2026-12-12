@@ -65,8 +65,16 @@ def raw_value(page: bytes, off: int, typ: str) -> int:
     return int.from_bytes(page[off:off + n], "big", signed=signed)
 
 
-def fmt(v: float, digits: int) -> str:
-    return ("%.*f" % (digits, v)) if digits > 0 else str(int(round(v)))
+def fmt(v: float, digits: int, scale: float = 1.0) -> str:
+    # enough decimals for the value to convert back to the SAME raw count: the .ini's display `digits`
+    # alone lost it (wfAccFactor 0.0625/count at 0 digits wrote 11.81 as 12, dbwKd 5e-6 at 4 digits) and
+    # LibreTune's difference report then flagged a tune that equals the ECU byte for byte (2026-12-10)
+    import math
+    need = max(0, math.ceil(-math.log10(abs(scale)))) if scale and abs(scale) < 1 else 0
+    if abs(scale) < 1 and abs(round(scale * 10 ** need) - scale * 10 ** need) > 1e-9:
+        need += 4                                   # a scale like 0.006803 is not a power of ten
+    d = max(digits, need)
+    return ("%.*f" % (d, v)) if d > 0 else str(int(round(v)))
 
 
 def convert(page: bytes, ini: str) -> str:
@@ -89,12 +97,12 @@ def convert(page: bytes, ini: str) -> str:
             units, scale, trans, digits = f[2].strip('"'), num(f[3], 1), num(f[4], 0), int(num(f[7], 0))
             v = (raw_value(page, off, typ) + trans) * scale
             lines.append('    <constant digits="%d" name="%s" units="%s">%s</constant>'
-                         % (digits, name, escape(units), fmt(v, digits)))
+                         % (digits, name, escape(units), fmt(v, digits, scale)))
             continue
         shape = [int(x) for x in re.findall(r"\d+", f[2])]
         rows, cols = (shape[1], shape[0]) if len(shape) == 2 else (shape[0], 1)
         units, scale, trans, digits = f[3].strip('"'), num(f[4], 1), num(f[5], 0), int(num(f[8], 0))
-        vals = [fmt((raw_value(page, off + i * n, typ) + trans) * scale, digits)
+        vals = [fmt((raw_value(page, off + i * n, typ) + trans) * scale, digits, scale)
                 for i in range(rows * cols)]
         body = "\n".join(" ".join(vals[r * cols:(r + 1) * cols]) for r in range(rows))
         lines.append('    <constant cols="%d" digits="%d" name="%s" rows="%d" units="%s">\n%s\n    </constant>'

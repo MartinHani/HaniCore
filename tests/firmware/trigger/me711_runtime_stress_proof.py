@@ -73,7 +73,14 @@ ISR_US = {"CC15 crank": 40.0, "CC8 cam": 20.0, "CC9 cam2": 20.0,
           "CC16 knock": 10.0,
           # 2026-10-14: one step of the S5500 exchange (the frame is built
           # in steps between frames; profile worst ~110 us)
-          "CC27 S5500": 150.0}
+          "CC27 S5500": 150.0,
+          # 2026-12-08, ME7.5 DC (values at 40 MHz, scaled below): the monitor
+          # line edge 2.2 us and the tacho 5.7 us measured on the DC; the DBW
+          # slot is the whole DBW control step at ILVL 8 - the lowest level,
+          # every engine handler preempts it - 924 us measured (settle 1000);
+          # T0 = one counted-tooth block (crankBlock), crank-ISR sized
+          "CC5 monitor": 5.0, "CC30 tacho": 10.0, "CC29 DBW slot": 650.0,
+          "T0 crank block": 40.0}
 # One background service stretch (wall time, all preemption included) and
 # the DBW control cadence it allows (nominal 5 ms, supervision 100 ms).
 SVC_MS = 12.0

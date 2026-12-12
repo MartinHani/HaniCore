@@ -111,11 +111,23 @@ static void arm_next(void)
     /* armed lanes are verified at the next entry or by the 1 ms supervisor:
        no wake of their own (a verify wake per edge doubled CC25's CPU) */
 #endif
-    CC25IE = 0;
-    CC25IR = 0;
     if (left > HC_DL_CHECKPOINT) delay = HC_DL_CHECKPOINT;
     else if (left <= HC_DL_GUARD) delay = HC_DL_GUARD;
     else delay = (unsigned int)left;
+    /* NEVER POSTPONE A PENDING WAKE (car 2026-12-07, 018DC no-start). Every
+       queue insert calls this; rewriting CC25 = T7 + 12.8 ms on each one, with
+       the head far ahead (cranking) and inserts every few teeth, kept CC25
+       from firing: no heartbeat for 20 ms, EXEC_DEAD, the crank inhibited.
+       A compare that is enabled, not yet requested, still ahead and not
+       later than the new one stays. Under LOCK; if T7 reaches it meanwhile
+       the hardware raises the request with IE set. */
+    if (!hc_dl_corrupt && hc_dl_done_head == HC_DL_NONE && left > (long)HC_DL_GUARD
+        && (CC25IC & 0xC0u) == 0x40u && (CCM6 & 0x00F0u) == 0x0040u
+        && (int)(CC25 - T7) > 0
+        && (int)((unsigned int)(T7 + delay) - CC25) >= 0)
+        return;
+    CC25IE = 0;
+    CC25IR = 0;
     CC25 = (unsigned int)(T7 + delay);
     D.compare_tick = CC25;
     CC25IC = HC_IC(TGT_ILVL_DEADLINE, TGT_GLVL_DEADLINE);
@@ -125,27 +137,8 @@ static void arm_next(void)
         || (int)(CC25 - T7) <= 0)) CC25IR = 1;
 }
 
-/* Bench channel means the board driver index, independent of engine routing.
-   Preserve that contract, but give its release to the same CC25 executor. */
-/* Bench port mapping is independent of engine logical routing. A volatile
-   standard-SFR pointer shares the bounded ON/OFF sequence across all ports. */
-void far hc_deadline_bench_port_f(unsigned char type, unsigned char mask, unsigned char on)
-{
-    unsigned int volatile *port;
-    unsigned int m=mask;   /* widen first: ~ on a char is CPLB, low byte only */
-#define BENCH_PW(a,mm) { port=(unsigned int volatile *)(a); m=(mm);         if(on) { *port&=~m;port[1]|=m; } else { *port|=m;port[1]&=~m; } }
-    if(type==HC_DL_BENCH_ALL) {   /* P2.0-7 coils, P7.4-6 + P8.3-7 injectors */
-        /* the board's own pins only (hctarget.h TGT_IGN_P2_MASK): on the DC
-           P2.5 is the 68HC05 monitor line */
-        BENCH_PW(0xFFC0u,TGT_IGN_P2_MASK) BENCH_PW(0xFFD0u,0x0070u) BENCH_PW(0xFFD4u,TGT_INJ_P8_MASK)
-        return;
-    }
-    if(type==HC_DL_BENCH_IGN) { port=(unsigned int volatile *)0xFFC0u; m&=TGT_IGN_P2_MASK; }
-    else if(type==HC_DL_BENCH_INJ) port=(unsigned int volatile *)0xFFD0u;
-    else { port=(unsigned int volatile *)0xFFD4u; m&=TGT_INJ_P8_MASK; }
-    if(on) { *port&=~m;port[1]|=m; }
-    else { *port|=m;port[1]&=~m; }
-}
+/* hc_deadline_bench_port_f(): moved to hcdeadline_plan711.c (FCODE, 2026-12-06 -
+   NCODE kept its reserve for the K-line updater); bench outputs only. */
 
 /* Immediate release is the cold abort path. Sync loss and planner overload
    quiesce: committed releases retain their deadlines. */

@@ -440,6 +440,15 @@ static unsigned int check_strategy(unsigned int n_cyl)
         bad(CFG_U_TRIG_ANGLE_X10);
         f |= HC_VAL_FAULT_SYNC;
     }
+#if defined(TGT_CRANK_T0IN) && !TGT_CRANK_T0IN
+    /* crankBlock On only where the crank also reaches the T0IN counter input
+       (hctarget.h TGT_CRANK_T0IN: the 018DC); elsewhere it would be a switch
+       that does nothing - refused, not ignored. */
+    if (rd8(CFG_U_CRANK_BLOCK) != 0u) {
+        bad(CFG_U_CRANK_BLOCK);
+        f |= HC_VAL_FAULT_SYNC;
+    }
+#endif
 
     /* SYNC_NONE is the bench state. Nothing may be driven, and that is
        enforced where outputs are driven, not here - a bench configuration is

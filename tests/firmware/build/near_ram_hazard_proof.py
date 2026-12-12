@@ -203,7 +203,9 @@ def near_ram_headroom():
     print("--- near RAM headroom ---")
     mp = ROOT / TARGETS[0][1]
     if not mp.exists():
-        check("the ME7.1.1 map exists to measure headroom from", False, "")
+        # a level condition, not a failure (2026-12-13): a fresh clone that
+        # builds one board has no other board's map
+        print("    SKIP: %s not built" % TARGETS[0][1])
         return
     text = mp.read_text(errors="replace")
     # 2026-10-07: COUNT THE HOLES, NOT ONLY THE TOP. Since the stacks moved
@@ -457,7 +459,7 @@ def c167cr_ram_hole():
     print("\n--- the C167CR's RAM (2.7T board) ---")
     mp, lnp = ROOT / TARGETS[0][1], ROOT / TARGETS[0][2]
     if not mp.exists():
-        check("the 2.7T map exists", False, "")
+        print("    SKIP: %s not built (build --board 27t first)" % TARGETS[0][1])
         return
     segs = data_segments(mp.read_text(errors="replace"))
     hole = [(a, b, n) for a, b, n in segs if overlap(a, b, 0xF200, 0xF5FF)]

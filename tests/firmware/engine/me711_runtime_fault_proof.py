@@ -202,6 +202,12 @@ def mutate(s, name):
     s.mem.flash[a - 0x800000 + 1] = 0x00    # command cycle
 
 
+# the P2 bits that are coils (me711_runtime_stress.COIL_BITS): on the ME7.5 DC
+# P2.4 (O2 heater) and P2.5 (68HC05 monitor line) are not engine outputs -
+# counted as coils they made "an active output" with none on (2026-12-08)
+COIL_MASK = sum(1 << b for b in R.COIL_BITS)
+
+
 def on_periods(s, t0, t1):
     """[(kind, bit, t_on, t_off)] from the recorded port edges; t_off None = still on."""
     out, on, prev = [], {}, None
@@ -209,7 +215,7 @@ def on_periods(s, t0, t1):
         if t > t1:
             break
         if prev is not None:
-            words = (("c", prev[0], o[0], 8), ("i", prev[1] << 8 | prev[2], o[1] << 8 | o[2], 16))
+            words = (("c", prev[0] & COIL_MASK, o[0] & COIL_MASK, 8), ("i", prev[1] << 8 | prev[2], o[1] << 8 | o[2], 16))
             for kind, was_w, now_w, n in words:
                 for b in range(n):
                     was, now = (was_w >> b) & 1, (now_w >> b) & 1
@@ -227,7 +233,7 @@ def on_periods(s, t0, t1):
 
 def outputs_now(s):
     o = s.edges[-1][1] if s.edges else (0, 0, 0)
-    return o[0] | o[1] | o[2]
+    return (o[0] & COIL_MASK) | o[1] | o[2]
 
 
 def active_at(s, instant, end):
@@ -310,9 +316,14 @@ def injected_episode(s, name, mutation, expected, restore=None, hold=False, evid
     release outputs and increment the episode count with old flags present.
     """
     res = []
+    # an ACTIVE output is one the executor owns with its OFF queued: CC25
+    # writes an injector's pin two instructions before its ownership bit, and
+    # the fixture's step could stop between them (the DC, 2026-12-08) - no
+    # code below CC25's level can ever see that instant
     active = run_until(s, 100000, lambda t: RPM,
                        lambda: outputs_now(s) != 0 and s.r8("hc_dl_q_head") < 24
-                       and s.r8("hc_dl_inhibit") == 0, step=20)
+                       and s.r8("hc_dl_inhibit") == 0 and owned_off(s) is not None,
+                       step=20)
     assert active is not None, (name, "fixture needs active output and live queue",
                                s.r8("hc_dl_inhibit"), s.r8("hc_dl_q_head"),
                                s.r16("hc_rt_fault"), s.r8("trg_state"))
@@ -353,8 +364,10 @@ def injected_episode(s, name, mutation, expected, restore=None, hold=False, evid
     after = s.t1_ext
     run_until(s, 20000, lambda t: RPM)
     stale_on = [p for p in on_periods(s, after, s.t1_ext)]
-    res.append(("%s recovery held while turning: new ON %d, queue %d, inhibit %d"
-                % (name, len(stale_on), s.r8("hc_dl_count"), s.r8("hc_dl_inhibit")),
+    res.append(("%s recovery held while turning: new ON %d, queue %d, inhibit %d, "
+                "episodes %d -> %d, pins %s"
+                % (name, len(stale_on), s.r8("hc_dl_count"), s.r8("hc_dl_inhibit"),
+                   before_faults, s.r16("hc_rt_exec_faults"), outputs_now(s)),
                 end is not None and not stale_on and outputs_now(s) == 0
                 and s.r8("hc_dl_count") == 0 and s.r8("hc_dl_inhibit") == EXECUTOR_INHIBIT
                 and s.r16("hc_rt_exec_faults") == before_faults + 1))
@@ -388,12 +401,9 @@ def corrupt_overdue(s):
     write32(s, address, (now - 10 * TPM) & 0xFFFFFFFF)
 
 
-def consumed_overdue(s):
-    """Make an owned OFF grossly overdue and dispatch before the next tick.
-
-    A late OFF still needs immediate release; consuming that queue entry
-    must not erase the independent supervisor's evidence of executor failure.
-    """
+def owned_off(s):
+    """The first queued OFF (spark, MAXDWELL, injector close) whose output is
+    ON and owned by that very ticket, or None."""
     for node in queue(s):
         ty = s.mem.r8((R.sym("hc_dl_q_type") & 0xFFFFFF) + node) & 15
         if ty not in (2, 4, 5):
@@ -401,16 +411,34 @@ def consumed_overdue(s):
         on = s.r8("hc_dl_on_inj" if ty == 4 else "hc_dl_on_ign")
         mask = s.mem.r8((R.sym("hc_dl_q_mask") & 0xFFFFFF) + node)
         token = s.mem.r16((R.sym("hc_dl_q_id") & 0xFFFFFF) + 2 * node)
-        owned = any(on & mask & (1 << bit)
-                    and token == s.mem.r16((R.sym("hc_dl_active_inj" if ty==4 else "hc_dl_owner") & 0xFFFFFF)
-                                          + 2 * bit)
-                    for bit in range(8))
-        if owned:
-            write8(s, "hc_dl_q_head", node)
-            corrupt_overdue(s)
-            s.cpu._sset(CC25IC, s.cpu._sget(CC25IC) | 0x80)
-            return
-    raise AssertionError("fault fixture needs an owned OFF for an active output")
+        if any(on & mask & (1 << bit)
+               and token == s.mem.r16((R.sym("hc_dl_active_inj" if ty==4 else "hc_dl_owner") & 0xFFFFFF)
+                                      + 2 * bit)
+               for bit in range(8)):
+            return node
+    return None
+
+
+def consumed_overdue(s):
+    """Make an owned OFF grossly overdue and dispatch before the next tick.
+
+    A late OFF still needs immediate release; consuming that queue entry
+    must not erase the independent supervisor's evidence of executor failure.
+    """
+    node = owned_off(s)
+    if node is not None:
+        write8(s, "hc_dl_q_head", node)
+        corrupt_overdue(s)
+        s.cpu._sset(CC25IC, s.cpu._sget(CC25IC) | 0x80)
+        return
+    raise AssertionError("fault fixture needs an owned OFF for an active output: "
+                         "pins %s on_inj 0x%02X on_ign 0x%02X queue %s" % (
+                             s.edges[-1][1] if s.edges else None,
+                             s.r8("hc_dl_on_inj"), s.r8("hc_dl_on_ign"),
+                             [(n, s.mem.r8((R.sym("hc_dl_q_type") & 0xFFFFFF) + n) & 15,
+                               s.mem.r8((R.sym("hc_dl_q_mask") & 0xFFFFFF) + n),
+                               s.mem.r16((R.sym("hc_dl_q_id") & 0xFFFFFF) + 2 * n))
+                              for n in queue(s)]))
 
 
 def main():

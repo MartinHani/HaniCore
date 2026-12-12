@@ -68,7 +68,8 @@
 "build\hc_presets.obj",
 "build\hc_route.obj",
 "build\hc_airfuel.obj",
-"build\hc_plan.obj"
+"build\hc_plan.obj",
+"build\hc_plan_cfg.obj"
 TO "build\hani_me711.abs"
 
 ; ==========================================================================
@@ -297,6 +298,16 @@ CLASSES (
   ; ~12 KB free.
   ; 2026-12-05: 4 KiB more (0x86D000-0x86DFFF): the K-line reply generator and
   ; the reset log moved to far code; HCONST keeps ~7 KB free.
+  ; 2026-12-06: 2 KiB more (0x86E000-0x86E7FF): the 018DC updater image had
+  ; 1814 B of FCODE (reserve 2048) after the bench-port executor helper left
+  ; NCODE (its updater reserve was 3040 < 3072). HCONST used 6225 B (DC) /
+  ; 7943 B (Porsche) of 13120 and keeps 4847 / 3129 B free.
+  ; 2026-12-08: BACK to the 0x86E000 split here - the Porsche/4F (6052 B)
+  ; and 2.7T/BFB (6148 B) preset tables are ONE section each and need
+  ; HCONST's whole tail. The 018DC alone gets 3 KiB more FCODE
+  ; (0x86E000-0x86EBFF) from build_hanicore_me711.py: its updater image
+  ; (FCODE from 0x830220) had 1814 B free, under the 2048 reserve, and its
+  ; preset table is 3310 B.
   FCODE  (0x830000-0x837FFF, 0x838010-0x83FFFF, 0x850000-0x85CEBF,
           0x860000-0x86DFFF),
   ; 2026-10-02: HCONST - the generated preset item tables (hc_presets.c,

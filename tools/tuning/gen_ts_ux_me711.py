@@ -366,6 +366,7 @@ panel("hcLimitsRev", "Rev limiter", [
     T("#0 = no limiter. Inactive while cranking."),
     F("revLimit"),
     F("revLimitHyst"),
+    F("revLimitNoCam"),
     F("revlimMode"),
     T("#Soft limit: within the hysteresis band below the limit, timing"),
     T("#retard and added fuel ramp in. 0 = off."),
@@ -457,7 +458,7 @@ ipanel("hcPanelToothLog", 1, [
 ipanel("hcPanelSeq", 2, [
     IND("cycleSync == 1", "CYCLE: NOT KNOWN (fallback)", "CYCLE: KNOWN",
         "white, black, green, black"),
-    IND("seqActive == 1", "SEQUENTIAL: NOT ACTIVE (batch/wasted/fallback)",
+    IND("seqActive == 1", "SEQUENTIAL: NOT ACTIVE",
         "SEQUENTIAL: ACTIVE", "white, black, green, black"),
 ])
 
@@ -492,9 +493,15 @@ panel("hcTestInjectors", "Injector test", _BENCH_NOTE + [
 panel("hcFuelEnrich", "Acceleration enrichment", [
     T("#A shot of fuel proportional to how fast the plate is opening,"),
     T("#decaying away. Scaled by the warm-up factor."),
+    F("accelFromTarget"),
     F("accelThreshX10"),
     F("accelGain"),
     F("accelDecayMs"),
+    T("#Late shot (Bosch): when the fuel grows, the cylinders that already"),
+    T("#hold their fuel get the missing part at once (sequential only)."),
+    F("lateShotPct"),
+    F("lateShotMinUs", None, "lateShotPct > 0"),
+    F("tipinIvc", None, "lateShotPct > 0"),
 ])
 
 panel("hcFuelOverrun", "Deceleration fuel cutoff (DFCO)", [
@@ -505,6 +512,7 @@ panel("hcFuelOverrun", "Deceleration fuel cutoff (DFCO)", [
     T("#0 rpm = off. The pressure limit applies only to a manifold sensor."),
     F("overrunRpm"),
     F("overrunResume"),
+    F("dfcoResumeLift"),
     F("overrunTpsX10"),
     F("dfcoDelay"),
     F("dfcoMinClt"),
@@ -1581,9 +1589,22 @@ panel("hcTransSettings", "Transient fuel", [
     T("#wants - in every injection mode. After a fuel cut the wall has dried"),
     T("#and the re-entry is compensated automatically."),
     F("transEnable"),
+    F("wallFilmModel", None, "transEnable == 1"),
     F("asDecayMs", None, "transEnable == 1"),
     F("wwOutPct", None, "transEnable == 1"),
     T("Leave Acceleration enrichment (TPS shot) at gain 0 with this on."),
+])
+
+# 2026-12-09: the Bosch ME7 wall film (%ESUK) - its settings and curves
+panel("hcWallFilmBosch", "Bosch wall film", [
+    T("#The fuel on the port wall is a curve of the load; a load step adds"),
+    T("#(or leaves out) the difference, spread by a fast and a slow part."),
+    F("wfDecPct", None, "wallFilmModel == 1"),
+    F("wfFastAcc", None, "wallFilmModel == 1"),
+    F("wfFastDec", None, "wallFilmModel == 1"),
+    F("wfFastRelease", None, "wallFilmModel == 1"),
+    F("wfSlowRelease", None, "wallFilmModel == 1"),
+    F("wfFastMin", None, "wallFilmModel == 1"),
 ])
 
 rpanel("hcReadTrans", 3, ["transBaseUsGauge", "transWantUsGauge",
@@ -1595,16 +1616,18 @@ rpanel("hcReadTrans", 3, ["transBaseUsGauge", "transWantUsGauge",
 # enrichment curves on top, the live graph, the settings, the deceleration
 # fuel cut at the bottom.
 columns("hcTransCurves", "wwXCurve", "wwTauCurve")
+columns("hcUkCurves", "wfCurve", "wfAccCurve")
 
 panel("hcAccelGraph", "", [
     LG("hcTransGraph", "Tip-in: throttle, film share, fuel", "Center",
        ["tpsX10", "transCorrUs", "injCycleUs"]),
 ])
 
-columns("hcAccelSettings", "hcTransSettings", "hcFuelEnrich")
+columns("hcAccelSettings", "hcTransSettings", "hcWallFilmBosch", "hcFuelEnrich")
 
 dialog("hcAccelDlg", "Acceleration enrichment", [
-    P("hcTransCurves", "North", "transEnable == 1"),
+    P("hcTransCurves", "North", "transEnable == 1 && wallFilmModel == 0"),
+    P("hcUkCurves", "North", "transEnable == 1 && wallFilmModel == 1"),
     P("hcAccelGraph", "Center"),
     P("hcAccelSettings", "West"),
     P("hcFuelOverrun", "South"),
@@ -2600,6 +2623,8 @@ panel("swIdleDash", "Dashpot", [
       "idleEnable == 1 && idleDashX10 > 0"),
     F("idleDashDecayMs", "Dashpot decay time",
       "idleEnable == 1 && idleDashX10 > 0"),
+    F("coastRpm", "Throttle closed above (pedal released)", "idleEnable == 1"),
+    F("idleDAirX10", "Catch air on a fast fall (Bosch D)", "idleEnable == 1"),
 ])
 redialog("hcIdleDlg", "Idle Settings", [
     P("swIdle"),
@@ -2871,6 +2896,7 @@ panel("hcXStart", "Starting", [
     F("crankFuelFloor", "Down to", "crankFuelHold > 0"),
     F("firstRevsAdd", "First revolutions: extra fuel"),
     F("firstRevsN", "Revolutions", "firstRevsAdd > 0"),
+    F("crankBackWin", "Back to cranking within"),
     F("aseHold", "After-start enrichment: hold"),
     B(),
     T("#Start delay for oil pressure"),
@@ -2894,7 +2920,7 @@ panel("hcXOverrun", "Overrun cut and closed loop", [
     T("#Overrun fuel cut"),
     F("dfcoCutTime", "Fade out over"),
     F("dfcoRestoreTime", "Fade in over"),
-    F("dfcoRestoreAdd", "First fuel extra", "dfcoRestoreTime > 0"),
+    F("dfcoRestoreAdd", "First fuel (% of normal)", "dfcoRestoreTime > 0"),
     B(),
     T("#Lambda sensor saturated after a cut"),
     F("o2SatLambda", "Saturated above"),
@@ -3305,6 +3331,12 @@ NOT_SHOWN = {
     # 2026-09-25: the manual output arm is RETIRED. The byte stays in
     # the page for layout-id stability; showing it would be a dead knob.
     "outputsArmedCfg": "retired V84 - no firmware path reads it on ME7.1.1",
+    # 2026-12-08 (owner): crank teeth counted in hardware is NOT a tuner
+    # setting - a plain user would switch it on because it sounds good.
+    # Stays Off in the page; changed only by the developer on the bench.
+    "crankBlock": "developer only (owner 2026-12-08), stays Off",
+    "crankBlockRpm": "developer only (owner 2026-12-08)",
+    "crankBlockMax": "developer only (owner 2026-12-08)",
     "revlimPattern": "retired 2026-10-14 - the spark cut skips every spark",
     "pwmPad": "alignment pad - no runtime path reads it",
     "msPad": "alignment pad - no runtime path reads it",
@@ -3783,7 +3815,7 @@ FRONT_INDICATORS = [
     ("flagCranking", "NOT CRANKING", "CRANKING", GREEN),
     ("crankSync", "NO CRANK SYNC", "CRANK SYNC", GREEN),
     ("cycleSync", "NO PHASE SYNC", "PHASE SYNC", GREEN),
-    ("seqActive != 0", "BATCH / WASTED", "SEQUENTIAL", GREEN),
+    ("seqActive != 0", "SEQUENTIAL OFF", "SEQUENTIAL", GREEN),
     ("flagAse", "ASE OFF", "ASE", GREEN),
     ("flagWarmup", "WUE OFF", "WUE", GREEN),
     ("flagTransient", "ACCEL OFF", "ACCEL ENRICH", GREEN),

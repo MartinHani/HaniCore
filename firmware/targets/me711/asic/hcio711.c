@@ -443,9 +443,25 @@ void far hc_io_frame(void)
                 /* Release cached normal duty terminally; frame progression
                    is not proof that the lifecycle controller has run. */
                 on = 0u; duty[c] = 0u; acc[c] = 0u;
-                wb[b].valid = 0u; wb[b].lambda = 0u;
-                wb[b].permission = 0u; wb[b].tail_ms = 0u;
-                lam_status &= (unsigned int)~(1u << b);
+                /* THE READING IS NOT THE HEATER (2026-12-06, 018DC car:
+                   lambdaValue 0.000 in ~1 row of 4 above 3500 rpm). A
+                   main-loop pass longer than TGT_ADC_FRESH_MS stops the
+                   heater above - that stays - but it said nothing about the
+                   last measured lambda, which the next lifecycle step
+                   restores anyway; zeroing it published 0 and dropped the
+                   closed-loop trim for that pass. The reading goes only on
+                   a real loss: key-off, supply, a stale ASIC, heater off by
+                   policy, or no lifecycle step for TGT_LAM_STALE_MS. */
+                if (!TGT_KL15_ON() || bench
+                    || (unsigned int)(hc_tick_ms - io_last_ms) > TGT_LAM_STALE_MS
+                    || !HEAT_SRC_OK(b)
+                    || !hc_fresh_ok(HC_AIN_VBAT) || (eng_sensor_err & ENG_ERR_BATT)
+                    || hc_hal_asic_age() > TGT_ASIC_FRESH_MS
+                    || IO_PAGE[CFG_U_LAM_HEAT_POLICY] == HCWB_HEAT_OFF) {
+                    wb[b].valid = 0u; wb[b].lambda = 0u;
+                    wb[b].permission = 0u; wb[b].tail_ms = 0u;
+                    lam_status &= (unsigned int)~(1u << b);
+                }
                 if (bench) { tst_active = 0u; tst_on = 0u; tst_pending = 0u; }
             }
         }

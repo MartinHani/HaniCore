@@ -182,6 +182,10 @@ unsigned int HCIDLE_FAR hcidle_step(hcidle_t *d, const hcidle_cfg_t *c,
     if (d->dash_ms != 0xFFFFu)
         d->dash_ms = (d->dash_ms >= 0xFFFEu - ms) ? 0xFFFEu
                    : (unsigned int)(d->dash_ms + ms);
+    /* COAST: above coast_rpm the dashpot waits at its start (the throttle
+       is closed there anyway, hcidle711.c) */
+    if (c->coast_rpm != 0u && in->rpm > c->coast_rpm && d->dash_ms != 0xFFFFu)
+        d->dash_ms = 0u;
     {
         unsigned int add = dash_add(d, c);
         if (add != 0u) {

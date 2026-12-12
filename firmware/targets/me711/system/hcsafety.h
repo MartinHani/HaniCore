@@ -104,7 +104,7 @@ void far hc_stack_prime(void);
 unsigned int far hc_stack_used(void);
 unsigned int far hc_sysstack_used(void);
 /* hcsafety.c - near, one compare: the supervisor's check */
-unsigned int hc_stack_overflowed(void);
+unsigned int HC_COLD hc_stack_overflowed(void);
 extern unsigned int hc_stack_hwm, hc_sysstack_hwm;
 
 /* ============================== THE RUNTIME SUPERVISOR ======
@@ -145,10 +145,10 @@ extern volatile unsigned int hc_rt_fault;
 extern unsigned int hc_rt_exec_faults;
 extern unsigned char hc_rt_armed;
 void far hc_rt_supervise(void);       /* hcrtmon711.c */
-void hc_rt_wdt_mark(void);
+void HC_COLD hc_rt_wdt_mark(void);
 
-void hc_safety_init(void);
-void hc_safety_service(unsigned int healthy, unsigned int cal_ok,
+void HC_COLD hc_safety_init(void);
+void HC_COLD hc_safety_service(unsigned int healthy, unsigned int cal_ok,
                        unsigned int crank_ok, unsigned int cycle_ok,
                        unsigned int key_on);
 extern unsigned int hc_outputs_allowed, hc_dbw_allowed;

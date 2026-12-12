@@ -302,9 +302,12 @@ void hc_dbwslot_isr(void) interrupt TGT_TRAP_DBWSLOT using TICKBANK
 {
     HC_PROBE_CLAIM(TGT_TRAP_DBWSLOT);
     if (hc_dbw_due(tick_ms)) {
-        (void)hc_dbw_slot_step(tick_ms, trg_rpm,
-                               (unsigned char)(hc_dbw_allowed != 0u
-                                               && hcb_state != HCB_RUNNING));
+        if (hc_dbw_slot_step(tick_ms, trg_rpm,
+                             (unsigned char)(hc_dbw_allowed != 0u
+                                             && hcb_state != HCB_RUNNING))) {
+            /* the target's rate and the tip-in extra injection (hcxfn711.c) */
+            hc_x_tipin(hc_dbw_target_x10(), tick_ms);
+        }
     }
 }
 #endif
@@ -559,8 +562,8 @@ static void wdt_main(void)
 {
     if (tick_ms != wdt_tick) {
         wdt_tick = tick_ms;
-        wdt_t0 = T0;
-    } else if ((unsigned int)(T0 - wdt_t0) > (unsigned int)US_TO_TICKS(50000u)) {
+        wdt_t0 = T1;        /* T1, not T0: T0 may count crank teeth (crankBlock, 2026-12-07) */
+    } else if ((unsigned int)(T1 - wdt_t0) > (unsigned int)US_TO_TICKS(50000u)) {
         return;
     }
     hc_srvwdt();
@@ -583,9 +586,17 @@ static void eng_step(void)
         || (unsigned int)(tick_ms - eng_t1) < ((unsigned int)(eng_t1 - eng_t0) >> 2)) return;
     eng_t0 = tick_ms;
     svc_t = T7;                 /* free here: SVC_END has read it */
+    /* THE WATCHDOG AT BOTH ENDS OF THE SENSOR WORK (2026-12-06, 7200 rpm
+       work): with the interrupts taking ~96 % of the CPU at 7000 rpm, the
+       stretch from the services before this step into eng_calculate's first
+       yield was the longest without a service (simulator 304 ms of the
+       334 ms window - the bench's watchdog resets). Still main-loop
+       progress: a stopped tick or a hung loop starves it as before. */
+    wdt_main();
     hc_hal_ain_service();
     trg_service();
     eng_acquire();
+    wdt_main();
     eng_calculate();
     /* boost control and THE OVERBOOST CUT: in the pass they came once per
        120..600 ms above 4000 rpm (its own 20 ms steps inside) */
@@ -1338,7 +1349,7 @@ void main(void)
 
     stage(BOOT_LOOP);
     hc_rst_marker(DIAG_MAIN_LOOP);
-    wdt_tick = tick_ms; wdt_t0 = T0;
+    wdt_tick = tick_ms; wdt_t0 = T1;
     hc_rt_armed = 1u;    /* the executor, the tick and the stacks are up */
     pass_t = T7;         /* pass_max measures loop passes, not the boot */
     och_mark = tick_ms;

@@ -51,6 +51,16 @@ CONTROLS = [
     ("share_on_tipin", "the share also cuts a tip-in",
      "        if (out < want && in->out_pm != 0u && in->out_pm < 1000u) {",
      "        if (out != want && in->out_pm != 0u && in->out_pm < 1000u) {"),
+    # 2026-12-09: the Bosch ME7 wall film (%ESUK)
+    ("uk_ignores_load", "the Bosch film does not follow the load",
+     "    wf = (unsigned int)(wf * HCTRANS_UK_Q);",
+     "    wf = 0u;"),
+    ("uk_no_slow", "the Bosch film drops its slow part",
+     "        s->uk_slow = uk_add(s->uk_slow, (int)(d - f));",
+     "        s->uk_slow = s->uk_slow;"),
+    ("uk_no_weight", "the Bosch film ignores KFBAKL / KFVAKL",
+     "    w16 = (rel > 0) ? in->acc_x16 : in->dec_x16;",
+     "    w16 = 16u;"),
 ]
 
 

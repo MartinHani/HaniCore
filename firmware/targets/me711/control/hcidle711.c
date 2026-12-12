@@ -37,6 +37,7 @@
 #define START_DEFAULT_MS 1000u
 #define IDLE_TRIM_MAX_X10 100u   /* +-10 % of throttle travel, whatever the page */
 #define VALVE_DEFAULT_HZ 200u    /* rusEFI idle.solenoidFrequency */
+#define COAST_OVER_RPM   600u    /* coast never closer than this above the target */
 
 /* the timing state and the valve's units live in external SRAM: the far
    modules' XRAM is full */
@@ -62,6 +63,21 @@ static unsigned int tim_run_ms;     /* running since start, for idle spark */
    which me711_boot_test caught as a 34 % slower main loop. */
 static unsigned int last_ms;
 static unsigned char have_ms;
+static unsigned int ns_track;       /* LLRNS: the tracked setpoint (nsnf)  */
+static unsigned char ns_pull;       /* LLRNS: settled above the band       */
+
+/* KFZNSM (Bosch 1.8T ME7.5 X505P, the 018DC's own engine family): time
+   constant of the setpoint's return to idle, by coolant. The map's dns axis
+   is flat in X505P, so the coolant row is the whole map. tmot -30 -15 0 20
+   50 80 C -> 0.51 0.39 0.34 0.30 0.28 0.255 s. clt in 0.1 C + 1000 C. */
+static unsigned int ns_tau_ms(unsigned int clt)
+{
+    /* KFZNSM as one line, 255 ms + 1/8 ms per 0.1 C below 80 C (FCODE
+       room): -15 0 20 50 80 C -> 374 355 330 292 255 ms, Bosch 392 340
+       300 283 255 (<= 30 ms off); -30 C gives 392 (Bosch 510). */
+    int t = (int)clt - 10000;
+    return (t >= 800) ? 255u : (unsigned int)(255 + (unsigned int)(800 - t) / 8u);
+}
 
 static unsigned int elapsed(unsigned int now_ms)
 {
@@ -156,6 +172,8 @@ void far hc_idle_init(void)
     IDLE711.out_x = 0;
     hc_idle_floor_x10 = 0u;
     hc_idle_target_rpm = 0u;
+    ns_track = 0u;
+    ns_pull = 0u;
     acc_ms = 0u;
     tim_run_ms = 0u;
     have_ms = 0u;
@@ -201,6 +219,7 @@ void far hc_idle_service(unsigned int now_ms)
     c.dash_x10 = hc_cal_u16(CFG_U_IDLE_DASH_X10);
     c.dash_hold_ms = hc_cal_u16(CFG_U_IDLE_DASH_HOLD_MS);
     c.dash_decay_ms = hc_cal_u16(CFG_U_IDLE_DASH_DECAY_MS);
+    c.coast_rpm = (unsigned int)(hc_cal_u8(CFG_U_COAST_RPM) * 100u);
 
     /* a failed coolant sensor idles as at 0 C - "a safe highish
        idle" (rusEFI IdleController, Sensor::getOrZero(Clt)); the displayed
@@ -209,6 +228,18 @@ void far hc_idle_service(unsigned int now_ms)
     hc_idle_target_rpm = hc_cal_curve16(CAL_IDLE_TARGET_AX, CAL_IDLE_TARGET_VAL, 8u,
                                         clt)
                        + hc_aux_idle_rpm();        /* A/C requested */
+    /* THE COAST LIMIT FOLLOWS THE TARGET (2026-12-12, 018DC car, cold start
+       11 Dec at -1 C): coastRpm 1500 is 660 rpm above the warm target but
+       only 200 above the cold 1300. After a blip the catch reopened the
+       throttle, the engine overshot 1500, coast shut it to 0.1 % and it
+       repeated about once a second for a minute (1000..1800 rpm). Coast now
+       starts at least COAST_OVER_RPM above the target: warm 1500 as before,
+       cold ~1900. The setpoint tracking, the coast close and the core's
+       dashpot all read this one limit. */
+    if (c.coast_rpm != 0u
+        && c.coast_rpm < (unsigned int)(hc_idle_target_rpm + COAST_OVER_RPM)) {
+        c.coast_rpm = (unsigned int)(hc_idle_target_rpm + COAST_OVER_RPM);
+    }
     in.rpm = trg_rpm;
     in.target_rpm = hc_idle_target_rpm;
     in.base_x10 = hc_cal_curve16(CAL_IDLE_BASE_AX, CAL_IDLE_BASE_VAL, 8u, clt);
@@ -217,12 +248,57 @@ void far hc_idle_service(unsigned int now_ms)
     in.pedal_x10 = (hc_cal_u8(CAL_DBW_ENABLE) != 0u) ? hc_dbw_pedal_x10()
                                                      : eng_tps_x10;
     in.cranking = eng_cranking;
+    /* THE SETPOINT FOLLOWS THE ENGINE BACK TO IDLE (2026-12-10, car: after a
+       hot drive it held ~1100 rpm at a standstill and never came down; owner:
+       "it may hold at first, then fall to idle in a few seconds, as the stock
+       ECU does"). Above target + idleRpmBand the loop was OPEN (hcidle.c
+       COAST: the trim held, the idle spark off), so nothing brought a
+       settled engine down. Bosch 1.8T ME7.5 FR %LLRNS 516.270
+       "Solldrehzahlnachfuehrung" (page 720) with X505P values: nsnf = min(
+       nstat + DNSNFX 650, FNSNF 0.92 x nmot), the setpoint returns to nstat
+       through a PT1 of KFZNSM (0.255 s hot), and the regulator is never
+       switched off - FR %LLRRM: "an engine settling to idle without extra
+       load must leave the regulator no work". Here: pedal released, below
+       coastRpm, settled (not falling faster than 150 rpm/s - the catch path
+       is unchanged) and above the band -> the loop target is the tracked
+       setpoint, never more than band - 1 under the engine, so the loop (air
+       trim, idle spark, corrector) stays CLOSED and pulls the engine down.
+       It ends at target + band, on the pedal, above coastRpm or on a fall
+       faster than 400 rpm/s (clutch in: the catch takes over). The catch
+       functions (hc_x_idle_air) keep the plain target. */
+    {
+        unsigned int base = hc_idle_target_rpm;
+        unsigned int nsnf = (unsigned int)(in.rpm - in.rpm / 13u);   /* x 0.923 */
+        unsigned char rel = (unsigned char)(in.pedal_x10 <= c.pedal_x10);
+        int rate = HCX.rpm_rate;
+        if (nsnf > (unsigned int)(base + 650u)) nsnf = (unsigned int)(base + 650u);
+        if (nsnf < base) nsnf = base;
+        if (!c.enabled || !rel || in.rpm == 0u || in.cranking || HC_EC.als
+            || (c.coast_rpm != 0u && in.rpm > c.coast_rpm) || rate < -400
+            || (unsigned long)in.rpm <= (unsigned long)base + c.band_rpm) {
+            ns_pull = 0u;
+        } else if (!ns_pull && rate > -150) {
+            ns_pull = 1u;
+            ns_track = nsnf;
+        }
+        if (ns_pull) {
+            unsigned int d = (ns_track > base) ? (unsigned int)(ns_track - base) : 0u;
+            unsigned int m = (ms > 100u) ? 100u : ms;          /* d <= 650: 16-bit */
+            unsigned int st = (unsigned int)((unsigned int)(d * m) / ns_tau_ms(clt));
+            unsigned int lo;
+            if (st == 0u && d != 0u) st = 1u;
+            if (st > d) st = d;
+            ns_track = (unsigned int)(base + (d - st));
+            lo = (in.rpm > c.band_rpm) ? (unsigned int)(in.rpm - c.band_rpm + 1u) : 0u;
+            in.target_rpm = (ns_track > lo) ? ns_track : lo;
+        }
+    }
     hc_idle_floor_x10 = hcidle_step(&hc_idl, &c, &in, ms);
     /* 2026-11-03 (hcxfn711.c): throttle correctors when the idle spark
        has used its window, one-shot kicks, the learned offset, anti-stall
        and the overrun cap - each 0 = off */
     if (c.enabled) {
-        hc_idle_floor_x10 = hc_x_idle_air(hc_idle_floor_x10, in.target_rpm,
+        hc_idle_floor_x10 = hc_x_idle_air(hc_idle_floor_x10, hc_idle_target_rpm,
                                           (unsigned char)(in.pedal_x10 <= c.pedal_x10),
                                           (unsigned char)((hc_idl.state & HCIDLE_S_CLOSED) != 0u),
                                           ms);
@@ -236,6 +312,15 @@ void far hc_idle_service(unsigned int now_ms)
     /* the A/C compressor's load (rusEFI acIdleExtraOffset), whether or not
        closed-loop idle is enabled */
     hc_idle_floor_x10 = (unsigned int)(hc_idle_floor_x10 + hc_aux_idle_up_x10());
+    /* COAST (2026-12-09, owner: "the throttle must close fully when the
+       rpm falls, and open at the right time"): pedal released above
+       coastRpm - the closed position, nothing added (idle air, dashpot,
+       kicks, adaptation, A/C). Tried on the car as the overrun cap at
+       0.1 % (D test, 9 Dec): the revs fell 2500 -> 1300 in 0.5-0.9 s. */
+    if (c.enabled && c.coast_rpm != 0u && !HC_EC.als
+        && in.pedal_x10 <= c.pedal_x10 && in.rpm > c.coast_rpm) {
+        hc_idle_floor_x10 = 1u;
+    }
     valve_service(hc_idle_floor_x10);
 
     /* IDLE IGNITION TIMING WHILE THE ENGINE IS IDLING (2026-11-05, a DC

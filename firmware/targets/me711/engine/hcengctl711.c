@@ -31,6 +31,7 @@
 #include "hcboost711.h"
 #include "hcidle711.h"
 #include "hclimp711.h"
+#include "hcxfn711.h"          /* dry_rev_limit_nocam (HCX) */
 #include "hcknock711.h"
 #include "hcengctl711.h"
 #include "hc_validation.h"
@@ -433,11 +434,24 @@ void far hc_ec_init(void)
 static void dfco_update(unsigned int rpm)
 {
     unsigned int cut_rpm = hc_cal_u16(CAL_OVERRUN_RPM);
-    unsigned int resume = hc_cal_u16(CAL_OVERRUN_RESUME);
+    /* + Bosch NWENG: earlier on a fast fall (hc_x_resume_lift) */
+    unsigned int resume = hc_cal_u16(CAL_OVERRUN_RESUME) + hc_x_resume_lift();
     unsigned int intent = intent_x10();
     unsigned char allowed = 1u;
     unsigned char mapmax = hc_cal_u8(CFG_U_DFCO_MAP_MAX);
 
+    /* + Bosch KFNWEGM (X505P, gear 0: resume 1840 1520 1440 1320 1200 rpm
+       at -30 15 30 60 90 C = ~4 rpm per C below 90 C, the X505P cut speed
+       nsa = nwe + dnsa moves with it): a cold engine takes the fuel back
+       earlier. 3.75 rpm per C here, down to -30 C (+450; Bosch +640).
+       Only with the Bosch resume on (dfcoResumeLift != 0). 2026-12-10. */
+    if (cut_rpm != 0u && hc_cal_u8(CFG_U_DFCO_WE_LIFT) != 0u && eng_clt_dc < 10900u) {
+        unsigned int c = (unsigned int)(10900u - eng_clt_dc);
+        if (c > 1200u) c = 1200u;
+        c = (unsigned int)((c >> 2) + (c >> 3));
+        cut_rpm += c;
+        resume += c;
+    }
     if (cut_rpm == 0u || eng_cranking || intent == 0xFFFFu || !clt_ok()) {
         allowed = 0u;
     } else if (hc_cal_u8(CFG_U_PIN_MAP) != HC_PIN_NONE
@@ -621,6 +635,7 @@ static void revlimit_update(void)
     }
     dry_rev_limit = E.rev_limit;
     dry_rev_hyst = E.rev_hyst;
+    dry_rev_limit_nocam = (unsigned int)(hc_cal_u8(CFG_U_REVLIM_NOCAM) * 100u);
     dry_skip_ratio = E.skip;
 }
 
@@ -979,7 +994,15 @@ void far hc_ec_pre(unsigned int rpm)
     E.ms = (unsigned int)(E.ms + ms);
     E.run_ms = (trg_rpm != 0u && !eng_cranking) ? sat_add(E.run_ms, ms) : 0u;
     E.ve_tune_ms = sat_add(E.ve_tune_ms, ms);
-    E.since_ae_ms = (eng_accel_us != 0u) ? 0u : sat_add(E.since_ae_ms, ms);
+    /* the trim also holds while the engine returns to idle with the pedal
+       released (2026-12-12, 018DC car 11 Dec): it learned the rich film of
+       the blip on the way down, lost its +20 % and the engine came back to
+       idle lean (dips to 550..630) - stftAfterAe counts from the arrival */
+    E.since_ae_ms = (eng_accel_us != 0u
+                     || (hc_idle_released()
+                         && trg_rpm > (unsigned int)(hc_idle_target_rpm
+                                      + hc_cal_u16(CAL_IDLE_RPM_BAND))))
+                  ? 0u : sat_add(E.since_ae_ms, ms);
     E.since_cut_ms = (eng_fuelcut & (ENG_CUT_REV | ENG_CUT_BOOST | ENG_CUT_LIMP))
                    ? 0u : sat_add(E.since_cut_ms, ms);
     /* THE PRESSURE THE FUEL USES. Measured while the sensor is valid;

@@ -27,6 +27,13 @@ def sym(name):
     return int(m.group(1), 16)
 
 
+def addr(name):
+    """sym() as a read address: near data 16-bit, a FAR symbol (HC_C4FAR on the
+    2.7T / ME7.5, external SRAM 0x38xxxx) whole (2026-12-08)."""
+    a = sym(name)
+    return a if a >= 0x100000 else a & 0xFFFF
+
+
 def off(name):
     return int(re.search(r"#define\s+%s\s+(\d+)" % name, CFG).group(1))
 

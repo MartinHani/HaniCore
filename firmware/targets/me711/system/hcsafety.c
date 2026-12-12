@@ -1,6 +1,9 @@
 /* Central permission layer. It never drives a pin. BENCH_SAFE is an absolute
  * compile-time veto even if every runtime health input passes. There is no
  * user-facing arm (2026-09-25, hcsafety.h). */
+#ifdef HC_FAR_BRIDGE
+#include "hcfarbridge.h"   /* FIRST: FAR code (2026-12-10 NCODE relief) */
+#endif
 #include "hctarget.h"
 #include "hcsafety.h"
 #include "hcsched_dry.h"         /* hc_tl_inhibit */

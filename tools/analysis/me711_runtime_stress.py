@@ -64,6 +64,7 @@ RT_ADDR = 0xE5A0 if _HB.IS_C4 else 0xF280
 T1, T7 = 0xFE52, 0xF050
 PSW, SP = 0xFF10, 0xFE12
 P2, DP2, DP7, DP8 = 0xFFC0, 0xFFC2, 0xFFD2, 0xFFD6
+P7, P8 = 0xFFD0, 0xFFD4          # REG167.H
 # the board's CAPCOM rate (Porsche 1.25 MHz, 2.7T 0.75 MHz - both 32 CPU
 # clocks per tick, so 8 instructions per tick either way)
 TICKS_PER_S = HB.TPMS * 100
@@ -80,7 +81,12 @@ TRAPS = {0x1F: "CC15 crank", 0x18: "CC8 cam", 0x19: "CC9 cam2",
          0x2E: "SSC RX", 0x2D: "SSC TX", 0x2F: "SSC err", 0x30: "CC16 knock",
          0x3A: "CC26 planner", 0x47: "S0TB reply",
          0x3B: "CC27 S5500",   # the S5500 exchange level (2026-10-14)
-         0x3C: "CC28 tick body"}   # the tick's work, requested by T8 (2026-10-28)
+         0x3C: "CC28 tick body",   # the tick's work, requested by T8 (2026-10-28)
+         # 2026-12-08, the ME7.5 DC's own handlers: the 68HC05 monitor line
+         # (CC5, hcasicstart_dc.inc), the DBW control slot (CC29, ILVL 8),
+         # the tacho output (CC30), the counted-tooth block (T0, crankBlock)
+         0x15: "CC5 monitor", 0x44: "CC29 DBW slot", 0x45: "CC30 tacho",
+         0x20: "T0 crank block"}
 
 
 def envelope(payload):
@@ -510,7 +516,12 @@ class Stress:
                 # a coil is ON when its pin is an output AND its latch is low (active
                 # LOW): the hardware-compare coils (2026-11-22) set the direction
                 # ahead and toggle the latch at the tick; software sets both at once
-                o = (sfr.get(DP2, 0) & ~sfr.get(P2, 0) & 0xFF, sfr.get(DP7, 0) & 0x70, sfr.get(DP8, 0) & 0xF8)
+                # injectors are active LOW too (TGT_INJ_ACTIVE_HIGH 0): ON = output
+                # AND latch low. The DC holds an idle injector driven HIGH (P8.7),
+                # which the direction alone read as open (2026-12-08)
+                o = (sfr.get(DP2, 0) & ~sfr.get(P2, 0) & COIL_P2,
+                     sfr.get(DP7, 0) & ~sfr.get(P7, 0) & 0x70,
+                     sfr.get(DP8, 0) & ~sfr.get(P8, 0) & INJ_P8)
                 if o != self.out_prev:
                     self.edges.append((self.t1_ext, o))
                     if getattr(self, "probe", None) is not None:   # debug: compare state at each edge
@@ -817,6 +828,17 @@ def snap(s):
     for k, i in DLW.items(): out["DL_" + k] = s.mem.r16(0x387500 + 2*i)
     return out
 
+# P2 bits that are coils. The ME7.5 DC has four, P2.0..P2.3: P2.4 is the
+# post-cat O2 heater and P2.5 the 68HC05 monitor line (hctarget.h), whose
+# edges read as "sparks" 480 deg apart (2026-12-08).
+COIL_BITS = range(4) if _HBRD.IS_DC else range(8)
+# the edge record keeps only the board's engine outputs (hctarget.h
+# TGT_IGN_P2_MASK / TGT_INJ_P8_MASK): the DC's injector 4 is P8.7 alone,
+# P8.3..P8.6 are other pins there
+COIL_P2 = sum(1 << b for b in COIL_BITS)
+INJ_P8 = 0x80 if _HBRD.IS_DC else 0xF8
+
+
 def edges_stats(s, t0, t1, rpm):
     """Coil/injector edges inside [t0, t1): spark angle spread, dwell, pulse."""
     ev = [(t, o) for t, o in s.edges if t0 <= t < t1]
@@ -825,7 +847,7 @@ def edges_stats(s, t0, t1, rpm):
     sparks, dwells, pulses, spark_ang = {}, [], [], {}
     for t, o in ev:
         if prev is not None:
-            for b in range(8):
+            for b in COIL_BITS:
                 was, now = (prev[0] >> b) & 1, (o[0] >> b) & 1
                 if now and not was: on[("c", b)] = t
                 if was and not now:

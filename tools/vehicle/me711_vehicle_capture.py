@@ -1298,7 +1298,12 @@ def auto_ports() -> list:
     """Serial ports that could be the KKL."""
     try:
         from serial.tools import list_ports
-        out = [p.device for p in list_ports.comports()]
+        ports = list(list_ports.comports())
+        kkl = [p.device for p in ports
+               if getattr(p, "vid", None) in (0x0403, 0x1A86, 0x067B, 0x10C4)]
+        out = kkl + [p.device for p in ports if p.device not in kkl
+                     and getattr(p, "vid", None) != 0x2E8A
+                     and "pico" not in (p.description or "").lower()]
         return out or ["COM3", "COM2"]
     except Exception:
         return ["COM3", "COM2"]

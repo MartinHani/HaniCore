@@ -109,8 +109,10 @@ HELP: dict[str, str] = {
     "trigAngleX10": "Where the first tooth after the gap is, in crank "
                     "degrees after cylinder 1 top dead centre (negative = "
                     "before, the usual case). Check it with a timing light "
-                    "in Fixed timing mode: if the light shows less advance "
-                    "than commanded, make this value more negative.",
+                    "in Fixed timing mode: if the light shows LESS advance "
+                    "than commanded, make this value less negative (toward "
+                    "0) by the difference; MORE advance - more negative. "
+                    "(engine angle = tooth angle + this value)",
     "camPhaseConfirm": "Number of consecutive, consistent cam checks before "
                        "the engine cycle counts as known.",
     "camPhaseLevel": "The level of the cam input at the check angle when the "

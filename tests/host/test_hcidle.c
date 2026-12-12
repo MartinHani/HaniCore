@@ -557,8 +557,52 @@ static void test_no_air_above_band(void)
     assert(mn > 700.0);
 }
 
+/* 2026-12-09 (owner): a long coast above coastRpm must not use up the
+   dashpot - it starts when the rpm falls below coastRpm */
+static void test_coast_rpm_dashpot(void)
+{
+    hcidle_cfg_t c = cfg();
+    hcidle_t d;
+    eng_t g;
+    unsigned int k, full, after;
+    c.dash_x10 = 8u; c.dash_hold_ms = 300u; c.dash_decay_ms = 1000u;
+    c.coast_rpm = 1500u;
+    settle(&d, &c, &g);
+    {   /* pedal pressed: armed */
+        hcidle_in_t in; g.rpm = 3000.0; in = in_of(&g, 300u);
+        (void)hcidle_step(&d, &c, &in, DT);
+    }
+    /* 3 s coasting in gear at 2200 rpm, pedal released (> hold + decay) */
+    for (k = 0u; k < 150u; k++) {
+        hcidle_in_t in; g.rpm = 2200.0; in = in_of(&g, 0u);
+        (void)hcidle_step(&d, &c, &in, DT);
+    }
+    assert(d.dash_ms == 0u);
+    {   /* clutch in: below coastRpm the dashpot is whole, then it runs */
+        hcidle_in_t in; g.rpm = 1400.0; in = in_of(&g, 0u);
+        full = hcidle_step(&d, &c, &in, DT);
+        assert(d.state & HCIDLE_S_DASH);
+        for (k = 0u; k < 100u; k++) after = hcidle_step(&d, &c, &in, DT);
+        assert(!(d.state & HCIDLE_S_DASH));
+    }
+    printf("coastRpm 1500: 3 s at 2200 rpm keeps the dashpot at its start; below it "
+           "the floor carries it (%u) and it ends (%u)\n", full, after);
+    /* without coastRpm the same coast has used it up */
+    c.coast_rpm = 0u;
+    settle(&d, &c, &g);
+    {   hcidle_in_t in; g.rpm = 3000.0; in = in_of(&g, 300u); (void)hcidle_step(&d, &c, &in, DT); }
+    for (k = 0u; k < 150u; k++) {
+        hcidle_in_t in; g.rpm = 2200.0; in = in_of(&g, 0u);
+        (void)hcidle_step(&d, &c, &in, DT);
+    }
+    {   hcidle_in_t in; g.rpm = 1400.0; in = in_of(&g, 0u);
+        (void)hcidle_step(&d, &c, &in, DT);
+        assert(!(d.state & HCIDLE_S_DASH)); }
+}
+
 int main(void)
 {
+    test_coast_rpm_dashpot();
     test_states();
     test_converge();
     test_load_step();

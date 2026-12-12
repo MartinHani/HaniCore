@@ -96,7 +96,8 @@ if errorlevel 1 goto fail
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" engine\hcsched_dry.c MOD167 SMALL OBJECT(%HC_BLD%\hcsched_dry.obj) PRINT(%HC_BLD%\hcsched_dry.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-"%KEIL_BIN%\C166.EXE" system\hcsafety.c MOD167 SMALL OBJECT(%HC_BLD%\hcsafety.obj) PRINT(%HC_BLD%\hcsafety.lst) INCDIR(%INC%)
+rem 2026-12-10: FAR (FCODE) - the BFB's NCODE was 116 B under its 3072 reserve
+"%KEIL_BIN%\C166.EXE" system\hcsafety.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) OBJECT(%HC_BLD%\hcsafety.obj) PRINT(%HC_BLD%\hcsafety.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 rem the K-line transport - PEC6 receive, S0TBINT replies - FAR code
 "%KEIL_BIN%\C166.EXE" comms\hcserial711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) OBJECT(%HC_BLD%\hcserial711.obj) PRINT(%HC_BLD%\hcserial711.lst) INCDIR(%INC%)
@@ -127,7 +128,9 @@ rem 2026-09-29: idle speed control - the pure core and its ME7.1.1 module - FAR 
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" %FW%\control\hcknock.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcknock.obj) PRINT(%HC_BLD%\hcknock.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-"%KEIL_BIN%\C166.EXE" engine\hcknock711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcknock711.obj) PRINT(%HC_BLD%\hcknock711.lst) INCDIR(%INC%)
+rem 2026-12-10: knock data XRAM only on the C4 boards - the Porsche/4F XRAM
+rem was 1 byte under its 64 reserve, their near RAM has 199 free (floor 192)
+"%KEIL_BIN%\C166.EXE" engine\hcknock711.c MOD167 MEDIUM DEFINE(HC_FAR_BRIDGE) %HC_C4X% OBJECT(%HC_BLD%\hcknock711.obj) PRINT(%HC_BLD%\hcknock711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" %FW%\control\hcvvt.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcvvt.obj) PRINT(%HC_BLD%\hcvvt.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
@@ -229,6 +232,9 @@ if errorlevel 1 goto fail
 if errorlevel 1 goto fail
 
 "%KEIL_BIN%\C166.EXE" %FW%\engine\hc_plan.c MOD167 SMALL OBJECT(%HC_BLD%\hc_plan.obj) PRINT(%HC_BLD%\hc_plan.lst) INCDIR(%INC%)
+if errorlevel 1 goto fail
+rem 2026-12-07: the configuration-time geometry, far code (FCODE) - near code is at its reserve
+"%KEIL_BIN%\C166.EXE" %FW%\engine\hc_plan_cfg.c MOD167 MEDIUM OBJECT(%HC_BLD%\hc_plan_cfg.obj) PRINT(%HC_BLD%\hc_plan_cfg.lst) INCDIR(%INC%)
 if errorlevel 1 goto fail
 
 

@@ -146,6 +146,7 @@ unsigned char far hc_hal_main_relay_feedback_state_f(void)   { return hc_hal_mai
 
 /* the knock driver's tooth snapshot (hcsched_dry.c) */
 void          far hc_drysched_snap_f(void)                  { hc_drysched_snap(); }
+void          far hc_drysched_cancel_f(unsigned int r)      { hc_drysched_cancel(r); }
 
 void far cfg_set_u16_f(unsigned char off, unsigned int v) { cfg_set_u16(off, v); }
 

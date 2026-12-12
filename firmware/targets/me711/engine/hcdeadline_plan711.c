@@ -11,6 +11,11 @@
 #include "hcdeadline_state.h"
 #include "hcrtmon711.h"
 #include "hcatomic.h"
+#include "hcconfig.h"
+#include "hc_config_generated.h"
+#include "hccalfast.h"
+#include "hcfarinline.h"
+#include "hcxfn711.h"
 #define LOCK(p)   HC_ATOMIC_ENTER(p)       /* the one convention, hcatomic.h */
 #define UNLOCK(p) HC_ATOMIC_EXIT(p)
 #define INC(x) do { if ((x)!=0xFFFFu) (x)++; } while(0)
@@ -724,7 +729,7 @@ unsigned int hc_deadline_publish(unsigned int generation, unsigned int stamp,
     if (opening) {
         /* a plan with all anchors distinct never publishes one pulse twice
            (hcsched_dry.c hc_plan_coincide) */
-        unsigned int merged = hc_plan_coincide
+        unsigned int merged = (hc_plan_coincide && !hc_plan_merge_off)
             ? merge_pair(generation, when, when + duration, type, mask) : 0u;
         if (merged) { id = merged; goto admitted; }
         if (!insert_pair(generation, when, when + duration, type, mask, id)) goto refused;
@@ -782,6 +787,84 @@ refused:
         (dst) = (_a >= _b) ? (unsigned int)(_a - _b)                     \
                            : (unsigned int)(_a + (cyc) - _b);            \
     } while (0)
+
+/* THE TIP-IN EXTRA INJECTION (2026-12-06, hcxfn711.c hc_x_tipin() asks for
+   it; the planner level calls this with the angle NOW). Sequential injection
+   starts off_is before the cylinder's firing TDC, with the intake valve shut,
+   so a cylinder between that start and its intake-valve closing already holds
+   its fuel for the OLD air. Those - and only those - get one pulse of the
+   asked width NOW, through the queue every other injection uses (a lane still
+   open or already holding its next OPEN follows it or refuses: future_fits).
+   Only while the engine is truly sequential (its cylinder injects whole): a
+   batch / fallback engine injects twice a cycle anyway. tipinIvc = the intake
+   valve closing, degrees before the firing TDC. ONE pulse per cylinder per
+   engine cycle: a throttle that ramps (a rate limit, a slow foot) asks on
+   every 5 ms step, and each pulse carries the injector's dead time again
+   (simulator: 10 pulses in 40 ms at 900 rpm without this). A request older
+   than 10 ms is dropped. */
+/* Bench channel means the board driver index, independent of engine routing.
+   Preserve that contract, but give its release to the same CC25 executor. */
+/* Bench port mapping is independent of engine logical routing. A volatile
+   standard-SFR pointer shares the bounded ON/OFF sequence across all ports. */
+void far hc_deadline_bench_port_f(unsigned char type, unsigned char mask, unsigned char on)
+{
+    unsigned int volatile *port;
+    unsigned int m=mask;   /* widen first: ~ on a char is CPLB, low byte only */
+#define BENCH_PW(a,mm) { port=(unsigned int volatile *)(a); m=(mm);         if(on) { *port&=~m;port[1]|=m; } else { *port|=m;port[1]&=~m; } }
+    if(type==HC_DL_BENCH_ALL) {   /* P2.0-7 coils, P7.4-6 + P8.3-7 injectors */
+        /* the board's own pins only (hctarget.h TGT_IGN_P2_MASK): on the DC
+           P2.5 is the 68HC05 monitor line */
+        BENCH_PW(0xFFC0u,TGT_IGN_P2_MASK) BENCH_PW(0xFFD0u,0x0070u) BENCH_PW(0xFFD4u,TGT_INJ_P8_MASK)
+        return;
+    }
+    if(type==HC_DL_BENCH_IGN) { port=(unsigned int volatile *)0xFFC0u; m&=TGT_IGN_P2_MASK; }
+    else if(type==HC_DL_BENCH_INJ) port=(unsigned int volatile *)0xFFD0u;
+    else { port=(unsigned int volatile *)0xFFD4u; m&=TGT_INJ_P8_MASK; }
+    if(on) { *port&=~m;port[1]|=m; }
+    else { *port|=m;port[1]&=~m; }
+}
+
+extern unsigned int hc_tick_ms;
+void far hc_plan_async_tipin_f(unsigned int angle, unsigned int off_is)
+{
+    /* THE BOSCH LATE SHOT (hcxfn711.c hc_x_tipin 2): per cylinder between
+       its injection and intake-valve closing, the open time it misses -
+       now minus what it was given - if at least lateShotMinUs. */
+    unsigned int req = HCX.ae_req, ti = eng_ti_base_us, d, ivc, us, mn, pct;
+    unsigned char c, s, m;
+    unsigned long dur;
+    HCX.ae_req = 0u;
+    pct = HCF_U8(CFG_U_AE_NSP_PCT);
+    if ((unsigned int)(hc_tick_ms - HCX.ae_req_ms) > 10u || req == 0u || pct == 0u
+        || dry_seq_inj_mask == 0u || trg_state < TRG_SYNC_FULL
+        || hc_plan_generation != hc_dl_generation
+        || (eng_fuelcut & ENG_CUT_ALL)) return;
+    ivc = (unsigned int)(HCF_U8(CFG_U_AE_ASYNC_IVC) * 20u);
+    mn = (unsigned int)(HCF_U8(CFG_U_AE_NSP_MIN) * 10u);
+    if (mn < 100u) mn = 100u;                     /* the injector's linear range */
+    if (pct > 200u) pct = 200u;
+    for (c = 0u; c < hc_plan_in_n; c++) {
+        s = (unsigned char)(hc_plan_inj_slots[c] & HC_SLOT_MASK);
+        if ((hc_plan_inj_slots[c] & HC_SLOT_TWIN) || s == 0u || s > 8u) continue;
+        if (!(dry_seq_inj_mask & (1u << (s - 1u)))) continue;
+        m = hc_plan_inj_masks[c];
+        SUB_FAST(d, hc_plan_inj_anchors[c], angle, hc_plan_cycle);
+        if (d <= ivc || d >= off_is || ti <= HCX.ti_given[s - 1u]
+            || (HCX.nsp_m2 & m)) continue;        /* Bosch: two at most */
+        us = (unsigned int)(ti - HCX.ti_given[s - 1u]);
+        if (us > 20000u) us = 20000u;
+        us = (unsigned int)((unsigned long)us * pct / 100u);
+        if (us < mn) continue;
+        dur = hc_deadline_inj_request(m, us, eng_deadtime_us, HC_DL_MAX_AHEAD);
+        hc_plan_merge_off = 1u;
+        if (hc_deadline_publish(hc_plan_generation, T1, 250uL,
+                                HC_DRY_INJ_START, m, dur)) {
+            HCX.ti_given[s - 1u] = ti;            /* Bosch: tibc(k0) + ti_nsp */
+            if (HCX.nsp_m1 & m) HCX.nsp_m2 |= m; else HCX.nsp_m1 |= m;
+            if (HCX.ae_n != 0xFFFFu) HCX.ae_n++;
+        }
+    }
+}
 
 void far epoch_rebase(void)
 {

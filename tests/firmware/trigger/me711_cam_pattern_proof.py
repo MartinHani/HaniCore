@@ -157,7 +157,7 @@ def bank0(r):
     cfg 0..9, n 10, rel 12..27, sp 28..43, min_sp 44, k 46, resolves 47,
     hist 48..61, hn 62, same/other/err/est 63..66, cls 67, tooth 68,
     dev_x10 70, sync_dev_x10 72. Wrong offsets fail the class/tooth check."""
-    a = T.sym("hccam_bank") & 0xFFFF
+    a = T.addr("hccam_bank")
     m = r.w.x.m
 
     def s16(o):

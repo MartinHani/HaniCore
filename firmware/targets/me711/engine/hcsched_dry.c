@@ -22,6 +22,11 @@
 #include "hcengctl711.h"     /* firing order -> TDC (far)               */
 #include "hcrtmon711.h"       /* runtime health record            */
 #include "hcatomic.h"
+#include "hc_config_generated.h"
+#include "hcxfn711.h"       /* the tip-in request (HCX)          */
+#if TGT_CRANK_T0IN
+extern unsigned char HC_C4FAR trg_blk_cfg;   /* hctrig_me711.c: captures may span a block */
+#endif
 
 #if !defined(TGT_ENGINE_RUNTIME)
 #error "the ME7.1.1 image always runs the planner"
@@ -308,7 +313,15 @@ unsigned int far advance_angle_epoch(unsigned int angle)
            re-anchors a position that was one tooth behind, and the step is
            the gap step plus that tooth. Treating it as a discontinuity
            would stall a cursor for a whole cycle - the 2026-09-26 failure mode. */
-        if (step <= (unsigned int)(g_gap_step + g_tooth_x10)) {
+        /* + A BLOCK OF TEETH (crankBlock, hctrig_me711.c hc_t0_isr): one
+           capture for up to HC_CRANK_BLOCK_MAX teeth (+1 for a late block
+           end), only while the decoder is configured for blocks. */
+        if (step <= (unsigned int)(g_gap_step + g_tooth_x10)
+#if TGT_CRANK_T0IN
+            || (trg_blk_cfg
+                && step <= (unsigned int)((HC_CRANK_BLOCK_MAX + 1u) * g_tooth_x10))
+#endif
+            ) {
             angle_epoch += (unsigned long)step;
         } else {
             step = 0u;
@@ -355,6 +368,27 @@ unsigned int hc_plan_ahead;
    HC_KN711.slot_ret[] is written by hcknock711.c in the main loop (a byte:
    no torn read). */
 static unsigned int w_extra;
+/* the last walk's injection-start offset and walk_kind()'s pairing scratch: far
+   data on the 24 MHz C4 boards (cheaper code: the updater's NCODE reserve), HCX
+   (external SRAM) on the others, whose IRAM/XRAM has no bytes left */
+#if TGT_BOARD_VAG_ME71_C4
+static unsigned int HC_C4FAR w_off_is;
+static unsigned char HC_C4FAR w_pair;
+static unsigned char HC_C4FAR w_c1, HC_C4FAR w_sl, HC_C4FAR w_mk, HC_C4FAR w_pr, HC_C4FAR w_cu;
+unsigned int HC_C4FAR dry_rev_limit_nocam;
+unsigned char HC_C4FAR hc_plan_merge_off;
+#else
+#define w_off_is HCX.pl_off_is
+#define w_pair HCX.pl_pair       /* this publication carries a twin and its partner (walk_kind) */
+/* walk_kind()'s pairing scratch: in HCX (external SRAM), not locals - the
+   planner level's user-stack chain is at its budget (me711_stack_budget_proof,
+   85 %) and the Porsche's IRAM has no bytes left */
+#define w_c1 HCX.pl_c1
+#define w_sl HCX.pl_sl
+#define w_mk HCX.pl_mk
+#define w_pr HCX.pl_pr
+#define w_cu HCX.pl_cu
+#endif
 #define KN_RET(s)  ((unsigned int)HC_KN711.slot_ret[(s) & 0x0Fu])
 
 /* THE WHEEL'S TOOTH WIDTH IN TENTHS OF A DEGREE, hc_plan_tooth_x10(teeth).
@@ -599,6 +633,13 @@ unsigned char hc_plan_inj_masks[INLIST_N];
    plan whose anchors are all distinct - the merge's whole-queue search per
    opening could then never succeed. */
 unsigned char hc_plan_coincide;
+/* NO MERGE WALK FOR A SEQUENTIAL EVENT (2026-12-06, 7200 rpm work: merge_pair
+   walked the queue for every dwell and injection, 1.6 % of the CPU at 7000).
+   Coinciding pulses exist only between a twin and another cylinder's main
+   event (wasted COP, the fallback halves); once a coil fires once per cycle,
+   or a cylinder injects whole, nothing it publishes can coincide. Merging is
+   an economy (one ticket for two lanes), never a correctness rule: an event
+   that is not merged is queued on its own lane. */
 /* the event being staged drives these outputs (walk_kind -> publish_edge);
    0 = derive them from the slot (the long-horizon path) */
 static unsigned char w_mask;
@@ -911,6 +952,18 @@ static unsigned int due_distance(unsigned char kind,unsigned int off)
  * dwell, no pulse width) - the cursor still advances, so that turning the kind
  * back on does not leave a cursor a whole cycle out of date.
  */
+/* walk_kind(): may a twin and its coinciding partner go out as ONE event? */
+static unsigned char pair_open(unsigned char k, unsigned char s0, unsigned char s1)
+{
+    unsigned char a = (unsigned char)(s0 & HC_SLOT_MASK), b = (unsigned char)(s1 & HC_SLOT_MASK);
+    /* a twin exists only in a sequential plan: slots 1..cylinders */
+    if (trg_state >= TRG_SYNC_FULL || a == 0u || b == 0u) return 0u;
+    if (k < K_INJ_ON) return g_ign_seq;
+    if (!g_inj_seq) return 0u;
+    return (unsigned char)(!(dry_seq_inj_mask
+                             & (unsigned int)((1u << (a - 1u)) | (1u << (b - 1u)))));
+}
+
 static void walk_kind(unsigned char k, unsigned int off, unsigned char type,
                       unsigned char emit)
 {
@@ -945,30 +998,53 @@ static void walk_kind(unsigned char k, unsigned int off, unsigned char type,
     for (guard = 0u; guard < n; guard++) {
         a_c = ang[c];
         SUB_FAST(d, a_c, want, hc_plan_cycle);
+        /* ONE PUBLICATION FOR A TWIN AND ITS PARTNER WHILE THE CYCLE IS NOT
+           KNOWN (2026-12-06, 018DC: the sequential fallback published every
+           cylinder's event AND its twin - the same electrical event as the
+           partner's, joined only later in the queue - twice the planner work
+           of batch/wasted, and the 24 MHz CPU starved from ~6000 rpm without
+           a cam). The twin and the partner's primary sit side by side in the
+           sorted list (hc_plan_merge_f keeps them apart so the twin can be
+           dropped on its own once the cycle is known); here, before that,
+           they go out as one event with both outputs. Ignition: the larger
+           knock retard of the two (which of them is the compression stroke is
+           exactly what is not known). Injection: only while neither cylinder
+           is injecting whole (dry_seq_inj_mask), so both want half pulses. */
         if (d < hc_plan_ahead) {
-            if (emit) {
-                SUB_FAST(target, a_c, off, hc_plan_cycle);
-                w_extra = (k < K_INJ_ON) ? KN_RET(slt[c] & HC_SLOT_MASK) : 0u;
-                w_mask = msk[c];
-                queue_event(target, d, type, slt[c]);
-                w_mask = 0u;
-            }
+            w_cu = 0u;
         } else if (d >= (unsigned int)(hc_plan_cycle - w_window)) {
             /* THE ANCHOR IS BEHIND US, by less than one tooth. The offset
                moved further than the crank did between two teeth - a large
                advance or dwell change - and stepped over this event. Replanning
                it for bounded publication is the safe answer: skipping it is a misfire and a
                missed injection, and waiting a whole cycle is worse. */
-            if (emit) {
-                SUB_FAST(target, a_c, off, hc_plan_cycle);
-                w_extra = (k < K_INJ_ON) ? KN_RET(slt[c] & HC_SLOT_MASK) : 0u;
-                w_mask = msk[c];
-                queue_event(target, 0u, type, slt[c]);
-                w_mask = 0u;
-                if (dry_sched_catchup != 0xFFFFu) dry_sched_catchup++;
-            }
+            w_cu = 1u; d = 0u;
         } else {
             break;                  /* still ahead: nothing more this tooth */
+        }
+        if (emit) {
+            w_sl = slt[c]; w_mk = msk[c]; w_pr = 0u;
+            if ((unsigned char)(guard + 1u) < n) {
+                w_c1 = (unsigned char)(c + 1u);
+                if (w_c1 >= n) w_c1 = 0u;
+                if (ang[w_c1] == a_c && ((slt[c] ^ slt[w_c1]) & HC_SLOT_TWIN)
+                    && pair_open(k, slt[c], slt[w_c1])) {
+                    w_pr = 1u;
+                    w_mk = (unsigned char)(w_mk | msk[w_c1]);
+                    if (w_sl & HC_SLOT_TWIN) w_sl = slt[w_c1];
+                }
+            }
+            SUB_FAST(target, a_c, off, hc_plan_cycle);
+            w_mask = w_mk; w_pair = w_pr;
+            w_extra = (k < K_INJ_ON) ? KN_RET(w_sl & HC_SLOT_MASK) : 0u;
+            if (w_pr && k < K_INJ_ON) {
+                w_mk = (unsigned char)KN_RET(slt[w_c1] & HC_SLOT_MASK);   /* w_mk is free again */
+                if (w_mk > w_extra) w_extra = w_mk;
+            }
+            queue_event(target, d, type, w_sl);
+            w_mask = 0u; w_pair = 0u;
+            if (w_pr) { c = w_c1; guard++; }
+            if (w_cu && dry_sched_catchup != 0xFFFFu) dry_sched_catchup++;
         }
         c = (unsigned char)(c + 1u);
         if (c >= n) {
@@ -1218,6 +1294,7 @@ static void plan_tooth(unsigned int angle, unsigned int stamp, unsigned int dt)
     off_dw=hc_deadline_plan_offset(K_DWELL,off_dw);
     off_sp=hc_deadline_plan_offset(K_SPARK,off_sp);
     off_is=hc_deadline_plan_offset(K_INJ_ON,off_is);
+    w_off_is=off_is;        /* async_tipin(): where injections start */
     collect_during_plan();
 
     /* Earlier publications outrank later kinds. Fixed kind ordering can
@@ -1472,6 +1549,14 @@ void hc_drysched_revlim_tick(void)
     unsigned int lim = dry_rev_limit, h = dry_rev_hyst;
     unsigned char mode = rev_mode, over = (unsigned char)(rev_cut & 1u);
     HC_ATOMIC_COPY(per, trg_crank_period);   /* the crank ISR writes it */
+    /* A SEQUENTIAL ENGINE WITHOUT ITS CYCLE (2026-12-06, 018DC bench): in the
+       fallback (wasted spark + two half pulses) the events double, and the
+       24 MHz DC starves from ~6000 rpm - watchdog resets. revLimitNoCam caps
+       the rpm until the cam is back (a cam lost on a pull, or not yet seen). */
+    if ((g_inj_seq || g_ign_seq) && trg_state < TRG_SYNC_FULL
+        && dry_rev_limit_nocam != 0u && (lim == 0u || dry_rev_limit_nocam < lim)) {
+        lim = dry_rev_limit_nocam;
+    }
     h = (lim > h) ? (unsigned int)(lim - h) : 0u;
     /* a period over 16 bits is below ~1150 rpm (DC): never over the limit */
     if (lim == 0u || eng_cranking || per == 0uL || per > 0xFFFFuL) {
@@ -1585,6 +1670,11 @@ static void publish_edge(unsigned int target, unsigned int stamp,
         }
         if ((eng_fuelcut & DRY_FUEL_CUTS) || (rev_cut & REV_FUEL) || eng_ti_base_us == 0u) return;
         fuel = whole ? eng_ti_base_us : (unsigned int)(eng_ti_base_us >> 1);
+        if (whole) {                              /* Bosch tibc(k0): the late shot */
+            HCX.ti_given[s - 1u] = fuel;
+            HCX.nsp_m1 &= (unsigned char)~mask;
+            HCX.nsp_m2 &= (unsigned char)~mask;
+        }
         period = (unsigned long)dt * (whole?hc_plan_cycle:HC_DL_WIDTH.next_angle[s?s-1u:0u]);
         /* Normal running periods fit the native DIVLU quotient. Preserve
            the long-period fallback for cranking or a stalling engine. */
@@ -1603,6 +1693,8 @@ static void publish_edge(unsigned int target, unsigned int stamp,
        arithmetic has finished. Already committed OFF deadlines retain their
        ownership and time; the executor's 100 us tolerance is unchanged. */
     if(ahead == 0uL) { stamp=T1; ahead=250uL; }
+    hc_plan_merge_off = (unsigned char)(w_pair || ((type == HC_DRY_DWELL_START)
+                        ? (g_ign_seq && trg_state >= TRG_SYNC_FULL) : whole));
     id=hc_deadline_publish(planner_generation,stamp,ahead,type,mask,duration);
     if(type==HC_DRY_INJ_START) {
         dry_inj_width_us=hc_deadline_inj_admitted(mask,id,planner_generation,duration);
@@ -1626,6 +1718,25 @@ static void publish_edge(unsigned int target, unsigned int stamp,
 void hc_drysched_time_service(unsigned int now)
 {
     if (now) return;
+}
+
+/* THE TIP-IN EXTRA INJECTION (2026-12-06): hcdeadline_plan711.c
+   hc_plan_async_tipin_f() does the work (far: NCODE is at its reserve with the
+   updater); this level only hands it the angle NOW - the walk's tooth plus
+   the time since it - and the injection-start offset of the last walk. */
+static void async_tipin(void)
+{
+    unsigned int a;
+    if (!cursors_valid || w_dt == 0u || g_tooth_x10 == 0u || !g_inj_seq
+        || (rev_cut & REV_FUEL)) {
+        HCX.ae_req = 0u;
+        return;
+    }
+    a = hc_plan_dur_to_angle_x10((unsigned long)(unsigned int)(T1 - w_stamp),
+                                 w_dt, g_tooth_x10, hc_plan_cycle);
+    a = (unsigned int)(a + hc_plan_angle);
+    if (a >= hc_plan_cycle) a = (unsigned int)(a - hc_plan_cycle);
+    hc_plan_async_tipin_f(a, w_off_is);
 }
 
 void hc_drysched_service(unsigned int now, unsigned int sync_state)
@@ -1743,6 +1854,7 @@ void hc_drysched_service(unsigned int now, unsigned int sync_state)
            hc_drysched_time_service()). */
         now = T1;
     }
+    if (HCX.ae_req) async_tipin();
     sched_busy = 0u;
     if(cap_tail!=cap_head) CC26IR=1;
 }

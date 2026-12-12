@@ -49,6 +49,13 @@
 #ifndef HC_PLAN_H
 #define HC_PLAN_H
 
+/* hc_plan_cfg.c's functions are far code on the C166 (MOD167 MEDIUM, 2026-12-07) */
+#if defined(__C166__)
+#define HC_PLAN_COLD far
+#else
+#define HC_PLAN_COLD
+#endif
+
 /* The widest engine the universal configuration describes. */
 #define HC_PLAN_MAX_CYL     12u
 
@@ -65,7 +72,7 @@
 /* Cycle length for a stroke count. Four-stroke is two crank revolutions;
    anything else is treated as one, because a two-stroke fires every
    revolution and nothing else is describable by this configuration. */
-unsigned int hc_plan_cycle_x10(unsigned char strokes);
+unsigned int HC_PLAN_COLD hc_plan_cycle_x10(unsigned char strokes);
 
 /* a - b, wrapped into [0, cycle). Both arguments are reduced first, so a
    configuration holding a TDC angle above the cycle cannot produce a negative
@@ -101,14 +108,14 @@ unsigned int hc_plan_sub_fast_x10(unsigned int a, unsigned int b,
 /* Advance an already-reduced angle by ONE crank revolution, wrapped. The
    repeat step for wasted spark and batch injection, without the two divisions
    hc_plan_repeat_x10() pays to be safe on arbitrary input. */
-unsigned int hc_plan_next_rev_x10(unsigned int a_x10, unsigned int cycle_x10);
+unsigned int HC_PLAN_COLD hc_plan_next_rev_x10(unsigned int a_x10, unsigned int cycle_x10);
 
 /* Evenly spaced TDC for cylinder `cyl`, used ONLY when the configured TDC
    table is empty. cyl * cycle / cylinders - for a V8 on a four-stroke that is
    the 900 the old scheduler had compiled in, which is how this function is
    checked against the behaviour it replaces. An uneven-firing engine is
    described by the TDC table and never reaches this. */
-unsigned int hc_plan_even_tdc_x10(unsigned char cyl, unsigned char cylinders,
+unsigned int HC_PLAN_COLD hc_plan_even_tdc_x10(unsigned char cyl, unsigned char cylinders,
                                   unsigned int cycle_x10);
 
 /* Start of injection: `soi_btdc_x10` BEFORE this cylinder's TDC. That is
@@ -139,7 +146,7 @@ unsigned int hc_plan_dur_to_angle_x10(unsigned long ticks,
 /* Tenths of a crank degree per tooth, from the wheel's total tooth count -
    INCLUDING the missing ones, because the wheel's geometry is what sets the
    spacing. 60 teeth gives 60. Returns 0 if the count is absurd. */
-unsigned int hc_plan_tooth_x10(unsigned int teeth);
+unsigned int HC_PLAN_COLD hc_plan_tooth_x10(unsigned int teeth);
 
 /* --------------------------------------------------- strategy mapping --
  *
@@ -162,8 +169,8 @@ unsigned int hc_plan_tooth_x10(unsigned int teeth);
  * events are distinct even though the output is shared. Batch injection is the
  * one case that does not: all injectors open together, so walking every
  * cylinder would emit the same bank event n times. It walks ONE. */
-unsigned char hc_plan_ign_cyls(unsigned char cylinders);
-unsigned char hc_plan_inj_cyls(unsigned char cylinders,
+unsigned char HC_PLAN_COLD hc_plan_ign_cyls(unsigned char cylinders);
+unsigned char HC_PLAN_COLD hc_plan_inj_cyls(unsigned char cylinders,
                                unsigned char inj_strategy);
 
 /* Cylinder -> logical slot. Two cylinders that SHARE an output map to the same
@@ -175,9 +182,9 @@ unsigned char hc_plan_inj_cyls(unsigned char cylinders,
  * been. SEMI-SEQUENTIAL INJECTION IS NOT A SHARED OUTPUT: every cylinder has
  * its own injector, so it keeps its own slot and repeats (the pair model drove
  * half the injectors - AWT car, 2026-10-10). */
-unsigned char hc_plan_ign_slot(unsigned char cyl, unsigned char cylinders,
+unsigned char HC_PLAN_COLD hc_plan_ign_slot(unsigned char cyl, unsigned char cylinders,
                                unsigned char ign_strategy);
-unsigned char hc_plan_inj_slot(unsigned char cyl, unsigned char cylinders,
+unsigned char HC_PLAN_COLD hc_plan_inj_slot(unsigned char cyl, unsigned char cylinders,
                                unsigned char inj_strategy);
 
 /* THE PAIR A PAIRED OUTPUT SERVES, BY FIRING ORDER. Two cylinders share
@@ -189,7 +196,7 @@ unsigned char hc_plan_inj_slot(unsigned char cyl, unsigned char cylinders,
  * the earlier cylinder of the pair, whose output the pair drives (rusEFI
  * getIgnitionPinForIndex). Positions come from the TDC table (ascending
  * TDC, ties by index). */
-unsigned char hc_plan_pair_lead(const unsigned int *tdc, unsigned char cyl,
+unsigned char HC_PLAN_COLD hc_plan_pair_lead(const unsigned int *tdc, unsigned char cyl,
                                 unsigned char cylinders);
 
 /* How many times a WALKED cylinder's event repeats within the cycle, at one
@@ -209,9 +216,9 @@ unsigned char hc_plan_pair_lead(const unsigned int *tdc, unsigned char cyl,
  * supplies the second event, and the last two genuinely fire once per cycle
  * (the scheduler adds sequential's fallback twin itself). On a two-stroke the
  * cycle IS a revolution and every count collapses to one. */
-unsigned char hc_plan_ign_repeats(unsigned char ign_strategy,
+unsigned char HC_PLAN_COLD hc_plan_ign_repeats(unsigned char ign_strategy,
                                   unsigned char strokes);
-unsigned char hc_plan_inj_repeats(unsigned char inj_strategy,
+unsigned char HC_PLAN_COLD hc_plan_inj_repeats(unsigned char inj_strategy,
                                   unsigned char strokes);
 
 /* The angle of repeat `n` of an event whose first occurrence is at `base_x10`:
@@ -227,7 +234,7 @@ unsigned int hc_plan_repeat_x10(unsigned int base_x10, unsigned char n,
  * cam signal, which is a real and useful configuration, so the question is
  * asked of the STRATEGY and never of the hardware. hc_validation.c enforces
  * the same rule at configuration time; this is the runtime half of it. */
-unsigned char hc_plan_needs_cycle(unsigned char inj_strategy,
+unsigned char HC_PLAN_COLD hc_plan_needs_cycle(unsigned char inj_strategy,
                                   unsigned char ign_strategy);
 
 #endif /* HC_PLAN_H */

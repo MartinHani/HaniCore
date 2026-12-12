@@ -99,12 +99,12 @@ IC_TRAP = {
     # The SSC nodes. PROVEN from the OEM ME7.1.1 second-level vector table: slot
     # 0x2E points at 0x8234E0, the OEM's own SSC receive ISR, so on this part
     # SSC TX/RX/ERR are 0x2D/0x2E/0x2F - NOT the 0x29/0x2A/0x2B of the generic
-    # C167CR table. (0x2E is listed twice here: T0IC below carries the ME7.5
+    # C167CR table. (0x2E was listed twice here until 2026-12-07: T0IC carried the ME7.5
     # board's number. Only one of the two is ever enabled in a given image.)
     0xFF72: 0x2D,   # SSCTIC  transmit / PEC0 block end
     0xFF74: 0x2E,   # SSCRIC  receive  / PEC4 block end
     0xFF76: 0x2F,   # SSCEIC  error
-    0xFF9C: 0x2E,   # T0IC
+    0xFF9C: 0x20,   # T0IC    trap 0x20 (C167CR table; stock 4B0906018DC slot 0x80 = its unused T0 vector, 2026-12-07 - was 0x2E = SSCRIC's number)
     0xF172: 0x39,   # ME711 CC25 deadline compare
     0xF174: 0x3A,   # CC26IC  ME711 planner - a SOFTWARE-set request (2026-10-06)
     0xF176: 0x3B,   # CC27IC  ME711 S5500 exchange - SOFTWARE-set by the tick (2026-10-13)
@@ -677,6 +677,7 @@ class CPU:
         self.irq_taken = 0               # diagnostics for a test harness
         self.captures_refused = 0    # edges dropped: channel not configured
         self.pec6_moved = 0          # ASC0 bytes PEC6 stored (2026-10-06)
+        self.t0in_channel = 15       # the CAPCOM channel whose edges also reach T0IN (P3.0)
         self.pec6_lost = 0           # ... arriving with PECC6 COUNT at zero
         self.pec5_moved = 0          # ASC0 reply bytes PEC5 sent (2026-11-06)
         self.compares_hit = 0        # compare matches raised
@@ -726,6 +727,8 @@ class CPU:
         for name, (addr, con, runbit) in TIMERS.items():
             if not (self._sget(con) & runbit):
                 continue
+            if name == "T0" and (self._sget(0xFF50) & 0x0008):
+                continue                  # T0M: counts T0IN edges, not time
             v = (self._sget(addr) + 1) & 0x1FFFF
             if v > 0xFFFF:               # overflowed FFFFH -> 0000H
                 # UM section 15: reloaded from TxREL, unconditionally. A
@@ -856,6 +859,21 @@ class CPU:
         any hardware: the firmware sees exactly what a real edge produces.
         """
         ccx, ccic, tname = CC_CHAN[channel]
+        # T0 AS A TOOTH COUNTER (2026-12-07, docs/firmware/design/
+        # ME711_CRANK_PEC.md): on the ME7.1.1 / 018DC boards the crank signal
+        # also reaches P3.0 = T0IN (stock 4B0906018DC T01CON 0x414A). With T0M
+        # set (T01CON bit 3) and T0 running, every crank edge counts T0 up -
+        # whatever CCM says, as the pin is not the capture unit - with the
+        # usual overflow: reload from T0REL and T0IR.
+        if channel == self.t0in_channel:
+            con = self._sget(0xFF50)
+            if (con & 0x0048) == 0x0048:
+                v = self._sget(0xFE50) + 1
+                if v > 0xFFFF:
+                    v = self._sget(TIMER_REL["T0"])
+                    self._sset(0xFF9C, self._sget(0xFF9C) | 0x80)
+                    self.irq_pending.add(0xFF9C)
+                self._sset(0xFE50, v & 0xFFFF)
         if not self.cc_enabled(channel):
             self.captures_refused += 1
             return                        # channel is not in a capture mode

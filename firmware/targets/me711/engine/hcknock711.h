@@ -92,6 +92,10 @@ typedef struct {
        the sensors-off zero moves with gain is not measured, so one step's
        zero never feeds another). A step never tested uses the start value. */
     unsigned int  zero_g[7];
+    /* the dynamic phase (hcknock711.c DYN_*, 2026-12-10): the filling seen
+       at dyn_t, the hc_tick_ms it ends at, and whether it is on */
+    unsigned int  dyn_rl, dyn_t, dyn_end;
+    unsigned char dyn_on;
 } hc_kn711_t;
 
 #define HC_KN711 (*(hc_kn711_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_KNOCK))

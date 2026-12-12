@@ -45,6 +45,7 @@
 #include "hcetbcal.h"
 #include "hcwb.h"
 #include "hcevlog711.h"
+#include "hcxfn711.h"
 
 #define EV_MAGIC     0x4845u     /* "HE" */
 #define EV_VERSION   1u
@@ -54,8 +55,9 @@
 typedef struct {                 /* the snapshot: what was published last */
     unsigned int sync, cyc_lost, cyc_acq, phcorr, loss_n, fuelcut, flags;
     unsigned int ovd, ovd_latch, missed, seq, dbw, dbwf, limp, lamst, lamwhy;
-    unsigned int etb, skips, rx[5], dyn, eng;
+    unsigned int etb, skips, rx[6], dyn, eng;
     unsigned int t_skip, t_missed, t_rx;
+    unsigned int tipin, t_tipin;     /* HCX.ae_n (hcxfn711.c) */
     unsigned char ok;
 } hc_ev_snap_t;
 
@@ -74,6 +76,14 @@ static hcwb_dyn_t ld[2];
 #define OCH2B ((unsigned char huge *)(TGT_EXTRAM_BASE + TGT_RAM_OCH2))
 
 #define EV_RATE_MS     200u     /* counter events: at most one per 200 ms    */
+
+static unsigned int och(unsigned int off);
+/* the K-line counters 0..4 are output channels 20..28, 5 is the tick's
+   count of stalled transmit jobs it ended (hctarget.h TGT_RAM_KLSTAT 7) */
+static unsigned int kl_ctr(unsigned char i)
+{
+    return (i < 5u) ? och((unsigned int)(20u + 2u * i)) : HC_KLSTAT(7);
+}
 
 static unsigned int rd16(unsigned char huge *p)
 {
@@ -224,9 +234,10 @@ void far hc_evlog_service(unsigned int ms)
         s->dbwf = och(402u); s->limp = och(946u); s->lamst = och(738u);
         s->lamwhy = och(1010u); s->etb = hc_etbcal_status();
         s->skips = dry_spark_skips; s->dyn = lamdyn_word();
-        for (i = 0u; i < 5u; i++) s->rx[i] = och((unsigned int)(20u + 2u * i));
+        for (i = 0u; i < 6u; i++) s->rx[i] = kl_ctr(i);
         s->eng = 0u;
         s->t_skip = ms; s->t_missed = ms; s->t_rx = ms;
+        s->tipin = HCX.ae_n; s->t_tipin = ms;
         s->ok = 1u;
         return;
     }
@@ -278,6 +289,7 @@ void far hc_evlog_service(unsigned int ms)
     }
     counted(EV_SPARK_SKIP, dry_spark_skips, &s->skips, &s->t_skip, rpm);
     counted(EV_SCHED_MISSED, och(292u), &s->missed, &s->t_missed, rpm);
+    counted(EV_TIPIN, HCX.ae_n, &s->tipin, &s->t_tipin, rpm);
 
     /* the throttle and its procedures */
     v = hc_etbcal_status();
@@ -299,10 +311,12 @@ void far hc_evlog_service(unsigned int ms)
         ev(EV_LAMDYN, (unsigned char)s->dyn, rpm, ld[0].span);
     }
 
-    /* the K-line: a resync, hardware overrun, framing error, ring overflow
-       or lost echo since the last record (rate-limited, counts carried) */
-    for (i = 0u; i < 5u; i++) {
-        v = och((unsigned int)(20u + 2u * i));
+    /* the K-line: a resync, hardware overrun, framing error, ring overflow,
+       lost echo or a stalled transmit job ended by the tick (2026-12-10,
+       hcserial711.c tx_stalled) since the last record (rate-limited, counts
+       carried) */
+    for (i = 0u; i < 6u; i++) {
+        v = kl_ctr(i);
         if (v != s->rx[i] && (unsigned int)(ms - s->t_rx) >= EV_RATE_MS) {
             ev(EV_KLINE, (unsigned char)i, rpm, v);
             s->rx[i] = v;

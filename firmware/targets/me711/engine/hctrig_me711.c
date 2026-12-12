@@ -65,6 +65,7 @@
 #include "hcvvt711.h"
 #include "hc_pin_descriptor.h"
 #include "hcvss711.h"
+#include "hcxfn711.h"       /* HCX.bench_phase ('!Z' 255, bench only) */
 extern unsigned char hc_plan_cursors_valid, hc_plan_cap_skip;    /* hcsched_dry.c */
 extern unsigned int hc_plan_last;
 extern unsigned int hc_tick_ms;
@@ -185,7 +186,8 @@ unsigned int trg_cfg_capture_map;
 #define g_cam_win_x10 trg_cfg_cam_window_x10
 #define g_cam_resolves trg_cam_resolves
 
-static unsigned int g_real;         /* N - M: teeth that physically exist    */
+#define g_real trg_g_real            /* (named: the far block step, hcxfn711.c) */
+unsigned int g_real;                /* N - M: teeth that physically exist    */
 static unsigned int g_ang_num;      /* (3600*128 + N/2) / N - see slot_angle */
 static int          g_offset_x10;   /* reference offset, 0.1 crank degrees   */
 static unsigned int g_cam_ref[TRG_MAX_CAM_REFS];
@@ -311,8 +313,19 @@ static void roles_resolve(void)
 #endif
 }
 
-static unsigned int have_edge, prev1, prev2, good_teeth;
-static unsigned int gap_pending_expected, gap_pending_count, slot;
+static unsigned int have_edge;
+/* the far block step (hcxfn711.c hc_x_blk_end) reads and writes these: named */
+#define prev1 trg_prev1
+#define prev2 trg_prev2
+#define good_teeth trg_good_teeth
+#define slot trg_slot
+#define rev_ticks trg_rev_ticks
+#define min_edge_ticks trg_min_edge_ticks
+#define last_rot trg_last_rot
+#define pub_step trg_pub_step
+unsigned int prev1, prev2, good_teeth;
+static unsigned int gap_pending_expected, gap_pending_count;
+unsigned int slot;
 /* 1 while the last reference mark was a +/-1 tooth correction. A
    second one in a row is a loss. */
 static unsigned char corr_run;
@@ -322,8 +335,10 @@ static unsigned char corr_run;
 static unsigned char loss_pend;
 static unsigned int loss_mark;
 static unsigned int disagreements, stall_mark, stall_t;
-static unsigned long stall_ticks, stall_limit, rev_ticks;
-static unsigned int min_edge_ticks, metric_num, metric_den, source_live;
+static unsigned long stall_ticks, stall_limit;
+unsigned long rev_ticks;
+static unsigned int metric_num, metric_den, source_live;
+unsigned int min_edge_ticks;
 static unsigned int cam1_last_rev, cam2_last_rev, seen_active_rev;
 static unsigned char ph_last, ph_have_last;     /* 2026-09-27 LEVEL method           */
 static unsigned int  cam_last_fall, cam_last_rise; /* 0xFFFF = none yet       */
@@ -393,12 +408,12 @@ static unsigned int slot_angle_x10(unsigned int s)
  * angle continuous for every offset, and for offset 0 the wrap IS the gap, so
  * nothing changes there. The cam's phase correction in cam_edge() is
  * unaffected: it moves the half, not the rotation. */
-static unsigned int last_rot;
+unsigned int last_rot;
 static unsigned char rot_valid;
 /* the angle of one tooth, for crank_edge()'s ordinary-tooth path: 0 = use
    publish_angle() (a wheel whose tooth angle is not whole, or the geometry
    moved since the last full publication) */
-static unsigned int pub_step;
+unsigned int pub_step;
 
 static void publish_angle(void)
 {
@@ -435,6 +450,40 @@ static void slot_advance(void)
 #define longer(cand, neighbour) \
     ((((unsigned long)(cand) * 10u) > ((unsigned long)(neighbour) * g_ratio_x10)) ? 1u : 0u)
 
+/* ======================================================================
+ * CRANK TEETH COUNTED IN HARDWARE (crankBlock, 2026-12-07,
+ * the maintainer's design notes).
+ *
+ * Bosch's own 4B0906018DC counts the crank on P3.0/T0IN (T01CON 0x414A) and
+ * does not take an interrupt on every tooth. Here: once the crank is synced
+ * and turning faster than crankBlockRpm, an ordinary tooth arms a RUN of
+ * blocks. T0 counts the teeth (counter on T0IN, the crank's own edge); it is
+ * loaded with -K so its overflow - after K teeth - interrupts (hc_t0_isr),
+ * and the hardware reloads it from T0REL = -K' for the next block without a
+ * CPU write. CC15 keeps CAPTURING every edge (only its interrupt is off), so
+ * at a block's end CC15 holds that edge's time.
+ *
+ * A run ends two teeth before the gap: the last teeth, the gap and the edge
+ * that confirms it are taken one by one by the ordinary decoder, exactly as
+ * today, and so is everything while cranking or slow. A block also ends AT
+ * the cam level-check tooth (g_ph_slot). Each block is checked against the
+ * last tooth time (+/- 1/16): one tooth too many or too few in a block of at
+ * most 12 is >= 1/12 off, so a wrong count withdraws the position
+ * (TRG_LOSS_BLOCK) instead of moving the angle by a tooth.
+ * ====================================================================== */
+#if TGT_CRANK_T0IN
+extern unsigned char hc_tlog_on;            /* below: the tooth logger */
+/* block state and the cold steps: hcxfn711.c (far) */
+
+/* an ordinary tooth: start a run if everything allows it (the rest of the
+   checks and the arming are far, hc_x_blk_arm) */
+#define BLK_ARM(dt) do { if (blk_en && !blk_on && (dt) <= blk_dt_on && !hc_tlog_on                              && good_teeth >= g_real) hc_x_blk_arm((dt), trg_tooth); } while (0)
+#define BLK_OFF()   hc_x_blk_stop()
+#else
+#define BLK_ARM(dt)
+#define BLK_OFF()
+#endif
+
 /* A STALL IS NOT A SYNC LOSS, and until 2026-09-25 it was counted as one.
  *
  * Measured on the bench ECU, 2026-09-25, 2026-09-25: syncLossCount went up by
@@ -465,6 +514,7 @@ static void lose_sync(unsigned int reason)
         loss_pend = 1u;
         loss_mark = trg_teeth_seen;
     }
+    BLK_OFF();                      /* every tooth again, before anything else */
     trg_state = TRG_COUNTING;
     trg_loss_reason = reason;
     trg_stall_state = (unsigned int)(reason == TRG_LOSS_STALL);
@@ -680,12 +730,27 @@ static unsigned long geometry_read(void)
 
     max_rpm = cfg_u16(CFG_REV_MAX);
     if (max_rpm < 1000u) max_rpm = 7500u;
+#if TGT_CRANK_T0IN
+    /* with the teeth counted in hardware the processor has the room for a
+       higher ceiling (hctarget.h TGT_RPM_CPU_MAX_BLOCK) */
+    if (hc_cal_u8(CFG_U_CRANK_BLOCK) == HC_CRANK_BLOCK_ON) {
+        if (max_rpm > TGT_RPM_CPU_MAX_BLOCK) max_rpm = TGT_RPM_CPU_MAX_BLOCK;
+    } else
+#endif
     if (max_rpm > TGT_RPM_CPU_MAX) max_rpm = TGT_RPM_CPU_MAX;   /* hctarget.h */
     /* One whole tooth period at the declared ceiling. An edge closer than
        that to the last VALID one cannot be a tooth of this wheel. 75e6 is
        1.25 MHz x 60 s, so this is ticks-per-tooth at max_rpm - the same
        number 2026-09-14 computed, except that it now follows the configured tooth
        count instead of assuming sixty of them. */
+    /* 25 % ABOVE THE CEILING (2026-12-10): one tooth AT revMax left a real
+       wheel no room - a tooth a little short of the average (VR zero
+       crossing, jitter) near the limit was thrown away as noise and the
+       count broke (bench 7300 rpm with revMax 7200: 27 'noise' edges, 10
+       losses, on a clean rig signal; c167sim 6400 rpm, the tooth after the
+       gap 15 % short: never synchronised). A spike still has to be closer
+       than 0.8 of a tooth at the ceiling. */
+    max_rpm = (unsigned int)(max_rpm + (max_rpm >> 2));
     min_edge_ticks = (unsigned int)(((unsigned long)TGT_TICKS_PER_MS_X10 * 6000uL)
                                     / ((unsigned long)g_teeth
                                        * (unsigned long)max_rpm));
@@ -738,6 +803,22 @@ static unsigned long geometry_read(void)
             g_ph_slot = s;
         }
     }
+
+#if TGT_CRANK_T0IN
+    /* crankBlock (engine stopped: geometry is only re-read then). Possible
+       on a wheel with a gap, a whole-number tooth angle (the ordinary-tooth
+       arithmetic) and the crank on CC15 (its capture holds a block's time). */
+    BLK_OFF();
+    hc_x_blk_config((unsigned char)(hc_cal_u8(CFG_U_CRANK_BLOCK) == HC_CRANK_BLOCK_ON),
+                    (unsigned int)hc_cal_u8(CFG_U_CRANK_BLOCK_RPM) * 100u,
+                    hc_cal_u8(CFG_U_CRANK_BLOCK_MAX), g_teeth, g_real,
+                    (unsigned char)(g_gap != 0u && !(g_ang_num & 127u)
+                                    && g_role[TGT_CAPCH_CC15] == ROLE_CRANK
+                                    /* REFS checks each cam edge against the
+                                       tooth angle of the moment: per tooth */
+                                    && !(g_cam_on && g_cam_mode == CAMPH_REFS)),
+                    (unsigned char)trg_cfg_crank_edge, g_ph_slot);
+#endif
 
     /* THE RESOLVED ROUTE, PUBLISHED. A bench can now tell "the page says 86"
        from "the hardware is capturing 86" without a reflash, which is the
@@ -852,6 +933,13 @@ static void cam_phase_sample(void)
     unsigned int good = (unsigned int)(trg_ph_status >> 8);
     unsigned int st;
 
+    /* BENCH ONLY ('!Z' 255 1, engine stopped, cleared by every boot): the rig
+       has no cam, so a sequential engine stays in its fallback (twice the
+       events of the car). An alternating level lets the decoder reach full
+       cycle sync exactly as with the car's one-window cam - the half may be
+       360 deg off, which on a bench without an engine is nothing. */
+    if (HCX.bench_phase) lvl = (unsigned char)(ph_have_last ? !ph_last : 0u);
+
     if (d > 3600u) d = (unsigned int)(7200u - d);
     want = (unsigned char)((d < 1800u) ? g_ph_level : !g_ph_level);
     st = (unsigned int)(lvl | 0x0008u);
@@ -929,6 +1017,7 @@ static void crank_edge(unsigned int t)
         last_rot = rot;
         if (trg_phase) rot += 3600u;
         trg_engine_deg_x10 = rot;
+        BLK_ARM(dt);
 #if TGT_PLAN_DECIM_DT
         /* hc_drysched_tooth()'s own skip test, away from the gap where its
            two exceptions lie; anything else asks it */
@@ -943,8 +1032,9 @@ static void crank_edge(unsigned int t)
         return;
     }
     if (prev1 && dt < min_edge_ticks) {
+        /* counted, nothing lost: the loss reason stays the real one (it was
+           overwritten here and the car's P0335 read 'extra edge' - 2026-12-10) */
         if (trg_noise_edges != 0xFFFFu) trg_noise_edges++;
-        trg_loss_reason = TRG_LOSS_EXTRA_EDGE;
         return;                         /* retain last VALID timestamp */
     }
     trg_last_edge_t1 = t; trg_last_dt = dt; trg_stall_state = 0;
@@ -1374,6 +1464,34 @@ void hc_cc15_isr(void) interrupt TGT_TRAP_CC15INT using CRANKBANK
     if (hc_tlog_on) tlog_role(role, CC15);
 }
 
+#if TGT_CRANK_T0IN
+/* THE END OF A BLOCK OF TEETH (crankBlock, see blk_arm): T0 overflowed on
+   the block's last edge and reloaded itself for the next block. CC15's own
+   level and register bank - its interrupt is off while this one is on, and
+   the cams (12) cannot preempt either. */
+void hc_t0_isr(void) interrupt TGT_TRAP_T0INT using CRANKBANK
+{
+    unsigned int entry = T1;
+    unsigned int t, rot;
+
+    HC_PROBE_CLAIM(TGT_TRAP_T0INT);
+    t = CC15;                       /* the newest captured edge */
+    if (!blk_on) { T0IE = 0; return; }
+    rot = hc_x_blk_end(t);          /* count, check, move on (far) */
+    if (rot == 0xFFFFu) {
+        lose_sync(TRG_LOSS_BLOCK);  /* the run ends first, inside */
+        return;
+    }
+    /* the cam level check: exactly at its tooth (a late interrupt that went
+       past it skips this revolution's check) */
+    if (trg_tooth == g_ph_slot && trg_state >= TRG_SYNC_CRANK) cam_phase_sample();
+    /* the planner: one capture for the whole block, never skipped */
+    hc_plan_cap_skip = 3u;
+    hc_drysched_tooth(rot, t, trg_last_dt);
+    isr_done(entry);
+}
+#endif
+
 /* The cams share the crank's register bank: one ILVL (12), so none of the
    three ever preempts another (32 bytes of IRAM). */
 void hc_cc8_isr(void) interrupt TGT_TRAP_CC8INT using CRANKBANK
@@ -1718,8 +1836,16 @@ void trg_service(void)
         cam1_last_rev = trg_rev; cam2_last_rev = trg_rev;
     } else if (trg_rev > 4u) {
         unsigned int miss = 0u;
-        if ((unsigned int)(trg_rev - cam1_last_rev) > 3u) miss |= 4u;
-        if ((unsigned int)(trg_rev - cam2_last_rev) > 3u) miss |= 8u;
+        if (HCX.bench_phase) { cam1_last_rev = trg_rev; cam2_last_rev = trg_rev; }
+        /* MORE THAN FIVE REVOLUTIONS, not three (2026-12-06, 018DC car:
+           "PHASE LOST - cam missing" at 3853 rpm in a fuel cut after a
+           pull, DTC 340 + MIL, the only sync event of the drive). A cam with
+           one window per cycle shows a gap of up to 2 revolutions; ONE
+           window lost reads 4 and gave up the cycle (sequential fuel and
+           spark fell back to wasted). Two windows lost in a row (6) is a
+           dead cam and still demotes within six revolutions. */
+        if ((unsigned int)(trg_rev - cam1_last_rev) > 5u) miss |= 4u;
+        if ((unsigned int)(trg_rev - cam2_last_rev) > 5u) miss |= 8u;
         miss &= g_cam_expect;
         trg_cam_error = (unsigned int)((trg_cam_error & 0xFFF3u) | miss);
         if (miss) {

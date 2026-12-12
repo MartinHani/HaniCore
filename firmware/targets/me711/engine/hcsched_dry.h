@@ -110,6 +110,8 @@ extern unsigned int  dry_inj_nofree;     /* injections refused: no queue slot   
  *                      injectors for it with the engine stopped) */
 extern unsigned char dry_skip_ratio, dry_rev_spark_cut;
 extern unsigned int  dry_rev_limit, dry_rev_hyst, dry_inj_phase_x10;
+/* the hard limit while a sequential engine has no cycle (revLimitNoCam, 0 = off) */
+/* dry_rev_limit_nocam: HCX.pl_nocam (hcxfn711.h) */
 extern unsigned char hc_prime_on;
 extern unsigned int  dry_spark_skips;     /* sparks skipped by a cut ratio */
 /* Open every routed injector for `t8` x 8 T1 ticks (6.4 us), engine

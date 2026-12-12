@@ -600,6 +600,28 @@ const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT] = {
     { 4411u,    4u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* purgeLoadAx */
     { 4415u,    4u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* purgeDuty */
     { 4419u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* tachoSweep */
+    { 4420u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* crankBackWin */
+    { 4421u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* lateShotPct */
+    { 4422u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* lateShotMinUs */
+    { 4423u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* tipinIvc */
+    { 4424u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* accelFromTarget */
+    { 4425u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* revLimitNoCam */
+    { 4426u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_GENERAL            }, /* crankBlock */
+    { 4427u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_GENERAL            }, /* crankBlockRpm */
+    { 4428u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_GENERAL            }, /* crankBlockMax */
+    { 4429u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wallFilmModel */
+    { 4430u,   12u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfLoadAx */
+    { 4442u,   12u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfFuel */
+    { 4454u,   16u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfAccFactor */
+    { 4470u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfDecPct */
+    { 4471u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfFastAcc */
+    { 4472u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfFastDec */
+    { 4473u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfFastRelease */
+    { 4474u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfSlowRelease */
+    { 4475u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* wfFastMin */
+    { 4476u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* coastRpm */
+    { 4477u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* idleDAirX10 */
+    { 4478u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* dfcoResumeLift */
 };
 
 /* Apply groups that contain at least one RPM_ZERO field. A group not in
@@ -613,7 +635,7 @@ const hc_cfg_slot_t *hc_cfg_slot_at(unsigned int off)
 
     /* Strictly bounded: the table is sorted by offset and the window
        halves every pass, so this cannot run longer than 9 iterations
-       for 591 slots. No recursion, no allocation, safe from a task or
+       for 613 slots. No recursion, no allocation, safe from a task or
        from an interrupt. */
     while (lo < hi) {
         unsigned int mid = lo + ((hi - lo) >> 1);

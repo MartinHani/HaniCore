@@ -11,6 +11,7 @@
 #include "hchal.h"
 #include "hchal_me711.h"
 #include "hctrigger.h"
+#include "hcxfn711.h"      /* HCX.bench_phase ('!Z' 255, bench only) */
 #include "hcsched_dry.h"
 #include "hcdeadline711.h"
 #include "hcbench.h"
@@ -1410,6 +1411,14 @@ void far hc_target_cmd_cold(unsigned char *p, unsigned int n)
         hc_dtc_clear_req = 1u;
         break;
     case 'Z':
+        /* BENCH ONLY (2026-12-06): '!Z' 255 1 = the cam level alternates without a
+           cam (hctrig_me711.c cam_phase_sample), so the bench rig - which has
+           no cam - runs the car's full-sequential load. Engine stopped only;
+           every boot clears it (hc_x_init). '!Z' 255 0 ends it. */
+        if (n >= 3 && p[2] == 0xFFu) {
+            if (trg_rpm == 0u) HCX.bench_phase = (unsigned char)((n >= 4 && p[3] == 1u) ? 1u : 0u);
+            break;
+        }
         /* BENCH EXPERIMENT (2026-10-13): hold the main loop p[2] ms every
            p[3] ms without servicing the S5500 - engine stopped only,
            cleared by every boot (hcrtmon711.c). '!Z' 0 stops it. */

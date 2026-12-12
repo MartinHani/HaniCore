@@ -931,9 +931,15 @@ DC_ONLY = "#if HC_PRESET_DC"
 BFB_ONLY = "#if HC_PRESET_BFB"
 # which guards compile IN on each board: 0 Porsche/4F, 1 2.7T, 2 ME7.5 DC,
 # 3 the BFB (the DC's presets + its own)
-_GUARD_ON = {0: (NOT_C4,), 1: (C4_ONLY,), 2: (DC_ONLY,), 3: (DC_ONLY, BFB_ONLY)}
+# 2026-12-10: the AWT engine preset stays out of the BFB image - with the
+# 018DC's code (Bosch wall film, idle setpoint tracking, crank block) the
+# BFB no longer fit FCODE beside a 6.5 KB preset table; the BFB has its own
+# engine preset (10) and keeps the board default (7)
+DC_NOT_BFB = "#if HC_PRESET_DC && !HC_PRESET_BFB"
+_GUARD_ON = {0: (NOT_C4,), 1: (C4_ONLY,), 2: (DC_ONLY, DC_NOT_BFB),
+             3: (DC_ONLY, BFB_ONLY)}
 # presets that belong to one board variant beyond their descriptor
-_KEY_GUARD = {"VAG_18T_ME75_BFB": BFB_ONLY}
+_KEY_GUARD = {"VAG_18T_ME75_BFB": BFB_ONLY, "VAG_18T_ME75_AWT": DC_NOT_BFB}
 
 
 def _board_guard(target):

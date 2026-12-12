@@ -57,6 +57,7 @@
 #define TRG_LOSS_CAM_MISSING      7
 #define TRG_LOSS_CAM_PATTERN      8   /* cam level did not alternate */
 #define TRG_LOSS_CAM_PHASE        9   /* cam level contradicted the claimed half */
+#define TRG_LOSS_BLOCK           10   /* a hardware-counted block of teeth did not add up (crankBlock) */
 
 void          trg_init(void);
 

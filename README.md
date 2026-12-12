@@ -5,16 +5,16 @@
 HaniCore replaces the factory software of a Bosch ME7 ECU with a configurable
 engine controller, tuned with [LibreTune](#tuning-app-libretune) over an
 ordinary KKL (K-line) cable. Every image runs on HaniCore's own boot region:
-it contains no Bosch code. v1.2.1, development, not road-ready. Test car: VW/Audi 1.8T,
-drive-by-wire, on its own 1.8T ME7.5 ECU (018DC). v1.2.1 ships the 18T image; the
-other ECUs' current images are in v1.1.1.
+it contains no Bosch code. v1.2.2, development, not road-ready. Test car: VW/Audi 1.8T,
+drive-by-wire, on its own 1.8T ME7.5 ECU (018DC). v1.2.2 ships the 18T image and the
+test car's tune as a base map; the other ECUs' current images are in v1.1.1.
 
 | ECU (`--board`) | hardware | release files | proven |
 |---|---|---|---|
 | Porsche ME7.1.1 (`porsche`, the default) | `0261207696`, C167 40 MHz | `HaniCore_Porsche_022906032BT_<build>` | **car** (1.8T) and bench (outputs, crank, Burn, OBD update) |
 | Audi 2.7T ME7.1 (`27t`) | `4B0907551F` / `0261206378`, C167CR 24 MHz | `HaniCore_27T_4B0907551F_<build>` | bench (outputs, crank to 7500 rpm, Burn, OBD update); ceiling 7800 rpm |
 | Audi 4F 4.2 V8 ME7.1.1 (`4f`) | `0261208363`, C167 40 MHz | `HaniCore_4F_4F0910560_<build>` | experimental: connects to LibreTune |
-| VAG 1.8T ME7.5 (`18t`) | `4B0906018DC` / `0261207636`, C167CR 24 MHz | `HaniCore_18T_4B0906018DC_<build>` | **car** (1.8T AWT: starts, idles, driven, stable; its tune is the base map) and bench (outputs, crank to 7000 rpm, Burn, OBD update) |
+| VAG 1.8T ME7.5 (`18t`) | `4B0906018DC` / `0261207636`, C167CR 24 MHz | `HaniCore_18T_4B0906018DC_<build>` | **car** (1.8T: cold and warm starts, idle, driven daily, boost to 240 kPa; its tune is the base map) and bench (outputs, crank to 7200 rpm, Burn, OBD update) |
 | Audi A4 B7 1.8T BFB ME7.5 (`bfb`) | `8E0909518AQ` / `0261208524`, C167CR **32 MHz** | `HaniCore_BFB_8E0909518AQ_<build>` (experimental) | experimental: K-line link and firmware update on a bench ECU |
 
 ## What works
@@ -33,8 +33,8 @@ other ECUs' current images are in v1.1.1.
 | VCDS / VAG-COM: fault codes, measuring blocks | car |
 | VCDS-Lite Basic Settings, adaptation, output tests (KW1281) | bench |
 | rev limiter, launch, flat shift, pit limiter | bench |
-| knock detection (base tunes: monitor) | car |
-| knock spark retard (off in base tunes) | simulator |
+| knock detection | car |
+| knock spark retard (on in the 1.8T base map) | car |
 | boost control (N75, open loop) and overboost cut | car |
 | CAN ABS emulation | car |
 | CAN: VAG messages, wideband, OBD-II, Haldex | simulator |
@@ -50,24 +50,20 @@ update is not tried on the 4F yet.
 
 ## Known bugs
 
-1.8T ME7.5 (018DC), v1.2.1 - from the test car and the bench:
+1.8T ME7.5 (018DC), v1.2.2 - from the test car and the bench:
 
-* **Keep the rev limit at 6000 rpm.** The 24 MHz CPU is nearly full above
-  ~6500 rpm: fuel and spark are recalculated less often, the log thins out,
-  and held at 7000 rpm (bench) the ECU resets itself (watchdog).
-* Sharp tip-in: the first engine cycle goes lean (lambda 1.1-1.5, more after a
-  fuel cut) because sequential injection has already finished for the
-  cylinders that are breathing; then acceleration enrichment keeps it rich
-  (lambda ~0.73) for up to 1-2 s. Felt as a hang, then a jerk.
+* **Injector duty protection stutters.** When it trips (`injDutyInstX10` /
+  `injDutySustX10`) it cuts fuel, and the cut lets go after ~10 ms because the
+  duty it judges drops to 0 with the fuel - on and off, felt as misfires
+  (for example with wheelspin: rpm jumps, duty hits 100 %). Keep the boost
+  where the injectors stay below ~90 % duty; the base map does. The next
+  build turns it into a boost-off limp released by lifting off.
+* The 24 MHz CPU tops out near 7500 rpm (bench); the base map limits 6500.
+* Sharp tip-in: much better since the Bosch wall film and the late injection,
+  a short hang can remain.
 * Cold start: if the first fire flares above `crankRpmMax` + 100 rpm and falls
   back, the ECU stays in run mode while the starter turns. Workaround:
   `crankRpmMax` 550.
-* `lambdaValue` reads 0.000 in some log rows above ~3500 rpm (a slow main-loop
-  pass; the closed-loop trim drops for that moment).
-* One missed cam window gives up the cycle (sequential falls back to wasted
-  spark, P0340 and the lamp) - seen once at 3853 rpm in a fuel cut.
-* Vehicle speed on pin 54: no signal on the test car yet (the stock 018DC
-  reads the same wire; the cause is open).
 * The K-line link drops for ~1 s right when the engine catches.
 * Log: planned minus executed injections grows by 1-2 at each fuel-cut entry -
   an opening already queued when the cut starts is refused. No fuel is lost.
@@ -144,6 +140,12 @@ GPL-2.0; its own source and license).
    ECU definition, import the board's `.ini` from the release (or from
    `tuning\` after a build).
 2. Base calibration:
+   * 1.8T on the 018DC: open the release's `HaniCore_18T_basemap_<version>.msq`
+     (the test car's tune: 1.8T 20V turbo, stock injectors and turbo, onboard
+     wideband, knock retard on, open-loop boost ~0.8 bar, rev limit 6500) and
+     write it to the ECU, Burn. Then check the trigger angle with a timing
+     light (`trigAngle`, the test car runs -72) and run the throttle AutoCal
+     below - the map carries the test car's throttle values;
    * an engine with a preset (today *VAG 1.8T DBW* or *Audi 2.7T biturbo V6*): **Controller →
      Base Tunes**, choose it, **APPLY ENGINE PRESET** with the engine stopped,
      Burn, key off and on;

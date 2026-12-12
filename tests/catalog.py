@@ -204,6 +204,13 @@ SKIP_IF = {
     "me75_dc_knock_proof": "not_dc_only",
     "me75_dc_engine_rate_proof": "not_dc_only",
     "me75_dc_revlim_proof": "not_dc_only",   # 2026-12-05 the rev limit in the 1 ms tick
+    # 2026-12-06/08: the ME7.5 DC gates built on the 1.8T base page
+    # (build_27t_page + the DC timer/monitor setup) - DC and BFB images only
+    "me75_dc_fallback_pair_proof": "not_dc_board",
+    "me75_dc_revlim_nocam_proof": "not_dc_board",
+    "me75_dc_crank_back_proof": "not_dc_board",
+    "me75_dc_tipin_proof": "not_dc_board",
+    "me75_dc_crank_heartbeat_proof": "not_dc_board",
     "me711_s5500_command_proof": "dc_board",
     # They read the OEM binaries, the A2L, the rusEFI .ini corpus or the
     # frozen release .ini files themselves.

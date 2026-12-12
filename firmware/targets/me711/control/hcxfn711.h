@@ -71,9 +71,36 @@ typedef struct {
     unsigned int  purge_x10;        /* EVAP purge duty in force, 0.1 %    */
     unsigned char purge_s;          /* running seconds (to 255)           */
     unsigned char purge_on;         /* the POUT3 unit runs                */
+    unsigned int  post_ms;          /* since cranking last ended (start window) */
+    /* tip-in (2026-12-06): the throttle TARGET's rate, the extra injection */
+    unsigned int  tip_last;         /* target at the last throttle step, 0.1 % */
+    unsigned int  tip_ms;           /* when                                */
+    unsigned int  ae_peak;          /* highest target rate since accel_service read it, 0.1 %/s */
+    unsigned int  ae_req;           /* late shot asked for (1) - the planner compares */
+    unsigned int  ae_req_ti;        /* the open time at the last request check, us */
+    unsigned char nsp_m1, nsp_m2;   /* per lane: a first / second late shot since its injection (Bosch: two at most) */
+    unsigned int  ae_req_ms;        /* when it was asked for               */
+    unsigned int  ae_n;             /* extra injections published          */
+    unsigned int  ti_given[8];      /* per injector lane: the open time its last sequential injection was given, us (Bosch tibc(k0); 2026-12-09, was ae_lock) */
+    unsigned int  acc_mark, acc_last_tps, acc_shot_us;   /* hc_x_accel (was hcengine.c) */
+    unsigned char bench_phase;      /* '!Z' 255 1: BENCH ONLY - the cam level alternates without a cam (cleared at boot) */
+    /* 2026-12-06: small state moved out of the full on-chip RAM (Porsche IRAM/XRAM) */
+    unsigned int  lp_acc_ms, lp_last_ms;  /* hclimp711.c step clock      */
+    unsigned char lp_have_ms;
+    unsigned int  pl_off_is;        /* hcsched_dry.c w_off_is            */
+    unsigned int  pl_nocam;         /* dry_rev_limit_nocam, rpm          */
+    unsigned char pl_merge_off;     /* hc_plan_merge_off                 */
+    unsigned char pl_pair, pl_c1, pl_sl, pl_mk, pl_pr, pl_cu;   /* walk_kind() pairing */
 } hcx_t;
 
 #define HCX (*(hcx_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_XSTATE))
+#if TGT_BOARD_VAG_ME71_C4    /* far data there (hcsched_dry.c) */
+extern unsigned char HC_C4FAR hc_plan_merge_off;
+extern unsigned int HC_C4FAR dry_rev_limit_nocam;
+#else
+#define hc_plan_merge_off   HCX.pl_merge_off   /* hcdeadline_plan711.c / hcsched_dry.c */
+#define dry_rev_limit_nocam HCX.pl_nocam       /* hcengctl711.c -> hcsched_dry.c */
+#endif
 
 void          far hc_x_init(void);
 void          far hc_x_service(unsigned int now_ms);     /* main loop      */
@@ -89,10 +116,16 @@ int           far hc_x_idle_timing(int p_x10, unsigned char closed,
                                    unsigned int target, unsigned int ms);
 /* fuel / spark / lambda (hcengine.c, hcengctl711.c) */
 unsigned int  far hc_x_crank_fuel(unsigned int mg_x10);
+unsigned char far hc_x_crank_back(unsigned int rpm, unsigned int crank_max);
+void          far hc_x_tipin(unsigned int tgt_x10, unsigned int now_ms);  /* the throttle slot */
+void          far hc_x_lateshot(unsigned int ti_us, unsigned int now_ms); /* after each fuel calculation (Bosch late shot) */
+unsigned int  far hc_x_ae_rate(void);
+void          far hc_x_accel(void);      /* acceleration enrichment, eng_calculate */    /* the target's peak rate, read-and-clear; 0xFFFF = not in use */
 unsigned int  far hc_x_lambda(unsigned int lam_x1000);
 int           far hc_x_spark(int adv_x10);
 unsigned int  far hc_x_fuel_pm(void);
 unsigned char far hc_x_dfco(unsigned char want, unsigned int dt_ms);
+unsigned int  far hc_x_resume_lift(void);   /* Bosch NWENG, rpm */
 unsigned char far hc_x_o2_sat(unsigned char bank, unsigned int lam_x1000,
                               unsigned int dt_ms);
 unsigned char far hc_x_stft_lean_locked(void);
@@ -113,6 +146,23 @@ unsigned char far hc_x_etbcal_check(unsigned int t1c, unsigned int t1o,
 unsigned char far hc_x_knock_q(unsigned char level16, unsigned int rpm);
 void          far hc_x_knock_learn(unsigned char q, unsigned char ncyl);
 
+#if TGT_CRANK_T0IN
+/* crank teeth counted in hardware (crankBlock): the decoder's block state,
+   far data (hctrig_me711.c's T0 interrupt reads it), and the cold steps -
+   the maintainer's design notes */
+extern unsigned char HC_C4FAR blk_en, HC_C4FAR blk_on, HC_C4FAR blk_kmax, HC_C4FAR blk_t0con;
+extern unsigned int  HC_C4FAR blk_dt_on, HC_C4FAR blk_k, HC_C4FAR blk_end, HC_C4FAR blk_nxt;
+extern unsigned int  HC_C4FAR blk_stop, HC_C4FAR blk_ph;
+extern unsigned int  HC_C4FAR trg_blk_blocks, HC_C4FAR trg_blk_runs, HC_C4FAR trg_blk_falls;
+extern unsigned char HC_C4FAR trg_blk_cfg;
+void         far hc_x_blk_config(unsigned char on, unsigned int rpm, unsigned char kmax,
+                                 unsigned int teeth, unsigned int real, unsigned char ok,
+                                 unsigned char rising, unsigned int ph_slot);
+void         far hc_x_blk_arm(unsigned int dt, unsigned int tooth);
+unsigned int far hc_x_blk_size(unsigned int from);
+void         far hc_x_blk_stop(void);
+unsigned int far hc_x_blk_end(unsigned int t);   /* 0xFFFF = the block did not add up */
+#endif
 unsigned char far hc_x_cut_why(void);
 unsigned char far hc_x_limp_why(void);
 

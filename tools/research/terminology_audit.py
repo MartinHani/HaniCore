@@ -60,7 +60,7 @@ TERMS: list[tuple[str, str, str]] = [
     (r"\bEGENFR\b|\bSF\b|\bDVE2?\b|\bED_RST\b|\bNLEN_FR\b", "Bosch net name",
      "'Throttle driver enable', 'Throttle driver fault'"),
     (r"\bAPP\b", "jargon", "'Pedal' (project rule)"),
-    (r"\bV\d{2}\b(?![\w.])", "release narrative", "no release numbers in tuner text"),
+    (r"\bV(?!1[02]\))\d{2}\b(?![\w.])", "release narrative", "no release numbers in tuner text (an engine name \'(V10)\' / \'(V12)\' is not one)"),
 ]
 
 TUNER_MENUS = {"&Setup", "&Fuel", "&Ignition", "&Cranking", "&Idle", "&Advanced", "&Sensors"}

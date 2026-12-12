@@ -147,6 +147,13 @@ def sym(name):
         raise SystemExit(f"{name} not in the map - build the target first")
     return _SYMS[name]
 
+def addr(name):
+    """The address to read a symbol at: near data as its 16-bit offset, a FAR
+    symbol (HC_C4FAR - the external SRAM at 0x38xxxx on the 2.7T / ME7.5)
+    whole. `sym(x) & 0xFFFF` read near RAM for those (2026-12-08)."""
+    a = sym(name)
+    return a if a >= 0x100000 else a & 0xFFFF
+
 
 class Rig:
     """Enough of a C167 to execute one Keil SMALL function and read R4.
@@ -237,11 +244,14 @@ class Rig:
     def write(self, off, val):
         self("hc_cfg_mgr_write_u8", off, val)
 
+    # 2026-12-08: a far symbol (HC_C4FAR, the external SRAM at 0x38xxxx on
+    # the 2.7T / ME7.5) keeps its full address - masking it to 16 bits
+    # read near RAM instead (hc_val_first_bad_offset read 0xFFFF).
     def g16(self, name):
-        return self.m.r16(sym(name) & 0xFFFF)
+        return self.m.r16(addr(name))
 
     def g8(self, name):
-        return self.m.r8(sym(name) & 0xFFFF) & 0xFF
+        return self.m.r8(addr(name)) & 0xFF
 
 
 import hc_board as _HB                                    # noqa: E402

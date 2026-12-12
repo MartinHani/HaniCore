@@ -89,6 +89,11 @@ def main() -> int:
     print("=== idle speed control on the linked image ===")
     r = D.Rig()
     r.baseline()
+    # 2026-12-10: ONE STEPPER (as me711_dbw_audit_proof vector F): the rig
+    # steps the DBW with its own clock; the throttle slot (CC29) stepping it
+    # too inside the rig's calls, with the firmware tick, read the pedal at
+    # other times (Porsche: every 'pedal pressed' case red).
+    r.mem.esfr[0xF184] = r.mem.esfr.get(0xF184, 0) & ~0x0040  # CC29IC.IE off
     r.call("hc_idle_init")
     r.t = 0
     r.call("hc_idle_service", (0,))                    # the clock starts here
@@ -217,6 +222,35 @@ def main() -> int:
         f = idle(r)
     check("... gone after hold + decay: closed loop again",
           state() & 0x20 != 0, f"floor {f} state 0x{state():02X}")
+
+    # 2026-12-12 (018DC car, cold start 11 Dec): COAST closes the throttle
+    # (floor 0.1 %) with the pedal released above coastRpm - but never closer
+    # than 600 rpm above the idle target. coastRpm 1500 cut a cold 1300
+    # target's catch every second (1000..1800 rpm for a minute).
+    def target_all(v):
+        for i in range(8):
+            a = r.page_addr(D.gen_off("CAL_IDLE_TARGET_VAL") + 2 * i)
+            r.mem.w8(a, (v >> 8) & 0xFF)
+            r.mem.w8(a + 1, v & 0xFF)
+
+    r.set16("CFG_U_IDLE_DASH_X10", 0)
+    r.set8("CFG_U_COAST_RPM", 15)                      # 1500 rpm
+    r.pedal(0)
+    t = r.steps(3, start=t)
+    ram16(r, "trg_rpm", 1600)
+    f = idle(r)
+    check("coast, target 800: 1600 rpm > coastRpm 1500 -> throttle closed",
+          f == 1, f"floor {f}")
+    target_all(1300)
+    ram16(r, "trg_rpm", 1700)
+    f = idle(r)
+    check("coast, cold target 1300: 1700 rpm (< target + 600) -> NOT closed",
+          f > 1, f"floor {f}")
+    ram16(r, "trg_rpm", 2000)
+    f = idle(r)
+    check("... 2000 rpm (> target + 600) -> closed", f == 1, f"floor {f}")
+    target_all(800)
+    r.set8("CFG_U_COAST_RPM", 0)
 
     print(f"\n{'IDLE PROOF PASSES' if not FAIL else 'IDLE PROOF FAILS'} - {FAIL} failed")
     return 1 if FAIL else 0

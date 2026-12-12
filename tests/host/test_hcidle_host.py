@@ -74,6 +74,10 @@ CONTROLS = [
     ("catch_soft_entry", "the catch's idle spark waits for the soft entry",
      "    if (closed == HCIDLE_TIM_CATCH && t->closed_ms < c->soft_ms)",
      "    if (0)"),
+    # 2026-12-09: the dashpot waits above coastRpm
+    ("coast_uses_dashpot", "a long coast above coastRpm uses the dashpot up",
+     "    if (c->coast_rpm != 0u && in->rpm > c->coast_rpm && d->dash_ms != 0xFFFFu)",
+     "    if (0)"),
 ]
 
 

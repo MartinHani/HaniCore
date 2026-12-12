@@ -30,7 +30,7 @@
    universal_schema(). A literal here meant that adding a field
    left a battery-backed page from the previous firmware looking
    valid, with the new bytes holding whatever SRAM had. */
-#define HC_UNIVERSAL_SCHEMA          0x6763u
+#define HC_UNIVERSAL_SCHEMA          0x64B9u
 #define HC_UNIVERSAL_MAGIC           0x4855u   /* 'HU' */
 
 /* ------------------------------------------------- layout identity -- */
@@ -39,7 +39,7 @@
    what a stored calibration record carries so that a firmware whose page
    layout has moved REFUSES the record instead of reinterpreting it. See
    layout_id() in tools/config_source/generate_config.py. */
-#define HC_CFG_LAYOUT_ID             0x83E02CD1uL
+#define HC_CFG_LAYOUT_ID             0x66EBB7A7uL
 
 /* -------------------------------------------------------- apply policy -- */
 /* WHEN a validated change may reach the running engine. SAFETY_CRITICAL
@@ -265,6 +265,18 @@ typedef enum {
 #define HC_DIAG_KWP2000               0u
 #define HC_DIAG_KW1281                1u
 #define HC_DIAG_AUTO                  2u
+
+/* AccelSource: What the acceleration enrichment's rate is taken from */
+#define HC_ACCEL_FROM_TPS             0u
+#define HC_ACCEL_FROM_TARGET          1u
+
+/* CrankBlock: How the crank teeth reach the processor */
+#define HC_CRANK_BLOCK_OFF            0u
+#define HC_CRANK_BLOCK_ON             1u
+
+/* WallFilmModel: Which wall-film model the transient fuel uses */
+#define HC_WF_MODEL_XTAU              0u
+#define HC_WF_MODEL_BOSCH             1u
 
 /* ------------------------------- universal block field offsets -- */
 /* Inside hcconfig.h's CFG_UNIVERSAL_BASE (2502, 1336 bytes reserved).
@@ -643,7 +655,7 @@ typedef enum {
 #define CFG_U_OILSTART_MAX             4226u /* u8 Start delay: at most */
 #define CFG_U_DFCO_CUT_T               4227u /* u8 Fuel cut: fade out over */
 #define CFG_U_DFCO_REST_T              4228u /* u8 Fuel cut end: fade in over */
-#define CFG_U_DFCO_REST_ADD            4229u /* u8 Fuel cut end: first fuel extra */
+#define CFG_U_DFCO_REST_ADD            4229u /* u8 Fuel cut end: first fuel */
 #define CFG_U_O2SAT_LAM                4230u /* u8 Sensor saturated after a cut above */
 #define CFG_U_O2SAT_REC                4231u /* u8 Recovered below */
 #define CFG_U_O2SAT_T                  4232u /* u8 Recovered for */
@@ -734,6 +746,28 @@ typedef enum {
 #define CFG_U_PURGE_LOAD_AX            4411u /* u8[4] Purge: fuel load */
 #define CFG_U_PURGE_DUTY               4415u /* u8[4] Purge: valve duty */
 #define CFG_U_TACHO_SWEEP              4419u /* u8 Needle sweep at key-on */
+#define CFG_U_CRANK_BACK_WIN           4420u /* u8 Back to cranking within */
+#define CFG_U_AE_NSP_PCT               4421u /* u8 Late shot: share of the missing fuel */
+#define CFG_U_AE_NSP_MIN               4422u /* u8 Late shot: at least */
+#define CFG_U_AE_ASYNC_IVC             4423u /* u8 Tip-in: intake valve closes */
+#define CFG_U_AE_FROM_TGT              4424u /* u8 Acceleration enrichment from */
+#define CFG_U_REVLIM_NOCAM             4425u /* u8 Rev limit while the cam is lost */
+#define CFG_U_CRANK_BLOCK              4426u /* u8 Crank teeth counted in hardware */
+#define CFG_U_CRANK_BLOCK_RPM          4427u /* u8 Hardware tooth count from */
+#define CFG_U_CRANK_BLOCK_MAX          4428u /* u8 Teeth per block (max) */
+#define CFG_U_UK_MODEL                 4429u /* u8 Wall film model */
+#define CFG_U_UK_WF_AX                 4430u /* u8[12] Wall film curve: load */
+#define CFG_U_UK_WF                    4442u /* u8[12] Fuel held on the wall */
+#define CFG_U_UK_ACC                   4454u /* u8[16] Wall film factor */
+#define CFG_U_UK_DEC_PCT               4470u /* u8 Wall film factor on a load fall */
+#define CFG_U_UK_SHORT_ACC             4471u /* u8 Fast part (load rise) */
+#define CFG_U_UK_SHORT_DEC             4472u /* u8 Fast part (load fall) */
+#define CFG_U_UK_FAST_REL              4473u /* u8 Fast part released per injection */
+#define CFG_U_UK_SLOW_REL              4474u /* u8 Slow part released per injection */
+#define CFG_U_UK_FAST_MIN              4475u /* u8 Fast part threshold */
+#define CFG_U_COAST_RPM                4476u /* u8 Throttle closed above */
+#define CFG_U_IDLE_DAIR                4477u /* u8 Catch air on a fast fall */
+#define CFG_U_DFCO_WE_LIFT             4478u /* u8 Fuel back earlier on a fast fall */
 
 /* ------------------------------------------------- the slot table -- */
 /* One entry per configuration field, sorted by offset. The config
@@ -751,7 +785,7 @@ typedef struct {
    They stay in the model (hanicore_config_def.py) and the generated
    .ini / descriptor; the validator checks pins from the descriptor. */
 
-#define HC_CFG_SLOT_COUNT   591u
+#define HC_CFG_SLOT_COUNT   613u
 extern const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT];
 
 /* Slot covering `off`, or 0 when the byte belongs to a reserved area.

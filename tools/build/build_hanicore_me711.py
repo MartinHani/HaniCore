@@ -732,7 +732,11 @@ LINK_WARNING_ALLOWED = re.compile(
     r"|hcevlog711\.obj\s*\(HCEVLOG711\)"
     r"|hc_presets\.obj\s*\(HC_PRESETS\)"
     # 2026-10-02: the pin descriptor queries (cold; NCODE relief)
-    r"|hc_pin_descriptor\.obj\s*\(HC_PIN_DESCRIPTOR\))\s*"
+    r"|hc_pin_descriptor\.obj\s*\(HC_PIN_DESCRIPTOR\)"
+    # 2026-12-07: the configuration-time cylinder geometry (hc_plan_cfg.c)
+    r"|hc_plan_cfg\.obj\s*\(HC_PLAN_CFG\)"
+    # 2026-12-10: the permission layer (NCODE relief for the BFB)
+    r"|hcsafety\.obj\s*\(HCSAFETY\))\s*"
     r"MODEL:\s*MEDIUM", re.I)
 
 
@@ -744,7 +748,8 @@ MEDIUM_MODULES = ("HCVEC_ME711", "HCIO711", "HC_VALIDATION",
                   "HCMAINRELAY", "HCTRANS", "HCTRANS711",
                   "HCCEL", "HCIGNCORR711", "HCKNOCK", "HCKNOCK711",
                   "HCVVT", "HCVVT711", "HCENGCTL711", "HCEVLOG711",
-                  "HC_PRESETS", "HC_PIN_DESCRIPTOR")
+                  "HC_PRESETS", "HC_PIN_DESCRIPTOR", "HC_PLAN_CFG",
+                  "HCSAFETY")
 
 
 def check_link_warnings(out: str) -> None:
@@ -932,6 +937,29 @@ def write_build_id() -> str:
             lnp = lnp.replace(old, new)
         lnp = lnp.replace("(0xF800-0xFCDF, 0xFD00-0xFDFF)",
                           "(0xF880-0xFCDF, 0xFD00-0xFDFF)")
+        if BOARD_NAME in ("vag_me75_dc", "vag_me75_bfb"):
+            # 2026-12-10: the BFB too (the DC's code; its image no longer
+            # carries the AWT preset, so its table fits the low HCONST part)
+            # 2026-12-08: the 018DC alone takes 3 KiB of HCONST's tail for
+            # FCODE (linker_me711.lnp): its updater image had 1814 B FCODE
+            # free (reserve 2048); its preset table is 3310 B. Every other
+            # board needs the whole tail for its one-section preset table.
+            # 2026-12-09: 5 KiB - the Bosch wall film + late shot took
+            # 1674 B of far code. The DC's preset table sits in the low
+            # HCONST part (0x85CEC0); the tail held 1412 B of 5120.
+            # 2026-12-10: 5.5 KiB - hcsafety.c moved to far code (NCODE relief)
+            for old, new in (("0x860000-0x86DFFF)", "0x860000-0x86F5FF)"),
+                             ("0x86E000-0x86FFFF)", "0x86F600-0x86FFFF)")):
+                assert lnp.count(old) == 1, old
+                lnp = lnp.replace(old, new)
+        elif BOARD_NAME == "vag_me71_c4":
+            # 2026-12-10: the 2.7T's FCODE had 1490 B free (reserve 2048)
+            # with the 018DC's code; its preset table (6209 B, one section)
+            # left 1983 B of the 8 KiB tail - 1 KiB of it goes to FCODE
+            for old, new in (("0x860000-0x86DFFF)", "0x860000-0x86E3FF)"),
+                             ("0x86E000-0x86FFFF)", "0x86E400-0x86FFFF)")):
+                assert lnp.count(old) == 1, old
+                lnp = lnp.replace(old, new)
         # start_me711.a66 clears the far block with literals (A166 cannot
         # read hctarget.h): they must be the header's
         asm = (TARGET_DIR / "system" / "start_me711.a66").read_text(errors="replace")
@@ -1430,6 +1458,10 @@ def main() -> int:
     # Archive the exact linker products beside the versioned image. A frozen
     # gate must never depend on the mutable target/build directory.
     OUT_MAP.write_bytes(map_file.read_bytes())
+    # the linker file THIS image was located with (a board may move class
+    # boundaries - 2026-12-08): me711_resource_budget_proof reads it
+    _lnp = BUILD_DIR / "linker.lnp" if (OWN_BLD or UPDATER) else TARGET_DIR / "linker_me711.lnp"
+    OUT_MAP.with_suffix(".lnp").write_bytes(_lnp.read_bytes())
     OUT_PAYLOAD.write_bytes(hex_file.read_bytes())
     digest = hashlib.sha256(bytes(img)).hexdigest().upper()
 

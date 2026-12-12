@@ -131,12 +131,14 @@ def guarded_out():
     import hc_board
     # 2026-11-04: the A4 B7 BFB's own preset (#if HC_PRESET_BFB) is out of
     # every image but the BFB's
+    # 2026-12-10: the AWT preset is out of the BFB image (DC_NOT_BFB)
+    x = "#if HC_PRESET_DC && !HC_PRESET_BFB"
     off = {"porsche": ("#if HC_PRESET_C4 && !HC_PRESET_DC", "#if HC_PRESET_DC",
-                       "#if HC_PRESET_BFB"),
-           "c4": ("#if !HC_PRESET_C4", "#if HC_PRESET_DC", "#if HC_PRESET_BFB"),
+                       "#if HC_PRESET_BFB", x),
+           "c4": ("#if !HC_PRESET_C4", "#if HC_PRESET_DC", "#if HC_PRESET_BFB", x),
            "dc": ("#if !HC_PRESET_C4", "#if HC_PRESET_C4 && !HC_PRESET_DC",
                   "#if HC_PRESET_BFB"),
-           "bfb": ("#if !HC_PRESET_C4", "#if HC_PRESET_C4 && !HC_PRESET_DC")}[
+           "bfb": ("#if !HC_PRESET_C4", "#if HC_PRESET_C4 && !HC_PRESET_DC", x)}[
         "bfb" if getattr(hc_board, "IS_BFB", False) else
         "dc" if hc_board.IS_DC else "c4" if hc_board.IS_C4 else "porsche"]
     out, guard = set(), None

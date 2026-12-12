@@ -327,6 +327,25 @@ def main_one(stem):
               abs(t_rich + limr * 10) <= 2,
               "trim %+.1f %% (limit -%d %%), state %d region %d, cut 0x%04X"
               % (t_rich / 10, limr, stw & 255, stw >> 8, r.g16("eng_fuelcut")))
+        # 2026-12-12 (018DC car 11 Dec): the trim HOLDS while the engine
+        # returns to idle with the pedal released (the idle loop owns the
+        # throttle, rpm above target + band) - it learned the blip's rich
+        # film on the way down and the engine came back to idle lean.
+        if has("hc_idl") and has("hc_idle_target_rpm"):
+            r("hc_cal_set_u8", off("CFG_U_STFT_AFTER_AE"), 10)
+            r.m.w8((T.sym("hc_idl") & 0xFFFF) + 17, 0x20)        # CLOSED
+            r.m.w16(T.sym("hc_idle_target_rpm") & 0xFFFF, 800)
+            r.m.w16(lam_addr, tgt + 100)                         # lean
+            tick(r, 2500, 20, 378, 120)
+            r("hc_ec_publish", 0)
+            t_hold = s16(och(r, 1156))
+            sth = och(r, 1200) & 255
+            check("STFT: pedal released, returning to idle -> trim held (AE hold)",
+                  abs(t_hold - t_rich) <= 2 and sth == 6,
+                  "trim %+.1f %% (was %+.1f %%), state %d"
+                  % (t_hold / 10, t_rich / 10, sth))
+            r.m.w8((T.sym("hc_idl") & 0xFFFF) + 17, 0x08)        # PEDAL
+            r("hc_cal_set_u8", off("CFG_U_STFT_AFTER_AE"), 0)
 
     # ------------------------------------------- 10 injector pressure (2026-10-15)
     # rusEFI injectorCompensationMode: the flow scales with sqrt(pressure

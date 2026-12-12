@@ -1303,7 +1303,7 @@ CH += [(496, "xCutWhy", "U16", "", "Engine cut by the throttle safety: bit0 plat
        (504, "idleKickX10", "U16", "%", "Idle throttle kicks in force"),
        (506, "idleAdaptX100", "S16", "%", "Learned idle throttle offset, A/C off"),
        (508, "idleAdaptAcX100", "S16", "%", "Learned idle throttle offset, A/C on"),
-       (510, "stallAddX10", "U16", "%", "Anti-stall throttle added"),
+       (510, "stallAddX10", "U16", "%", "Anti-stall + catch air (Bosch D) added"),
        (512, "crankFuelPct", "U16", "%", "Cranking fuel factor in force (hold / reduce / first revolutions)"),
        (514, "dfcoFuelPm", "U16", "%", "Overrun cut fade / restore fuel factor"),
        (516, "o2Saturated", "U16", "", "Lambda saturated after an overrun cut: bit0 bank 1, bit1 bank 2"),
@@ -3498,6 +3498,11 @@ def main() -> int:
     for ms_, ev in S5500_STALLS:
         cmd("cmdS5500Stall%d_%d" % (ms_, ev), "Z", ms_, ev)
     cmd("cmdS5500StallOff", "Z", 0, 0)
+    # 2026-12-06: BENCH ONLY - the rig has no cam; '!Z' 255 1 makes the cam level
+    # alternate so a sequential tune runs the car's full-sequential load (engine
+    # stopped only, cleared by every boot; hctrig_me711.c cam_phase_sample).
+    cmd("cmdBenchPhaseOn", "Z", 255, 1)
+    cmd("cmdBenchPhaseOff", "Z", 255, 0)
     # THE BENCH OUTPUT COMMANDS. One channel per button, deliberately: there is
     # no "all injectors" command in the firmware and there must never be one.
     # Pressing a button does NOT by itself drive anything - hcbench.c evaluates
@@ -3716,6 +3721,10 @@ def main() -> int:
         w('      commandButton = "hold %d ms every %d ms", cmdS5500Stall%d_%d'
           % (ms_, ev, ms_, ev))
     w('      commandButton = "stop the hold", cmdS5500StallOff')
+    w(label(""))
+    w(label("Bench without a cam: fake the cam level (engine stopped; a boot ends it)"))
+    w('      commandButton = "bench: cam level alternates", cmdBenchPhaseOn')
+    w('      commandButton = "bench: real cam level", cmdBenchPhaseOff')
     w(label(""))
     w('      panel = hcS5500Live')
     w("")

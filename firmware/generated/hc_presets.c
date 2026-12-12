@@ -32,7 +32,7 @@
 
 /* Custom / user defined */
 /* VAG 1.8T DBW */
-#if HC_PRESET_DC
+#if HC_PRESET_DC && !HC_PRESET_BFB
 /* ITEM {    2u,     4u, 1u } cylinders */
 /* ITEM {    3u,     4u, 1u } strokes */
 /* ITEM {    4u,     0u, 2u } tdcCylDegX10[0] */
@@ -1713,6 +1713,58 @@
 /* ITEM {   50u,  6000u, 2u } revLimit */
 /* ITEM { 2583u,    26u, 1u } pinVbat */
 /* ITEM { 2681u,     1u, 1u } lambdaHeatPolicy */
+/* ITEM { 4429u,     1u, 1u } wallFilmModel */
+/* ITEM { 4430u,     0u, 1u } wfLoadAx[0] */
+/* ITEM { 4431u,     8u, 1u } wfLoadAx[1] */
+/* ITEM { 4432u,    16u, 1u } wfLoadAx[2] */
+/* ITEM { 4433u,    24u, 1u } wfLoadAx[3] */
+/* ITEM { 4434u,    32u, 1u } wfLoadAx[4] */
+/* ITEM { 4435u,    40u, 1u } wfLoadAx[5] */
+/* ITEM { 4436u,    56u, 1u } wfLoadAx[6] */
+/* ITEM { 4437u,    72u, 1u } wfLoadAx[7] */
+/* ITEM { 4438u,    96u, 1u } wfLoadAx[8] */
+/* ITEM { 4439u,   128u, 1u } wfLoadAx[9] */
+/* ITEM { 4440u,   176u, 1u } wfLoadAx[10] */
+/* ITEM { 4441u,   240u, 1u } wfLoadAx[11] */
+/* ITEM { 4442u,    21u, 1u } wfFuel[0] */
+/* ITEM { 4443u,    22u, 1u } wfFuel[1] */
+/* ITEM { 4444u,    24u, 1u } wfFuel[2] */
+/* ITEM { 4445u,    29u, 1u } wfFuel[3] */
+/* ITEM { 4446u,    38u, 1u } wfFuel[4] */
+/* ITEM { 4447u,    47u, 1u } wfFuel[5] */
+/* ITEM { 4448u,    66u, 1u } wfFuel[6] */
+/* ITEM { 4449u,    82u, 1u } wfFuel[7] */
+/* ITEM { 4450u,   103u, 1u } wfFuel[8] */
+/* ITEM { 4451u,   127u, 1u } wfFuel[9] */
+/* ITEM { 4452u,   153u, 1u } wfFuel[10] */
+/* ITEM { 4453u,   180u, 1u } wfFuel[11] */
+/* ITEM { 4454u,    97u, 1u } wfAccFactor[0] */
+/* ITEM { 4455u,    93u, 1u } wfAccFactor[1] */
+/* ITEM { 4456u,    88u, 1u } wfAccFactor[2] */
+/* ITEM { 4457u,    83u, 1u } wfAccFactor[3] */
+/* ITEM { 4458u,    77u, 1u } wfAccFactor[4] */
+/* ITEM { 4459u,    70u, 1u } wfAccFactor[5] */
+/* ITEM { 4460u,    63u, 1u } wfAccFactor[6] */
+/* ITEM { 4461u,    56u, 1u } wfAccFactor[7] */
+/* ITEM { 4462u,    50u, 1u } wfAccFactor[8] */
+/* ITEM { 4463u,    43u, 1u } wfAccFactor[9] */
+/* ITEM { 4464u,    36u, 1u } wfAccFactor[10] */
+/* ITEM { 4465u,    29u, 1u } wfAccFactor[11] */
+/* ITEM { 4466u,    23u, 1u } wfAccFactor[12] */
+/* ITEM { 4467u,    21u, 1u } wfAccFactor[13] */
+/* ITEM { 4468u,    19u, 1u } wfAccFactor[14] */
+/* ITEM { 4469u,    19u, 1u } wfAccFactor[15] */
+/* ITEM { 4470u,    75u, 1u } wfDecPct */
+/* ITEM { 4471u,    44u, 1u } wfFastAcc */
+/* ITEM { 4472u,    36u, 1u } wfFastDec */
+/* ITEM { 4473u,    25u, 1u } wfFastRelease */
+/* ITEM { 4474u,    34u, 1u } wfSlowRelease */
+/* ITEM { 4475u,     4u, 1u } wfFastMin */
+/* ITEM { 4421u,   100u, 1u } lateShotPct */
+/* ITEM { 4422u,    20u, 1u } lateShotMinUs */
+/* ITEM { 4476u,    15u, 1u } coastRpm */
+/* ITEM { 4477u,     8u, 1u } idleDAirX10 */
+/* ITEM { 4478u,    44u, 1u } dfcoResumeLift */
 /* ITEM { 4347u,     1u, 1u } canEnable */
 /* ITEM { 4348u,     1u, 1u } canVag */
 /* ITEM { 4349u,    10u, 1u } canVers */
@@ -2364,6 +2416,15 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
         0x1Au,
     0x0Au, 0x79u, 1u, /* offset 2681 */
         0x01u,
+    0x11u, 0x4Du, 47u, /* offset 4429 */
+        0x01u, 0x00u, 0x08u, 0x10u, 0x18u, 0x20u, 0x28u, 0x38u, 0x48u, 0x60u, 0x80u, 0xB0u,
+        0xF0u, 0x15u, 0x16u, 0x18u, 0x1Du, 0x26u, 0x2Fu, 0x42u, 0x52u, 0x67u, 0x7Fu, 0x99u,
+        0xB4u, 0x61u, 0x5Du, 0x58u, 0x53u, 0x4Du, 0x46u, 0x3Fu, 0x38u, 0x32u, 0x2Bu, 0x24u,
+        0x1Du, 0x17u, 0x15u, 0x13u, 0x13u, 0x4Bu, 0x2Cu, 0x24u, 0x19u, 0x22u, 0x04u,
+    0x11u, 0x45u, 2u, /* offset 4421 */
+        0x64u, 0x14u,
+    0x11u, 0x7Cu, 3u, /* offset 4476 */
+        0x0Fu, 0x08u, 0x2Cu,
     0x10u, 0xFBu, 6u, /* offset 4347 */
         0x01u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
     0x10u, 0x20u, 8u, /* offset 4128 */
@@ -4187,6 +4248,58 @@ static const unsigned char HC_PRESET_MEM runs_bosch_me711_board[] = {
 /* ITEM { 3748u,    80u, 2u } dbwFrictionX10 */
 /* ITEM { 2688u,     2u, 2u } dbwDeadbandX10 */
 /* ITEM { 1320u,     1u, 2u } dbwSfMode */
+/* ITEM { 4429u,     1u, 1u } wallFilmModel */
+/* ITEM { 4430u,     0u, 1u } wfLoadAx[0] */
+/* ITEM { 4431u,     8u, 1u } wfLoadAx[1] */
+/* ITEM { 4432u,    16u, 1u } wfLoadAx[2] */
+/* ITEM { 4433u,    24u, 1u } wfLoadAx[3] */
+/* ITEM { 4434u,    32u, 1u } wfLoadAx[4] */
+/* ITEM { 4435u,    40u, 1u } wfLoadAx[5] */
+/* ITEM { 4436u,    56u, 1u } wfLoadAx[6] */
+/* ITEM { 4437u,    72u, 1u } wfLoadAx[7] */
+/* ITEM { 4438u,    96u, 1u } wfLoadAx[8] */
+/* ITEM { 4439u,   128u, 1u } wfLoadAx[9] */
+/* ITEM { 4440u,   176u, 1u } wfLoadAx[10] */
+/* ITEM { 4441u,   240u, 1u } wfLoadAx[11] */
+/* ITEM { 4442u,    21u, 1u } wfFuel[0] */
+/* ITEM { 4443u,    22u, 1u } wfFuel[1] */
+/* ITEM { 4444u,    24u, 1u } wfFuel[2] */
+/* ITEM { 4445u,    29u, 1u } wfFuel[3] */
+/* ITEM { 4446u,    38u, 1u } wfFuel[4] */
+/* ITEM { 4447u,    47u, 1u } wfFuel[5] */
+/* ITEM { 4448u,    66u, 1u } wfFuel[6] */
+/* ITEM { 4449u,    82u, 1u } wfFuel[7] */
+/* ITEM { 4450u,   103u, 1u } wfFuel[8] */
+/* ITEM { 4451u,   127u, 1u } wfFuel[9] */
+/* ITEM { 4452u,   153u, 1u } wfFuel[10] */
+/* ITEM { 4453u,   180u, 1u } wfFuel[11] */
+/* ITEM { 4454u,    97u, 1u } wfAccFactor[0] */
+/* ITEM { 4455u,    93u, 1u } wfAccFactor[1] */
+/* ITEM { 4456u,    88u, 1u } wfAccFactor[2] */
+/* ITEM { 4457u,    83u, 1u } wfAccFactor[3] */
+/* ITEM { 4458u,    77u, 1u } wfAccFactor[4] */
+/* ITEM { 4459u,    70u, 1u } wfAccFactor[5] */
+/* ITEM { 4460u,    63u, 1u } wfAccFactor[6] */
+/* ITEM { 4461u,    56u, 1u } wfAccFactor[7] */
+/* ITEM { 4462u,    50u, 1u } wfAccFactor[8] */
+/* ITEM { 4463u,    43u, 1u } wfAccFactor[9] */
+/* ITEM { 4464u,    36u, 1u } wfAccFactor[10] */
+/* ITEM { 4465u,    29u, 1u } wfAccFactor[11] */
+/* ITEM { 4466u,    23u, 1u } wfAccFactor[12] */
+/* ITEM { 4467u,    21u, 1u } wfAccFactor[13] */
+/* ITEM { 4468u,    19u, 1u } wfAccFactor[14] */
+/* ITEM { 4469u,    19u, 1u } wfAccFactor[15] */
+/* ITEM { 4470u,    75u, 1u } wfDecPct */
+/* ITEM { 4471u,    44u, 1u } wfFastAcc */
+/* ITEM { 4472u,    36u, 1u } wfFastDec */
+/* ITEM { 4473u,    25u, 1u } wfFastRelease */
+/* ITEM { 4474u,    34u, 1u } wfSlowRelease */
+/* ITEM { 4475u,     4u, 1u } wfFastMin */
+/* ITEM { 4421u,   100u, 1u } lateShotPct */
+/* ITEM { 4422u,    20u, 1u } lateShotMinUs */
+/* ITEM { 4476u,    15u, 1u } coastRpm */
+/* ITEM { 4477u,     8u, 1u } idleDAirX10 */
+/* ITEM { 4478u,    44u, 1u } dfcoResumeLift */
 /* ITEM { 4347u,     0u, 1u } canEnable */
 /* ITEM { 4348u,     1u, 1u } canVag */
 /* ITEM { 4349u,    10u, 1u } canVers */
@@ -4828,6 +4941,15 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me711[] = {
         0x00u, 0x02u,
     0x05u, 0x28u, 2u, /* offset 1320 */
         0x00u, 0x01u,
+    0x11u, 0x4Du, 47u, /* offset 4429 */
+        0x01u, 0x00u, 0x08u, 0x10u, 0x18u, 0x20u, 0x28u, 0x38u, 0x48u, 0x60u, 0x80u, 0xB0u,
+        0xF0u, 0x15u, 0x16u, 0x18u, 0x1Du, 0x26u, 0x2Fu, 0x42u, 0x52u, 0x67u, 0x7Fu, 0x99u,
+        0xB4u, 0x61u, 0x5Du, 0x58u, 0x53u, 0x4Du, 0x46u, 0x3Fu, 0x38u, 0x32u, 0x2Bu, 0x24u,
+        0x1Du, 0x17u, 0x15u, 0x13u, 0x13u, 0x4Bu, 0x2Cu, 0x24u, 0x19u, 0x22u, 0x04u,
+    0x11u, 0x45u, 2u, /* offset 4421 */
+        0x64u, 0x14u,
+    0x11u, 0x7Cu, 3u, /* offset 4476 */
+        0x0Fu, 0x08u, 0x2Cu,
     0x10u, 0xFBu, 6u, /* offset 4347 */
         0x00u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
     0x10u, 0x20u, 8u, /* offset 4128 */
@@ -7377,6 +7499,58 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me71[] = {
 /* ITEM { 2868u,  3000u, 2u } celTestOnMs */
 /* ITEM { 2870u,  1000u, 2u } celTestGapMs */
 /* ITEM { 1240u,     0u, 1u } dbwEnable */
+/* ITEM { 4429u,     1u, 1u } wallFilmModel */
+/* ITEM { 4430u,     0u, 1u } wfLoadAx[0] */
+/* ITEM { 4431u,     8u, 1u } wfLoadAx[1] */
+/* ITEM { 4432u,    16u, 1u } wfLoadAx[2] */
+/* ITEM { 4433u,    24u, 1u } wfLoadAx[3] */
+/* ITEM { 4434u,    32u, 1u } wfLoadAx[4] */
+/* ITEM { 4435u,    40u, 1u } wfLoadAx[5] */
+/* ITEM { 4436u,    56u, 1u } wfLoadAx[6] */
+/* ITEM { 4437u,    72u, 1u } wfLoadAx[7] */
+/* ITEM { 4438u,    96u, 1u } wfLoadAx[8] */
+/* ITEM { 4439u,   128u, 1u } wfLoadAx[9] */
+/* ITEM { 4440u,   176u, 1u } wfLoadAx[10] */
+/* ITEM { 4441u,   240u, 1u } wfLoadAx[11] */
+/* ITEM { 4442u,    21u, 1u } wfFuel[0] */
+/* ITEM { 4443u,    22u, 1u } wfFuel[1] */
+/* ITEM { 4444u,    24u, 1u } wfFuel[2] */
+/* ITEM { 4445u,    29u, 1u } wfFuel[3] */
+/* ITEM { 4446u,    38u, 1u } wfFuel[4] */
+/* ITEM { 4447u,    47u, 1u } wfFuel[5] */
+/* ITEM { 4448u,    66u, 1u } wfFuel[6] */
+/* ITEM { 4449u,    82u, 1u } wfFuel[7] */
+/* ITEM { 4450u,   103u, 1u } wfFuel[8] */
+/* ITEM { 4451u,   127u, 1u } wfFuel[9] */
+/* ITEM { 4452u,   153u, 1u } wfFuel[10] */
+/* ITEM { 4453u,   180u, 1u } wfFuel[11] */
+/* ITEM { 4454u,    97u, 1u } wfAccFactor[0] */
+/* ITEM { 4455u,    93u, 1u } wfAccFactor[1] */
+/* ITEM { 4456u,    88u, 1u } wfAccFactor[2] */
+/* ITEM { 4457u,    83u, 1u } wfAccFactor[3] */
+/* ITEM { 4458u,    77u, 1u } wfAccFactor[4] */
+/* ITEM { 4459u,    70u, 1u } wfAccFactor[5] */
+/* ITEM { 4460u,    63u, 1u } wfAccFactor[6] */
+/* ITEM { 4461u,    56u, 1u } wfAccFactor[7] */
+/* ITEM { 4462u,    50u, 1u } wfAccFactor[8] */
+/* ITEM { 4463u,    43u, 1u } wfAccFactor[9] */
+/* ITEM { 4464u,    36u, 1u } wfAccFactor[10] */
+/* ITEM { 4465u,    29u, 1u } wfAccFactor[11] */
+/* ITEM { 4466u,    23u, 1u } wfAccFactor[12] */
+/* ITEM { 4467u,    21u, 1u } wfAccFactor[13] */
+/* ITEM { 4468u,    19u, 1u } wfAccFactor[14] */
+/* ITEM { 4469u,    19u, 1u } wfAccFactor[15] */
+/* ITEM { 4470u,    75u, 1u } wfDecPct */
+/* ITEM { 4471u,    44u, 1u } wfFastAcc */
+/* ITEM { 4472u,    36u, 1u } wfFastDec */
+/* ITEM { 4473u,    25u, 1u } wfFastRelease */
+/* ITEM { 4474u,    34u, 1u } wfSlowRelease */
+/* ITEM { 4475u,     4u, 1u } wfFastMin */
+/* ITEM { 4421u,   100u, 1u } lateShotPct */
+/* ITEM { 4422u,    20u, 1u } lateShotMinUs */
+/* ITEM { 4476u,    15u, 1u } coastRpm */
+/* ITEM { 4477u,     8u, 1u } idleDAirX10 */
+/* ITEM { 4478u,    44u, 1u } dfcoResumeLift */
 static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
     0x09u, 0xF4u, 2u, /* offset 2548 */
         0x52u, 0x56u,
@@ -7416,6 +7590,15 @@ static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
         0x0Bu, 0xB8u, 0x03u, 0xE8u,
     0x04u, 0xD8u, 1u, /* offset 1240 */
         0x00u,
+    0x11u, 0x4Du, 47u, /* offset 4429 */
+        0x01u, 0x00u, 0x08u, 0x10u, 0x18u, 0x20u, 0x28u, 0x38u, 0x48u, 0x60u, 0x80u, 0xB0u,
+        0xF0u, 0x15u, 0x16u, 0x18u, 0x1Du, 0x26u, 0x2Fu, 0x42u, 0x52u, 0x67u, 0x7Fu, 0x99u,
+        0xB4u, 0x61u, 0x5Du, 0x58u, 0x53u, 0x4Du, 0x46u, 0x3Fu, 0x38u, 0x32u, 0x2Bu, 0x24u,
+        0x1Du, 0x17u, 0x15u, 0x13u, 0x13u, 0x4Bu, 0x2Cu, 0x24u, 0x19u, 0x22u, 0x04u,
+    0x11u, 0x45u, 2u, /* offset 4421 */
+        0x64u, 0x14u,
+    0x11u, 0x7Cu, 3u, /* offset 4476 */
+        0x0Fu, 0x08u, 0x2Cu,
 };
 #endif
 
@@ -9101,6 +9284,58 @@ static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
 /* ITEM {   50u,  7000u, 2u } revLimit */
 /* ITEM { 2583u,    26u, 1u } pinVbat */
 /* ITEM { 2681u,     1u, 1u } lambdaHeatPolicy */
+/* ITEM { 4429u,     1u, 1u } wallFilmModel */
+/* ITEM { 4430u,     0u, 1u } wfLoadAx[0] */
+/* ITEM { 4431u,     8u, 1u } wfLoadAx[1] */
+/* ITEM { 4432u,    16u, 1u } wfLoadAx[2] */
+/* ITEM { 4433u,    24u, 1u } wfLoadAx[3] */
+/* ITEM { 4434u,    32u, 1u } wfLoadAx[4] */
+/* ITEM { 4435u,    40u, 1u } wfLoadAx[5] */
+/* ITEM { 4436u,    56u, 1u } wfLoadAx[6] */
+/* ITEM { 4437u,    72u, 1u } wfLoadAx[7] */
+/* ITEM { 4438u,    96u, 1u } wfLoadAx[8] */
+/* ITEM { 4439u,   128u, 1u } wfLoadAx[9] */
+/* ITEM { 4440u,   176u, 1u } wfLoadAx[10] */
+/* ITEM { 4441u,   240u, 1u } wfLoadAx[11] */
+/* ITEM { 4442u,    21u, 1u } wfFuel[0] */
+/* ITEM { 4443u,    22u, 1u } wfFuel[1] */
+/* ITEM { 4444u,    24u, 1u } wfFuel[2] */
+/* ITEM { 4445u,    29u, 1u } wfFuel[3] */
+/* ITEM { 4446u,    38u, 1u } wfFuel[4] */
+/* ITEM { 4447u,    47u, 1u } wfFuel[5] */
+/* ITEM { 4448u,    66u, 1u } wfFuel[6] */
+/* ITEM { 4449u,    82u, 1u } wfFuel[7] */
+/* ITEM { 4450u,   103u, 1u } wfFuel[8] */
+/* ITEM { 4451u,   127u, 1u } wfFuel[9] */
+/* ITEM { 4452u,   153u, 1u } wfFuel[10] */
+/* ITEM { 4453u,   180u, 1u } wfFuel[11] */
+/* ITEM { 4454u,    97u, 1u } wfAccFactor[0] */
+/* ITEM { 4455u,    93u, 1u } wfAccFactor[1] */
+/* ITEM { 4456u,    88u, 1u } wfAccFactor[2] */
+/* ITEM { 4457u,    83u, 1u } wfAccFactor[3] */
+/* ITEM { 4458u,    77u, 1u } wfAccFactor[4] */
+/* ITEM { 4459u,    70u, 1u } wfAccFactor[5] */
+/* ITEM { 4460u,    63u, 1u } wfAccFactor[6] */
+/* ITEM { 4461u,    56u, 1u } wfAccFactor[7] */
+/* ITEM { 4462u,    50u, 1u } wfAccFactor[8] */
+/* ITEM { 4463u,    43u, 1u } wfAccFactor[9] */
+/* ITEM { 4464u,    36u, 1u } wfAccFactor[10] */
+/* ITEM { 4465u,    29u, 1u } wfAccFactor[11] */
+/* ITEM { 4466u,    23u, 1u } wfAccFactor[12] */
+/* ITEM { 4467u,    21u, 1u } wfAccFactor[13] */
+/* ITEM { 4468u,    19u, 1u } wfAccFactor[14] */
+/* ITEM { 4469u,    19u, 1u } wfAccFactor[15] */
+/* ITEM { 4470u,    75u, 1u } wfDecPct */
+/* ITEM { 4471u,    44u, 1u } wfFastAcc */
+/* ITEM { 4472u,    36u, 1u } wfFastDec */
+/* ITEM { 4473u,    25u, 1u } wfFastRelease */
+/* ITEM { 4474u,    34u, 1u } wfSlowRelease */
+/* ITEM { 4475u,     4u, 1u } wfFastMin */
+/* ITEM { 4421u,   100u, 1u } lateShotPct */
+/* ITEM { 4422u,    20u, 1u } lateShotMinUs */
+/* ITEM { 4476u,    15u, 1u } coastRpm */
+/* ITEM { 4477u,     8u, 1u } idleDAirX10 */
+/* ITEM { 4478u,    44u, 1u } dfcoResumeLift */
 /* ITEM { 4347u,     0u, 1u } canEnable */
 /* ITEM { 4348u,     1u, 1u } canVag */
 /* ITEM { 4349u,    10u, 1u } canVers */
@@ -9735,6 +9970,15 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
         0x1Au,
     0x0Au, 0x79u, 1u, /* offset 2681 */
         0x01u,
+    0x11u, 0x4Du, 47u, /* offset 4429 */
+        0x01u, 0x00u, 0x08u, 0x10u, 0x18u, 0x20u, 0x28u, 0x38u, 0x48u, 0x60u, 0x80u, 0xB0u,
+        0xF0u, 0x15u, 0x16u, 0x18u, 0x1Du, 0x26u, 0x2Fu, 0x42u, 0x52u, 0x67u, 0x7Fu, 0x99u,
+        0xB4u, 0x61u, 0x5Du, 0x58u, 0x53u, 0x4Du, 0x46u, 0x3Fu, 0x38u, 0x32u, 0x2Bu, 0x24u,
+        0x1Du, 0x17u, 0x15u, 0x13u, 0x13u, 0x4Bu, 0x2Cu, 0x24u, 0x19u, 0x22u, 0x04u,
+    0x11u, 0x45u, 2u, /* offset 4421 */
+        0x64u, 0x14u,
+    0x11u, 0x7Cu, 3u, /* offset 4476 */
+        0x0Fu, 0x08u, 0x2Cu,
     0x10u, 0xFBu, 6u, /* offset 4347 */
         0x00u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
     0x10u, 0x20u, 8u, /* offset 4128 */
@@ -11491,6 +11735,58 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
 /* ITEM { 1320u,     1u, 2u } dbwSfMode */
 /* ITEM { 2588u,   100u, 1u } pinLambda1 */
 /* ITEM {   50u,  7000u, 2u } revLimit */
+/* ITEM { 4429u,     1u, 1u } wallFilmModel */
+/* ITEM { 4430u,     0u, 1u } wfLoadAx[0] */
+/* ITEM { 4431u,     8u, 1u } wfLoadAx[1] */
+/* ITEM { 4432u,    16u, 1u } wfLoadAx[2] */
+/* ITEM { 4433u,    24u, 1u } wfLoadAx[3] */
+/* ITEM { 4434u,    32u, 1u } wfLoadAx[4] */
+/* ITEM { 4435u,    40u, 1u } wfLoadAx[5] */
+/* ITEM { 4436u,    56u, 1u } wfLoadAx[6] */
+/* ITEM { 4437u,    72u, 1u } wfLoadAx[7] */
+/* ITEM { 4438u,    96u, 1u } wfLoadAx[8] */
+/* ITEM { 4439u,   128u, 1u } wfLoadAx[9] */
+/* ITEM { 4440u,   176u, 1u } wfLoadAx[10] */
+/* ITEM { 4441u,   240u, 1u } wfLoadAx[11] */
+/* ITEM { 4442u,    21u, 1u } wfFuel[0] */
+/* ITEM { 4443u,    22u, 1u } wfFuel[1] */
+/* ITEM { 4444u,    24u, 1u } wfFuel[2] */
+/* ITEM { 4445u,    29u, 1u } wfFuel[3] */
+/* ITEM { 4446u,    38u, 1u } wfFuel[4] */
+/* ITEM { 4447u,    47u, 1u } wfFuel[5] */
+/* ITEM { 4448u,    66u, 1u } wfFuel[6] */
+/* ITEM { 4449u,    82u, 1u } wfFuel[7] */
+/* ITEM { 4450u,   103u, 1u } wfFuel[8] */
+/* ITEM { 4451u,   127u, 1u } wfFuel[9] */
+/* ITEM { 4452u,   153u, 1u } wfFuel[10] */
+/* ITEM { 4453u,   180u, 1u } wfFuel[11] */
+/* ITEM { 4454u,    97u, 1u } wfAccFactor[0] */
+/* ITEM { 4455u,    93u, 1u } wfAccFactor[1] */
+/* ITEM { 4456u,    88u, 1u } wfAccFactor[2] */
+/* ITEM { 4457u,    83u, 1u } wfAccFactor[3] */
+/* ITEM { 4458u,    77u, 1u } wfAccFactor[4] */
+/* ITEM { 4459u,    70u, 1u } wfAccFactor[5] */
+/* ITEM { 4460u,    63u, 1u } wfAccFactor[6] */
+/* ITEM { 4461u,    56u, 1u } wfAccFactor[7] */
+/* ITEM { 4462u,    50u, 1u } wfAccFactor[8] */
+/* ITEM { 4463u,    43u, 1u } wfAccFactor[9] */
+/* ITEM { 4464u,    36u, 1u } wfAccFactor[10] */
+/* ITEM { 4465u,    29u, 1u } wfAccFactor[11] */
+/* ITEM { 4466u,    23u, 1u } wfAccFactor[12] */
+/* ITEM { 4467u,    21u, 1u } wfAccFactor[13] */
+/* ITEM { 4468u,    19u, 1u } wfAccFactor[14] */
+/* ITEM { 4469u,    19u, 1u } wfAccFactor[15] */
+/* ITEM { 4470u,    75u, 1u } wfDecPct */
+/* ITEM { 4471u,    44u, 1u } wfFastAcc */
+/* ITEM { 4472u,    36u, 1u } wfFastDec */
+/* ITEM { 4473u,    25u, 1u } wfFastRelease */
+/* ITEM { 4474u,    34u, 1u } wfSlowRelease */
+/* ITEM { 4475u,     4u, 1u } wfFastMin */
+/* ITEM { 4421u,   100u, 1u } lateShotPct */
+/* ITEM { 4422u,    20u, 1u } lateShotMinUs */
+/* ITEM { 4476u,    15u, 1u } coastRpm */
+/* ITEM { 4477u,     8u, 1u } idleDAirX10 */
+/* ITEM { 4478u,    44u, 1u } dfcoResumeLift */
 /* ITEM { 4347u,     0u, 1u } canEnable */
 /* ITEM { 4348u,     1u, 1u } canVag */
 /* ITEM { 4349u,    10u, 1u } canVers */
@@ -12123,6 +12419,15 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me71_c4[] = {
         0x64u,
     0x00u, 0x32u, 2u, /* offset 50 */
         0x1Bu, 0x58u,
+    0x11u, 0x4Du, 47u, /* offset 4429 */
+        0x01u, 0x00u, 0x08u, 0x10u, 0x18u, 0x20u, 0x28u, 0x38u, 0x48u, 0x60u, 0x80u, 0xB0u,
+        0xF0u, 0x15u, 0x16u, 0x18u, 0x1Du, 0x26u, 0x2Fu, 0x42u, 0x52u, 0x67u, 0x7Fu, 0x99u,
+        0xB4u, 0x61u, 0x5Du, 0x58u, 0x53u, 0x4Du, 0x46u, 0x3Fu, 0x38u, 0x32u, 0x2Bu, 0x24u,
+        0x1Du, 0x17u, 0x15u, 0x13u, 0x13u, 0x4Bu, 0x2Cu, 0x24u, 0x19u, 0x22u, 0x04u,
+    0x11u, 0x45u, 2u, /* offset 4421 */
+        0x64u, 0x14u,
+    0x11u, 0x7Cu, 3u, /* offset 4476 */
+        0x0Fu, 0x08u, 0x2Cu,
     0x10u, 0xFBu, 6u, /* offset 4347 */
         0x00u, 0x01u, 0x0Au, 0x22u, 0x0Fu, 0x04u,
     0x10u, 0x20u, 8u, /* offset 4128 */
@@ -14472,14 +14777,14 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me711[] = {
 
 const hc_preset_t hc_engine_presets[] = {
     { 0u, 0, 0u, 0u, 0u, 0u }, /* Custom / user defined - populates nothing by design */
-#if HC_PRESET_DC
-    { 1u, runs_vag_18t_me75_awt, 1910u, 0x03C2u, 0u, 3120u }, /* VAG 1.8T DBW */
+#if HC_PRESET_DC && !HC_PRESET_BFB
+    { 1u, runs_vag_18t_me75_awt, 1962u, 0x03C2u, 0u, 3181u }, /* VAG 1.8T DBW */
 #endif
 #if !HC_PRESET_C4
     { 4u, runs_bosch_me711_board, 17u, 0x02F9u, 1u, 53u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
 #endif
 #if !HC_PRESET_C4
-    { 3u, runs_vag_18t_me711, 1902u, 0x02F9u, 0u, 3101u }, /* VAG 1.8T DBW */
+    { 3u, runs_vag_18t_me711, 1954u, 0x02F9u, 0u, 3162u }, /* VAG 1.8T DBW */
 #endif
 #if HC_PRESET_C4 && !HC_PRESET_DC
     { 5u, runs_vag_me71_c4_board, 82u, 0x030Du, 1u, 187u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
@@ -14488,13 +14793,13 @@ const hc_preset_t hc_engine_presets[] = {
     { 6u, runs_audi_27t_me71, 1809u, 0x030Du, 0u, 2890u }, /* Audi 2.7T biturbo V6 */
 #endif
 #if HC_PRESET_DC
-    { 7u, runs_me75_dc_board, 82u, 0x03C2u, 1u, 190u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
+    { 7u, runs_me75_dc_board, 134u, 0x03C2u, 1u, 251u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
 #endif
 #if HC_PRESET_BFB
-    { 10u, runs_vag_18t_me75_bfb, 1893u, 0x03C2u, 0u, 3075u }, /* VAG 1.8T BFB (Audi A4 B7) */
+    { 10u, runs_vag_18t_me75_bfb, 1945u, 0x03C2u, 0u, 3136u }, /* VAG 1.8T BFB (Audi A4 B7) */
 #endif
 #if HC_PRESET_C4 && !HC_PRESET_DC
-    { 9u, runs_vag_18t_me71_c4, 1892u, 0x030Du, 0u, 3071u }, /* VAG 1.8T DBW */
+    { 9u, runs_vag_18t_me71_c4, 1944u, 0x030Du, 0u, 3132u }, /* VAG 1.8T DBW */
 #endif
 #if !HC_PRESET_C4
     { 8u, runs_audi_27t_me711, 1811u, 0x02F9u, 0u, 2898u }, /* Audi 2.7T biturbo V6 */
@@ -14502,7 +14807,7 @@ const hc_preset_t hc_engine_presets[] = {
 };
 
 #if HC_PRESET_BFB
-const unsigned char hc_engine_preset_count = 4u;
+const unsigned char hc_engine_preset_count = 3u;
 #elif HC_PRESET_DC
 const unsigned char hc_engine_preset_count = 3u;
 #elif HC_PRESET_C4

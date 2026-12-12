@@ -26,6 +26,103 @@ void HCTRANS_FAR hctrans_reset(hctrans_t HCTRANS_MEM *s)
     s->corr = 0;
     s->alpha = 0u;
     s->as_pm = 0u;
+    s->uk_fast = 0;
+    s->uk_slow = 0;
+    s->uk_rel = 0;
+    s->uk_wf = 0u;
+    s->uk_seg = 0uL;
+    s->uk_ok = 0u;
+    s->uk_pad = 0u;
+}
+
+/* v x num / den with the sign of v; |v| <= 32000 and num <= den keep the
+   quotient inside 16 bits (DIV32U). */
+static int uk_part(int v, unsigned int num, unsigned int den)
+{
+    unsigned int m = (unsigned int)((v < 0) ? -v : v);
+    unsigned int q = DIV32U((unsigned long)m * num, den);
+    if (q == 0u && m != 0u && num != 0u) {
+        q = 1u;                           /* a store always drains */
+    }
+    return (v < 0) ? -(int)q : (int)q;
+}
+
+static int uk_add(int a, int b)
+{
+    long t = (long)a + (long)b;
+    if (t > HCTRANS_UK_STORE) t = HCTRANS_UK_STORE;
+    if (t < -HCTRANS_UK_STORE) t = -HCTRANS_UK_STORE;
+    return (int)t;
+}
+
+/* THE BOSCH ME7 WALL FILM (hctrans.h, %ESUK). Returns the open time this
+   injection needs: want +/- the film's share. */
+static unsigned int uk_step(hctrans_t HCTRANS_MEM *s, const hctrans_in_t *in,
+                            unsigned int want)
+{
+    unsigned int wf = in->wf_x10, mag, w16, rkq, us, rate;
+    unsigned char k = 0u;
+    int rel, r, l, thr = (int)(in->fast_min * HCTRANS_UK_Q);
+
+    if (wf > (unsigned int)(HCTRANS_UK_STORE / HCTRANS_UK_Q)) {
+        wf = (unsigned int)(HCTRANS_UK_STORE / HCTRANS_UK_Q);
+    }
+    wf = (unsigned int)(wf * HCTRANS_UK_Q);
+    /* the load step since the last call: its film difference into the
+       stores, split fast / slow (KFABAK rising, KFAVAK falling) */
+    if (!s->uk_ok) {
+        s->uk_wf = wf;
+        s->uk_ok = 1u;
+    } else if (wf != s->uk_wf) {
+        int d = (int)wf - (int)s->uk_wf;
+        int f = uk_part(d, (d > 0) ? in->short_acc : in->short_dec, 100u);
+        s->uk_wf = wf;
+        s->uk_fast = uk_add(s->uk_fast, f);
+        s->uk_slow = uk_add(s->uk_slow, (int)(d - f));
+    }
+    /* one release per injection (segment = 720 deg / cylinders): the
+       stores drain by what each injection took; the value returned is the
+       release the NEXT injection takes from the stores as they are now -
+       so the first injection after a step already gets its fast part */
+    rate = DIV32U((unsigned long)in->rpm * in->ncyl, 8u);
+    s->uk_seg += (unsigned long)in->dt_ms * rate;
+    for (;;) {
+        r = uk_part(s->uk_fast, in->fast_pct, 100u);
+        l = uk_part(s->uk_slow, in->slow_pm10, 10000u);
+        if (r > thr) r -= thr; else if (r < -thr) r += thr; else r = 0;
+        if (s->uk_seg < 15000uL || k >= 32u) {   /* 120000 / 8 */
+            break;
+        }
+        s->uk_fast = (int)(s->uk_fast - r);
+        s->uk_slow = (int)(s->uk_slow - l);
+        s->uk_seg -= 15000uL;
+        k++;
+    }
+    if (k >= 32u) {
+        s->uk_seg = 0uL;
+    }
+    rel = uk_add(r, l);
+    s->uk_rel = rel;
+    if (rel == 0 || in->rl_x10 < 20u || in->rl_x10 > 8000u) {
+        return want;
+    }
+    /* weight (KFBAKL / KFVAKL) and rk -> open time: base pulse per load */
+    mag = (unsigned int)((rel < 0) ? -rel : rel);
+    if (mag > 4000u) mag = 4000u;                 /* 100 % rk per injection */
+    w16 = (rel > 0) ? in->acc_x16 : in->dec_x16;
+    if (w16 > 255u) w16 = 255u;
+    rkq = DIV32U((unsigned long)mag * w16 + 8u, 16u);  /* <= 63750, rounded */
+    {
+        /* rounded: a slow tail of < 1 us per injection must not vanish */
+        unsigned int d = (unsigned int)(in->rl_x10 * (unsigned int)HCTRANS_UK_Q);
+        unsigned long n = (unsigned long)rkq * s->base + (d >> 1);
+        us = (n >= 30000uL * d) ? 30000u : DIV32U(n, d);
+    }
+    if (rel > 0) {
+        unsigned long o = (unsigned long)want + us;
+        return (unsigned int)((o > HCTRANS_OUT_MAX) ? HCTRANS_OUT_MAX : o);
+    }
+    return (want > us) ? (unsigned int)(want - us) : 0u;
 }
 
 unsigned char HCTRANS_FAR hctrans_lerp8(unsigned int x0, unsigned int x1,
@@ -95,6 +192,13 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
     s->base = base;
 
     /* ---- engine stopped: nothing injected, the film dries in time ---- */
+    if (in->rpm < 50u || in->cranking || !in->uk_model) {
+        s->uk_ok = 0u;                    /* Bosch: no UK in the start */
+        s->uk_fast = 0;
+        s->uk_slow = 0;
+        s->uk_rel = 0;
+        s->uk_seg = 0uL;
+    }
     if (in->rpm < 50u) {
         unsigned int a = alpha_pm(in->dt_ms, in->tau_ms);
         s->film = (unsigned int)(s->film
@@ -168,6 +272,27 @@ unsigned int HCTRANS_FAR hctrans_step(hctrans_t HCTRANS_MEM *s,
     }
 
     /* ---- the injector's share: I = (M - alpha F) / (1 - X) ---------- */
+    if (in->uk_model && !in->cranking) {
+        /* the Bosch ME7 film (hctrans.h): stepped in a cut too - its stores
+           drain while nothing is injected, as Bosch's B_redkl does */
+        out = uk_step(s, in, want);
+        if (in->cut) {
+            out = 0u;
+        } else {
+            if (in->out_pm != 0u && in->out_pm < 1000u && out < want) {
+                out = (unsigned int)(want - DIV32U((unsigned long)(unsigned int)(want - out)
+                                                   * in->out_pm, 1000u));
+            }
+            if (out < want && in->rpm < HCTRANS_STALL_RPM) {
+                out = want;
+            }
+        }
+        s->film = 0u;
+        s->acc_ms = 0u;
+        s->out = out;
+        s->corr = (int)((long)out - (long)want);
+        return out;
+    }
     if (in->cut) {
         out = 0u;
     } else if (in->cranking || x == 0u) {

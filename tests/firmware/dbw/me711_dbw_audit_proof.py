@@ -255,6 +255,13 @@ def vector_f(r, default_ms):
     check("a fresh page carries dbwFaultDebounceMs 50", default_ms == 50,
           "%s ms" % default_ms)
     r.baseline()                       # leaves the debounce at the default
+    # 2026-12-10: ONE STEPPER. The rig calls hc_dbw_service() with its own
+    # clock; the throttle slot (CC29, TGT_DBW_SLOT) also stepped the
+    # controller with the firmware tick while the rig's reads ran, and the
+    # rig then wrote the tick BACK: now - pend_since wrapped to ~65535 and the
+    # 40 ms burst latched at once (Porsche only - its slot came due inside the
+    # reads). On the ECU only the slot steps, with a tick that never goes back.
+    r.mem.esfr[0xF184] = r.mem.esfr.get(0xF184, 0) & ~0x0040  # CC29IC.IE off (an ESFR)
     r.set16("CFG_U_DBW_FAULT_DEBOUNCE_MS", default_ms)
     batt(r, 135)
     r.pedal(400)

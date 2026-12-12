@@ -101,13 +101,13 @@
 
 
 #if !TGT_BOARD_VAG_ME71_C4
-#define TGT_SIGNATURE         "HaniCore ME711 83E02CD1"
+#define TGT_SIGNATURE         "HaniCore ME711 66EBB7A7"
 #else
 /* A different board's .ini must refuse this ECU and vice versa: the pin
    dropdowns, the descriptor and the defaults differ even where the page
    layout is shared. The signature names the BOARD, not the engine or the
    ECU family (owner, 2026-10-25: some 2.7T cars carry an ME7.1.1). */
-#define TGT_SIGNATURE         "HaniCore ME71C4 83E02CD1"
+#define TGT_SIGNATURE         "HaniCore ME71C4 66EBB7A7"
 #endif
 /* THE SIGNATURE CARRIES THE PAGE LAYOUT, AND UNTIL 2026-09-16 IT DID NOT.
 
@@ -267,7 +267,7 @@
 #define TGT_RSTDIAG_WDT_COUNT 1
 /* every SRVWDT also marks the runtime health record's
    watchdog-gap high-water (hcsafety.c hc_rt_wdt_mark). */
-void hc_rt_wdt_mark(void);
+void HC_COLD hc_rt_wdt_mark(void);   /* FCODE since 2026-12-10 */
 #define TGT_SRVWDT_HOOK() hc_rt_wdt_mark()
 
 /* ===================================================== reset-cause flags ==
@@ -683,6 +683,30 @@ extern unsigned char far hc_kwp_active(void);
 #define TGT_TRAP_CC8INT       0x18    /* [OEM ME7.1.1 82:4BD4] NWDG1 / cam bank 1 */
 #define TGT_TRAP_CC9INT       0x19    /* [OEM ME7.1.1 82:4C34] NWDG2 / cam bank 2 */
 #define TGT_TRAP_CC15INT      0x1F    /* [OEM ME7.1.1 82:431A] KWDG / crank       */
+/* T0 AS A HARDWARE TOOTH COUNTER (2026-12-07, docs/firmware/design/
+   ME711_CRANK_PEC.md). The crank signal also reaches P3.0 = T0IN on the
+   018DC: the stock 4B0906018DC runs T01CON = 0x414A (T0 = counter on T0IN)
+   [EXACT TARGET BINARY, the stock AWT ME7.5 firmware]. With
+   crankBlock On, T0 counts the teeth and its overflow (reload T0REL = -K)
+   interrupts once per block of K teeth instead of CC15 on every tooth
+   (hctrig_me711.c). Trap 0x20 = T0INT (C167CR table; the stock image's slot
+   0x80 is its unused T0 vector). Other boards: not established -> 0, and the
+   validator refuses crankBlock On there. */
+#if TGT_BOARD_VAG_ME75_DC
+#define TGT_CRANK_T0IN        1
+#else
+#define TGT_CRANK_T0IN        0
+#endif
+#define TGT_TRAP_T0INT        0x20
+#define HC_CRANK_BLOCK_MAX    12u     /* teeth per block, the field's own limit */
+/* the decoder's speed ceiling with crankBlock On (TGT_RPM_CPU_MAX is the
+   tooth-by-tooth one). 2026-12-07, SIMULATOR only, owner's car page with the
+   cam: 7000 main loop 19 % (5.5 % without blocks), spark spread 0.4 deg;
+   8000 main 16 % but the executor runs late (spread 8.6 deg), 8500 late
+   edges 190 / 14.5 deg - the planner (35 %) and executor (18-20 %) are the
+   next limit, and the real ECU is ~2x slower than the simulator. 8000 until
+   the bench measures it. */
+#define TGT_RPM_CPU_MAX_BLOCK 8000u
 #define TGT_DEADLINE_EXECUTOR 1
 #define TGT_TRAP_CC25INT 0x39
 #define TGT_ILVL_DEADLINE 11
@@ -751,6 +775,19 @@ extern unsigned char far hc_kwp_active(void);
 #define HC_PLAN_PERIOD_TICKS  500u
 #else
 #define HC_PLAN_PERIOD_TICKS  1450u
+#endif
+#if TGT_BOARD_VAG_ME75_DC
+/* THE 018DC WALKS EVERY 2.9 ms WITH A 6.0 ms HORIZON (2026-12-06, the 7200
+   rpm work; evidence BENCH_20261206_DC_7200). At 7000 rpm on the car page
+   the planner level was 36 % of the 24 MHz CPU and the main loop got 1.4 %
+   (watchdog resets on the bench). 2200 / 4500 ticks: planner 32 %, main
+   ~3x the time, no late event more (simulator, car page). A publication
+   still leads its event by >= 2.1 ms; extrapolating 6 ms ahead at 7000 rpm
+   moves a spark by < 0.4 deg at 1500 rpm/s. */
+#undef  HC_PLAN_PERIOD_TICKS
+#define HC_PLAN_PERIOD_TICKS  2200u
+#undef  HC_PLAN_HORIZON_TICKS
+#define HC_PLAN_HORIZON_TICKS 4500u
 #endif
 typedef char hc_plan_period_ok[(HC_PLAN_PERIOD_TICKS * 2u < HC_PLAN_HORIZON_TICKS) ? 1 : -1];
 /* The crank capture ring between the crank ISR and the planner level
@@ -1281,6 +1318,9 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
    Per channel: acquisition-start timestamp and sequence. */
 #define TGT_RAM_ADC_META      (TGT_RAM_ROUTE + 0x20uL)
 #define TGT_ADC_FRESH_MS       100u
+/* hcio711.c: the wideband READING is dropped only when its lifecycle has not
+   run for this long (the heater still stops at TGT_ADC_FRESH_MS) */
+#define TGT_LAM_STALE_MS       500u
 #define TGT_ASIC_FRESH_MS       50u
 #define TGT_RAM_CJ_ACQ        (TGT_RAM_ROUTE + 0x80uL)
 
@@ -2473,7 +2513,7 @@ extern volatile unsigned char hc_probe_sink;
 #undef  TGT_ID
 #define TGT_ID                0x0750      /* ME7.5 DC, 4B0906018DC / 0261207636 */
 #undef  TGT_SIGNATURE
-#define TGT_SIGNATURE         "HaniCore ME75DC 83E02CD1"
+#define TGT_SIGNATURE         "HaniCore ME75DC 66EBB7A7"
 #undef  TGT_VERSIONTXT
 #define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.5 DC"
 /* the analog CJ110 wideband controller (30345): UA on AN6, LA through the
@@ -2609,7 +2649,7 @@ extern volatile unsigned char hc_probe_sink;
 #undef  TGT_ID
 #define TGT_ID                0x0751      /* ME7.5 BFB, 8E0909518AQ / 0261208524 */
 #undef  TGT_SIGNATURE
-#define TGT_SIGNATURE         "HaniCore ME75BFB 83E02CD1"
+#define TGT_SIGNATURE         "HaniCore ME75BFB 66EBB7A7"
 #undef  TGT_VERSIONTXT
 #define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.5 BFB"
 

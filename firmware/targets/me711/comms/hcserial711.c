@@ -35,6 +35,7 @@ typedef struct {
 #endif
     unsigned int rx_t;            /* silent tick observations, saturates at 20 */
     unsigned char nxt, have;      /* the next reply byte, already computed     */
+    unsigned int wd_sig, wd_ms;   /* tx_stalled(): job progress, its age (ms)   */
 } hc_ser_t;
 #if !TGT_BOARD_VAG_ME71_C4
 #define SER (*(hc_ser_t volatile *)0xF2C0u)
@@ -574,10 +575,49 @@ static void tx_restart(void)
     S0TBIC = (unsigned int)(HC_IC(TGT_ILVL_SERIAL_TXPEC, TGT_GLVL_SERIAL_TXPEC) | 0x0080u);
 }
 
+/* A TRANSMIT JOB THAT STOPPED MOVING IS ENDED HERE (2026-12-10, 018DC car).
+   The main loop takes received bytes only while no job runs and no echo is
+   owed (hcts.c hcts_poll), and KWP waits for the job too: a job whose next
+   request was lost in a way the checks below do not cover left the ECU deaf
+   until a key cycle while the engine ran (car 10 Dec: receive ring overflow
+   1317, no answer to the logger's direct or KWP entry). A live job moves one
+   byte per byte time (~1 ms at 10400) or refills within 2 ms, so nothing at
+   all for TX_STALL_MS = end it, forgive its echo and count it (KLSTAT 7,
+   published as K-line event 5). The progress signature: the bytes armed
+   (per half) and PEC5's count (per byte). */
+#define TX_STALL_MS 30u
+static unsigned char tx_stalled(void)
+{
+    unsigned int ps, sig;
+    sig = (unsigned int)(SER.sent + ((unsigned int)PECC5 << 8));
+    if (SER.st == ST_IDLE || sig != SER.wd_sig) {
+        SER.wd_sig = sig;
+        SER.wd_ms = 0u;
+        return 0u;
+    }
+    if (++SER.wd_ms < TX_STALL_MS) {
+        return 0u;
+    }
+    /* the next hc_tx_start() sets up the rest of the job state */
+    PEC_LOCK(ps);
+    S0TBIC = 0u;                       /* no request, not enabled, no PEC5 */
+    PECC5 = 0u;
+    hc_txp_on = 0u; hc_txp_run = 0u; hc_txp_fin = 0u; hc_txp_drained = 0u;
+    SER.eaten = SER.sent;              /* no echo will come for it */
+    SER.st = ST_IDLE;
+    PEC_UNLOCK(ps);
+    SER.wd_ms = 0u;
+    HC_KLSTAT(7)++;                    /* wraps after 65535 - never in a day */
+    return 1u;
+}
+
 /* the tick (level 8): the free half, if the job has more bytes */
 static void tx_fill_tick(void)
 {
     unsigned char h, k;
+    if (tx_stalled()) {
+        return;
+    }
     if (hc_txp_fin) {
         if ((unsigned int)(T7 - hc_txp_fin_t) > (unsigned int)US_TO_TICKS(2000u)) {
             hc_txp_fin = 0u; hc_txp_run = 0u; hc_txp_on = 0u;

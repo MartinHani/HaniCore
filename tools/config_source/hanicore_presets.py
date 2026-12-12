@@ -2043,6 +2043,54 @@ _CAN_18T = {
                             "located by its neighbourhood matching the X505P "
                             "A2L's AIMVM @0x813A76 (= 4131 there too)"),
 }
+# 2026-12-09: THE BOSCH ME7 WALL FILM + LATE SHOT (firmware/engine/hctrans.h,
+# hcxfn711.c hc_x_lateshot) - the owner's stock 4B0906018DC calibration
+# (= X505P A2L 24HGCM8g except KFBAKL): WFRL 0x813FBC resampled 31 -> 12
+# points (every point a stock point), KFBAKL 0x8191D8 at 1200 rpm on the
+# -30..120 C axis, KFVAKL 0x819249 ~0.75 of it at 90 C, KFABAK 0x81915A /
+# KFAVAK 0x819199 hot, ZBAKM 0x81883C, ZBALM 0x8192BF at 80 C, DUKK, and
+# the %ACIFI late shot DTIABS 0.2 ms. Values:
+# the maintainer's records.
+_S_UK = "stock 4B0906018DC %ESUK: "
+_UK_BOSCH = {
+    "wallFilmModel": Value(1, V, _S_UK + "the Bosch ME7 model (owner "
+                           "2026-12-09: do it as Bosch does)"),
+    "wfLoadAx": Value([0, 8, 16, 24, 32, 40, 56, 72, 96, 128, 176, 240], V,
+                      _S_UK + "WFRL axis rlp (% rl)"),
+    "wfFuel": Value([21, 22, 24, 29, 38, 47, 66, 82, 103, 127, 153, 180], V,
+                    _S_UK + "WFRL 83.2 .. 719.2 % rk in 4 % units"),
+    "wfAccFactor": Value([97, 93, 88, 83, 77, 70, 63, 56, 50, 43, 36, 29,
+                          23, 21, 19, 19], V,
+                         _S_UK + "KFBAKL 1200 rpm x16: 6.06 at -30 C .. "
+                         "1.81 at 80 C .. 1.19 at 110 C"),
+    "wfDecPct": Value(75, V, _S_UK + "KFVAKL / KFBAKL at 90 C (1.06 / 1.44)"),
+    "wfFastAcc": Value(44, V, _S_UK + "KFABAK 80 C ~0.44"),
+    "wfFastDec": Value(36, V, _S_UK + "KFAVAK 80 C ~0.36"),
+    "wfFastRelease": Value(25, V, _S_UK + "ZBAKM 0.25"),
+    "wfSlowRelease": Value(34, V, _S_UK + "ZBALM 80 C 0.0337"),
+    "wfFastMin": Value(4, V, _S_UK + "DUKK 0.375 % rk"),
+    "lateShotPct": Value(100, V, "Bosch %ACIFI: the whole missing time"),
+    "lateShotMinUs": Value(20, V, "Bosch DTIABS 0.2 ms"),
+}
+for _p in ENGINE_PRESETS:
+    if _p.key.startswith("VAG_18T_") or _p.key == "ME75_DC_BOARD":
+        for _k, _v in _UK_BOSCH.items():
+            _p.values.setdefault(_k, _v)
+# 2026-12-09: THE BOSCH DECEL + IDLE CATCH (hcxfn711.c, hcidle.c coast_rpm)
+# - 1.8T X505P %LLRRM DMLLNGEZ x GFDLDN and %BBSAWE NWENG (A2L 24HGCM8g +
+# its hex; the maintainer's records)
+_CATCH_BOSCH = {
+    "coastRpm": Value(15, V, "owner 2026-12-09: throttle closed on a lift "
+                      "above 1500 rpm (car D test: 2500 -> 1300 in 0.5-0.9 s)"),
+    "idleDAirX10": Value(8, V, "Bosch DMLLNGEZ max 4 % torque; at the 018DC "
+                         "car's hot idle (2.5 % throttle, 840 rpm) ~+30 % "
+                         "air = 0.8 % (INFERENCE: idle torque ~12-16 %)"),
+    "dfcoResumeLift": Value(44, V, "Bosch NWENG: +440 rpm at 3000 rpm/s"),
+}
+for _p in ENGINE_PRESETS:
+    if _p.key.startswith("VAG_18T_") or _p.key == "ME75_DC_BOARD":
+        for _k, _v in _CATCH_BOSCH.items():
+            _p.values.setdefault(_k, _v)
 for _p in ENGINE_PRESETS:
     if _p.key.startswith("VAG_18T_"):
         for _k, _v in _CAN_18T.items():

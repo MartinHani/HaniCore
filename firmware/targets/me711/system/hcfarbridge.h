@@ -78,6 +78,8 @@
 #define hc_dbw_faults                 hc_dbw_faults_f
 /* hcsched_dry.c (2026-09-29: hcknock711.c arms its window from the last tooth) */
 #define hc_drysched_snap              hc_drysched_snap_f
+/* hcsched_dry.c (2026-12-10: hcsafety.c is FAR - spark/fuel permission lost) */
+#define hc_drysched_cancel            hc_drysched_cancel_f
 /* hcts.c (2026-09-28: hckwp_me711.c transmits and sets the rate) */
 #define hcts_tx                       hcts_tx_f
 #define hcts_tx_end                   hcts_tx_end_f

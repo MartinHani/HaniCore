@@ -285,8 +285,8 @@ void far hc_kwp_init(void)
     KC.st = 0u;
     KC.trig = 0u;
     KL.run_t = 0u; KL.rxp = 0u; KL.t_pv = 0u;
-    for (b = 0u; b < 7u; b++) {
-        HC_KLSTAT(b) = 0u;                  /* the receive accounts */
+    for (b = 0u; b < 12u; b++) {
+        HC_KLSTAT(b) = 0u;   /* the receive accounts + 7 stalled-job aborts */
     }
 }
 

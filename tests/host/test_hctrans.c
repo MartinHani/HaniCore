@@ -300,8 +300,123 @@ static void test_crank_handoff(void)
     }
 }
 
+/* ---- THE BOSCH ME7 WALL FILM (uk_model 1, %ESUK) ----------------------
+   The claim: a load step adds (or leaves out) exactly the film difference
+   WFRL(new) - WFRL(old), weighted by KFBAKL / KFVAKL, spread over the
+   following injections, and nothing at steady load. The owner's stock
+   018DC calibration (hanicore_presets.py _UK_BOSCH). */
+static const unsigned int UK_AX[12] = {0, 8, 16, 24, 32, 40, 56, 72, 96, 128, 176, 240};
+static const unsigned int UK_WF[12] = {21, 22, 24, 29, 38, 47, 66, 82, 103, 127, 153, 180};
+
+static double uk_wf(double rl)                 /* 0.1 % rk */
+{
+    int i;
+    if (rl <= UK_AX[0]) return UK_WF[0] * 40.0;
+    for (i = 1; i < 12; i++) {
+        if (rl < UK_AX[i]) {
+            return 40.0 * (UK_WF[i - 1] + (UK_WF[i] - UK_WF[i - 1])
+                   * (rl - UK_AX[i - 1]) / (double)(UK_AX[i] - UK_AX[i - 1]));
+        }
+    }
+    return UK_WF[11] * 40.0;
+}
+
+static hctrans_in_t uk_in(unsigned int rpm, double rl, double us_per_pct)
+{
+    hctrans_in_t in;
+    memset(&in, 0, sizeof in);
+    in.rpm = rpm;
+    in.dt_ms = 10u;
+    in.uk_model = 1u;
+    in.ncyl = 4u;
+    in.rl_x10 = (unsigned int)(rl * 10.0 + 0.5);
+    in.base_us = (unsigned int)(rl * us_per_pct + 0.5);
+    in.wf_x10 = (unsigned int)(uk_wf(rl) + 0.5);
+    in.acc_x16 = 29u;          /* KFBAKL 80 C, 1.81 */
+    in.dec_x16 = 21u;          /* 75 % of it        */
+    in.short_acc = 44u;
+    in.short_dec = 36u;
+    in.fast_pct = 25u;
+    in.fast_min = 4u;
+    in.slow_pm10 = 340u;
+    return in;
+}
+
+/* run t_ms at one load; returns the extra open time the injections got,
+   us: an injection every segment takes the value of the last call before
+   it (the main loop computes, the injections use it) */
+static double uk_t_inj;
+static double uk_run(hctrans_t *s, hctrans_in_t *in, unsigned int t_ms,
+                     unsigned int *first)
+{
+    unsigned int t;
+    double seg = 120000.0 / ((double)in->rpm * in->ncyl), sum = 0.0;
+    if (uk_t_inj < 0.0) uk_t_inj = 0.0;
+    for (t = 0u; t < t_ms; t = (unsigned int)(t + in->dt_ms)) {
+        unsigned int out = hctrans_step(s, in);
+        if (first && t == 0u) *first = out;
+        while (uk_t_inj < (double)(t + in->dt_ms)) {
+            sum += (double)out - (double)s->want;
+            uk_t_inj += seg;
+        }
+    }
+    uk_t_inj -= t_ms;
+    return sum;
+}
+
+static void test_bosch_film(void)
+{
+    hctrans_t s;
+    hctrans_in_t lo, hi;
+    double got, want, e;
+    unsigned int first = 0u;
+
+    /* idle 18 % -> 45 % load (3 -> 10 % throttle at idle on the car),
+       warm; 111 us of open time per % of load */
+    hctrans_reset(&s);
+    lo = uk_in(800u, 18.0, 111.0);
+    hi = uk_in(800u, 45.0, 111.0);
+    got = uk_run(&s, &lo, 3000u, NULL);
+    assert(fabs(got) < 1.0);                       /* steady: nothing */
+    got = uk_run(&s, &hi, 15000u, &first);
+    want = (uk_wf(45.0) - uk_wf(18.0)) * 29.0 / 16.0 * 11.1;
+    e = fabs(got - want) / want;
+    printf("bosch tip-in: extra %.0f us, the film difference %.0f us (%.1f %%),"
+           " first pulse %u us for a want of %u\n", got, want, 100.0 * e,
+           first, s.want);
+    assert(e < 0.03);
+    assert(first > s.want + s.want / 3u);          /* the fast part at once */
+    assert(s.out <= s.want + s.want / 100u);       /* and it ends */
+
+    /* tip-out at 2000 rpm (above the stall guard): the fuel left out is the
+       difference weighted by KFVAKL */
+    hctrans_reset(&s);
+    lo = uk_in(2000u, 18.0, 111.0);
+    hi = uk_in(2000u, 45.0, 111.0);
+    lo.out_pm = 0u;
+    (void)uk_run(&s, &hi, 3000u, NULL);
+    got = uk_run(&s, &lo, 15000u, NULL);
+    want = -(uk_wf(45.0) - uk_wf(18.0)) * 21.0 / 16.0 * 11.1;
+    e = fabs(got - want) / -want;
+    printf("bosch tip-out: left out %.0f us, the film difference %.0f us (%.1f %%)\n",
+           got, want, 100.0 * e);
+    assert(e < 0.03);
+
+    /* cranking: no compensation, the stores stay empty */
+    hctrans_reset(&s);
+    hi = uk_in(250u, 45.0, 111.0);
+    hi.cranking = 1u;
+    lo = uk_in(250u, 18.0, 111.0);
+    lo.cranking = 1u;
+    (void)uk_run(&s, &lo, 500u, NULL);
+    got = uk_run(&s, &hi, 500u, NULL);
+    assert(fabs(got) < 1.0 && s.uk_fast == 0 && s.uk_slow == 0);
+    printf("bosch: steady and cranking add nothing\n");
+}
+
 int main(void)
 {
+    test_bosch_film();
     test_steady_and_steps();
     test_cut_and_reentry();
     test_tipout_share();

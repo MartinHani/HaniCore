@@ -100,6 +100,20 @@ extern unsigned int adc_raw[];
         hc_adc_ctl = (unsigned char)((hc_adc_ctl & ~(m)) | (v));            \
         HC_ATOMIC_EXIT(_p); } while (0)
 #define DYN_TPS_RATE    500                  /* 50 %/s: threshold dynamics    */
+/* THE DYNAMICS LAST, AND THE LOAD STARTS THEM TOO (2026-12-10, 018DC car):
+   `dyn` was true only WHILE the throttle moved faster than 50 %/s. Under
+   boost the noise grows for a second AFTER the pedal stops (the charge
+   builds), and on a lift-off the pass ends before the noise settles: the
+   car read 2.8..6x reference at 0.5..6 deg advance with 0..3 C intake air
+   in the first second of every pull, and on lift-offs. Bosch KRDY keeps a
+   dynamic phase after a load change. Here: a filling change of >= 5 % rl
+   within 50 ms (100 %/s), or the throttle rate above, starts it, and it
+   lasts DYN_HOLD_MS after the last such change. The steady threshold is
+   untouched. */
+#define DYN_RL_STEP_X10 50u                  /* 5.0 % rl ...                   */
+#define DYN_RL_WIN_MS   50u                  /* ... within 50 ms               */
+#define DYN_HOLD_MS     1000u
+extern unsigned int hc_tick_ms;
 
 /* ------------------------------------------------------------- pins -- */
 static void p3_select(unsigned char gain, unsigned char sel, unsigned char zt)
@@ -118,7 +132,7 @@ static void p3_select(unsigned char gain, unsigned char sel, unsigned char zt)
     KN_CC650(0x30u) = r30;
 #else
     unsigned int set = (unsigned int)((gain & 7u) << 1);
-    (void)zt;                               /* the CC195's zero test: not yet */
+    if (zt) set &= 0xFFFFu;    /* the CC195's zero test: not yet (a (void) cast is Keil C138) */
     if (sel & 1u) set |= 0x0010u;           /* KSA1 P3.4 */
     if (sel & 2u) set |= 0x0080u;           /* KSA2 P3.7 */
     /* KTI (P3.5) and KSA3 (P3.6) stay LOW, the OEM's idle levels. Two
@@ -467,8 +481,30 @@ static void sample(void)
                           control OFF (its minimum coolant): taken as warm */
     }
     in.clt = (signed char)(clt > 127 ? 127 : (clt < -40 ? -40 : clt));
-    in.dyn = (unsigned char)(eng_tps_rate > DYN_TPS_RATE
-                             || eng_tps_rate < -DYN_TPS_RATE);
+    {
+        /* |a - b| >= S  <=>  (a - b + S - 1) > 2S - 2, unsigned */
+        unsigned int now = hc_tick_ms, rlx = eng_rl_x10;
+        unsigned char on = KN.dyn_on;
+        if ((unsigned int)(eng_tps_rate + DYN_TPS_RATE) > 2u * DYN_TPS_RATE) {
+            on = 2u;
+        }
+        if ((unsigned int)(now - KN.dyn_t) >= DYN_RL_WIN_MS) {
+            if ((unsigned int)(rlx - KN.dyn_rl + DYN_RL_STEP_X10 - 1u)
+                > 2u * DYN_RL_STEP_X10 - 2u) {
+                on = 2u;
+            }
+            KN.dyn_rl = rlx;
+            KN.dyn_t = now;
+        }
+        if (on == 2u) {
+            KN.dyn_end = (unsigned int)(now + DYN_HOLD_MS);
+            on = 1u;
+        } else if (on && (int)(KN.dyn_end - now) <= 0) {
+            on = 0u;
+        }
+        KN.dyn_on = on;
+        in.dyn = on;
+    }
     if (hcknock_ignition(&KN.k, &KN.cfg, cyl, &in)) {
         /* 2026-11-03 (hcxfn711.c): the retard by knock STRENGTH replaces the
            fixed step when it is larger, and a knock several cylinders share

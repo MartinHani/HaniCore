@@ -96,6 +96,13 @@ if hc_board.IS_DC:
         1: ("VAG_18T_ME75_AWT - VAG 1.8T DBW (ME7.5 board)", None, ""),
         7: ("ME75_DC_BOARD - the board default", None, ""),
     }
+# 2026-12-10: the BFB image carries ITS engine preset (10) and the board
+# default, not the AWT's (generate_config DC_NOT_BFB)
+if getattr(hc_board, "IS_BFB", False):
+    EXPECT = {
+        7: ("ME75_DC_BOARD - the board default", None, ""),
+        10: ("VAG_18T_ME75_BFB - VAG 1.8T BFB (Audi A4 B7)", None, ""),
+    }
 
 CHECKS = FAILS = 0
 
@@ -158,7 +165,9 @@ def main() -> int:
     if hc_board.IS_DC:
         r = T.boot()
         before = bytes(r.active(i) for i in range(4096))
-        rc = r("hc_preset_apply_engine_active", 1) & 0xFF
+        # the image's engine preset: 1 (AWT) on the 18T, 10 on the BFB
+        rc = r("hc_preset_apply_engine_active",
+               10 if getattr(hc_board, "IS_BFB", False) else 1) & 0xFF
         after = bytes(r.active(i) for i in range(4096))
         other = r("hc_preset_apply_engine_active", 6) & 0xFF
         check("the preset apply actually changes the page",

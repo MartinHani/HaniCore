@@ -72,6 +72,15 @@ typedef struct {
     int          corr;        /* out - want, signed (the film's share)     */
     unsigned int alpha;       /* per mille evaporating per cycle           */
     unsigned int as_pm;       /* after-start extra, per mille              */
+    /* THE BOSCH ME7 WALL FILM (ESUK, 2026-12-09) - see HCTRANS_UK below.
+       Units: HCTRANS_UK_Q = 0.025 % of a full cylinder's fuel (rk). */
+    int          uk_fast;     /* short-term store (Bosch sdwfk_w)          */
+    int          uk_slow;     /* long-term store (Bosch sdwfl_w)           */
+    int          uk_rel;      /* released per injection, signed (rkukkl_w) */
+    unsigned int uk_wf;       /* film at the previous load (WFRL(rlp(s-1))) */
+    unsigned long uk_seg;     /* injections (segments) not yet stepped     */
+    unsigned char uk_ok;      /* uk_wf holds a value                       */
+    unsigned char uk_pad;
 } hctrans_t;
 
 typedef struct {
@@ -93,7 +102,35 @@ typedef struct {
                                  AWAY (I < M), only this share is taken;
                                  1..999 = less, 0 or >= 1000 = all, as
                                  before. Tip-in (I > M) is not touched.    */
+    /* ---- the Bosch ME7 model (uk_model 1), ESUK of the 1.8T ME7.5 FR ---- */
+    unsigned char uk_model;   /* 0: X-tau above, 1: Bosch ESUK             */
+    unsigned char ncyl;       /* injections per cycle = segments           */
+    unsigned int rl_x10;      /* the load the fuel is for, 0.1 % rl        */
+    unsigned int wf_x10;      /* WFRL(rl): fuel held on the wall, 0.1 % rk */
+    unsigned int acc_x16;     /* KFBAKL: weight on a load rise, x16        */
+    unsigned int dec_x16;     /* KFVAKL: weight on a load fall, x16        */
+    unsigned char short_acc;  /* KFABAK %: share to the fast store, rising */
+    unsigned char short_dec;  /* KFAVAK %: share to the fast store, falling */
+    unsigned char fast_pct;   /* ZBAKM %: fast store released per segment  */
+    unsigned char fast_min;   /* DUKK, 0.1 % rk: fast part kept below this */
+    unsigned int slow_pm10;   /* ZBALM, 0.01 %: slow store per segment     */
 } hctrans_in_t;
+
+/* THE BOSCH ME7 WALL FILM (Funktionsrahmen 1.8T ME7.5, %ESUK 9.70 FB):
+   the fuel that sits on the port wall is a curve of the LOAD, WFRL(rl).
+   When the load moves by drl, the film difference
+       dwf = WFRL(rl(s)) - WFRL(rl(s-1))
+   must be injected in addition (or left out on a fall). It is split by
+   KFABAK/KFAVAK into a fast and a slow store; every injection (segment)
+   takes ZBAKM of the fast store (above the threshold DUKK) and ZBALM of
+   the slow one, and the sum, weighted by KFBAKL (rise) / KFVAKL (fall),
+   is added to that injection's fuel. The total added equals dwf x weight -
+   the film's change, nothing more. Unlike X-tau it reacts to the LOAD
+   step, so a 3 -> 10 % throttle step at idle (load x3) gets its full film
+   fill. rk is converted to open time with the cycle's base pulse per
+   unit of load (the same lambda, warm-up and injector the base used). */
+#define HCTRANS_UK_Q      4           /* store counts per 0.1 % rk         */
+#define HCTRANS_UK_STORE  32000       /* +/- store bound (800 % rk)        */
 
 void HCTRANS_FAR hctrans_reset(hctrans_t HCTRANS_MEM *s);
 /* One step. Returns the open time per cycle to deliver (0 in a cut). */

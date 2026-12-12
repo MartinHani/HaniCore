@@ -307,7 +307,7 @@ STAGE_A_SELECTORS = {
 
     # ---- modes, each read out of the firmware that consumes them ----
     # hcconfig.h:254  CAL_INJ_MODE  "u8  0 = batch, 1 = sequential"
-    "injModeLegacy":   (["Batch", "Sequential"], "hcconfig.h:254"),
+    "injModeLegacy":   (["Retired (0)", "Retired (1)"], "hcconfig.h:254"),
     # hc_dbw.c motor polarity
     "dbwMotorDir":     (["Normal", "Reversed"], "hc_dbw.c"),
     # hcconfig.h engine cycle. 2 and 4 are the only valid values, so the gaps
@@ -516,6 +516,11 @@ CURVES = [
      "Wall film time constant (tau)", "Coolant", "s"),
     ("asCurve",       "cltEnrAx",     "asPct",
      "After-start extra fuel", "Coolant", "%"),
+    # 2026-12-09: the Bosch ME7 wall film (engine/hctrans.c, %ESUK)
+    ("wfCurve",       "wfLoadAx",     "wfFuel",
+     "Fuel held on the wall (Bosch WFRL)", "Load", "% of full fuel"),
+    ("wfAccCurve",    "cltEnrAx",     "wfAccFactor",
+     "Wall film factor (Bosch KFBAKL)", "Coolant", "x"),
     # 2026-09-29: ignition corrections (rusEFI ignitionCltCorr / ignitionIatCorr)
     ("ignCltCorrCurve", "cltEnrAx",   "ignCltCorr",
      "CLT timing correction", "Coolant", "deg"),
@@ -663,6 +668,7 @@ CURVE_TRACER = {
     "knockKefRpm": "RPMValue", "knockRpmAx": "RPMValue",
     "dwellRpmAx": "RPMValue",
     "purgeLoadAx": "fuelLoad",                    # EVAP purge (2026-11-30)
+    "wfLoadAx": "rlX10",                          # Bosch wall film (2026-12-09)
     "cltSensAx": "cltRawAsic", "iatSensAx": "iatRawAsic",   # raw ADC counts
     "dbwBiasAx": "etbActual",                     # throttle plate, %
     "ignBoostAx": "boostAboveAmbient",            # charge/MAP - ambient, kPa

@@ -32,6 +32,10 @@ import hcpaths  # noqa: F401,E402
 import me711_image as PI   # noqa: E402
 
 LNP = hcpaths.ROOT / "firmware/targets/me711/linker_me711.lnp"
+# 2026-12-08: a board build links with its own copy (build_hanicore_me711.py
+# moves class boundaries per board): the build copies it next to the map
+if PI.MAP.with_suffix(".lnp").exists():
+    LNP = PI.MAP.with_suffix(".lnp")
 FLOORS = {"NCODE": 3072, "FCODE": 2048, "NCONST": 1024, "HCONST": 1024}
 
 

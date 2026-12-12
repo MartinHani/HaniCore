@@ -176,9 +176,10 @@ INDEX_FAMILIES = [
         4: "Gap was malformed", 5: "Extra edge in the wheel",
         6: "Cam edge outside its window", 7: "Cam edge missing",
         8: "Cam level did not alternate", 9: "Cam level contradicted the phase",
+        10: "Counted tooth block did not add up",
     }, ("NONE", "STALL", "EARLY_GAP", "MISSING_GAP", "MALFORMED_GAP",
         "EXTRA_EDGE", "CAM_WINDOW", "CAM_MISSING", "CAM_PATTERN",
-        "CAM_PHASE")),
+        "CAM_PHASE", "BLOCK")),
 
     # 2026-09-27: the tooth-profile test ('!K'), constants in hcsched_dry.h.
     ("hcToothLogList", HCP.find("hcsched_dry.h"), "HC_TL_", {

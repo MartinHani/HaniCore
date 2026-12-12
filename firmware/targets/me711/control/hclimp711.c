@@ -31,6 +31,7 @@
 #include "hclimp711.h"
 #include "hcdeadline711.h"
 #include "hcaux711.h"           /* the oil pressure sensor */
+#include "hcxfn711.h"
 extern unsigned char dry_seq_active;   /* hcsched_dry.h: true sequential */
 
 #define STEP_MS 10u
@@ -40,13 +41,13 @@ extern unsigned char dry_seq_active;   /* hcsched_dry.h: true sequential */
 
 hclimp_t     hc_limp;
 unsigned int hc_limp_duty_x10;
-static unsigned int acc_ms;
+#define acc_ms  HCX.lp_acc_ms   /* HCX: the Porsche's XRAM is full (2026-12-06) */
 /* THE MAIN LOOP PASSES tick_ms - THE UPTIME, not an elapsed time (every
    service here takes now_ms, like hc_fuelpump_service()). 2026-09-29 first passed
    it as elapsed ms: the controllers stepped on every pass with a huge dt,
    which me711_boot_test caught as a 34 % slower main loop. */
-static unsigned int last_ms;
-static unsigned char have_ms;
+#define last_ms HCX.lp_last_ms
+#define have_ms HCX.lp_have_ms
 
 static unsigned int elapsed(unsigned int now_ms)
 {

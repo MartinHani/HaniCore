@@ -276,8 +276,10 @@ static void sample(unsigned int r1, unsigned int r2)
     }
 }
 
+static void cfgq_clear(void);
 void far hc_etbcal_init(void)
 {
+    cfgq_clear();
     E.ph = ETB_CAL_IDLE; E.req = 0u; E.res = ETB_RES_NONE; E.why = ETB_WHY_NONE;
     E.newcal = 0u; E.newtune = 0u; E.on = 0u; E.dir = 0u; E.duty = 0u;
     E.t0 = 0u; E.tph = 0u; E.step = 0u;
@@ -1759,7 +1761,16 @@ unsigned int far hc_etbcal_config_faults(unsigned char override)
    revision moves, while a procedure or an override runs, and at least every
    100 calls (0.5 s at the throttle raster) whatever happens. Far code: the
    near class needed the room. */
-static struct { unsigned int f, ra, rd; unsigned char ovr, n, ok; } HC_C4FAR cfgq;
+struct etb_cfgq { unsigned int f, ra, rd; unsigned char ovr, n, ok; };
+#if TGT_BOARD_VAG_ME71_C4
+static struct etb_cfgq HC_C4FAR cfgq;
+#else
+/* the Porsche/4F: in the spare SRAM block after hc_dbw.c's PID scratch
+   (20 B at its start) - their XRAM had no 10 bytes left (2026-12-06);
+   battery-backed, so hc_etbcal_init() clears `ok` */
+#define cfgq (*(struct etb_cfgq huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_A + 0x0020uL))
+#endif
+static void cfgq_clear(void) { cfgq.ok = 0u; }
 unsigned int far hc_etbcal_config_faults_cached(unsigned char override)
 {
     if (cfgq.ok && cfgq.ra == hc_cfg_active_rev && cfgq.rd == hc_cfg_desired_rev

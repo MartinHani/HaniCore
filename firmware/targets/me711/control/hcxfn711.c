@@ -57,6 +57,8 @@
 #include "hccan711.h"
 
 typedef char hcx_fits[(sizeof(hcx_t) <= TGT_RAM_XSTATE_LIMIT) ? 1 : -1];
+/* hc_x_init() clears it with a byte index */
+typedef char hcx_lt256[(sizeof(hcx_t) < 256u) ? 1 : -1];
 
 #define DIV32U(n, d)  ((unsigned int)((unsigned long)(n) / (unsigned int)(d)))
 #define X HCX
@@ -502,11 +504,15 @@ void far hc_x_pre(unsigned int rpm, unsigned int dt_ms)
     if (rpm == 0u) {
         X.crank_ms = 0u;
         X.revs_x100 = 0u;
+        X.post_ms = 0xFFFFu;            /* no start window at standstill */
     } else if (eng_cranking) {
+        X.post_ms = 0u;                 /* the window starts at the exit */
         X.crank_ms = sat_add(X.crank_ms, dt_ms);
         /* rpm x ms / 600 = revolutions x 100 */
         X.revs_x100 = sat_add(X.revs_x100,
                               DIV32U((unsigned long)(unsigned int)rpm * dt_ms, 600u));
+    } else {
+        X.post_ms = sat_add(X.post_ms, dt_ms);
     }
     /* closed loop active this long (lean lockout) */
     X.stft_act_ms = (HC_EC.stft_state == EC_STFT_ACTIVE)
@@ -592,6 +598,30 @@ int far hc_x_idle_timing(int p_x10, unsigned char closed, unsigned int target,
     X.ign_out = out;
     return out;
 }
+
+/* A NEAR POINT TABLE {x0, v0, x1, v1, ...} (x rising), clamped at both ends,
+   integer results exactly as the hand-written segments it replaced
+   (2026-12-12, -FCODE for the idle fixes) */
+static unsigned int walk(const unsigned int near *p, unsigned char n,
+                         unsigned int x)
+{
+    unsigned char i;
+    if (x <= p[0]) return p[1];
+    for (i = 2u; i < n; i += 2u) {
+        if (x < p[i]) {
+            unsigned int a = p[i - 1u], b = p[i + 1u];
+            unsigned int d = DIV32U((unsigned long)(unsigned int)(x - p[i - 2u])
+                                    * (unsigned int)(b >= a ? b - a : a - b),
+                                    (unsigned int)(p[i] - p[i - 2u]));
+            return (b >= a) ? (unsigned int)(a + d) : (unsigned int)(a - d);
+        }
+    }
+    return p[n - 1u];
+}
+
+/* Bosch DMLLNGEZ (fall rpm/s) and GFDLDN (rpm under target), per mille */
+static const unsigned int near ca_fall[6] = { 150u, 0u, 250u, 500u, 400u, 1000u };
+static const unsigned int near ca_dns[8] = { 30u, 0u, 50u, 980u, 100u, 500u, 200u, 0u };
 
 unsigned int far hc_x_idle_air(unsigned int floor_x10, unsigned int target,
                                unsigned char released, unsigned char closed,
@@ -684,6 +714,21 @@ unsigned int far hc_x_idle_air(unsigned int floor_x10, unsigned int target,
             X.stall_x10 = (add > mx) ? mx : add;
         }
     }
+    /* ---- THE CATCH AIR: Bosch's idle D part on the air path (2026-12-09).
+       1.8T ME7.5 X505P %LLRRM: dmllrdl = DMLLNGEZ(ngasf) x GFDLDN(dns),
+       dns = target - rpm. DMLLNGEZ: 0 at a fall of 150 rpm/s, 2.0 % at
+       250, 4.0 % at 400 and more; GFDLDN: 0 at dns <= 30, 0.98 at 50, 0.5
+       at 100, 0 at >= 200. ZKLLRD 0.02 s (the D decays in one step), so
+       it is the product itself; ngasf is filtered over ~50 ms, as
+       X.rpm_rate. Bosch adds torque; here idleDAirX10 is the throttle at
+       full strength. Pedal released only. Shown with the anti-stall. ---- */
+    if (released && u8v(CFG_U_IDLE_DAIR) != 0u && rpm < target
+        && X.rpm_rate < -150) {
+        unsigned int wr = walk(ca_fall, 6u, (unsigned int)(-X.rpm_rate));
+        unsigned int wd = walk(ca_dns, 8u, (unsigned int)(target - rpm));
+        X.stall_x10 = (unsigned int)(X.stall_x10
+            + DIV32U((unsigned long)DIV32U((unsigned long)u8v(CFG_U_IDLE_DAIR) * wr, 1000u) * wd, 1000u));
+    }
     v = (long)floor_x10 + (long)(X.corr_x100 / 10) + (long)(X.idle_adapt[ac] / 10)
       + (long)X.kick_x10 + (long)X.stall_x10;
     if (v < 0L) v = 0L;
@@ -696,6 +741,22 @@ unsigned int far hc_x_idle_air(unsigned int floor_x10, unsigned int target,
         if (cap != 0u && (unsigned int)v > cap) v = (long)cap;
     }
     return (unsigned int)v;
+}
+
+/* THE RESUME LIFT (2026-12-09): Bosch 1.8T X505P %BBSAWE NWENG - the
+   resume rpm rises with the rate the rpm falls (ngfil): +0 at 800 rpm/s,
+   +160 at 1000, +240 at 1200, +400 at 2000, +440 at 3000 (of 440).
+   dfcoResumeLift is the lift at 3000 rpm/s and more. */
+/* fall rpm/s -> share of the lift (per mille), the points above (a table
+   walk since 2026-12-12: -FCODE for the idle fixes, the same numbers) */
+static const unsigned int near rl_pt[10] = {
+    800u, 0u, 1000u, 364u, 1200u, 545u, 2000u, 909u, 3000u, 1000u };
+unsigned int far hc_x_resume_lift(void)
+{
+    unsigned int lift = (unsigned int)(u8v(CFG_U_DFCO_WE_LIFT) * 10u);
+    if (lift == 0u || X.rpm_rate > -800) return 0u;
+    return (unsigned int)DIV32U((unsigned long)lift
+                                * walk(rl_pt, 10u, (unsigned int)(-X.rpm_rate)), 1000u);
 }
 
 /* ============================================================ 3 starting == */
@@ -725,6 +786,145 @@ unsigned int far hc_x_crank_fuel(unsigned int mg_x10)
     m = (unsigned long)(unsigned int)mg_x10 * pct;
     if (m > 6553500uL) m = 6553500uL;
     return DIV32U(m, 100u);
+}
+
+/* BACK TO CRANKING INSIDE THE START WINDOW (2026-12-06, the 018DC car's cold
+   starts of 4 and 6 Dec): the first fire flared to 450-486 rpm, above
+   crankRpmMax + 100, so the engine left cranking; it fell back to 170-380
+   rpm and the starter turned it for ~3 s IN RUN MODE (21.5 deg, half the
+   crank fuel) - one start died. The normal return (hcengine.c,
+   ENG_RESTART_RPM, Bosch NNSTA 160 rpm) stays as it is for a RUNNING
+   engine: an idle dip below crankRpmMax must not get cranking fuel (the
+   28.11 hunting). Only within crankBackWin after the exit does a fall
+   below crankRpmMax mean "not yet started". 0 = off (the old behaviour).
+   The crank clock (crank_ms) keeps running, so the cranking fuel resumes
+   its hold/decay where it was - not a fresh full prime. */
+unsigned char far hc_x_crank_back(unsigned int rpm, unsigned int crank_max)
+{
+    unsigned int win = (unsigned int)(u8v(CFG_U_CRANK_BACK_WIN) * 100u);
+    return (unsigned char)(win != 0u && rpm != 0u && rpm < crank_max
+                           && X.post_ms < win);
+}
+
+/* TIP-IN (2026-12-06, the 018DC car: "the engine hangs first, then revs" on
+   a sharp pedal, and jerks after a gear change). Sequential injection ends
+   440 deg before the firing TDC - the valve is shut - so the cylinders whose
+   fuel is already in the port when the plate snaps open take the new air
+   with the old fuel: lambda 1.07-1.53 in the first row (1.8-4.4 after a
+   fuel cut), rpm dipping 913 -> 789 at idle. Acceleration enrichment rides
+   the NEXT injections and cannot reach those cylinders; and it was computed
+   from a 130 ms filtered throttle position in the main loop.
+   Called by the throttle slot (5 ms) after a step, with the throttle TARGET
+   - it leads the plate by the controller's lag and the plate's travel.
+   1) the target's rate (rising only), the peak kept for accel_service()
+      (accelFromTarget);
+   2) THE BOSCH LATE SHOT (2026-12-09, %ACIFI "Nachspritzer", 1.8T ME7.5
+      FR): whenever the cycle's open time has grown, the planner is asked
+      to compare it, per cylinder between its injection and intake-valve
+      closing, with what that cylinder was given (HCX.ti_given) and to
+      inject the difference (x lateShotPct) at once if it is at least
+      lateShotMinUs (Bosch DTIABS 0.2 ms). The size is the FUEL the
+      cylinder misses - the throttle-rate trigger before it (tipinRate) did
+      not fire on a 3 -> 10 % step at idle that triples the air (car logs
+      4 + 6 Dec: 30 of 36 such presses lean, lambda 1.08-1.38). */
+void far hc_x_tipin(unsigned int tgt_x10, unsigned int now_ms)
+{
+    unsigned int el = (unsigned int)(now_ms - X.tip_ms);
+    unsigned int r;
+    int d;
+
+    if (el == 0u) return;
+    d = (int)tgt_x10 - (int)X.tip_last;
+    X.tip_last = tgt_x10;
+    X.tip_ms = now_ms;
+    if (el > 100u || d <= 0) return;          /* stale previous step, or closing */
+    /* 0.1 %/s = d (0.1 %) x 1000 / el (ms); the 32:16 divide only with a
+       16-bit quotient */
+    if ((unsigned long)(unsigned int)d * 1000uL >= (unsigned long)el * 65535uL) {
+        r = 65535u;
+    } else {
+        r = DIV32U((unsigned long)(unsigned int)d * 1000uL, el);
+    }
+    if (r > X.ae_peak) X.ae_peak = r;
+}
+
+/* The late-shot request (above, 2): called with the cycle's open time after
+   every fuel calculation. The planner does the per-cylinder comparison. */
+void far hc_x_lateshot(unsigned int ti_us, unsigned int now_ms)
+{
+    /* the planner is asked only when the open time has grown by the
+       minimum since the last request (or its lowest since): no planner
+       run for every microsecond of noise */
+    unsigned int mn = (unsigned int)(u8v(CFG_U_AE_NSP_MIN) * 10u);
+    if (mn < 100u) mn = 100u;
+    if (u8v(CFG_U_AE_NSP_PCT) == 0u || trg_rpm == 0u || eng_cranking
+        || ti_us < X.ae_req_ti || hc_idle_released()) {   /* (hc_x_accel) */
+        X.ae_req_ti = ti_us;
+        return;
+    }
+    if ((unsigned int)(ti_us - X.ae_req_ti) < mn) return;
+    X.ae_req_ti = ti_us;
+    X.ae_req = 1u;
+    X.ae_req_ms = now_ms;
+    TGT_PLAN_IR = 1;                          /* the planner compares now */
+}
+
+unsigned int far hc_x_ae_rate(void)
+{
+    unsigned int r;
+    if (u8v(CFG_U_AE_FROM_TGT) == 0u) return 0xFFFFu;
+    r = X.ae_peak;
+    X.ae_peak = 0u;
+    return r;
+}
+
+/* ACCELERATION ENRICHMENT (moved verbatim in behaviour from hcengine.c
+   accel_service(), 2026-12-06 - NCODE kept its reserve for the K-line updater).
+   A shot of fuel proportional to how fast the plate is opening, decaying
+   away; scaled by the warm-up factor. The rate and the decay are per REAL
+   10 ms step (n10): the main loop calls this every 10..60 ms. accelFromTarget:
+   the throttle TARGET's peak rate from the 5 ms slot replaces the filtered
+   position's. 16-bit arithmetic only (far code, no ?C_ helpers). */
+void far hc_x_accel(void)
+{
+    unsigned int now = T7, n10, thresh, gain, decay, r;
+    int d;
+
+    if ((unsigned int)(now - X.acc_mark) < (unsigned int)US_TO_TICKS(10000u)) return;
+    n10 = (unsigned int)((unsigned int)(now - X.acc_mark)
+                         / (unsigned int)US_TO_TICKS(10000u));
+    if (n10 == 0u) n10 = 1u;
+    X.acc_mark = now;
+    d = (int)eng_tps_x10 - (int)X.acc_last_tps;
+    X.acc_last_tps = eng_tps_x10;
+    if (eng_sensor_err & ENG_ERR_TPS1) d = 0;     /* no AE from an invalid TPS */
+    if (d > 300) d = 300;
+    if (d < -300) d = -300;
+    eng_tps_rate = (int)((d * 100) / (int)n10);
+    r = hc_x_ae_rate();
+    if (r != 0xFFFFu) eng_tps_rate = (int)((r > 30000u) ? 30000u : r);
+    thresh = hc_cal_u16(CAL_ACCEL_THRESH_X10);
+    gain = hc_cal_u16(CAL_ACCEL_GAIN);
+    decay = hc_cal_u16(CAL_ACCEL_DECAY_MS);
+    if (decay < 10u) decay = 10u;
+    /* NO SHOT WHILE ONLY THE IDLE CONTROL MOVES THE THROTTLE (2026-12-12,
+       018DC car 11 Dec): its catch reopening 0.1 -> 9 % was fuelled as a
+       tip-in and every dip came out rich (lambda 0.73..0.93). A cable
+       throttle's idle valve never moves the TPS either. */
+    if (gain != 0u && eng_tps_rate > (int)thresh && !hc_idle_released()) {
+        /* gain is microseconds per 1 %/s, the rate in 0.1 %/s */
+        unsigned long p = (unsigned long)(unsigned int)(eng_tps_rate - (int)thresh) * gain;
+        unsigned int shot = (p >= 200000uL) ? 20000u : DIV32U(p, 10u);
+        shot = DIV32U((unsigned long)shot * (unsigned int)eng_warmup_pct, 100u);
+        if (shot > 20000u) shot = 20000u;
+        if (shot > X.acc_shot_us) X.acc_shot_us = shot;
+    } else if (X.acc_shot_us != 0u) {
+        unsigned long p = (unsigned long)X.acc_shot_us * (unsigned int)(10u * n10);
+        unsigned int step = (p >= (unsigned long)decay * 65535uL) ? 65535u : DIV32U(p, decay);
+        if (step == 0u) step = 1u;
+        X.acc_shot_us = (X.acc_shot_us > step) ? (unsigned int)(X.acc_shot_us - step) : 0u;
+    }
+    eng_accel_us = X.acc_shot_us;
 }
 
 unsigned int far hc_x_lambda(unsigned int lam_x1000)
@@ -974,3 +1174,197 @@ unsigned char far hc_x_etbcal_check(unsigned int t1c, unsigned int t1o,
     }
     return 0u;
 }
+
+#if TGT_CRANK_T0IN
+#if (TGT_TICKS_PER_MS_X10 * 6uL) > 65535uL
+#error "hc_x_blk_config: the 16-bit tooth-period steps overflow at this clock"
+#endif
+/* ======================================================================
+ * CRANK TEETH COUNTED IN HARDWARE - the cold steps (crankBlock, 2026-12-07).
+ * The T0 interrupt and the run's end stay with the decoder (hctrig_me711.c,
+ * near); arming, the block sizes and the configuration live here (far: the
+ * 018DC's near code is at its reserve). the maintainer's design notes
+ * ====================================================================== */
+unsigned char HC_C4FAR blk_en, HC_C4FAR blk_on, HC_C4FAR blk_kmax, HC_C4FAR blk_t0con;
+unsigned int  HC_C4FAR blk_dt_on, HC_C4FAR blk_k, HC_C4FAR blk_end, HC_C4FAR blk_nxt;
+unsigned int  HC_C4FAR blk_stop, HC_C4FAR blk_ph, HC_C4FAR blk_stop0;
+unsigned int  HC_C4FAR trg_blk_blocks, HC_C4FAR trg_blk_runs, HC_C4FAR trg_blk_falls;
+unsigned char HC_C4FAR trg_blk_cfg;
+
+/* engine stopped (the decoder's geometry_read): the settings and what this
+   wheel allows. ok = a gap, a whole-number tooth angle, the crank on CC15. */
+void far hc_x_blk_config(unsigned char on, unsigned int rpm, unsigned char kmax,
+                         unsigned int teeth, unsigned int real, unsigned char ok,
+                         unsigned char rising, unsigned int ph_slot)
+{
+    unsigned int den;
+    if (rpm == 0u) rpm = 3000u;
+    if (rpm < 1000u) rpm = 1000u;          /* below it blocks gain nothing; keeps the steps 16-bit */
+    if (kmax == 0u) kmax = 8u;
+    if (kmax < 2u) kmax = 2u;
+    if (kmax > (unsigned char)HC_CRANK_BLOCK_MAX) kmax = (unsigned char)HC_CRANK_BLOCK_MAX;
+    blk_kmax = kmax;
+    blk_en = (unsigned char)(on && ok && real > 8u && teeth != 0u);
+    /* one tooth's period at `rpm`, in T1 ticks = TGT_TICKS_PER_MS_X10 * 6000
+       / (teeth * rpm), in two exact 16-bit steps (no long division helper
+       in far code): one revolution / 10 = TGT_TICKS_PER_MS_X10 * 6 / (rpm /
+       100), then x 10 / teeth. 018DC 3000 rpm 60-2: 45000 / 30 = 1500 ->
+       15000 / 60 = 250 ticks. rpm comes in whole hundreds (the field). */
+    den = (unsigned int)(rpm / 100u);
+    blk_dt_on = (den && teeth)
+        ? (unsigned int)((unsigned int)((unsigned int)(TGT_TICKS_PER_MS_X10 * 6u) / den) * 10u / teeth)
+        : 0u;
+    blk_stop0 = (real > 2u) ? (unsigned int)(real - 2u) : 0u;
+    blk_stop = blk_stop0;
+    blk_ph = ph_slot;
+    /* T0I: 010 falling / 001 rising - the edge CC15 captures (stock
+       T01CON 0x414A: falling, as its CC15); T0M counter, T0R run */
+    blk_t0con = (unsigned char)(0x48u | (rising ? 1u : 2u));
+    trg_blk_cfg = blk_en;
+    if (!blk_en)
+        T01CON = (unsigned int)((T01CON & 0xFF00u) | 0x0042u);   /* T0 a timer again */
+}
+
+/* the block from tooth `from`: up to blk_k teeth, ending AT the cam check
+   tooth if it lies inside, never past blk_stop */
+unsigned int far hc_x_blk_size(unsigned int from)
+{
+    unsigned int to = (unsigned int)(from + blk_k);
+    if (from < blk_ph && blk_ph < to) to = blk_ph;
+    if (to > blk_stop) to = blk_stop;
+    return (to > from) ? (unsigned int)(to - from) : 0u;
+}
+
+/* the decoder's state the block step works on (hctrig_me711.c, near data) */
+extern unsigned int  trg_prev1, trg_prev2, trg_good_teeth, trg_slot, trg_last_rot;
+extern unsigned int  trg_pub_step, trg_min_edge_ticks, trg_g_real;
+extern unsigned long trg_rev_ticks;
+extern unsigned char hc_tlog_on;
+
+/* back to every tooth: CC15's interrupt on (a stale request cleared - the
+   capture register still holds the newest edge, which was just used), T0's
+   off. T0 keeps counting; nothing reads it until the next run loads it. */
+void far hc_x_blk_stop(void)
+{
+    T0IE = 0;
+    T0IR = 0;
+    if (blk_on) {
+        CC15IR = 0;
+        CC15IE = 1;
+    }
+    blk_on = 0u;
+}
+
+/* THE END OF A BLOCK (the decoder's T0 interrupt, CC15's level, t = the
+   newest captured edge): count the teeth, check them against the last tooth
+   time, move the decoder on, load the block after next. Returns the engine
+   angle for the planner, or 0xFFFF when the count is not trusted (the
+   caller withdraws the position). */
+unsigned int far hc_x_blk_end(unsigned int t)
+{
+    unsigned int n, nt, dtot, avg, lim, rot, over, p1 = trg_prev1;
+    unsigned char fix = 0u;
+
+    /* edges T0 counted after the block's last one (a late interrupt): CC15
+       then holds the newest of them, so they are taken with this block */
+    over = (unsigned int)(T0 + blk_nxt);          /* T0 - (0 - blk_nxt) */
+    n = (unsigned int)(blk_end + over - trg_tooth);
+    dtot = (unsigned int)(t - trg_last_edge_t1);
+    avg = (n != 0u && n <= 2u * HC_CRANK_BLOCK_MAX && p1) ? (unsigned int)(dtot / n) : 0u;
+    lim = (unsigned int)(p1 >> 4);
+    if (avg && ((unsigned int)(avg + lim) < p1 || avg > (unsigned int)(p1 + lim))) {
+        /* ONE TOOTH TOO MANY OR TOO FEW IS A CORRECTION, NOT A LOSS
+           (2026-12-10, 018DC car 2EDD79F7: 3 crank sync losses at 6400 and
+           4367 rpm WOT, P0335 + MIL, felt as a cut; never without crankBlock.
+           c167sim at 6400 rpm: one extra edge every 4th revolution = 15
+           losses with blocks, 0 tooth by tooth; 3 % tooth jitter = 3 / 0).
+           T0 counts every edge, a spike too; tooth by tooth the decoder
+           drops it (trg_noise_edges), and at the gap a +/-1 count is a
+           correction (B_fbm, CORTINC - crank_edge()). The same here: the
+           count the time says when the hardware's is one off and the time
+           fits (not in a run's first block: its reference is one tooth,
+           jittered - the hardware's count stands), then every tooth again
+           until a clean revolution - the gap checks the count as always. */
+        fix = 1u;
+        if (trg_prev2 == p1) {
+            nt = (unsigned int)((unsigned int)(dtot + (p1 >> 1)) / p1);
+            /* n >= 2: a block is never shorter, so nt >= 1 */
+            if (n + 1u == nt || nt + 1u == n) { n = nt; avg = (unsigned int)(dtot / nt); }
+        }
+        lim = (unsigned int)(p1 >> 2);          /* more than ~1 tooth: lost */
+    }
+    if (!avg || (blk_nxt && over >= blk_nxt)    /* the next block also ended */
+        || avg < trg_min_edge_ticks || (unsigned int)(avg + lim) < p1
+        || avg > (unsigned int)(p1 + lim)
+        || (unsigned int)(trg_tooth + n) > (unsigned int)(trg_g_real - 1u)) {
+        return 0xFFFFu;
+    }
+    trg_teeth_seen = (unsigned int)(trg_teeth_seen + n);
+    trg_last_edge_t1 = t; trg_last_dt = avg; trg_stall_state = 0;
+    trg_rev_ticks += (unsigned long)dtot;
+    trg_gap_detected = 0; trg_prev2 = avg; trg_prev1 = avg; trg_tooth_dt = avg;
+    trg_good_teeth = (trg_good_teeth > (unsigned int)(0xFFFFu - n)) ? 0xFFFFu
+                   : (unsigned int)(trg_good_teeth + n);
+    trg_tooth = (unsigned int)(trg_tooth + n);
+    trg_slot = (unsigned int)(trg_slot + n);
+    rot = (unsigned int)(trg_last_rot + trg_pub_step * n);
+    if (rot >= 3600u) { rot -= 3600u; trg_phase ^= 1u; }
+    trg_last_rot = rot;
+    if (trg_phase) rot += 3600u;
+    trg_engine_deg_x10 = rot;
+    if (trg_blk_blocks != 0xFFFFu) trg_blk_blocks++;
+    /* the next block - or every tooth again */
+    if (fix) {
+        trg_good_teeth = 0u;                    /* no new run before a clean revolution */
+        hc_x_blk_stop();
+    } else if (blk_nxt && avg <= (unsigned int)(blk_dt_on + (blk_dt_on >> 3))
+        && !hc_tlog_on && trg_state >= TRG_SYNC_CRANK) {
+        blk_end = (unsigned int)(blk_end + blk_nxt);
+        blk_nxt = hc_x_blk_size(blk_end);
+        T0REL = (unsigned int)(0u - blk_nxt);
+    } else {
+        hc_x_blk_stop();
+    }
+    return rot;
+}
+
+/* An ordinary tooth (the decoder's fast path, CC15 level) whose checks
+   passed (BLK_ARM): start a run of blocks after tooth `tooth`. dt is its
+   period. The next edge is at least a tooth away, so T0 cannot count while
+   it is loaded here. */
+void far hc_x_blk_arm(unsigned int dt, unsigned int tooth)
+{
+    unsigned int k1, k2, kb;
+
+    /* the planner wants a fresh position within ~3/4 of its walk period */
+    kb = (unsigned int)((unsigned int)(HC_PLAN_PERIOD_TICKS * 3u / 4u) / dt);
+    if (kb > blk_kmax) kb = blk_kmax;
+    if (kb < 2u) return;
+    blk_k = kb;
+    /* THE RUN ENDS EARLIER AT HIGH RPM (2026-12-09, bench 7400 rpm with
+       the car logger: 61 sync losses "extra edge" / "missing gap", 46
+       overdwells; 6500 clean). The block's end interrupt can come late
+       (higher levels: S5500, K-line, PEC); the teeth before the gap must
+       still be taken one by one, so the run stops as many teeth earlier as
+       fit in 400 us of lateness (7400 rpm 60-2: 3 more). Bosch moves every
+       capture by PEC, so its block has no such lateness. */
+    {
+        unsigned int lat = (unsigned int)(TGT_TICKS_PER_MS_X10 / 25u) / dt;   /* 400 us */
+        blk_stop = (blk_stop0 > lat) ? (unsigned int)(blk_stop0 - lat) : 0u;
+    }
+    k1 = hc_x_blk_size(tooth);
+    if (k1 < 2u) return;
+    k2 = hc_x_blk_size((unsigned int)(tooth + k1));
+    if ((T01CON & 0x00FFu) != (unsigned int)blk_t0con)
+        T01CON = (unsigned int)((T01CON & 0xFF00u) | (unsigned int)blk_t0con);
+    T0 = (unsigned int)(0u - k1);
+    T0REL = (unsigned int)(0u - k2);
+    blk_end = (unsigned int)(tooth + k1);
+    blk_nxt = k2;
+    CC15IE = 0;
+    T0IR = 0;
+    T0IC = HC_IC(TGT_ILVL_CRANK, TGT_GLVL_CRANK);   /* CC15's level and group: never both enabled */
+    blk_on = 1u;
+    if (trg_blk_runs != 0xFFFFu) trg_blk_runs++;
+}
+#endif

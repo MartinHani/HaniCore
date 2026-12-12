@@ -12,6 +12,9 @@ extern volatile unsigned char hc_plan_cap_head, hc_plan_cap_tail;
 unsigned int far hc_plan_advance_epoch_f(unsigned int angle);
 void far hc_plan_collect_f(void);
 void far hc_plan_count_tooth_f(unsigned int angle);
+/* the tip-in extra injection (2026-12-06): the engine angle now, x10, and the
+   last walk's injection-start offset; planner level only */
+void far hc_plan_async_tipin_f(unsigned int angle, unsigned int off_is);
 extern unsigned int hc_plan_cycle, hc_plan_angle, hc_plan_ahead;
 extern unsigned int hc_plan_ign_anchors[], hc_plan_inj_anchors[];
 extern unsigned char hc_plan_cursors[4];
@@ -40,6 +43,9 @@ extern unsigned int hc_dl_active_inj[8];
 extern unsigned char hc_dl_reserved_ign, hc_dl_reserved_inj, hc_dl_on_ign, hc_dl_on_inj;
 extern unsigned char hc_rt_ign_fresh;
 extern unsigned char hc_plan_coincide;
+/* 2026-12-06: this publication cannot coincide (a truly sequential event):
+   hc_deadline_publish() skips merge_pair()'s queue walk */
+/* hc_plan_merge_off: HCX.pl_merge_off (hcxfn711.h) */
 extern unsigned long hc_dl_clock_ticks;
 extern unsigned int hc_dl_clock_last;
 unsigned long far hc_deadline_now_f(void);

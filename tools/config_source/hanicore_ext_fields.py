@@ -179,11 +179,14 @@ def add(M) -> None:
       note="Fuel is reduced to zero over this time when the overrun cut "
            "begins (no jolt). 0 = at once.")
     f("DFCO_REST_T", "u8", 1, "dfcoRestoreTime",
-      "Fuel cut end: fade in over", D, units="s", scale=0.01)
+      "Fuel cut end: fade in over", D, units="s", scale=0.01,
+      note="After the overrun cut ends the fuel rises from 'First fuel' "
+           "back to 100 % over this time. 0 = full fuel at once.")
     f("DFCO_REST_ADD", "u8", 1, "dfcoRestoreAdd",
-      "Fuel cut end: first fuel extra", D, units="%", hi=100,
-      note="Extra fuel on the first injections after the cut ends (the "
-           "port walls dried), decaying over the fade-in time.")
+      "Fuel cut end: first fuel", D, units="%", hi=100,
+      note="The first injection after the cut gets this share of the "
+           "normal fuel, rising to 100 % over the fade-in time - NOT extra "
+           "fuel: 25 means a quarter of the normal fuel.")
     f("O2SAT_LAM", "u8", 1, "o2SatLambda",
       "Sensor saturated after a cut above", D, scale=0.01, tr=1.0, hi=155,
       note="After an overrun fuel cut the sensor reads very lean for a "
@@ -411,7 +414,9 @@ def add(M) -> None:
       enum=vss_src,
       note="The vehicle speed HaniCore uses (and sends in Motor_2). Needs the "
            "message in Receive. A message older than the timeout reads as no "
-           "speed.")
+           "speed. With a wired speed input as well, the wire comes first; "
+           "this CAN speed is used while the wire reads 0 (a dead wire). "
+           "Log canRxState to see which messages arrive at all.")
     f("CAN_RX_TMO", "u8", 1, "canRxTimeout", "Receive timeout", C,
       units="ms", scale=10, hi=255,
       note="A received value older than this is invalid (FR: 500 ms for "
@@ -624,6 +629,181 @@ def add(M) -> None:
       note="At key-on, with the engine stopped, the tacho needle goes up to "
            "the rev limit and back to zero (about 1.5 s), once per key-on. "
            "Cranking stops it at once.")
+
+    # ---- start window (2026-12-06, the 018DC car's cold starts) ----
+    # appended at the end so no older field moves (the layout id changes)
+    f("CRANK_BACK_WIN", "u8", 1, "crankBackWin",
+      "Back to cranking within", "Starting", units="s", scale=0.1, hi=100,
+      note="For this long after the engine left cranking (rpm above the "
+           "cranking limit + 100), a fall below the cranking limit counts as "
+           "'not started yet': cranking fuel, timing and dwell come back "
+           "until the engine runs above the limit again. A first fire that "
+           "flares and falls back while the starter still turns is cranked, "
+           "not run at idle timing with half the fuel. After this time only "
+           "a near-stall (160 rpm) returns to cranking, so idle dips never get "
+           "cranking fuel. 0 = off.")
+
+    # ---- tip-in (2026-12-06, the 018DC car's "hang then rev" on a sharp
+    # pedal); appended, as above ----
+    # 2026-12-09: THE BOSCH LATE SHOT (%ACIFI "Nachspritzer", 1.8T ME7.5 FR)
+    # replaces the throttle-rate tip-in pulse (tipinFuelPct / tipinRate):
+    # the car's quick presses from idle (3 -> 10 % throttle, 3x the air)
+    # never reached its rate and went lean (lambda 1.08-1.38).
+    f("AE_NSP_PCT", "u8", 1, "lateShotPct",
+      "Late shot: share of the missing fuel", "Fuel", units="%", hi=200,
+      note="Bosch ME7 'Nachspritzer'. Sequential injection is finished before "
+           "the intake valve opens, so when the fuel calculation grows (the "
+           "load rises) the cylinders already holding their fuel would take "
+           "the new air with the old fuel. Each of them gets, at once, the "
+           "open time it misses - now minus what it was given - times this "
+           "share. 100 = Bosch. Only while truly sequential. 0 = off.")
+    f("AE_NSP_MIN", "u8", 1, "lateShotMinUs",
+      "Late shot: at least", "Fuel", units="us", scale=10, hi=255,
+      note="A late shot is given only when the missing open time is at "
+           "least this (Bosch DTIABS on the 1.8T: 200 us); smaller ones are "
+           "below the injector's useful range. At least 100 us.")
+    f("AE_ASYNC_IVC", "u8", 1, "tipinIvc",
+      "Tip-in: intake valve closes", "Fuel", units="deg BTDC", scale=2,
+      hi=255,
+      note="Where the intake valve closes, in degrees before the firing TDC "
+           "(BDC 180 + the valve's closing ~40-50 after it: ~130). A cylinder "
+           "past this point has taken its air and gets no extra pulse.")
+    accel_src = CE("AccelSource", [
+        (0, "ACCEL_FROM_TPS", "Throttle position (filtered)"),
+        (1, "ACCEL_FROM_TARGET", "Throttle target (DBW, 5 ms)"),
+    ], "What the acceleration enrichment's rate is taken from")
+    M.ALL_ENUMS.append(accel_src)
+    f("AE_FROM_TGT", "u8", 1, "accelFromTarget",
+      "Acceleration enrichment from", "Fuel", hi=1, enum=accel_src,
+      note="Throttle target: the opening speed of the electronic throttle's "
+           "target, measured every 5 ms - it leads the plate. Throttle "
+           "position: the filtered sensor (~130 ms lag), for a cable throttle.")
+
+    # ---- rev limit without the cam (2026-12-06, the 018DC bench) ----
+    f("REVLIM_NOCAM", "u8", 1, "revLimitNoCam", "Rev limit while the cam is lost",
+      "Safety", units="rpm", scale=100, hi=255,
+      note="A sequential engine whose cam is lost (or not yet seen) runs its "
+           "fallback: wasted spark and two half injections, twice the events. "
+           "On the 24 MHz 018DC that overloads the processor from ~6000 rpm "
+           "(bench: watchdog resets). This lower limit holds until the cam is "
+           "back. 0 = off (only the rev limit).")
+
+    # ---- crank teeth counted in hardware (2026-12-07, docs/firmware/design/
+    #      ME711_CRANK_PEC.md): the stock 4B0906018DC counts the crank on
+    #      P3.0/T0IN and takes one interrupt per block of teeth ----
+    blk = CE("CrankBlock", [
+        (0, "CRANK_BLOCK_OFF", "Off - every tooth"),
+        (1, "CRANK_BLOCK_ON", "On - teeth counted in hardware"),
+    ], "How the crank teeth reach the processor")
+    M.ALL_ENUMS.append(blk)
+    f("CRANK_BLOCK", "u8", 1, "crankBlock", "Crank teeth counted in hardware",
+      "Trigger", hi=1, enum=blk, crit=True, policy=Z,
+      note="On: above the speed below, a hardware counter counts the crank "
+           "teeth and the processor is interrupted once per block of teeth "
+           "instead of on every tooth - the stock Bosch method. Teeth near "
+           "the missing-tooth gap and the cam check tooth are still taken one "
+           "by one, and any doubt about the count drops back to every tooth. "
+           "Frees processor time at high rpm. Only on boards whose crank "
+           "signal also reaches the counter input (018DC); refused elsewhere.")
+    f("CRANK_BLOCK_RPM", "u8", 1, "crankBlockRpm", "Hardware tooth count from",
+      "Trigger", units="rpm", scale=100, hi=200, crit=True, policy=Z,
+      note="Above this speed (crank synchronised) the teeth are counted in "
+           "hardware; below it - and while cranking - every tooth is taken "
+           "one by one. 0 = 3000 rpm.")
+    f("CRANK_BLOCK_MAX", "u8", 1, "crankBlockMax", "Teeth per block (max)",
+      "Trigger", hi=12, crit=True, policy=Z,
+      note="The largest block. The block is also kept short enough for the "
+           "event planner to get a fresh crank position every ~2 ms. More "
+           "teeth = fewer interrupts; the count is checked against the "
+           "previous tooth time at every block. 2..12; 0 = 8.")
+
+    # ---- THE BOSCH ME7 WALL FILM (2026-12-09, %ESUK 9.70 of the 1.8T ME7.5
+    #      Funktionsrahmen; values: the owner's stock 4B0906018DC = X505P,
+    #      firmware/engine/hctrans.h) ----
+    wfm = CE("WallFilmModel", [
+        (0, "WF_MODEL_XTAU", "X-tau (rusEFI)"),
+        (1, "WF_MODEL_BOSCH", "Bosch ME7 (by load)"),
+    ], "Which wall-film model the transient fuel uses")
+    M.ALL_ENUMS.append(wfm)
+    f("UK_MODEL", "u8", 1, "wallFilmModel", "Wall film model", "Fuel",
+      hi=1, enum=wfm,
+      note="X-tau: of every injection a share lands on the wall and "
+           "evaporates over a time (the curves X and tau). Bosch ME7: the "
+           "fuel held on the wall is a curve of the LOAD; when the load moves, "
+           "the difference is injected extra (or left out), spread over the "
+           "next injections by a fast and a slow part. It reacts to the load "
+           "step, so a small throttle step at idle that triples the air gets "
+           "its full share. Needs Transient fuel on.")
+    f("UK_WF_AX", "u8", 12, "wfLoadAx", "Wall film curve: load", "Fuel",
+      units="%", hi=255,
+      note="Relative cylinder charge (100 % = full at 0 C, 1013 hPa), "
+           "rising.")
+    f("UK_WF", "u8", 12, "wfFuel", "Fuel held on the wall", "Fuel",
+      units="%", scale=4, hi=255,
+      note="Bosch WFRL: the fuel on the port wall at each load, in % of a "
+           "full cylinder's fuel. Only the DIFFERENCES between points act: "
+           "lean on a tip-in between two loads = make the curve steeper "
+           "there (raise every point above it by the same amount).")
+    f("UK_ACC", "u8", 16, "wfAccFactor", "Wall film factor", "Fuel",
+      scale=0.0625, hi=255,
+      note="Bosch KFBAKL by coolant: weighs the film fuel. Cold engines "
+           "need much more (5-8 at -30 C, ~1.4 warm on the 018DC).")
+    f("UK_DEC_PCT", "u8", 1, "wfDecPct", "Wall film factor on a load fall",
+      "Fuel", units="%", hi=200,
+      note="On a falling load the fuel left out is the factor above times "
+           "this (Bosch KFVAKL; ~70 % of KFBAKL warm on the 018DC).")
+    f("UK_SHORT_ACC", "u8", 1, "wfFastAcc", "Fast part (load rise)", "Fuel",
+      units="%", hi=100,
+      note="Bosch KFABAK: of a rise's film fuel, this share goes to the "
+           "fast part (the rest to the slow part). More = richer at once, "
+           "less after.")
+    f("UK_SHORT_DEC", "u8", 1, "wfFastDec", "Fast part (load fall)", "Fuel",
+      units="%", hi=100, note="Bosch KFAVAK: the same on a falling load.")
+    f("UK_FAST_REL", "u8", 1, "wfFastRelease",
+      "Fast part released per injection", "Fuel", units="%", hi=100,
+      note="Bosch ZBAKM: each injection takes this share of the fast part "
+           "(Bosch 25 %).")
+    f("UK_SLOW_REL", "u8", 1, "wfSlowRelease",
+      "Slow part released per injection", "Fuel", units="%", scale=0.1,
+      hi=255, digits=1,
+      note="Bosch ZBALM: each injection takes this share of the slow part "
+           "(1.8T warm ~3.5 %; smaller = longer). Lean ~1 s after a tip-in: "
+           "lower it.")
+    f("UK_FAST_MIN", "u8", 1, "wfFastMin", "Fast part threshold", "Fuel",
+      units="%", scale=0.1, hi=255, digits=1,
+      note="Bosch DUKK: the fast part acts only above this (% of a full "
+           "cylinder's fuel), so idle noise adds nothing.")
+
+    # ---- THE BOSCH DECEL + IDLE CATCH (2026-12-09, owner: throttle closed
+    #      on a lift above ~1500 rpm, idle caught every time, revs fall
+    #      fast). 1.8T ME7.5 X505P (A2L 24HGCM8g + its hex): %LLRRM air-path
+    #      D part DMLLNGEZ x GFDLDN, %BBSAWE NWENG. Runtime: hcxfn711.c
+    #      hc_x_idle_air / hc_x_resume_lift, hcidle.c coast_rpm. ----
+    I = "Idle"
+    f("COAST_RPM", "u8", 1, "coastRpm", "Throttle closed above", I,
+      units="rpm", scale=100, hi=60,
+      note="Pedal released and the engine above this: the throttle goes to "
+           "its closed position (0.1 %) - no idle air, dashpot, kick or "
+           "adaptation opens it, so the revs fall as fast as they can. The "
+           "dashpot starts when the rpm falls below this, not at the "
+           "release, so a long coast in gear does not use it up. "
+           "0 = off (the throttle follows the idle controller).")
+    f("IDLE_DAIR", "u8", 1, "idleDAirX10", "Catch air on a fast fall", I,
+      units="%", scale=0.1, hi=50,
+      note="Bosch's idle D part on the air path (%LLRRM DMLLNGEZ x GFDLDN): "
+           "the rpm 30..200 below the target and still falling - this much "
+           "throttle at once, full at a fall of 400 rpm/s or more, half at "
+           "250, none below 150; strongest 50 rpm under the target. Fills "
+           "the manifold the closed throttle emptied. 0 = off.")
+    f("DFCO_WE_LIFT", "u8", 1, "dfcoResumeLift",
+      "Fuel back earlier on a fast fall", "Fuel", units="rpm", scale=10,
+      hi=100,
+      note="Bosch %BBSAWE NWENG: the resume rpm is raised by the rate the "
+           "rpm falls - nothing at 800 rpm/s, 36 % of this at 1000, 55 % at "
+           "1200, 91 % at 2000, all of it at 3000 rpm/s (a clutch pressed on "
+           "overrun). Bosch 1.8T: 440 rpm. Not 0 also moves the cut and "
+           "resume speeds up on a cold engine (Bosch KFNWEGM: about 4 rpm "
+           "per C below 90 C, +450 at -30 C). 0 = off.")
 
     # LAYOUT: the 16-bit fields first (even offsets without pads), then the
     # bytes; the order inside each kind is the order above.
