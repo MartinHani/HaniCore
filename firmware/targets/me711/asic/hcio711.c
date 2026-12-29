@@ -124,6 +124,7 @@ extern unsigned char hc_hal_trig_armed;   /* hchal.h: not included (far prototyp
 #include "hc_config_manager.h"
 #include "hc_validation.h"
 #include "hc_route.h"
+#include "hcfarinline.h"   /* hc_cal_u8v: the core page bytes (near RAM) */
 #if TGT_HAS_CJ110
 /* the ME7.5 DC's analog CJ110 core, compiled into this module (one object,
    the linker file unchanged) - firmware/sensors/hccj110.c, host-tested */
@@ -131,8 +132,8 @@ extern unsigned char hc_hal_trig_armed;   /* hchal.h: not included (far prototyp
 #endif
 #if TGT_HAS_CJ110
 static hccj110_t cj110;            /* bank 1, the DC's only wideband        */
-static unsigned int cj110_heat_ms; /* time in the heater sequence           */
-static unsigned int cj110_last_ms;
+static unsigned int HC_C4FAR cj110_heat_ms; /* time in the heater sequence           */
+static unsigned int HC_C4FAR cj110_last_ms;
 #define CJ110_PREHEAT_MS  10000u   /* 2 V while the exhaust can still be wet */
 #define CJ110_PREHEAT_DV  20u      /* 2.0 V effective                        */
 #define CJ110_RAMP_FROM   70u      /* then 7.0 V ...                         */
@@ -140,7 +141,7 @@ static unsigned int cj110_last_ms;
 #define CJ110_RAMP_DV_S   4u       /*  open-loop envelope - no Ri here)     */
 #define CJ110_HOT_AFTER_MS 5000u   /* lambda only 5 s after the ramp's end  */
 #define CJ110_RECAL_MS     5000u   /* TABGS: the adjustment again after start */
-static unsigned int cj110_run_ms;  /* running time since this start          */
+static unsigned int HC_C4FAR cj110_run_ms;  /* running time since this start          */
 #endif
 #if TGT_BOARD_VAG_ME75_DC
 /* set here, applied by asic/hcasicstart_dc.inc through the CC650 shadows:
@@ -297,10 +298,10 @@ static unsigned char tst_ch, tst_on, tst_n, tst_active, tst_pending;
 static unsigned char tst_pwm;
 static unsigned int  tst_mark, tst_on_ms;
 
-static unsigned char ro_state, ro_flags, ro_seen_kl15;
-static unsigned int  ro_mark, ro_elapsed, ro_count;
-static unsigned int  ro_low_ms, ro_turn_ms, ro_teeth;  /* starter-dip filter */
-static unsigned char ro_low, ro_turned;
+static unsigned char HC_C4FAR ro_state, HC_C4FAR ro_flags, HC_C4FAR ro_seen_kl15;
+static unsigned int  HC_C4FAR ro_mark, HC_C4FAR ro_elapsed, HC_C4FAR ro_count;
+static unsigned int  HC_C4FAR ro_low_ms, HC_C4FAR ro_turn_ms, HC_C4FAR ro_teeth;  /* starter-dip filter */
+static unsigned char HC_C4FAR ro_low, HC_C4FAR ro_turned;
 
 /* HC_C4FAR (hctarget.h): on the 2.7T board - no CJ120, and 1 KB less
    on-chip RAM (hcsafety.h) - the wideband-chip state lives in the external
@@ -1257,6 +1258,20 @@ void far hc_io_knock_band(unsigned char code)
    treats as no lambda. ponytail: fixed curve; per-controller points need
    two page fields (lambdaExtAt0V / lambdaExtAt5V) in the next layout. */
 extern unsigned int far hc_hal_ain_f(unsigned char sem);
+/* 0..1023 counts (0..5 V) -> lambda x1000 on the page's line (lamExtLo at
+   0 V, lamExtHi at 5 V, 0.01; 0 / a line that does not rise = the old fixed
+   0.68 / 1.36). raw x span / 1024 instead of / 1023 (under 0.1 %), one inline
+   16x16 MULU (no long helper in far code); the span is capped at 1.02. */
+unsigned int far hc_io_lam_ext_scale(unsigned int raw)
+{
+    unsigned int lo = hc_cal_u8v((unsigned int)CFG_LAM_EXT_LO);
+    unsigned int hi = hc_cal_u8v((unsigned int)CFG_LAM_EXT_HI);
+    if (lo == 0u || hi <= lo) { lo = 68u; hi = 136u; }
+    if (hi - lo > 102u) hi = lo + 102u;
+    return (unsigned int)(lo * 10u
+        + (unsigned int)(((unsigned long)raw * (unsigned int)((hi - lo) * 640u)) >> 16));
+}
+
 static unsigned int lam_ext(unsigned char b)
 {
     unsigned char sem = b ? HC_AIN_O2_2_PRE : HC_AIN_O2_1_PRE;
@@ -1268,9 +1283,7 @@ static unsigned int lam_ext(unsigned char b)
     if (raw < 8u || raw > 1015u) {
         return 0u;
     }
-    /* 680 + raw * 680/1023; 43562/65536 = 0.664703 = 680/1023 to 1e-5,
-       one inline 16x16 MULU, no long helper (far code rule) */
-    return (unsigned int)(680u + (unsigned int)(((unsigned long)raw * 43562u) >> 16));
+    return hc_io_lam_ext_scale(raw);
 }
 
 /* A NARROWBAND (switching) sensor on the bank's lambda pin (2026-10-27,
@@ -1385,6 +1398,16 @@ void far hc_io_publish(unsigned int boost_req_x10, unsigned char part)
         och16(1690u, hc_fresh_ain(HC_AIN_TPS2));
         och16(1692u, hc_fresh_ain(HC_AIN_APP1));
         och16(1694u, hc_fresh_ain(HC_AIN_APP2));
+        /* boost control EVERY THIRD PASS with the core (2026-12-15, 018DC car:
+           in a 1-in-16 slice its P/I/D/state stood still ~1 s while the duty moved,
+           so a pull could not be read). 7 words. */
+        och16(892u, hc_ldr_target_x10);
+        och16(894u, (unsigned int)(hc_ldr.state | ((unsigned int)hc_ldr.cut << 8)));
+        och16(896u, (unsigned int)hc_ldr.p_x10);
+        och16(898u, (unsigned int)hc_ldr.i_x10);
+        och16(900u, (unsigned int)hc_ldr.d_x10);
+        och16(902u, hc_ldr_open_x10);
+        och16(904u, hc_ldr.cuts);
 #if !TGT_BOARD_VAG_ME75_DC              /* there eng_step() publishes it */
         hc_ec_publish(boost_req_x10);  /* the fast block + engine control */
 #endif
@@ -1571,14 +1594,6 @@ part3:
                                | (sat(hccam_bank[1].flips, 15u) << 8)
                                | (sat((unsigned int)(hccam_bank[1].glitches
                                       + hccam_bank[1].missed), 15u) << 12)));
-    /* boost control (hcboost711.c / shared hcldr.c) */
-    och16(892u, hc_ldr_target_x10);
-    och16(894u, (unsigned int)(hc_ldr.state | ((unsigned int)hc_ldr.cut << 8)));
-    och16(896u, (unsigned int)hc_ldr.p_x10);
-    och16(898u, (unsigned int)hc_ldr.i_x10);
-    och16(900u, (unsigned int)hc_ldr.d_x10);
-    och16(902u, hc_ldr_open_x10);
-    och16(904u, hc_ldr.cuts);
     /* idle speed control (hcidle711.c / shared hcidle.c) */
     och16(906u, hc_idle_floor_x10);
     och16(908u, (unsigned int)hc_idl.trim_x10);

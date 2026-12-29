@@ -1102,17 +1102,19 @@ ENGINE_PRESETS: list[Preset] = [
                "knockKef": Value([50, 50, 46, 40, 36, 34], P,
                                  "AWT KFKEF1..4, rl 120 % column, the lowest "
                                  "cylinder (x16): 3.125 .. 2.125"),
-               "knockKefRpm": Value([1000, 2000, 3000, 4000, 5000, 6000], P,
-                                    "sibling KFKEF1 rpm points"),
-               "knockWinLen": Value([270, 270, 278, 330, 360, 398, 413, 413],
-                                    P, "sibling KEMLN (SAME-FAMILY)"),
-               "knockWinStart": Value([120, 195, 165, 172, 195, 202, 180,
-                                       180], P,
+               "knockKefRpm": Value([20, 40, 60, 80, 100, 120], P,
+                                    "sibling KFKEF1 rpm points (x50 rpm)"),
+               "knockWinLen": Value([36, 36, 37, 44, 48, 53, 55, 55],
+                                    P, "sibling KEMLN (SAME-FAMILY), x0.75 deg"),
+               "knockWinStart": Value([16, 26, 22, 23, 26, 27, 24, 24] * 4, P,
                                       "Porsche ME7.1.1 sibling KFMAKR at rl "
                                       "99.75 % (tools/analysis/me711_knock_evidence.py, "
-                                      "SAME-FAMILY, not the AWT's)"),
-               "knockRpmAx": Value([800, 1600, 2400, 3200, 4000, 4800, 5600,
-                                    6400], P, "the sibling's KR rpm grid"),
+                                      "SAME-FAMILY, not the AWT's) on every load "
+                                      "row, x0.75 deg"),
+               "knockWinLoadAx": Value([25, 38, 50, 65], P,
+                                       "Bosch SRL04KRUB 50/75/100/130 % rl (x2)"),
+               "knockRpmAx": Value([16, 32, 48, 64, 80, 96, 112, 128], P,
+                                   "the sibling's KR rpm grid (x50 rpm)"),
                "knockSensor": Value([1, 1, 0, 0, 0, 0, 0, 0], P,
                                     "INFERENCE: AWT G61 (AWT cavity 107 = "
                                     "Porsche KS2, sensor 2) sits between "
@@ -1807,6 +1809,13 @@ ENGINE_PRESETS.append(Preset(
 # first crank signal - me711_output_safety_test and the fresh-page gates
 # (config_state, preset_apply, preset_validates, target_isolation, dbw_audit,
 # idle_valve) must be brought along first. Then set the flags here:
+# OWNER 2026-12-13: NO ENGINE BASE TUNE IN THE 2.7T / 018DC IMAGES for now -
+# the space goes to code headroom (the updater image did not fit FCODE);
+# base tunes ship as .msq files. The values stay here: the board defaults
+# and the other presets derive from them. The board-default routing stays.
+NOT_COMPILED = frozenset(("VAG_18T_ME75_AWT", "AUDI_27T_ME71",
+                          "VAG_18T_ME71_C4"))
+
 _FRESH_TUNES = ()   # ("AUDI_27T_ME71", "VAG_18T_ME711", ME7.5 preset 1)
 for _p in ENGINE_PRESETS:
     if _p.key in _FRESH_TUNES:
@@ -1884,7 +1893,7 @@ _X_ALL = {
                     "and overrun integral only"),
     # ---- 5 knock (MONITOR presets: the map is used once ACTIVE) ----
     "knockAmpEnable": Value(0, V, "off: knock control is MONITOR until a car "
-                            "log calibrates it (CLAUDE.md 8)"),
+                            "log calibrates it"),
     "knockAmpRpmAx": Value([20, 35, 50, 65], _J, "2000..6500 rpm"),
     "knockAmpAx": Value([15, 20, 30, 40], _J, "1.5..4.0 x the quiet reference"),
     "knockAmpMap": Value([6, 6, 6, 6, 8, 8, 8, 8, 10, 10, 10, 10,
@@ -2095,6 +2104,16 @@ for _p in ENGINE_PRESETS:
     if _p.key.startswith("VAG_18T_"):
         for _k, _v in _CAN_18T.items():
             _p.values.setdefault(_k, _v)
+# owner 2026-12-13: knock -> boost ON from the start, on every page that
+# names a board (Bosch LDRLMX/FLDRRX). Harmless on a routing-only board
+# default: it acts only while knock control is ACTIVE. hc_update gives a
+# migrated tune the firmware default of a new field, so the car gets it.
+for _p in ENGINE_PRESETS:
+    if _p.ident != 0:
+        _p.values.setdefault("knockBoostKpa", Value(
+            10, V, "owner 2026-12-13: 0.1 bar per degree of mean knock "
+            "retard (3 deg on all cylinders = -30 kPa); acts only with "
+            "knock control ACTIVE"))
 for _p in ENGINE_PRESETS:
     if _p.key.startswith("VAG_18T_") or _p.key.startswith("AUDI_27T_"):
         for _k, _v in _X_ALL.items():

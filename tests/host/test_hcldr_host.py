@@ -21,6 +21,9 @@ KEIL = Path(r"C:\Keil\C166\BIN\C166.EXE")
 TARGET = H.ROOT / "firmware" / "targets" / "me711"
 
 CONTROLS = [
+    ("frozen_negative", "a negative integral stays frozen far below target (2026-12-15)",
+     "        if (b->integ100 >= 0L)\n            di = 0L;\n        else if (b->integ100 + di > 0L)\n            di = -b->integ100;",
+     "        di = 0L;"),
     ("plain_windup", "the integrator integrates into saturation (clamp only)",
      "    if (!((u >= (long)HCLDR_DUTY_MAX && di > 0L) || (u <= 0L && di < 0L))) {",
      "    if (1) {"),
@@ -29,7 +32,10 @@ CONTROLS = [
      "    if (0)"),
     ("two_sided_band", "the band also stops integration ABOVE target",
      "    if (c->i_band_x10 && e > i16(c->i_band_x10))",
-     "    if (c->i_band_x10 && (e > i16(c->i_band_x10) || e < -i16(c->i_band_x10)))"),
+     # 2026-12-15: the band block now has a body; the mutant freezes both
+     # sides outright and disables that body
+     "    if (c->i_band_x10 && (e > i16(c->i_band_x10) || e < -i16(c->i_band_x10)))\n"
+     "        di = 0L;\n    if (0)"),
     ("d_on_error", "D acts on the error (derivative kick on a target step)",
      "        long dm = (long)in->map_x10 - (long)b->last_map;",
      "        long dm = (long)in->map_x10 - (long)b->last_map\n"
@@ -46,6 +52,33 @@ CONTROLS = [
     ("keep_integ_below", "the PID keeps its integrator below the floor",
      "    if (in->rpm < c->min_rpm || in->tps_x10 < c->min_tps_x10) {\n        pid_reset(b);",
      "    if (in->rpm < c->min_rpm || in->tps_x10 < c->min_tps_x10) {"),
+    # 2026-12-15 the spool brake
+    ("no_spool_brake", "the spool brake never acts (the car's 249.7 kPa overshoot stays)",
+     "    if (!(b->flags & HCLDR_F_SPOOL))\n        return 0;",
+     "    return 0;"),
+    ("brake_always", "the brake also acts around the target, not only on a spool",
+     "    } else if (below > band && !(b->flags & HCLDR_F_SPENT)) {",
+     "    } else if (1) {"),
+    # 2026-12-16 one spool per pull (the car's 07:15 limit cycle)
+    ("rearm_on_dip", "the brake re-arms on its own dip in the same pull (the car's 0.5 s limit cycle)",
+     "    } else if (below > band && !(b->flags & HCLDR_F_SPENT)) {",
+     "    } else if (below > band) {"),
+    ("peak_only_in_band", "a first peak far under target does not end the spool (the car's 11:31 pulls)",
+     "        if (below <= 0L || ((b->flags & HCLDR_F_RISE) && b->rate16 < 0))   /* the first peak: done, this pull */",
+     "        if (below <= 0L || ((b->flags & HCLDR_F_RISE) && b->rate16 < 0 && below <= band))"),
+    ("peak_without_rise", "the rate filter's memory of a dip counts as the spool's peak (a new spool after it gets no brake)",
+     "        if (below <= 0L || ((b->flags & HCLDR_F_RISE) && b->rate16 < 0))   /* the first peak: done, this pull */",
+     "        if (below <= 0L || b->rate16 < 0)"),
+    ("never_rearm_after_lift", "a pedal lift does not end the pull (the next pull gets no brake)",
+     "        pid_reset(b);                    /* the pull ended: a new spool may arm */\n"
+     "        b->flags = (unsigned char)(b->flags & (unsigned int)~(HCLDR_F_SPOOL | HCLDR_F_SPENT | HCLDR_F_RISE | HCLDR_F_STG | HCLDR_F_APPR));",
+     "        pid_reset(b);"),
+    ("staged_ignored", "boostMode 2 runs the mode-1 path (no spool stage)",
+     "    if (c->closed && c->staged && in->target_x10) {",
+     "    if (0) {"),
+    ("staged_no_prediction", "the spool ends only on the measured pressure (late: the overshoot)",
+     "        if (b->rate16 > 0 && c->lead_x10ms)\n            pred +=",
+     "        if (0)\n            pred +="),
 ]
 
 

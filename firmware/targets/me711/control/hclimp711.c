@@ -130,7 +130,14 @@ void far hc_limp_service(unsigned int now_ms)
     in.pedal_x10 = dbw_on ? hc_dbw_pedal_x10() : eng_tps_x10;
     (void)hclimp_step(&hc_limp, &c, &in, ms);
 
+    /* INJECTOR DUTY IS A LIMP, NOT A FUEL CUT (owner, 2026-12-12): the
+       12 Dec car logs cut fuel 4 times under boost (wheelspin -> rpm jumps
+       -> 100 % duty). The cut zeroed the requested fuel, so the duty read
+       0 and the latch let go 10 ms later - a stutter. Now hcxfn711.c turns
+       it into limp mode (boost off, the lamp blinks); the latch stays on
+       the REAL duty and drops below 20 % - the driver lifting off. */
+    v = (unsigned int)(hc_limp.cut & (HCLIMP_CLT | HCLIMP_ETB | HCLIMP_OIL | HCLIMP_FLOOD));
     eng_fuelcut = (unsigned int)((eng_fuelcut & ~ENG_CUT_LIMP)
-                                 | (hc_limp.cut ? ENG_CUT_LIMP : 0u));
-    if(hc_limp.cut) hc_deadline_fuel_cut();
+                                 | (v ? ENG_CUT_LIMP : 0u));
+    if(v) hc_deadline_fuel_cut();
 }

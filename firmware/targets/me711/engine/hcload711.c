@@ -16,6 +16,7 @@
 #define L HC_LOAD
 #define DIV(n,d) ((unsigned int)((unsigned long)(n)/(unsigned int)(d)))
 extern unsigned int hc_tick_ms;
+extern unsigned int trg_rpm;
 typedef char load_fits[(sizeof(hc_load_t)<=TGT_RAM_LOAD_LIMIT)?1:-1];
 static unsigned int add(unsigned int a, unsigned int b) { return a > (unsigned int)(65535u-b)?65535u:a+b; }
 static void put(unsigned int o,unsigned int v) {
@@ -92,7 +93,7 @@ void hc_load_select(unsigned int tps) {
     L.ambient_age_s=L.ambient_source!=0u?DIV(L.ambient_age_ms,1000u):65535u;
     eng_baro_kpa_x10=L.ambient;
     L.effective=ref; L.axis=tps; L.temperature=2932u; L.blend_x1000=0u;
-    if(hc_cal_u8(CFG_U_IAT_POLICY) && !(eng_sensor_err&ENG_ERR_IAT)) L.temperature=(unsigned int)(eng_iat_dc-10000u+2732u);
+    if(hc_cal_u8(CFG_U_IAT_POLICY) && !(eng_sensor_err&ENG_ERR_IAT)) L.temperature=(unsigned int)(hc_load_tchg_dc()-10000u+2732u);
     else L.flags|=HC_LOAD_IAT_FALLBACK;
     if(L.model==1u) {
         if(L.policy!=0u) L.flags|=HC_LOAD_BAD_MODEL;
@@ -116,6 +117,23 @@ void hc_load_select(unsigned int tps) {
     } else if(L.model>3u) L.flags|=HC_LOAD_BAD_MODEL;
     if(L.flags&HC_LOAD_BAD_MODEL) { L.axis=65535u; L.effective=0u; }
     L.ratio_x1000=DIV((unsigned long)L.effective*1000u,ref);
+}
+/* CHARGE TEMPERATURE (2026-12-13, rusEFI getTCharge, RPM+TPS mode with its
+   three low corners equal - its own default shape): intake air + share x
+   (coolant - intake air), share from CLT_LO at 500 rpm / closed throttle to
+   CLT_HI at 8000 rpm and full throttle, linear in rpm x throttle. Same
+   encoding as eng_iat_dc. Both 0, or a failed sensor: the intake air. */
+unsigned int hc_load_tchg_dc(void) {
+    unsigned int lo=hc_cal_u8(CFG_U_TCHG_CLT_LO),hi=hc_cal_u8(CFG_U_TCHG_CLT_HI);
+    unsigned int r=trg_rpm,t=eng_tps_x10,iat=eng_iat_dc,clt=eng_clt_dc,f,sh;
+    if((lo|hi)==0u || (eng_sensor_err&(ENG_ERR_CLT|ENG_ERR_IAT))) return iat;
+    r=r<=500u?0u:r>=8000u?1000u:DIV((unsigned long)(r-500u)*1000u,7500u);
+    if(t>1000u) t=1000u;
+    /* 16x16 products and 32/16 quotients only: Keil's long helpers are near
+       and this is FCODE (me711_far_boundary_proof rule 3). Share in 0.1 %. */
+    f=DIV((unsigned long)r*t,1000u);
+    sh=hi>=lo?lo*10u+DIV((unsigned long)(hi-lo)*f,100u):lo*10u-DIV((unsigned long)(lo-hi)*f,100u);
+    return clt>=iat?iat+DIV((unsigned long)(clt-iat)*sh,1000u):iat-DIV((unsigned long)(iat-clt)*sh,1000u);
 }
 void hc_load_lean_step(unsigned int rpm,unsigned int target,unsigned int measurement) {
     unsigned char loaded=(unsigned char)(rpm>=hc_cal_u16(CFG_U_LEAN_RPM)

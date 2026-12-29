@@ -924,9 +924,11 @@ unsigned char hc_hal_out_class_live(unsigned char sem)
  * hc_hw_lost): a lost toggle is a late edge, never a missing one. */
 #define CCX(l) (((unsigned int volatile *)0xFE80u)[l])   /* CC0..CC7 */
 #define HC_HW_ARM_GUARD 10u   /* T1 ticks (8 us): CCn written, then the match must still be ahead */
-unsigned char HC_C4FAR hc_hw_on_pend, hc_hw_off_pend;   /* armed, not verified */
+/* the three flags the arm reads per lane are NEAR (2026-12-14: as far data
+   they made the ILVL-13 section 100 us, budget 83 - me711_runtime_stress) */
+unsigned char hc_hw_on_pend, hc_hw_off_pend;   /* armed, not verified */
 unsigned int HC_C4FAR hc_hw_lost, hc_hw_armed, hc_hw_late;
-static unsigned char HC_C4FAR hw_mode_lanes;   /* lanes in compare mode 1 */
+static unsigned char hw_mode_lanes;   /* lanes in compare mode 1 */
 
 /* one lane's mode nibble: CC0..3 in CCM0, CC4..6 in CCM1 (CC7, bits 15..12
    of CCM1, is the serial drain and never touched) */
@@ -963,12 +965,18 @@ static void hw_disarm(unsigned int lanes)
 unsigned int hc_hal_ign_arm(unsigned int which, unsigned char physical,
                             unsigned char on, unsigned int at)
 {
-    unsigned int a, bm;
-    unsigned char l;
+    unsigned int a, bm, m, arm = 0u;
+    unsigned int volatile *cc = &CCX(0);
+    unsigned char n = 0u;
     if (!physical) return 0u;
     if (on && (HC_CFG_GATE || !hc_ignition_allowed)) return 0u;
     a = (unsigned int)physical & TGT_IGN_P2_MASK & TGT_HWCMP_IGN_LANES;
-    for (l = 0u, bm = 1u; a; l++, bm <<= 1, a >>= 1) {
+    /* ONE PORT AND ONE MODE WRITE PER EDGE (2026-12-14): per lane only the
+       checks and the CCn write; the lanes' P2/DP2 and CCM nibbles follow
+       together after the loop, in the same order a lane had (compare value,
+       latch and direction, then mode). This runs under the ILVL-13 lock;
+       the loop walks CCn by pointer, the mode masks are built once below. */
+    for (bm = 1u; a; bm <<= 1, a >>= 1, cc++) {
         if (!(a & 1u)) continue;
         /* TOO LATE TO ARM (2026-11-27, bench LA): the executor spends ~100 us
            between measuring "HW_MIN ahead" and getting here, so a tick 32
@@ -993,23 +1001,20 @@ unsigned int hc_hal_ign_arm(unsigned int which, unsigned char physical,
                pending): its tick is long past - settle it, or the stale
                OFF-pending would later "correct" this new dwell to OFF */
             if (hc_hw_off_pend & bm) {
-                if (!(P2 & bm) || (int)(CCX(l) - T1) > -2) { P2 |= bm; hc_hw_lost++; }
+                if (!(P2 & bm) || (int)(*cc - T1) > -2) { P2 |= bm; hc_hw_lost++; }
                 hc_hw_off_pend &= (unsigned char)~bm;
             }
-            CCX(l) = at;
-            P2 |= bm; DP2 |= bm;            /* inactive, driven: = released */
-            hw_mode1(l, 0xDu);               /* mode 1 on T1 */
-            hc_hw_on_pend |= (unsigned char)bm;
+            *cc = at;                        /* latch/direction/mode: below */
+            arm |= bm;
         } else {
             /* the lane's ON first: its tick passed -> settle it here */
-            if ((hc_hw_on_pend & bm) && (int)(CCX(l) - T1) <= -2) {
+            if ((hc_hw_on_pend & bm) && (int)(*cc - T1) <= -2) {
                 if (P2 & bm) { P2 &= ~bm; hc_hw_lost++; }
                 hc_hw_on_pend &= (unsigned char)~bm;
             }
             if (!(hc_hw_on_pend & bm) && !(P2 & bm) && (DP2 & bm)) {
-                CCX(l) = at;                  /* ON: toggle it OFF at the tick */
-                hw_mode1(l, 0xDu);
-                hc_hw_off_pend |= (unsigned char)bm;
+                *cc = at;                     /* ON: toggle it OFF at the tick */
+                arm |= bm;
             } else {
                 /* not on, or its ON still ahead (dwell shorter than the
                    lead): never toggle - cancel and release, no charge */
@@ -1018,8 +1023,25 @@ unsigned int hc_hal_ign_arm(unsigned int which, unsigned char physical,
                 P2 |= bm; DP2 &= ~bm;
             }
         }
-        hc_hw_armed++;
+        n++;
     }
+    if (arm) {
+        if (on) { P2 |= arm; DP2 |= arm; }        /* inactive, driven: = released */
+        /* mode 1 on T1: each armed lane's nibble (CC0..3 CCM0, CC4..6 CCM1) */
+        if (arm & 0x000Fu) {
+            m = (arm & 1u ? 0x000Fu : 0u) | (arm & 2u ? 0x00F0u : 0u)
+              | (arm & 4u ? 0x0F00u : 0u) | (arm & 8u ? 0xF000u : 0u);
+            CCM0 = (unsigned int)((CCM0 & ~m) | (0xDDDDu & m));
+        }
+        if (arm & 0x0070u) {
+            m = (arm & 0x10u ? 0x000Fu : 0u) | (arm & 0x20u ? 0x00F0u : 0u)
+              | (arm & 0x40u ? 0x0F00u : 0u);
+            CCM1 = (unsigned int)((CCM1 & ~m) | (0xDDDDu & m));
+        }
+        hw_mode_lanes |= (unsigned char)arm;
+        if (on) hc_hw_on_pend |= (unsigned char)arm; else hc_hw_off_pend |= (unsigned char)arm;
+    }
+    hc_hw_armed += n;
     if (on) out_on_ign |= which; else out_on_ign &= (unsigned int)~which;
     return which;
 }

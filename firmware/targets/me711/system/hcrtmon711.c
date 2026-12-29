@@ -267,6 +267,31 @@ static unsigned int sup_beat, sup_age, sup_ok;
    while OFF, or after a new actual injector OPEN following its own CLOSE. */
 static unsigned char sup_on_ms[16];
 static unsigned int sup_live;   /* outputs ON at the previous supervision */
+#if TGT_BOARD_VAG_ME71_C4
+/* THE COIL PINS (2026-12-14, hardware-compare coils without a logic
+   analyser): how long each coil REALLY charges, read at the pin with every
+   output scan - whichever executor drives it (a compare toggles the latch
+   without the software knowing). A charge reaching HC_RT_COIL_LONG_MS sets
+   its coil's bit in hc_coil_long_mask (never cleared); the longest
+   charge since boot is hc_coil_pin_max - the normal dwell when all is well,
+   so it also proves the pins are read. The event log reports both. 2 ms
+   scans: an age reads up to 2 ms LONG (a scan adds its whole interval). */
+static unsigned char HC_C4FAR pin_ms[8];
+unsigned char HC_C4FAR hc_coil_long_mask, HC_C4FAR hc_coil_pin_max;
+#endif
+/* THE 018DC SCANS ONLY ITS OWN LANES (2026-12-14, CPU headroom, stability
+   issue 05): four coil pins (TGT_IGN_P2_MASK 0x0F - lanes 4..7 can never be
+   set, so nothing reads them), and the output loop steps over four idle
+   outputs at once (coils 0..3, injectors 8..11: lanes 4..7 are always idle).
+   Same ages, same faults; ~40 instructions less a 2 ms scan. */
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#define RT_PIN_LANES   4u
+#define RT_NIBBLE_SKIP 1
+typedef char rt_pin_lanes_ok[((TGT_IGN_P2_MASK >> RT_PIN_LANES) == 0u) ? 1 : -1];
+#else
+#define RT_PIN_LANES   8u
+#define RT_NIBBLE_SKIP 0
+#endif
 /* ms since the last output scan: the scan runs every second ms (2026-10-24,
    ~350 instructions a ms at 24 MHz with twelve outputs switching); a coil's
    new dwell is seen through hc_rt_ign_fresh, an injector's through its
@@ -332,8 +357,32 @@ void far hc_rt_supervise(void)
            its next entry, up to 12.8 ms - 2026-11-27 analyser) */
         HC_ATOMIC_ENTER(ps); hc_hal_ign_hw_service_f(); HC_ATOMIC_EXIT(ps);
 #endif
+#if TGT_BOARD_VAG_ME71_C4
+        {   /* the coil pins: charging = driven at the active level */
+#if TGT_IGN_ACTIVE_HIGH
+            unsigned int pin = (unsigned int)(P2 & DP2) & TGT_IGN_P2_MASK;
+#else
+            unsigned int pin = (unsigned int)(~P2 & DP2) & TGT_IGN_P2_MASK;
+#endif
+            unsigned char l, v;
+            for (l = 0u; l < RT_PIN_LANES; l++, pin >>= 1) {
+                if (!(pin & 1u)) { pin_ms[l] = 0u; continue; }
+                v = (unsigned char)(pin_ms[l] + el);
+                if (v < el) v = 255u;            /* saturate */
+                pin_ms[l] = v;
+                if (v >= HC_RT_COIL_LONG_MS) hc_coil_long_mask |= (unsigned char)(1u << l);
+                if (v > hc_coil_pin_max) hc_coil_pin_max = v;
+            }
+        }
+#endif
         for (b = 0u; m; b++, on >>= 1, m >>= 1) {
-            if (!(m & 1u)) continue;
+            if (!(m & 1u)) {
+#if RT_NIBBLE_SKIP
+                /* four idle outputs at once (with the increment) */
+                if (!(m & 0x000Fu)) { b += 3u; on >>= 3; m >>= 3; }
+#endif
+                continue;
+            }
             if (!(on & 1u)) sup_on_ms[b] = 0u;
             else if (b < 8u && (fresh & (unsigned char)(1u << b))) sup_on_ms[b] = 0u;
             else if(b>=8u && hc_dl_active_inj[b-8u]
@@ -595,7 +644,9 @@ void far hc_rst_publish(void)
    walks steadily = our free-running grid drifts against the monitor's
    clock. Ring kind 6 every 1024 questions (value = position). */
 #define MT_QPOS    105u
+#if TGT_DC_MON_TRACE
 static unsigned int mt_fall;
+#endif /* TGT_DC_MON_TRACE */
 /* 2026-11-29 (3): HOW CLOSE EACH QUESTION'S WIDTH IS TO A BAND EDGE
    (hcme75mon.c edge[]): a monitor clock a few % off puts a question on an
    edge, it is read as the wrong band, answered wrong, REPEATED by the
@@ -605,10 +656,12 @@ static unsigned int mt_fall;
    (T1 << 1 on the DC) minus the fall, taken on the first service after the
    rise (the capture holds the rise: the next edge is >= 4 ms away). */
 #define MT_QW      113u
+#if TGT_DC_MON_TRACE
 static const unsigned int mt_edge[15] = {
     0x19EBu, 0x1B6Eu, 0x1D06u, 0x1EAFu, 0x2067u, 0x2234u, 0x2410u, 0x2601u,
     0x2806u, 0x2A1Eu, 0x2C4Fu, 0x2E97u, 0x30F8u, 0x336Du, 0x3601u
 };
+#endif /* TGT_DC_MON_TRACE */
 #define mt_low HC_MT_W(123)    /* in the SRAM block: near RAM is full */
 extern unsigned int hc_tick_ms;
 extern unsigned int trg_rpm;
@@ -616,6 +669,7 @@ extern unsigned int trg_rpm;
 extern hcme75mon_t hc_dc_mon;
 extern unsigned char hc_dc_mon_mode;
 #define MT_MPV ((unsigned char)(((hc_dc_mon_mode & 15u) << 4) | (hc_dc_mon.phase & 15u)))
+#if TGT_DC_MON_TRACE
 static unsigned int  mt_last_t1;
 static unsigned char mt_armed;
 static unsigned int  mt_inv, mt_tmo;
@@ -635,6 +689,7 @@ static void mt_ring(unsigned char kind, unsigned int a)
     if (h >= MT_N) h = 0u;
     HC_MT_W(MT_HEAD) = h;
 }
+#endif /* TGT_DC_MON_TRACE */
 
 /* hc_asic_start_init()'s zeroing of the exported ASIC counters, moved out
    of NCODE (2026-11-29: the monitor edge repair ISR needed the bytes). */
@@ -679,7 +734,9 @@ void far hc_asic_zero_f(void)
 
 void far hc_mt_boot_f(void)
 {
+#if TGT_DC_MON_TRACE
     unsigned char i;
+#endif
     /* CC13: compare mode 0 on T1 for good, its interrupt NEVER enabled
        (CC13IC is 0 from reset; the CC13 vector is not forwarded on this
        board). While CC5 is in compare mode 1 it is CC5's double-register
@@ -691,6 +748,7 @@ void far hc_mt_boot_f(void)
        CC13 left in compare mode 0 would toggle P2.5 at its stale value
        whenever CC5 is in compare mode 1 (double-register mode). */
     CCM3 = (unsigned int)(CCM3 & 0xFF0Fu);
+#if TGT_DC_MON_TRACE
     if (HC_MT_W(0) != MT_MAGIC) {
         for (i = 0u; i < (unsigned char)(MT_RING + 4u * MT_N); i++) HC_MT_W(i) = 0u;
         HC_MT_W(0) = MT_MAGIC;
@@ -711,18 +769,22 @@ void far hc_mt_boot_f(void)
     }
     HC_MT_W(MT_QW) = 0xFFFFu;
     mt_low = 0u;
+#endif /* TGT_DC_MON_TRACE */
     HC_MT_W(124) = 0u;    /* the stock 0x60 write not done yet (A1CC) */
     HC_MT_W(125) = 0xFFFFu;
+#if TGT_DC_MON_TRACE
     mt_fall = hc_dc_mon.fall_t;
     HC_MT_W(1)++;
     mt_armed = 0u;
     mt_inv = 0u;
     mt_tmo = 0u;
     mt_ring(15u, HC_MT_W(1));
+#endif /* TGT_DC_MON_TRACE */
     hc_umkom_answers = 0u;
     hc_umkom_mismatch = 0u;
 }
 
+#if TGT_DC_MON_TRACE
 static void mt_service(unsigned int t1)
 {
     unsigned int dt = (unsigned int)(t1 - mt_last_t1);
@@ -756,8 +818,13 @@ void far hc_mt_rise_f(void)
         mt_ring(2u, ahead_t1);
     }
 }
+#endif /* TGT_DC_MON_TRACE */
 
+#if TGT_DC_MON_TRACE
 void far hc_mt_after_f(unsigned int t1)
+#else
+void far hc_mt_after_f(void)
+#endif
 {
     unsigned int answers = hc_dc_mon.answers, invalid = hc_dc_mon.invalid;
     unsigned int timeouts = hc_dc_mon.timeouts;
@@ -780,6 +847,7 @@ void far hc_mt_after_f(unsigned int t1)
     }
     hc_umkom_answers  = answers;
     hc_umkom_mismatch = (unsigned int)(invalid + timeouts);
+#if TGT_DC_MON_TRACE
     mt_service(t1);
     if (hc_dc_mon.fall_t != mt_fall) {
         unsigned int pos = (unsigned int)(hc_dc_mon.fall_t - hc_dc_mon.t0);
@@ -821,5 +889,6 @@ void far hc_mt_after_f(unsigned int t1)
     HC_MT_W(MT_CUR + MT_C_INV) = invalid;
     HC_MT_W(MT_CUR + MT_C_TMO) = timeouts;
     HC_MT_W(MT_CUR + MT_C_MODE) = MT_MPV;
+#endif /* TGT_DC_MON_TRACE */
 }
 #endif

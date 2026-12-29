@@ -728,6 +728,12 @@ panel("hcLambdaStrategy", "Wideband O2 (on-board controllers)", [
     B(),
     F("lambda2Source"),
     F("pinLambda2"),
+    B(),
+    T("#External controller, analog 0-5 V: its output wired to any free analog"),
+    T("#input above (MAF, a spare O2 input, the spare 0-5 V input ...), and"),
+    T("#its 0 V / 5 V points from the controller's setup sheet."),
+    F("lamExtLo", None, "lambda1Source == 2 || lambda2Source == 2"),
+    F("lamExtHi", None, "lambda1Source == 2 || lambda2Source == 2"),
 ])
 
 # --------------------------------------------------------------- THROTTLE --
@@ -1981,8 +1987,7 @@ panel("hcKnockAdvLeft", "", [
     P("hcKnockGains"),
     P("hcKnockReference"),
 ])
-columns("hcKnockAdvCurves", "knockWinStartCurve", "knockWinLenCurve",
-        "knockKefCurve")
+columns("hcKnockAdvCurves", "knockWinLenCurve", "knockKefCurve")
 panel("hcKnockAdvLive", "", [
     P("hcReadKnock"),
     N("Per cylinder: knock level and retard"),
@@ -2750,10 +2755,13 @@ panel("swBoost", "Boost Control", [
     T("Closed loop settings"),
     F("boostClMinKpa", "Closed loop above pressure",
       "boostEnable == 1 && boostMode == 1"),
-    F("boostIBand", "Integrate within", "boostEnable == 1 && boostMode == 1"),
-    F("boostKp", "P", "boostEnable == 1 && boostMode == 1"),
-    F("boostKi", "I", "boostEnable == 1 && boostMode == 1"),
-    F("boostKd", "D", "boostEnable == 1 && boostMode == 1"),
+    F("boostIBand", "Integrate within (staged: spool ends / hold starts this far under target)", "boostEnable == 1 && boostMode != 0"),
+    F("boostKp", "P", "boostEnable == 1 && boostMode != 0"),
+    F("boostKi", "I", "boostEnable == 1 && boostMode != 0"),
+    F("boostKd", "D", "boostEnable == 1 && boostMode != 0"),
+    T("Spool brake (mode 1) / spool end prediction (staged)"),
+    F("boostLeadMs", "Look ahead (0 = off)", "boostEnable == 1 && boostMode != 0"),
+    F("boostBrake", "Duty off per kPa over target", "boostEnable == 1 && boostMode == 1"),
 ])
 redialog("hcBoostDlg", "Boost Control", [P("swBoost")])
 # one window per table: the two stacked left 8 of 16 rows on a 1080p laptop
@@ -2765,7 +2773,7 @@ SEP = ("SEP", None)
 NOT_USED = " (not used)"
 # tables shown INSIDE a window (with their options), not as a bare grid:
 # gen_ts_ui_me711.table_dialog_lines() emits no separate grid dialog
-EMBEDDED_TABLES = {"boostTgtTbl", "boostDutyTbl", "veTableTbl", "ignMapTbl", "afrMapTbl", "injPhaseTbl", "knockAmpTbl"}
+EMBEDDED_TABLES = {"boostTgtTbl", "boostDutyTbl", "veTableTbl", "ignMapTbl", "afrMapTbl", "injPhaseTbl"}
 
 # THE FUEL MODEL: one dialog that owns every setting deciding how air is
 # estimated - the model, the legacy variant, where the pressure sensor
@@ -2956,7 +2964,7 @@ panel("hcXKnock", "Knock strength and adaptation", [
     E("knockAdaptLoadAx"),
 ])
 rpanel("hcXKnockLive", 1, ["knockStrengthGauge", "knockAdaptX10Gauge"])
-columns("hcXKnockCols", "hcXKnock", "knockAmpTbl", "hcXKnockLive")
+columns("hcXKnockCols", "hcXKnock", "hcXKnockLive")
 panel("hcXKnockGraph", "", [
     LG("hcXKnockLG", "Knock: strength, retard, learned retard", "South",
        ["RPMValue", "knockStrength", "knockRetardMax", "knockAdaptX10"]),
@@ -3192,6 +3200,7 @@ MENU = [
         ("hcVssDlg", "Vehicle speed and gears"),
         SEP,
         ("hcKnockAdvDlg", "Knock sensor calibration"),
+        ("knockWinStartTblEdit", "Knock window start (rpm x load)"),
     ]),
 
     # owner 2026-11-30: no separate Load menu - the VE table belongs under Fuel
@@ -3206,6 +3215,7 @@ MENU = [
         SEP,
         ("hcAccelDlg", "Acceleration Enrichment"),
         ("cltEnrCurve", "Warmup Enrichment"),
+        ("fuelPressCurve", "Fuel by boost pressure"),
         ("hcStftDlg", "Closed loop (AFR/O2)"),
         ("hcXOverrunDlg", "Overrun cut and closed-loop extras"),
     ]),
@@ -3223,6 +3233,7 @@ MENU = [
         SEP,
         ("hcKnockDlg", "Knock Settings"),
         ("hcXKnockDlg", "Knock strength and adaptation"),
+        ("knockAmpTblEdit", "Retard per knock by strength"),
     ]),
 
     ("&Throttle", [
@@ -3323,7 +3334,7 @@ NOT_SHOWN = {
     # setting a tuner should meet.
     "baroDefault": "power-up seed only - Tools > Barometric sensor "
                    "chooses the ambient source",
-    "celPad": "alignment byte after celTestEnable",
+    "tChargeCltHi": "charge temperature blend (2026-12-13) - hidden until the owner asks for it in the UI",
     # idlePad is NOT here, and that is deliberate - see hcNvmTest. It is the
     # byte the maintainer's design records has the operator edit, Burn
     # and power-cycle, so a .ini that hides it makes P3 impossible to perform.
@@ -3341,8 +3352,7 @@ NOT_SHOWN = {
     "pwmPad": "alignment pad - no runtime path reads it",
     "msPad": "alignment pad - no runtime path reads it",
     "camPad": "alignment pad - no runtime path reads it",
-    "camPhasePad": "alignment pad - no runtime path reads it",
-    "camPatPad": "alignment pad - no runtime path reads it",
+    "knockPad": "alignment pad - no runtime path reads it (2026-12-19)",
 
     # SIX DBW CALIBRATIONS NO LINKED MODULE READS. 2026-09-16 captioned them "NOT
     # IMPLEMENTED" and left them settable; 2026-09-16 removes the CONTROL, because a
@@ -3355,7 +3365,8 @@ NOT_SHOWN = {
     # which CAL_DBW_* slots no linked module reads and requires the set to be
     # exactly these six AND none of them to be a settable field. Implement one
     # and it leaves that set, and the gate then makes you put its field back.
-    "v98Pad": "alignment pad - no runtime path reads it",
+    "tChargeCltLo": "charge temperature blend (2026-12-13) - hidden until the owner asks for it in the UI",
+    "knockBoostKpa": "knock -> boost cut (2026-12-13) - hidden until the owner asks for it in the UI",
 }
 
 

@@ -596,14 +596,14 @@ static void runtime_tail(unsigned int rpm)
            on ME7.1.1 (2026-10-16: no fixed 1013 hPa) */
         p_x10 = eng_baro_kpa_x10;
         t_x10 = (hc_cal_u8(CFG_U_ALPHAN_IAT) != 0u && !(err & ENG_ERR_IAT))
-              ? hc_af_charge_t_x10(eng_iat_dc) : T_20C_X10;
+              ? hc_af_charge_t_x10(hc_load_tchg_dc()) : T_20C_X10;
         load = tps_c;
     } else {
         p_x10 = hc_ec_map_ctrl();          /* measured, or the estimate   */
         /* rusEFI getTCharge(): a failed intake sensor is 0 C (dense: the
            mixture errs rich, never lean). */
         t_x10 = hc_af_charge_t_x10((err & ENG_ERR_IAT) ? IAT_0C_DC
-                                                       : eng_iat_dc);
+                                                       : hc_load_tchg_dc());
         load = (src == CAL_LOAD_TPS) ? tps_c : p_x10;
     }
     if (load == TPS_INVALID) {
@@ -856,7 +856,18 @@ void eng_service(void)
                          + (unsigned int)(((unsigned long)raw
                             * (unsigned long)hc_cal_u16(CAL_MAP_SENS_GRD))
                             / 1000uL));
-        eng_map_kpa_x10 = filt(eng_map_kpa_x10, k);
+        /* 1/4 PER PASS, NOT filt()'s 1/16 (2026-12-15, 018DC car: ~0.2 s of
+           lag on a boost rise - the fuel ran lambda 1.04/1.08/1.19 at 20-60 /
+           60-100 / >100 kPa/s, and the boost loop braked too late and swung
+           +-20..30 kPa). Fuel, load and boost all read this value. */
+        unsigned int old = eng_map_kpa_x10;
+        if (k > old) {
+            unsigned int s = (unsigned int)((k - old) >> 2);
+            eng_map_kpa_x10 = (unsigned int)(old + (s != 0u ? s : 1u));
+        } else if (k < old) {
+            unsigned int s = (unsigned int)((old - k) >> 2);
+            eng_map_kpa_x10 = (unsigned int)(old - (s != 0u ? s : 1u));
+        }
     }
 
     /* ------------------------------------------------------- intake air --
@@ -1008,7 +1019,7 @@ void eng_calculate(void)
            on it too. */
         unsigned int disp = hc_cal_u16(CFG_U_DISPLACEMENT_CC);
         unsigned int vd = (cyl != 0u) ? (unsigned int)(disp / cyl) : 0u;
-        unsigned int t_x10 = hc_af_charge_t_x10(eng_iat_dc);
+        unsigned int t_x10 = hc_af_charge_t_x10(hc_load_tchg_dc());
         unsigned int rho = hc_af_density_x1000(eng_map_kpa_x10, t_x10);
         unsigned long charge = hc_af_charge_x100(rho, vd);
         unsigned int ve_x10;

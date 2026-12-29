@@ -1,0 +1,29 @@
+name: Test report
+description: You tried HaniCore on a car or on the bench. Tell how it went.
+title: "Test report: "
+body:
+  - type: input
+    id: ecu
+    attributes:
+      label: ECU and HaniCore version
+      placeholder: "4B0906018DC, v1.3"
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: Engine, or bench only
+      placeholder: "1.8T AWT, stock turbo"
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What worked
+    validations:
+      required: true
+  - type: textarea
+    id: problems
+    attributes:
+      label: What did not work
+      description: Drag a log or a tune file here if you have one.

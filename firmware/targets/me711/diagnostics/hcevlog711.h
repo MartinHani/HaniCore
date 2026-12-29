@@ -30,6 +30,8 @@
 #define EV_KLINE        18u      /* counter 0 resync 1 hw ovr 2 frame 3 ovf
                                     4 echo lost / rpm / its value           */
 #define EV_TIPIN        19u      /* -         / rpm        / tip-in extra injections (2026-12-06) */
+#define EV_COIL_LONG    20u      /* -         / rpm        / longest charge ms << 8 | coils >= 10 ms (2026-12-14) */
+#define EV_HWCMP        21u      /* -         / rpm        / hc_hw_lost: compare toggles lost and corrected */
 
 void          far hc_evlog_init(unsigned int boots, unsigned int reset_raw);
 void          far hc_evlog_service(unsigned int ms);

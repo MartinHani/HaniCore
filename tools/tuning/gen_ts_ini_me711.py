@@ -1297,7 +1297,7 @@ CH += [(1660, "auxStatus", "U16", "", "Fan, A/C and programmable outputs: bit0 f
 # 2026-11-03: the page-extension functions (hcxfn711.c publish()) in the
 # retired forensic range 496..531 of the first window.
 CH += [(496, "xCutWhy", "U16", "", "Engine cut by the throttle safety: bit0 plate off target, bit1 throttle sensor pair, bit2 waiting for oil pressure, bit3 limp mode active"),
-       (498, "limpWhy", "U16", "", "Limp mode, latched to the engine stop: bit0 lean, bit1 manifold pressure, bit2 coolant, bit3 knock"),
+       (498, "limpWhy", "U16", "", "Limp mode: bit0 lean, bit1 manifold pressure, bit2 coolant, bit3 knock (these latched to the engine stop), bit4 injector duty (until lift-off)"),
        (500, "idleSparkX10", "S16", "deg", "Idle spark correction in force (P + integral, faded out after the pedal)"),
        (502, "idleCorrX100", "S16", "%", "Idle throttle corrector (the spark ran out of room)"),
        (504, "idleKickX10", "U16", "%", "Idle throttle kicks in force"),

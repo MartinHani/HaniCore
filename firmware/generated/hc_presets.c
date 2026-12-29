@@ -32,7 +32,7 @@
 
 /* Custom / user defined */
 /* VAG 1.8T DBW */
-#if HC_PRESET_DC && !HC_PRESET_BFB
+#if 0 /* hanicore_presets.NOT_COMPILED */
 /* ITEM {    2u,     4u, 1u } cylinders */
 /* ITEM {    3u,     4u, 1u } strokes */
 /* ITEM {    4u,     0u, 2u } tdcCylDegX10[0] */
@@ -1365,36 +1365,64 @@
 /* ITEM { 2949u,    40u, 1u } knockKef[3] */
 /* ITEM { 2950u,    36u, 1u } knockKef[4] */
 /* ITEM { 2951u,    34u, 1u } knockKef[5] */
-/* ITEM { 2934u,  1000u, 2u } knockKefRpm[0] */
-/* ITEM { 2936u,  2000u, 2u } knockKefRpm[1] */
-/* ITEM { 2938u,  3000u, 2u } knockKefRpm[2] */
-/* ITEM { 2940u,  4000u, 2u } knockKefRpm[3] */
-/* ITEM { 2942u,  5000u, 2u } knockKefRpm[4] */
-/* ITEM { 2944u,  6000u, 2u } knockKefRpm[5] */
-/* ITEM { 2918u,   270u, 2u } knockWinLen[0] */
-/* ITEM { 2920u,   270u, 2u } knockWinLen[1] */
-/* ITEM { 2922u,   278u, 2u } knockWinLen[2] */
-/* ITEM { 2924u,   330u, 2u } knockWinLen[3] */
-/* ITEM { 2926u,   360u, 2u } knockWinLen[4] */
-/* ITEM { 2928u,   398u, 2u } knockWinLen[5] */
-/* ITEM { 2930u,   413u, 2u } knockWinLen[6] */
-/* ITEM { 2932u,   413u, 2u } knockWinLen[7] */
-/* ITEM { 2902u,   120u, 2u } knockWinStart[0] */
-/* ITEM { 2904u,   195u, 2u } knockWinStart[1] */
-/* ITEM { 2906u,   165u, 2u } knockWinStart[2] */
-/* ITEM { 2908u,   172u, 2u } knockWinStart[3] */
-/* ITEM { 2910u,   195u, 2u } knockWinStart[4] */
-/* ITEM { 2912u,   202u, 2u } knockWinStart[5] */
-/* ITEM { 2914u,   180u, 2u } knockWinStart[6] */
-/* ITEM { 2916u,   180u, 2u } knockWinStart[7] */
-/* ITEM { 2886u,   800u, 2u } knockRpmAx[0] */
-/* ITEM { 2888u,  1600u, 2u } knockRpmAx[1] */
-/* ITEM { 2890u,  2400u, 2u } knockRpmAx[2] */
-/* ITEM { 2892u,  3200u, 2u } knockRpmAx[3] */
-/* ITEM { 2894u,  4000u, 2u } knockRpmAx[4] */
-/* ITEM { 2896u,  4800u, 2u } knockRpmAx[5] */
-/* ITEM { 2898u,  5600u, 2u } knockRpmAx[6] */
-/* ITEM { 2900u,  6400u, 2u } knockRpmAx[7] */
+/* ITEM { 2938u,    20u, 1u } knockKefRpm[0] */
+/* ITEM { 2939u,    40u, 1u } knockKefRpm[1] */
+/* ITEM { 2940u,    60u, 1u } knockKefRpm[2] */
+/* ITEM { 2941u,    80u, 1u } knockKefRpm[3] */
+/* ITEM { 2942u,   100u, 1u } knockKefRpm[4] */
+/* ITEM { 2943u,   120u, 1u } knockKefRpm[5] */
+/* ITEM { 2926u,    36u, 1u } knockWinLen[0] */
+/* ITEM { 2927u,    36u, 1u } knockWinLen[1] */
+/* ITEM { 2928u,    37u, 1u } knockWinLen[2] */
+/* ITEM { 2929u,    44u, 1u } knockWinLen[3] */
+/* ITEM { 2930u,    48u, 1u } knockWinLen[4] */
+/* ITEM { 2931u,    53u, 1u } knockWinLen[5] */
+/* ITEM { 2932u,    55u, 1u } knockWinLen[6] */
+/* ITEM { 2933u,    55u, 1u } knockWinLen[7] */
+/* ITEM { 2894u,    16u, 1u } knockWinStart[0] */
+/* ITEM { 2895u,    26u, 1u } knockWinStart[1] */
+/* ITEM { 2896u,    22u, 1u } knockWinStart[2] */
+/* ITEM { 2897u,    23u, 1u } knockWinStart[3] */
+/* ITEM { 2898u,    26u, 1u } knockWinStart[4] */
+/* ITEM { 2899u,    27u, 1u } knockWinStart[5] */
+/* ITEM { 2900u,    24u, 1u } knockWinStart[6] */
+/* ITEM { 2901u,    24u, 1u } knockWinStart[7] */
+/* ITEM { 2902u,    16u, 1u } knockWinStart[8] */
+/* ITEM { 2903u,    26u, 1u } knockWinStart[9] */
+/* ITEM { 2904u,    22u, 1u } knockWinStart[10] */
+/* ITEM { 2905u,    23u, 1u } knockWinStart[11] */
+/* ITEM { 2906u,    26u, 1u } knockWinStart[12] */
+/* ITEM { 2907u,    27u, 1u } knockWinStart[13] */
+/* ITEM { 2908u,    24u, 1u } knockWinStart[14] */
+/* ITEM { 2909u,    24u, 1u } knockWinStart[15] */
+/* ITEM { 2910u,    16u, 1u } knockWinStart[16] */
+/* ITEM { 2911u,    26u, 1u } knockWinStart[17] */
+/* ITEM { 2912u,    22u, 1u } knockWinStart[18] */
+/* ITEM { 2913u,    23u, 1u } knockWinStart[19] */
+/* ITEM { 2914u,    26u, 1u } knockWinStart[20] */
+/* ITEM { 2915u,    27u, 1u } knockWinStart[21] */
+/* ITEM { 2916u,    24u, 1u } knockWinStart[22] */
+/* ITEM { 2917u,    24u, 1u } knockWinStart[23] */
+/* ITEM { 2918u,    16u, 1u } knockWinStart[24] */
+/* ITEM { 2919u,    26u, 1u } knockWinStart[25] */
+/* ITEM { 2920u,    22u, 1u } knockWinStart[26] */
+/* ITEM { 2921u,    23u, 1u } knockWinStart[27] */
+/* ITEM { 2922u,    26u, 1u } knockWinStart[28] */
+/* ITEM { 2923u,    27u, 1u } knockWinStart[29] */
+/* ITEM { 2924u,    24u, 1u } knockWinStart[30] */
+/* ITEM { 2925u,    24u, 1u } knockWinStart[31] */
+/* ITEM { 2934u,    25u, 1u } knockWinLoadAx[0] */
+/* ITEM { 2935u,    38u, 1u } knockWinLoadAx[1] */
+/* ITEM { 2936u,    50u, 1u } knockWinLoadAx[2] */
+/* ITEM { 2937u,    65u, 1u } knockWinLoadAx[3] */
+/* ITEM { 2886u,    16u, 1u } knockRpmAx[0] */
+/* ITEM { 2887u,    32u, 1u } knockRpmAx[1] */
+/* ITEM { 2888u,    48u, 1u } knockRpmAx[2] */
+/* ITEM { 2889u,    64u, 1u } knockRpmAx[3] */
+/* ITEM { 2890u,    80u, 1u } knockRpmAx[4] */
+/* ITEM { 2891u,    96u, 1u } knockRpmAx[5] */
+/* ITEM { 2892u,   112u, 1u } knockRpmAx[6] */
+/* ITEM { 2893u,   128u, 1u } knockRpmAx[7] */
 /* ITEM { 2878u,     1u, 1u } knockSensor[0] */
 /* ITEM { 2879u,     1u, 1u } knockSensor[1] */
 /* ITEM { 2880u,     0u, 1u } knockSensor[2] */
@@ -1791,6 +1819,7 @@
 /* ITEM { 4417u,     8u, 1u } purgeDuty[2] */
 /* ITEM { 4418u,     0u, 1u } purgeDuty[3] */
 /* ITEM { 4158u,  4131u, 2u } vssPulsesPerKm */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 /* ITEM { 4178u,    20u, 1u } etbDevCutPct */
 /* ITEM { 4179u,    50u, 1u } etbDevCutTime */
 /* ITEM { 4180u,     1u, 1u } etbPairAction */
@@ -2343,17 +2372,18 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
         0x12u,
     0x0Bu, 0x82u, 6u, /* offset 2946 */
         0x32u, 0x32u, 0x2Eu, 0x28u, 0x24u, 0x22u,
-    0x0Bu, 0x76u, 12u, /* offset 2934 */
-        0x03u, 0xE8u, 0x07u, 0xD0u, 0x0Bu, 0xB8u, 0x0Fu, 0xA0u, 0x13u, 0x88u, 0x17u, 0x70u,
-    0x0Bu, 0x66u, 16u, /* offset 2918 */
-        0x01u, 0x0Eu, 0x01u, 0x0Eu, 0x01u, 0x16u, 0x01u, 0x4Au, 0x01u, 0x68u, 0x01u, 0x8Eu,
-        0x01u, 0x9Du, 0x01u, 0x9Du,
-    0x0Bu, 0x56u, 16u, /* offset 2902 */
-        0x00u, 0x78u, 0x00u, 0xC3u, 0x00u, 0xA5u, 0x00u, 0xACu, 0x00u, 0xC3u, 0x00u, 0xCAu,
-        0x00u, 0xB4u, 0x00u, 0xB4u,
-    0x0Bu, 0x46u, 16u, /* offset 2886 */
-        0x03u, 0x20u, 0x06u, 0x40u, 0x09u, 0x60u, 0x0Cu, 0x80u, 0x0Fu, 0xA0u, 0x12u, 0xC0u,
-        0x15u, 0xE0u, 0x19u, 0x00u,
+    0x0Bu, 0x7Au, 6u, /* offset 2938 */
+        0x14u, 0x28u, 0x3Cu, 0x50u, 0x64u, 0x78u,
+    0x0Bu, 0x6Eu, 8u, /* offset 2926 */
+        0x24u, 0x24u, 0x25u, 0x2Cu, 0x30u, 0x35u, 0x37u, 0x37u,
+    0x0Bu, 0x4Eu, 32u, /* offset 2894 */
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u,
+        0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+    0x0Bu, 0x76u, 4u, /* offset 2934 */
+        0x19u, 0x26u, 0x32u, 0x41u,
+    0x0Bu, 0x46u, 8u, /* offset 2886 */
+        0x10u, 0x20u, 0x30u, 0x40u, 0x50u, 0x60u, 0x70u, 0x80u,
     0x0Bu, 0x3Eu, 8u, /* offset 2878 */
         0x01u, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
     0x0Bu, 0x3Au, 4u, /* offset 2874 */
@@ -2445,6 +2475,8 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
         0x14u, 0x28u, 0x3Cu, 0x5Au, 0x1Eu, 0x14u, 0x08u, 0x00u,
     0x10u, 0x3Eu, 2u, /* offset 4158 */
         0x10u, 0x23u,
+    0x11u, 0x7Fu, 1u, /* offset 4479 */
+        0x0Au,
     0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
     0x10u, 0x5Au, 15u, /* offset 4186 */
@@ -2532,6 +2564,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_awt[] = {
 /* ITEM { 2870u,  1000u, 2u } celTestGapMs */
 /* ITEM { 2980u,   250u, 2u } vvtFreqHz */
 /* ITEM { 1240u,     0u, 1u } dbwEnable */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 static const unsigned char HC_PRESET_MEM runs_bosch_me711_board[] = {
     0x09u, 0xF4u, 3u, /* offset 2548 */
         0x52u, 0x56u, 0x57u,
@@ -2555,6 +2588,8 @@ static const unsigned char HC_PRESET_MEM runs_bosch_me711_board[] = {
         0x00u, 0xFAu,
     0x04u, 0xD8u, 1u, /* offset 1240 */
         0x00u,
+    0x11u, 0x7Fu, 1u, /* offset 4479 */
+        0x0Au,
 };
 #endif
 
@@ -3903,36 +3938,64 @@ static const unsigned char HC_PRESET_MEM runs_bosch_me711_board[] = {
 /* ITEM { 2949u,    40u, 1u } knockKef[3] */
 /* ITEM { 2950u,    36u, 1u } knockKef[4] */
 /* ITEM { 2951u,    34u, 1u } knockKef[5] */
-/* ITEM { 2934u,  1000u, 2u } knockKefRpm[0] */
-/* ITEM { 2936u,  2000u, 2u } knockKefRpm[1] */
-/* ITEM { 2938u,  3000u, 2u } knockKefRpm[2] */
-/* ITEM { 2940u,  4000u, 2u } knockKefRpm[3] */
-/* ITEM { 2942u,  5000u, 2u } knockKefRpm[4] */
-/* ITEM { 2944u,  6000u, 2u } knockKefRpm[5] */
-/* ITEM { 2918u,   270u, 2u } knockWinLen[0] */
-/* ITEM { 2920u,   270u, 2u } knockWinLen[1] */
-/* ITEM { 2922u,   278u, 2u } knockWinLen[2] */
-/* ITEM { 2924u,   330u, 2u } knockWinLen[3] */
-/* ITEM { 2926u,   360u, 2u } knockWinLen[4] */
-/* ITEM { 2928u,   398u, 2u } knockWinLen[5] */
-/* ITEM { 2930u,   413u, 2u } knockWinLen[6] */
-/* ITEM { 2932u,   413u, 2u } knockWinLen[7] */
-/* ITEM { 2902u,   120u, 2u } knockWinStart[0] */
-/* ITEM { 2904u,   195u, 2u } knockWinStart[1] */
-/* ITEM { 2906u,   165u, 2u } knockWinStart[2] */
-/* ITEM { 2908u,   172u, 2u } knockWinStart[3] */
-/* ITEM { 2910u,   195u, 2u } knockWinStart[4] */
-/* ITEM { 2912u,   202u, 2u } knockWinStart[5] */
-/* ITEM { 2914u,   180u, 2u } knockWinStart[6] */
-/* ITEM { 2916u,   180u, 2u } knockWinStart[7] */
-/* ITEM { 2886u,   800u, 2u } knockRpmAx[0] */
-/* ITEM { 2888u,  1600u, 2u } knockRpmAx[1] */
-/* ITEM { 2890u,  2400u, 2u } knockRpmAx[2] */
-/* ITEM { 2892u,  3200u, 2u } knockRpmAx[3] */
-/* ITEM { 2894u,  4000u, 2u } knockRpmAx[4] */
-/* ITEM { 2896u,  4800u, 2u } knockRpmAx[5] */
-/* ITEM { 2898u,  5600u, 2u } knockRpmAx[6] */
-/* ITEM { 2900u,  6400u, 2u } knockRpmAx[7] */
+/* ITEM { 2938u,    20u, 1u } knockKefRpm[0] */
+/* ITEM { 2939u,    40u, 1u } knockKefRpm[1] */
+/* ITEM { 2940u,    60u, 1u } knockKefRpm[2] */
+/* ITEM { 2941u,    80u, 1u } knockKefRpm[3] */
+/* ITEM { 2942u,   100u, 1u } knockKefRpm[4] */
+/* ITEM { 2943u,   120u, 1u } knockKefRpm[5] */
+/* ITEM { 2926u,    36u, 1u } knockWinLen[0] */
+/* ITEM { 2927u,    36u, 1u } knockWinLen[1] */
+/* ITEM { 2928u,    37u, 1u } knockWinLen[2] */
+/* ITEM { 2929u,    44u, 1u } knockWinLen[3] */
+/* ITEM { 2930u,    48u, 1u } knockWinLen[4] */
+/* ITEM { 2931u,    53u, 1u } knockWinLen[5] */
+/* ITEM { 2932u,    55u, 1u } knockWinLen[6] */
+/* ITEM { 2933u,    55u, 1u } knockWinLen[7] */
+/* ITEM { 2894u,    16u, 1u } knockWinStart[0] */
+/* ITEM { 2895u,    26u, 1u } knockWinStart[1] */
+/* ITEM { 2896u,    22u, 1u } knockWinStart[2] */
+/* ITEM { 2897u,    23u, 1u } knockWinStart[3] */
+/* ITEM { 2898u,    26u, 1u } knockWinStart[4] */
+/* ITEM { 2899u,    27u, 1u } knockWinStart[5] */
+/* ITEM { 2900u,    24u, 1u } knockWinStart[6] */
+/* ITEM { 2901u,    24u, 1u } knockWinStart[7] */
+/* ITEM { 2902u,    16u, 1u } knockWinStart[8] */
+/* ITEM { 2903u,    26u, 1u } knockWinStart[9] */
+/* ITEM { 2904u,    22u, 1u } knockWinStart[10] */
+/* ITEM { 2905u,    23u, 1u } knockWinStart[11] */
+/* ITEM { 2906u,    26u, 1u } knockWinStart[12] */
+/* ITEM { 2907u,    27u, 1u } knockWinStart[13] */
+/* ITEM { 2908u,    24u, 1u } knockWinStart[14] */
+/* ITEM { 2909u,    24u, 1u } knockWinStart[15] */
+/* ITEM { 2910u,    16u, 1u } knockWinStart[16] */
+/* ITEM { 2911u,    26u, 1u } knockWinStart[17] */
+/* ITEM { 2912u,    22u, 1u } knockWinStart[18] */
+/* ITEM { 2913u,    23u, 1u } knockWinStart[19] */
+/* ITEM { 2914u,    26u, 1u } knockWinStart[20] */
+/* ITEM { 2915u,    27u, 1u } knockWinStart[21] */
+/* ITEM { 2916u,    24u, 1u } knockWinStart[22] */
+/* ITEM { 2917u,    24u, 1u } knockWinStart[23] */
+/* ITEM { 2918u,    16u, 1u } knockWinStart[24] */
+/* ITEM { 2919u,    26u, 1u } knockWinStart[25] */
+/* ITEM { 2920u,    22u, 1u } knockWinStart[26] */
+/* ITEM { 2921u,    23u, 1u } knockWinStart[27] */
+/* ITEM { 2922u,    26u, 1u } knockWinStart[28] */
+/* ITEM { 2923u,    27u, 1u } knockWinStart[29] */
+/* ITEM { 2924u,    24u, 1u } knockWinStart[30] */
+/* ITEM { 2925u,    24u, 1u } knockWinStart[31] */
+/* ITEM { 2934u,    25u, 1u } knockWinLoadAx[0] */
+/* ITEM { 2935u,    38u, 1u } knockWinLoadAx[1] */
+/* ITEM { 2936u,    50u, 1u } knockWinLoadAx[2] */
+/* ITEM { 2937u,    65u, 1u } knockWinLoadAx[3] */
+/* ITEM { 2886u,    16u, 1u } knockRpmAx[0] */
+/* ITEM { 2887u,    32u, 1u } knockRpmAx[1] */
+/* ITEM { 2888u,    48u, 1u } knockRpmAx[2] */
+/* ITEM { 2889u,    64u, 1u } knockRpmAx[3] */
+/* ITEM { 2890u,    80u, 1u } knockRpmAx[4] */
+/* ITEM { 2891u,    96u, 1u } knockRpmAx[5] */
+/* ITEM { 2892u,   112u, 1u } knockRpmAx[6] */
+/* ITEM { 2893u,   128u, 1u } knockRpmAx[7] */
 /* ITEM { 2878u,     1u, 1u } knockSensor[0] */
 /* ITEM { 2879u,     1u, 1u } knockSensor[1] */
 /* ITEM { 2880u,     0u, 1u } knockSensor[2] */
@@ -4326,6 +4389,7 @@ static const unsigned char HC_PRESET_MEM runs_bosch_me711_board[] = {
 /* ITEM { 4417u,     8u, 1u } purgeDuty[2] */
 /* ITEM { 4418u,     0u, 1u } purgeDuty[3] */
 /* ITEM { 4158u,  4131u, 2u } vssPulsesPerKm */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 /* ITEM { 4178u,    20u, 1u } etbDevCutPct */
 /* ITEM { 4179u,    50u, 1u } etbDevCutTime */
 /* ITEM { 4180u,     1u, 1u } etbPairAction */
@@ -4874,17 +4938,18 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me711[] = {
         0x12u,
     0x0Bu, 0x82u, 6u, /* offset 2946 */
         0x32u, 0x32u, 0x2Eu, 0x28u, 0x24u, 0x22u,
-    0x0Bu, 0x76u, 12u, /* offset 2934 */
-        0x03u, 0xE8u, 0x07u, 0xD0u, 0x0Bu, 0xB8u, 0x0Fu, 0xA0u, 0x13u, 0x88u, 0x17u, 0x70u,
-    0x0Bu, 0x66u, 16u, /* offset 2918 */
-        0x01u, 0x0Eu, 0x01u, 0x0Eu, 0x01u, 0x16u, 0x01u, 0x4Au, 0x01u, 0x68u, 0x01u, 0x8Eu,
-        0x01u, 0x9Du, 0x01u, 0x9Du,
-    0x0Bu, 0x56u, 16u, /* offset 2902 */
-        0x00u, 0x78u, 0x00u, 0xC3u, 0x00u, 0xA5u, 0x00u, 0xACu, 0x00u, 0xC3u, 0x00u, 0xCAu,
-        0x00u, 0xB4u, 0x00u, 0xB4u,
-    0x0Bu, 0x46u, 16u, /* offset 2886 */
-        0x03u, 0x20u, 0x06u, 0x40u, 0x09u, 0x60u, 0x0Cu, 0x80u, 0x0Fu, 0xA0u, 0x12u, 0xC0u,
-        0x15u, 0xE0u, 0x19u, 0x00u,
+    0x0Bu, 0x7Au, 6u, /* offset 2938 */
+        0x14u, 0x28u, 0x3Cu, 0x50u, 0x64u, 0x78u,
+    0x0Bu, 0x6Eu, 8u, /* offset 2926 */
+        0x24u, 0x24u, 0x25u, 0x2Cu, 0x30u, 0x35u, 0x37u, 0x37u,
+    0x0Bu, 0x4Eu, 32u, /* offset 2894 */
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u,
+        0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+    0x0Bu, 0x76u, 4u, /* offset 2934 */
+        0x19u, 0x26u, 0x32u, 0x41u,
+    0x0Bu, 0x46u, 8u, /* offset 2886 */
+        0x10u, 0x20u, 0x30u, 0x40u, 0x50u, 0x60u, 0x70u, 0x80u,
     0x0Bu, 0x3Eu, 8u, /* offset 2878 */
         0x01u, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
     0x0Bu, 0x3Au, 4u, /* offset 2874 */
@@ -4970,6 +5035,8 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me711[] = {
         0x14u, 0x28u, 0x3Cu, 0x5Au, 0x1Eu, 0x14u, 0x08u, 0x00u,
     0x10u, 0x3Eu, 2u, /* offset 4158 */
         0x10u, 0x23u,
+    0x11u, 0x7Fu, 1u, /* offset 4479 */
+        0x0Au,
     0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
     0x10u, 0x5Au, 15u, /* offset 4186 */
@@ -5109,6 +5176,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me711[] = {
 /* ITEM { 2868u,  3000u, 2u } celTestOnMs */
 /* ITEM { 2870u,  1000u, 2u } celTestGapMs */
 /* ITEM { 1240u,     0u, 1u } dbwEnable */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 static const unsigned char HC_PRESET_MEM runs_vag_me71_c4_board[] = {
     0x09u, 0xF4u, 3u, /* offset 2548 */
         0x52u, 0x56u, 0x57u,
@@ -5146,11 +5214,13 @@ static const unsigned char HC_PRESET_MEM runs_vag_me71_c4_board[] = {
         0x0Bu, 0xB8u, 0x03u, 0xE8u,
     0x04u, 0xD8u, 1u, /* offset 1240 */
         0x00u,
+    0x11u, 0x7Fu, 1u, /* offset 4479 */
+        0x0Au,
 };
 #endif
 
 /* Audi 2.7T biturbo V6 */
-#if HC_PRESET_C4 && !HC_PRESET_DC
+#if 0 /* hanicore_presets.NOT_COMPILED */
 /* ITEM {    2u,     6u, 1u } cylinders */
 /* ITEM {    3u,     4u, 1u } strokes */
 /* ITEM {    4u,     0u, 2u } tdcCylDegX10[0] */
@@ -6471,36 +6541,64 @@ static const unsigned char HC_PRESET_MEM runs_vag_me71_c4_board[] = {
 /* ITEM { 2949u,    40u, 1u } knockKef[3] */
 /* ITEM { 2950u,    36u, 1u } knockKef[4] */
 /* ITEM { 2951u,    34u, 1u } knockKef[5] */
-/* ITEM { 2934u,  1000u, 2u } knockKefRpm[0] */
-/* ITEM { 2936u,  2000u, 2u } knockKefRpm[1] */
-/* ITEM { 2938u,  3000u, 2u } knockKefRpm[2] */
-/* ITEM { 2940u,  4000u, 2u } knockKefRpm[3] */
-/* ITEM { 2942u,  5000u, 2u } knockKefRpm[4] */
-/* ITEM { 2944u,  6000u, 2u } knockKefRpm[5] */
-/* ITEM { 2918u,   270u, 2u } knockWinLen[0] */
-/* ITEM { 2920u,   270u, 2u } knockWinLen[1] */
-/* ITEM { 2922u,   278u, 2u } knockWinLen[2] */
-/* ITEM { 2924u,   330u, 2u } knockWinLen[3] */
-/* ITEM { 2926u,   360u, 2u } knockWinLen[4] */
-/* ITEM { 2928u,   398u, 2u } knockWinLen[5] */
-/* ITEM { 2930u,   413u, 2u } knockWinLen[6] */
-/* ITEM { 2932u,   413u, 2u } knockWinLen[7] */
-/* ITEM { 2902u,   120u, 2u } knockWinStart[0] */
-/* ITEM { 2904u,   195u, 2u } knockWinStart[1] */
-/* ITEM { 2906u,   165u, 2u } knockWinStart[2] */
-/* ITEM { 2908u,   172u, 2u } knockWinStart[3] */
-/* ITEM { 2910u,   195u, 2u } knockWinStart[4] */
-/* ITEM { 2912u,   202u, 2u } knockWinStart[5] */
-/* ITEM { 2914u,   180u, 2u } knockWinStart[6] */
-/* ITEM { 2916u,   180u, 2u } knockWinStart[7] */
-/* ITEM { 2886u,   800u, 2u } knockRpmAx[0] */
-/* ITEM { 2888u,  1600u, 2u } knockRpmAx[1] */
-/* ITEM { 2890u,  2400u, 2u } knockRpmAx[2] */
-/* ITEM { 2892u,  3200u, 2u } knockRpmAx[3] */
-/* ITEM { 2894u,  4000u, 2u } knockRpmAx[4] */
-/* ITEM { 2896u,  4800u, 2u } knockRpmAx[5] */
-/* ITEM { 2898u,  5600u, 2u } knockRpmAx[6] */
-/* ITEM { 2900u,  6400u, 2u } knockRpmAx[7] */
+/* ITEM { 2938u,    20u, 1u } knockKefRpm[0] */
+/* ITEM { 2939u,    40u, 1u } knockKefRpm[1] */
+/* ITEM { 2940u,    60u, 1u } knockKefRpm[2] */
+/* ITEM { 2941u,    80u, 1u } knockKefRpm[3] */
+/* ITEM { 2942u,   100u, 1u } knockKefRpm[4] */
+/* ITEM { 2943u,   120u, 1u } knockKefRpm[5] */
+/* ITEM { 2926u,    36u, 1u } knockWinLen[0] */
+/* ITEM { 2927u,    36u, 1u } knockWinLen[1] */
+/* ITEM { 2928u,    37u, 1u } knockWinLen[2] */
+/* ITEM { 2929u,    44u, 1u } knockWinLen[3] */
+/* ITEM { 2930u,    48u, 1u } knockWinLen[4] */
+/* ITEM { 2931u,    53u, 1u } knockWinLen[5] */
+/* ITEM { 2932u,    55u, 1u } knockWinLen[6] */
+/* ITEM { 2933u,    55u, 1u } knockWinLen[7] */
+/* ITEM { 2894u,    16u, 1u } knockWinStart[0] */
+/* ITEM { 2895u,    26u, 1u } knockWinStart[1] */
+/* ITEM { 2896u,    22u, 1u } knockWinStart[2] */
+/* ITEM { 2897u,    23u, 1u } knockWinStart[3] */
+/* ITEM { 2898u,    26u, 1u } knockWinStart[4] */
+/* ITEM { 2899u,    27u, 1u } knockWinStart[5] */
+/* ITEM { 2900u,    24u, 1u } knockWinStart[6] */
+/* ITEM { 2901u,    24u, 1u } knockWinStart[7] */
+/* ITEM { 2902u,    16u, 1u } knockWinStart[8] */
+/* ITEM { 2903u,    26u, 1u } knockWinStart[9] */
+/* ITEM { 2904u,    22u, 1u } knockWinStart[10] */
+/* ITEM { 2905u,    23u, 1u } knockWinStart[11] */
+/* ITEM { 2906u,    26u, 1u } knockWinStart[12] */
+/* ITEM { 2907u,    27u, 1u } knockWinStart[13] */
+/* ITEM { 2908u,    24u, 1u } knockWinStart[14] */
+/* ITEM { 2909u,    24u, 1u } knockWinStart[15] */
+/* ITEM { 2910u,    16u, 1u } knockWinStart[16] */
+/* ITEM { 2911u,    26u, 1u } knockWinStart[17] */
+/* ITEM { 2912u,    22u, 1u } knockWinStart[18] */
+/* ITEM { 2913u,    23u, 1u } knockWinStart[19] */
+/* ITEM { 2914u,    26u, 1u } knockWinStart[20] */
+/* ITEM { 2915u,    27u, 1u } knockWinStart[21] */
+/* ITEM { 2916u,    24u, 1u } knockWinStart[22] */
+/* ITEM { 2917u,    24u, 1u } knockWinStart[23] */
+/* ITEM { 2918u,    16u, 1u } knockWinStart[24] */
+/* ITEM { 2919u,    26u, 1u } knockWinStart[25] */
+/* ITEM { 2920u,    22u, 1u } knockWinStart[26] */
+/* ITEM { 2921u,    23u, 1u } knockWinStart[27] */
+/* ITEM { 2922u,    26u, 1u } knockWinStart[28] */
+/* ITEM { 2923u,    27u, 1u } knockWinStart[29] */
+/* ITEM { 2924u,    24u, 1u } knockWinStart[30] */
+/* ITEM { 2925u,    24u, 1u } knockWinStart[31] */
+/* ITEM { 2934u,    25u, 1u } knockWinLoadAx[0] */
+/* ITEM { 2935u,    38u, 1u } knockWinLoadAx[1] */
+/* ITEM { 2936u,    50u, 1u } knockWinLoadAx[2] */
+/* ITEM { 2937u,    65u, 1u } knockWinLoadAx[3] */
+/* ITEM { 2886u,    16u, 1u } knockRpmAx[0] */
+/* ITEM { 2887u,    32u, 1u } knockRpmAx[1] */
+/* ITEM { 2888u,    48u, 1u } knockRpmAx[2] */
+/* ITEM { 2889u,    64u, 1u } knockRpmAx[3] */
+/* ITEM { 2890u,    80u, 1u } knockRpmAx[4] */
+/* ITEM { 2891u,    96u, 1u } knockRpmAx[5] */
+/* ITEM { 2892u,   112u, 1u } knockRpmAx[6] */
+/* ITEM { 2893u,   128u, 1u } knockRpmAx[7] */
 /* ITEM { 2878u,     1u, 1u } knockSensor[0] */
 /* ITEM { 2879u,     1u, 1u } knockSensor[1] */
 /* ITEM { 2880u,     0u, 1u } knockSensor[2] */
@@ -6811,6 +6909,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_me71_c4_board[] = {
 /* ITEM { 1320u,     1u, 2u } dbwSfMode */
 /* ITEM { 2588u,   100u, 1u } pinLambda1 */
 /* ITEM {   50u,  6000u, 2u } revLimit */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 /* ITEM { 4178u,    20u, 1u } etbDevCutPct */
 /* ITEM { 4179u,    50u, 1u } etbDevCutTime */
 /* ITEM { 4180u,     1u, 1u } etbPairAction */
@@ -7307,17 +7406,18 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me71[] = {
         0x12u,
     0x0Bu, 0x82u, 6u, /* offset 2946 */
         0x32u, 0x32u, 0x2Eu, 0x28u, 0x24u, 0x22u,
-    0x0Bu, 0x76u, 12u, /* offset 2934 */
-        0x03u, 0xE8u, 0x07u, 0xD0u, 0x0Bu, 0xB8u, 0x0Fu, 0xA0u, 0x13u, 0x88u, 0x17u, 0x70u,
-    0x0Bu, 0x66u, 16u, /* offset 2918 */
-        0x01u, 0x0Eu, 0x01u, 0x0Eu, 0x01u, 0x16u, 0x01u, 0x4Au, 0x01u, 0x68u, 0x01u, 0x8Eu,
-        0x01u, 0x9Du, 0x01u, 0x9Du,
-    0x0Bu, 0x56u, 16u, /* offset 2902 */
-        0x00u, 0x78u, 0x00u, 0xC3u, 0x00u, 0xA5u, 0x00u, 0xACu, 0x00u, 0xC3u, 0x00u, 0xCAu,
-        0x00u, 0xB4u, 0x00u, 0xB4u,
-    0x0Bu, 0x46u, 16u, /* offset 2886 */
-        0x03u, 0x20u, 0x06u, 0x40u, 0x09u, 0x60u, 0x0Cu, 0x80u, 0x0Fu, 0xA0u, 0x12u, 0xC0u,
-        0x15u, 0xE0u, 0x19u, 0x00u,
+    0x0Bu, 0x7Au, 6u, /* offset 2938 */
+        0x14u, 0x28u, 0x3Cu, 0x50u, 0x64u, 0x78u,
+    0x0Bu, 0x6Eu, 8u, /* offset 2926 */
+        0x24u, 0x24u, 0x25u, 0x2Cu, 0x30u, 0x35u, 0x37u, 0x37u,
+    0x0Bu, 0x4Eu, 32u, /* offset 2894 */
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u,
+        0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+    0x0Bu, 0x76u, 4u, /* offset 2934 */
+        0x19u, 0x26u, 0x32u, 0x41u,
+    0x0Bu, 0x46u, 8u, /* offset 2886 */
+        0x10u, 0x20u, 0x30u, 0x40u, 0x50u, 0x60u, 0x70u, 0x80u,
     0x0Bu, 0x3Eu, 8u, /* offset 2878 */
         0x01u, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
     0x0Bu, 0x3Au, 4u, /* offset 2874 */
@@ -7372,6 +7472,8 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me71[] = {
         0x64u,
     0x00u, 0x32u, 2u, /* offset 50 */
         0x17u, 0x70u,
+    0x11u, 0x7Fu, 1u, /* offset 4479 */
+        0x0Au,
     0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
     0x10u, 0x5Au, 15u, /* offset 4186 */
@@ -7551,6 +7653,7 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me71[] = {
 /* ITEM { 4476u,    15u, 1u } coastRpm */
 /* ITEM { 4477u,     8u, 1u } idleDAirX10 */
 /* ITEM { 4478u,    44u, 1u } dfcoResumeLift */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
     0x09u, 0xF4u, 2u, /* offset 2548 */
         0x52u, 0x56u,
@@ -7597,8 +7700,8 @@ static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
         0x1Du, 0x17u, 0x15u, 0x13u, 0x13u, 0x4Bu, 0x2Cu, 0x24u, 0x19u, 0x22u, 0x04u,
     0x11u, 0x45u, 2u, /* offset 4421 */
         0x64u, 0x14u,
-    0x11u, 0x7Cu, 3u, /* offset 4476 */
-        0x0Fu, 0x08u, 0x2Cu,
+    0x11u, 0x7Cu, 4u, /* offset 4476 */
+        0x0Fu, 0x08u, 0x2Cu, 0x0Au,
 };
 #endif
 
@@ -8936,36 +9039,64 @@ static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
 /* ITEM { 2949u,    40u, 1u } knockKef[3] */
 /* ITEM { 2950u,    36u, 1u } knockKef[4] */
 /* ITEM { 2951u,    34u, 1u } knockKef[5] */
-/* ITEM { 2934u,  1000u, 2u } knockKefRpm[0] */
-/* ITEM { 2936u,  2000u, 2u } knockKefRpm[1] */
-/* ITEM { 2938u,  3000u, 2u } knockKefRpm[2] */
-/* ITEM { 2940u,  4000u, 2u } knockKefRpm[3] */
-/* ITEM { 2942u,  5000u, 2u } knockKefRpm[4] */
-/* ITEM { 2944u,  6000u, 2u } knockKefRpm[5] */
-/* ITEM { 2918u,   270u, 2u } knockWinLen[0] */
-/* ITEM { 2920u,   270u, 2u } knockWinLen[1] */
-/* ITEM { 2922u,   278u, 2u } knockWinLen[2] */
-/* ITEM { 2924u,   330u, 2u } knockWinLen[3] */
-/* ITEM { 2926u,   360u, 2u } knockWinLen[4] */
-/* ITEM { 2928u,   398u, 2u } knockWinLen[5] */
-/* ITEM { 2930u,   413u, 2u } knockWinLen[6] */
-/* ITEM { 2932u,   413u, 2u } knockWinLen[7] */
-/* ITEM { 2902u,   120u, 2u } knockWinStart[0] */
-/* ITEM { 2904u,   195u, 2u } knockWinStart[1] */
-/* ITEM { 2906u,   165u, 2u } knockWinStart[2] */
-/* ITEM { 2908u,   172u, 2u } knockWinStart[3] */
-/* ITEM { 2910u,   195u, 2u } knockWinStart[4] */
-/* ITEM { 2912u,   202u, 2u } knockWinStart[5] */
-/* ITEM { 2914u,   180u, 2u } knockWinStart[6] */
-/* ITEM { 2916u,   180u, 2u } knockWinStart[7] */
-/* ITEM { 2886u,   800u, 2u } knockRpmAx[0] */
-/* ITEM { 2888u,  1600u, 2u } knockRpmAx[1] */
-/* ITEM { 2890u,  2400u, 2u } knockRpmAx[2] */
-/* ITEM { 2892u,  3200u, 2u } knockRpmAx[3] */
-/* ITEM { 2894u,  4000u, 2u } knockRpmAx[4] */
-/* ITEM { 2896u,  4800u, 2u } knockRpmAx[5] */
-/* ITEM { 2898u,  5600u, 2u } knockRpmAx[6] */
-/* ITEM { 2900u,  6400u, 2u } knockRpmAx[7] */
+/* ITEM { 2938u,    20u, 1u } knockKefRpm[0] */
+/* ITEM { 2939u,    40u, 1u } knockKefRpm[1] */
+/* ITEM { 2940u,    60u, 1u } knockKefRpm[2] */
+/* ITEM { 2941u,    80u, 1u } knockKefRpm[3] */
+/* ITEM { 2942u,   100u, 1u } knockKefRpm[4] */
+/* ITEM { 2943u,   120u, 1u } knockKefRpm[5] */
+/* ITEM { 2926u,    36u, 1u } knockWinLen[0] */
+/* ITEM { 2927u,    36u, 1u } knockWinLen[1] */
+/* ITEM { 2928u,    37u, 1u } knockWinLen[2] */
+/* ITEM { 2929u,    44u, 1u } knockWinLen[3] */
+/* ITEM { 2930u,    48u, 1u } knockWinLen[4] */
+/* ITEM { 2931u,    53u, 1u } knockWinLen[5] */
+/* ITEM { 2932u,    55u, 1u } knockWinLen[6] */
+/* ITEM { 2933u,    55u, 1u } knockWinLen[7] */
+/* ITEM { 2894u,    16u, 1u } knockWinStart[0] */
+/* ITEM { 2895u,    26u, 1u } knockWinStart[1] */
+/* ITEM { 2896u,    22u, 1u } knockWinStart[2] */
+/* ITEM { 2897u,    23u, 1u } knockWinStart[3] */
+/* ITEM { 2898u,    26u, 1u } knockWinStart[4] */
+/* ITEM { 2899u,    27u, 1u } knockWinStart[5] */
+/* ITEM { 2900u,    24u, 1u } knockWinStart[6] */
+/* ITEM { 2901u,    24u, 1u } knockWinStart[7] */
+/* ITEM { 2902u,    16u, 1u } knockWinStart[8] */
+/* ITEM { 2903u,    26u, 1u } knockWinStart[9] */
+/* ITEM { 2904u,    22u, 1u } knockWinStart[10] */
+/* ITEM { 2905u,    23u, 1u } knockWinStart[11] */
+/* ITEM { 2906u,    26u, 1u } knockWinStart[12] */
+/* ITEM { 2907u,    27u, 1u } knockWinStart[13] */
+/* ITEM { 2908u,    24u, 1u } knockWinStart[14] */
+/* ITEM { 2909u,    24u, 1u } knockWinStart[15] */
+/* ITEM { 2910u,    16u, 1u } knockWinStart[16] */
+/* ITEM { 2911u,    26u, 1u } knockWinStart[17] */
+/* ITEM { 2912u,    22u, 1u } knockWinStart[18] */
+/* ITEM { 2913u,    23u, 1u } knockWinStart[19] */
+/* ITEM { 2914u,    26u, 1u } knockWinStart[20] */
+/* ITEM { 2915u,    27u, 1u } knockWinStart[21] */
+/* ITEM { 2916u,    24u, 1u } knockWinStart[22] */
+/* ITEM { 2917u,    24u, 1u } knockWinStart[23] */
+/* ITEM { 2918u,    16u, 1u } knockWinStart[24] */
+/* ITEM { 2919u,    26u, 1u } knockWinStart[25] */
+/* ITEM { 2920u,    22u, 1u } knockWinStart[26] */
+/* ITEM { 2921u,    23u, 1u } knockWinStart[27] */
+/* ITEM { 2922u,    26u, 1u } knockWinStart[28] */
+/* ITEM { 2923u,    27u, 1u } knockWinStart[29] */
+/* ITEM { 2924u,    24u, 1u } knockWinStart[30] */
+/* ITEM { 2925u,    24u, 1u } knockWinStart[31] */
+/* ITEM { 2934u,    25u, 1u } knockWinLoadAx[0] */
+/* ITEM { 2935u,    38u, 1u } knockWinLoadAx[1] */
+/* ITEM { 2936u,    50u, 1u } knockWinLoadAx[2] */
+/* ITEM { 2937u,    65u, 1u } knockWinLoadAx[3] */
+/* ITEM { 2886u,    16u, 1u } knockRpmAx[0] */
+/* ITEM { 2887u,    32u, 1u } knockRpmAx[1] */
+/* ITEM { 2888u,    48u, 1u } knockRpmAx[2] */
+/* ITEM { 2889u,    64u, 1u } knockRpmAx[3] */
+/* ITEM { 2890u,    80u, 1u } knockRpmAx[4] */
+/* ITEM { 2891u,    96u, 1u } knockRpmAx[5] */
+/* ITEM { 2892u,   112u, 1u } knockRpmAx[6] */
+/* ITEM { 2893u,   128u, 1u } knockRpmAx[7] */
 /* ITEM { 2878u,     1u, 1u } knockSensor[0] */
 /* ITEM { 2879u,     1u, 1u } knockSensor[1] */
 /* ITEM { 2880u,     0u, 1u } knockSensor[2] */
@@ -9362,6 +9493,7 @@ static const unsigned char HC_PRESET_MEM runs_me75_dc_board[] = {
 /* ITEM { 4417u,     8u, 1u } purgeDuty[2] */
 /* ITEM { 4418u,     0u, 1u } purgeDuty[3] */
 /* ITEM { 4158u,  4131u, 2u } vssPulsesPerKm */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 /* ITEM { 4178u,    20u, 1u } etbDevCutPct */
 /* ITEM { 4179u,    50u, 1u } etbDevCutTime */
 /* ITEM { 4180u,     1u, 1u } etbPairAction */
@@ -9897,17 +10029,18 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
         0x12u,
     0x0Bu, 0x82u, 6u, /* offset 2946 */
         0x32u, 0x32u, 0x2Eu, 0x28u, 0x24u, 0x22u,
-    0x0Bu, 0x76u, 12u, /* offset 2934 */
-        0x03u, 0xE8u, 0x07u, 0xD0u, 0x0Bu, 0xB8u, 0x0Fu, 0xA0u, 0x13u, 0x88u, 0x17u, 0x70u,
-    0x0Bu, 0x66u, 16u, /* offset 2918 */
-        0x01u, 0x0Eu, 0x01u, 0x0Eu, 0x01u, 0x16u, 0x01u, 0x4Au, 0x01u, 0x68u, 0x01u, 0x8Eu,
-        0x01u, 0x9Du, 0x01u, 0x9Du,
-    0x0Bu, 0x56u, 16u, /* offset 2902 */
-        0x00u, 0x78u, 0x00u, 0xC3u, 0x00u, 0xA5u, 0x00u, 0xACu, 0x00u, 0xC3u, 0x00u, 0xCAu,
-        0x00u, 0xB4u, 0x00u, 0xB4u,
-    0x0Bu, 0x46u, 16u, /* offset 2886 */
-        0x03u, 0x20u, 0x06u, 0x40u, 0x09u, 0x60u, 0x0Cu, 0x80u, 0x0Fu, 0xA0u, 0x12u, 0xC0u,
-        0x15u, 0xE0u, 0x19u, 0x00u,
+    0x0Bu, 0x7Au, 6u, /* offset 2938 */
+        0x14u, 0x28u, 0x3Cu, 0x50u, 0x64u, 0x78u,
+    0x0Bu, 0x6Eu, 8u, /* offset 2926 */
+        0x24u, 0x24u, 0x25u, 0x2Cu, 0x30u, 0x35u, 0x37u, 0x37u,
+    0x0Bu, 0x4Eu, 32u, /* offset 2894 */
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u,
+        0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+    0x0Bu, 0x76u, 4u, /* offset 2934 */
+        0x19u, 0x26u, 0x32u, 0x41u,
+    0x0Bu, 0x46u, 8u, /* offset 2886 */
+        0x10u, 0x20u, 0x30u, 0x40u, 0x50u, 0x60u, 0x70u, 0x80u,
     0x0Bu, 0x3Eu, 8u, /* offset 2878 */
         0x01u, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
     0x0Bu, 0x3Au, 4u, /* offset 2874 */
@@ -9999,6 +10132,8 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
         0x14u, 0x28u, 0x3Cu, 0x5Au, 0x1Eu, 0x14u, 0x08u, 0x00u,
     0x10u, 0x3Eu, 2u, /* offset 4158 */
         0x10u, 0x23u,
+    0x11u, 0x7Fu, 1u, /* offset 4479 */
+        0x0Au,
     0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
     0x10u, 0x5Au, 15u, /* offset 4186 */
@@ -10055,7 +10190,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
 #endif
 
 /* VAG 1.8T DBW */
-#if HC_PRESET_C4 && !HC_PRESET_DC
+#if 0 /* hanicore_presets.NOT_COMPILED */
 /* ITEM {    2u,     4u, 1u } cylinders */
 /* ITEM {    3u,     4u, 1u } strokes */
 /* ITEM {    4u,     0u, 2u } tdcCylDegX10[0] */
@@ -11388,36 +11523,64 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
 /* ITEM { 2949u,    40u, 1u } knockKef[3] */
 /* ITEM { 2950u,    36u, 1u } knockKef[4] */
 /* ITEM { 2951u,    34u, 1u } knockKef[5] */
-/* ITEM { 2934u,  1000u, 2u } knockKefRpm[0] */
-/* ITEM { 2936u,  2000u, 2u } knockKefRpm[1] */
-/* ITEM { 2938u,  3000u, 2u } knockKefRpm[2] */
-/* ITEM { 2940u,  4000u, 2u } knockKefRpm[3] */
-/* ITEM { 2942u,  5000u, 2u } knockKefRpm[4] */
-/* ITEM { 2944u,  6000u, 2u } knockKefRpm[5] */
-/* ITEM { 2918u,   270u, 2u } knockWinLen[0] */
-/* ITEM { 2920u,   270u, 2u } knockWinLen[1] */
-/* ITEM { 2922u,   278u, 2u } knockWinLen[2] */
-/* ITEM { 2924u,   330u, 2u } knockWinLen[3] */
-/* ITEM { 2926u,   360u, 2u } knockWinLen[4] */
-/* ITEM { 2928u,   398u, 2u } knockWinLen[5] */
-/* ITEM { 2930u,   413u, 2u } knockWinLen[6] */
-/* ITEM { 2932u,   413u, 2u } knockWinLen[7] */
-/* ITEM { 2902u,   120u, 2u } knockWinStart[0] */
-/* ITEM { 2904u,   195u, 2u } knockWinStart[1] */
-/* ITEM { 2906u,   165u, 2u } knockWinStart[2] */
-/* ITEM { 2908u,   172u, 2u } knockWinStart[3] */
-/* ITEM { 2910u,   195u, 2u } knockWinStart[4] */
-/* ITEM { 2912u,   202u, 2u } knockWinStart[5] */
-/* ITEM { 2914u,   180u, 2u } knockWinStart[6] */
-/* ITEM { 2916u,   180u, 2u } knockWinStart[7] */
-/* ITEM { 2886u,   800u, 2u } knockRpmAx[0] */
-/* ITEM { 2888u,  1600u, 2u } knockRpmAx[1] */
-/* ITEM { 2890u,  2400u, 2u } knockRpmAx[2] */
-/* ITEM { 2892u,  3200u, 2u } knockRpmAx[3] */
-/* ITEM { 2894u,  4000u, 2u } knockRpmAx[4] */
-/* ITEM { 2896u,  4800u, 2u } knockRpmAx[5] */
-/* ITEM { 2898u,  5600u, 2u } knockRpmAx[6] */
-/* ITEM { 2900u,  6400u, 2u } knockRpmAx[7] */
+/* ITEM { 2938u,    20u, 1u } knockKefRpm[0] */
+/* ITEM { 2939u,    40u, 1u } knockKefRpm[1] */
+/* ITEM { 2940u,    60u, 1u } knockKefRpm[2] */
+/* ITEM { 2941u,    80u, 1u } knockKefRpm[3] */
+/* ITEM { 2942u,   100u, 1u } knockKefRpm[4] */
+/* ITEM { 2943u,   120u, 1u } knockKefRpm[5] */
+/* ITEM { 2926u,    36u, 1u } knockWinLen[0] */
+/* ITEM { 2927u,    36u, 1u } knockWinLen[1] */
+/* ITEM { 2928u,    37u, 1u } knockWinLen[2] */
+/* ITEM { 2929u,    44u, 1u } knockWinLen[3] */
+/* ITEM { 2930u,    48u, 1u } knockWinLen[4] */
+/* ITEM { 2931u,    53u, 1u } knockWinLen[5] */
+/* ITEM { 2932u,    55u, 1u } knockWinLen[6] */
+/* ITEM { 2933u,    55u, 1u } knockWinLen[7] */
+/* ITEM { 2894u,    16u, 1u } knockWinStart[0] */
+/* ITEM { 2895u,    26u, 1u } knockWinStart[1] */
+/* ITEM { 2896u,    22u, 1u } knockWinStart[2] */
+/* ITEM { 2897u,    23u, 1u } knockWinStart[3] */
+/* ITEM { 2898u,    26u, 1u } knockWinStart[4] */
+/* ITEM { 2899u,    27u, 1u } knockWinStart[5] */
+/* ITEM { 2900u,    24u, 1u } knockWinStart[6] */
+/* ITEM { 2901u,    24u, 1u } knockWinStart[7] */
+/* ITEM { 2902u,    16u, 1u } knockWinStart[8] */
+/* ITEM { 2903u,    26u, 1u } knockWinStart[9] */
+/* ITEM { 2904u,    22u, 1u } knockWinStart[10] */
+/* ITEM { 2905u,    23u, 1u } knockWinStart[11] */
+/* ITEM { 2906u,    26u, 1u } knockWinStart[12] */
+/* ITEM { 2907u,    27u, 1u } knockWinStart[13] */
+/* ITEM { 2908u,    24u, 1u } knockWinStart[14] */
+/* ITEM { 2909u,    24u, 1u } knockWinStart[15] */
+/* ITEM { 2910u,    16u, 1u } knockWinStart[16] */
+/* ITEM { 2911u,    26u, 1u } knockWinStart[17] */
+/* ITEM { 2912u,    22u, 1u } knockWinStart[18] */
+/* ITEM { 2913u,    23u, 1u } knockWinStart[19] */
+/* ITEM { 2914u,    26u, 1u } knockWinStart[20] */
+/* ITEM { 2915u,    27u, 1u } knockWinStart[21] */
+/* ITEM { 2916u,    24u, 1u } knockWinStart[22] */
+/* ITEM { 2917u,    24u, 1u } knockWinStart[23] */
+/* ITEM { 2918u,    16u, 1u } knockWinStart[24] */
+/* ITEM { 2919u,    26u, 1u } knockWinStart[25] */
+/* ITEM { 2920u,    22u, 1u } knockWinStart[26] */
+/* ITEM { 2921u,    23u, 1u } knockWinStart[27] */
+/* ITEM { 2922u,    26u, 1u } knockWinStart[28] */
+/* ITEM { 2923u,    27u, 1u } knockWinStart[29] */
+/* ITEM { 2924u,    24u, 1u } knockWinStart[30] */
+/* ITEM { 2925u,    24u, 1u } knockWinStart[31] */
+/* ITEM { 2934u,    25u, 1u } knockWinLoadAx[0] */
+/* ITEM { 2935u,    38u, 1u } knockWinLoadAx[1] */
+/* ITEM { 2936u,    50u, 1u } knockWinLoadAx[2] */
+/* ITEM { 2937u,    65u, 1u } knockWinLoadAx[3] */
+/* ITEM { 2886u,    16u, 1u } knockRpmAx[0] */
+/* ITEM { 2887u,    32u, 1u } knockRpmAx[1] */
+/* ITEM { 2888u,    48u, 1u } knockRpmAx[2] */
+/* ITEM { 2889u,    64u, 1u } knockRpmAx[3] */
+/* ITEM { 2890u,    80u, 1u } knockRpmAx[4] */
+/* ITEM { 2891u,    96u, 1u } knockRpmAx[5] */
+/* ITEM { 2892u,   112u, 1u } knockRpmAx[6] */
+/* ITEM { 2893u,   128u, 1u } knockRpmAx[7] */
 /* ITEM { 2878u,     1u, 1u } knockSensor[0] */
 /* ITEM { 2879u,     1u, 1u } knockSensor[1] */
 /* ITEM { 2880u,     0u, 1u } knockSensor[2] */
@@ -11813,6 +11976,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me75_bfb[] = {
 /* ITEM { 4417u,     8u, 1u } purgeDuty[2] */
 /* ITEM { 4418u,     0u, 1u } purgeDuty[3] */
 /* ITEM { 4158u,  4131u, 2u } vssPulsesPerKm */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 /* ITEM { 4178u,    20u, 1u } etbDevCutPct */
 /* ITEM { 4179u,    50u, 1u } etbDevCutTime */
 /* ITEM { 4180u,     1u, 1u } etbPairAction */
@@ -12348,17 +12512,18 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me71_c4[] = {
         0x12u,
     0x0Bu, 0x82u, 6u, /* offset 2946 */
         0x32u, 0x32u, 0x2Eu, 0x28u, 0x24u, 0x22u,
-    0x0Bu, 0x76u, 12u, /* offset 2934 */
-        0x03u, 0xE8u, 0x07u, 0xD0u, 0x0Bu, 0xB8u, 0x0Fu, 0xA0u, 0x13u, 0x88u, 0x17u, 0x70u,
-    0x0Bu, 0x66u, 16u, /* offset 2918 */
-        0x01u, 0x0Eu, 0x01u, 0x0Eu, 0x01u, 0x16u, 0x01u, 0x4Au, 0x01u, 0x68u, 0x01u, 0x8Eu,
-        0x01u, 0x9Du, 0x01u, 0x9Du,
-    0x0Bu, 0x56u, 16u, /* offset 2902 */
-        0x00u, 0x78u, 0x00u, 0xC3u, 0x00u, 0xA5u, 0x00u, 0xACu, 0x00u, 0xC3u, 0x00u, 0xCAu,
-        0x00u, 0xB4u, 0x00u, 0xB4u,
-    0x0Bu, 0x46u, 16u, /* offset 2886 */
-        0x03u, 0x20u, 0x06u, 0x40u, 0x09u, 0x60u, 0x0Cu, 0x80u, 0x0Fu, 0xA0u, 0x12u, 0xC0u,
-        0x15u, 0xE0u, 0x19u, 0x00u,
+    0x0Bu, 0x7Au, 6u, /* offset 2938 */
+        0x14u, 0x28u, 0x3Cu, 0x50u, 0x64u, 0x78u,
+    0x0Bu, 0x6Eu, 8u, /* offset 2926 */
+        0x24u, 0x24u, 0x25u, 0x2Cu, 0x30u, 0x35u, 0x37u, 0x37u,
+    0x0Bu, 0x4Eu, 32u, /* offset 2894 */
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u,
+        0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+    0x0Bu, 0x76u, 4u, /* offset 2934 */
+        0x19u, 0x26u, 0x32u, 0x41u,
+    0x0Bu, 0x46u, 8u, /* offset 2886 */
+        0x10u, 0x20u, 0x30u, 0x40u, 0x50u, 0x60u, 0x70u, 0x80u,
     0x0Bu, 0x3Eu, 8u, /* offset 2878 */
         0x01u, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
     0x0Bu, 0x3Au, 4u, /* offset 2874 */
@@ -12448,6 +12613,8 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me71_c4[] = {
         0x14u, 0x28u, 0x3Cu, 0x5Au, 0x1Eu, 0x14u, 0x08u, 0x00u,
     0x10u, 0x3Eu, 2u, /* offset 4158 */
         0x10u, 0x23u,
+    0x11u, 0x7Fu, 1u, /* offset 4479 */
+        0x0Au,
     0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
     0x10u, 0x5Au, 15u, /* offset 4186 */
@@ -13825,36 +13992,64 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me71_c4[] = {
 /* ITEM { 2949u,    40u, 1u } knockKef[3] */
 /* ITEM { 2950u,    36u, 1u } knockKef[4] */
 /* ITEM { 2951u,    34u, 1u } knockKef[5] */
-/* ITEM { 2934u,  1000u, 2u } knockKefRpm[0] */
-/* ITEM { 2936u,  2000u, 2u } knockKefRpm[1] */
-/* ITEM { 2938u,  3000u, 2u } knockKefRpm[2] */
-/* ITEM { 2940u,  4000u, 2u } knockKefRpm[3] */
-/* ITEM { 2942u,  5000u, 2u } knockKefRpm[4] */
-/* ITEM { 2944u,  6000u, 2u } knockKefRpm[5] */
-/* ITEM { 2918u,   270u, 2u } knockWinLen[0] */
-/* ITEM { 2920u,   270u, 2u } knockWinLen[1] */
-/* ITEM { 2922u,   278u, 2u } knockWinLen[2] */
-/* ITEM { 2924u,   330u, 2u } knockWinLen[3] */
-/* ITEM { 2926u,   360u, 2u } knockWinLen[4] */
-/* ITEM { 2928u,   398u, 2u } knockWinLen[5] */
-/* ITEM { 2930u,   413u, 2u } knockWinLen[6] */
-/* ITEM { 2932u,   413u, 2u } knockWinLen[7] */
-/* ITEM { 2902u,   120u, 2u } knockWinStart[0] */
-/* ITEM { 2904u,   195u, 2u } knockWinStart[1] */
-/* ITEM { 2906u,   165u, 2u } knockWinStart[2] */
-/* ITEM { 2908u,   172u, 2u } knockWinStart[3] */
-/* ITEM { 2910u,   195u, 2u } knockWinStart[4] */
-/* ITEM { 2912u,   202u, 2u } knockWinStart[5] */
-/* ITEM { 2914u,   180u, 2u } knockWinStart[6] */
-/* ITEM { 2916u,   180u, 2u } knockWinStart[7] */
-/* ITEM { 2886u,   800u, 2u } knockRpmAx[0] */
-/* ITEM { 2888u,  1600u, 2u } knockRpmAx[1] */
-/* ITEM { 2890u,  2400u, 2u } knockRpmAx[2] */
-/* ITEM { 2892u,  3200u, 2u } knockRpmAx[3] */
-/* ITEM { 2894u,  4000u, 2u } knockRpmAx[4] */
-/* ITEM { 2896u,  4800u, 2u } knockRpmAx[5] */
-/* ITEM { 2898u,  5600u, 2u } knockRpmAx[6] */
-/* ITEM { 2900u,  6400u, 2u } knockRpmAx[7] */
+/* ITEM { 2938u,    20u, 1u } knockKefRpm[0] */
+/* ITEM { 2939u,    40u, 1u } knockKefRpm[1] */
+/* ITEM { 2940u,    60u, 1u } knockKefRpm[2] */
+/* ITEM { 2941u,    80u, 1u } knockKefRpm[3] */
+/* ITEM { 2942u,   100u, 1u } knockKefRpm[4] */
+/* ITEM { 2943u,   120u, 1u } knockKefRpm[5] */
+/* ITEM { 2926u,    36u, 1u } knockWinLen[0] */
+/* ITEM { 2927u,    36u, 1u } knockWinLen[1] */
+/* ITEM { 2928u,    37u, 1u } knockWinLen[2] */
+/* ITEM { 2929u,    44u, 1u } knockWinLen[3] */
+/* ITEM { 2930u,    48u, 1u } knockWinLen[4] */
+/* ITEM { 2931u,    53u, 1u } knockWinLen[5] */
+/* ITEM { 2932u,    55u, 1u } knockWinLen[6] */
+/* ITEM { 2933u,    55u, 1u } knockWinLen[7] */
+/* ITEM { 2894u,    16u, 1u } knockWinStart[0] */
+/* ITEM { 2895u,    26u, 1u } knockWinStart[1] */
+/* ITEM { 2896u,    22u, 1u } knockWinStart[2] */
+/* ITEM { 2897u,    23u, 1u } knockWinStart[3] */
+/* ITEM { 2898u,    26u, 1u } knockWinStart[4] */
+/* ITEM { 2899u,    27u, 1u } knockWinStart[5] */
+/* ITEM { 2900u,    24u, 1u } knockWinStart[6] */
+/* ITEM { 2901u,    24u, 1u } knockWinStart[7] */
+/* ITEM { 2902u,    16u, 1u } knockWinStart[8] */
+/* ITEM { 2903u,    26u, 1u } knockWinStart[9] */
+/* ITEM { 2904u,    22u, 1u } knockWinStart[10] */
+/* ITEM { 2905u,    23u, 1u } knockWinStart[11] */
+/* ITEM { 2906u,    26u, 1u } knockWinStart[12] */
+/* ITEM { 2907u,    27u, 1u } knockWinStart[13] */
+/* ITEM { 2908u,    24u, 1u } knockWinStart[14] */
+/* ITEM { 2909u,    24u, 1u } knockWinStart[15] */
+/* ITEM { 2910u,    16u, 1u } knockWinStart[16] */
+/* ITEM { 2911u,    26u, 1u } knockWinStart[17] */
+/* ITEM { 2912u,    22u, 1u } knockWinStart[18] */
+/* ITEM { 2913u,    23u, 1u } knockWinStart[19] */
+/* ITEM { 2914u,    26u, 1u } knockWinStart[20] */
+/* ITEM { 2915u,    27u, 1u } knockWinStart[21] */
+/* ITEM { 2916u,    24u, 1u } knockWinStart[22] */
+/* ITEM { 2917u,    24u, 1u } knockWinStart[23] */
+/* ITEM { 2918u,    16u, 1u } knockWinStart[24] */
+/* ITEM { 2919u,    26u, 1u } knockWinStart[25] */
+/* ITEM { 2920u,    22u, 1u } knockWinStart[26] */
+/* ITEM { 2921u,    23u, 1u } knockWinStart[27] */
+/* ITEM { 2922u,    26u, 1u } knockWinStart[28] */
+/* ITEM { 2923u,    27u, 1u } knockWinStart[29] */
+/* ITEM { 2924u,    24u, 1u } knockWinStart[30] */
+/* ITEM { 2925u,    24u, 1u } knockWinStart[31] */
+/* ITEM { 2934u,    25u, 1u } knockWinLoadAx[0] */
+/* ITEM { 2935u,    38u, 1u } knockWinLoadAx[1] */
+/* ITEM { 2936u,    50u, 1u } knockWinLoadAx[2] */
+/* ITEM { 2937u,    65u, 1u } knockWinLoadAx[3] */
+/* ITEM { 2886u,    16u, 1u } knockRpmAx[0] */
+/* ITEM { 2887u,    32u, 1u } knockRpmAx[1] */
+/* ITEM { 2888u,    48u, 1u } knockRpmAx[2] */
+/* ITEM { 2889u,    64u, 1u } knockRpmAx[3] */
+/* ITEM { 2890u,    80u, 1u } knockRpmAx[4] */
+/* ITEM { 2891u,    96u, 1u } knockRpmAx[5] */
+/* ITEM { 2892u,   112u, 1u } knockRpmAx[6] */
+/* ITEM { 2893u,   128u, 1u } knockRpmAx[7] */
 /* ITEM { 2878u,     1u, 1u } knockSensor[0] */
 /* ITEM { 2879u,     1u, 1u } knockSensor[1] */
 /* ITEM { 2880u,     0u, 1u } knockSensor[2] */
@@ -14167,6 +14362,7 @@ static const unsigned char HC_PRESET_MEM runs_vag_18t_me71_c4[] = {
 /* ITEM { 2681u,     1u, 1u } lambdaHeatPolicy */
 /* ITEM { 2590u,    23u, 1u } pinMainRelay */
 /* ITEM {   73u,     2u, 1u } mainRelayModeCfg */
+/* ITEM { 4479u,    10u, 1u } knockBoostKpa */
 /* ITEM { 4178u,    20u, 1u } etbDevCutPct */
 /* ITEM { 4179u,    50u, 1u } etbDevCutTime */
 /* ITEM { 4180u,     1u, 1u } etbPairAction */
@@ -14663,17 +14859,18 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me711[] = {
         0x12u,
     0x0Bu, 0x82u, 6u, /* offset 2946 */
         0x32u, 0x32u, 0x2Eu, 0x28u, 0x24u, 0x22u,
-    0x0Bu, 0x76u, 12u, /* offset 2934 */
-        0x03u, 0xE8u, 0x07u, 0xD0u, 0x0Bu, 0xB8u, 0x0Fu, 0xA0u, 0x13u, 0x88u, 0x17u, 0x70u,
-    0x0Bu, 0x66u, 16u, /* offset 2918 */
-        0x01u, 0x0Eu, 0x01u, 0x0Eu, 0x01u, 0x16u, 0x01u, 0x4Au, 0x01u, 0x68u, 0x01u, 0x8Eu,
-        0x01u, 0x9Du, 0x01u, 0x9Du,
-    0x0Bu, 0x56u, 16u, /* offset 2902 */
-        0x00u, 0x78u, 0x00u, 0xC3u, 0x00u, 0xA5u, 0x00u, 0xACu, 0x00u, 0xC3u, 0x00u, 0xCAu,
-        0x00u, 0xB4u, 0x00u, 0xB4u,
-    0x0Bu, 0x46u, 16u, /* offset 2886 */
-        0x03u, 0x20u, 0x06u, 0x40u, 0x09u, 0x60u, 0x0Cu, 0x80u, 0x0Fu, 0xA0u, 0x12u, 0xC0u,
-        0x15u, 0xE0u, 0x19u, 0x00u,
+    0x0Bu, 0x7Au, 6u, /* offset 2938 */
+        0x14u, 0x28u, 0x3Cu, 0x50u, 0x64u, 0x78u,
+    0x0Bu, 0x6Eu, 8u, /* offset 2926 */
+        0x24u, 0x24u, 0x25u, 0x2Cu, 0x30u, 0x35u, 0x37u, 0x37u,
+    0x0Bu, 0x4Eu, 32u, /* offset 2894 */
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u,
+        0x1Au, 0x1Bu, 0x18u, 0x18u, 0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+        0x10u, 0x1Au, 0x16u, 0x17u, 0x1Au, 0x1Bu, 0x18u, 0x18u,
+    0x0Bu, 0x76u, 4u, /* offset 2934 */
+        0x19u, 0x26u, 0x32u, 0x41u,
+    0x0Bu, 0x46u, 8u, /* offset 2886 */
+        0x10u, 0x20u, 0x30u, 0x40u, 0x50u, 0x60u, 0x70u, 0x80u,
     0x0Bu, 0x3Eu, 8u, /* offset 2878 */
         0x01u, 0x01u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u,
     0x0Bu, 0x3Au, 4u, /* offset 2874 */
@@ -14732,6 +14929,8 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me711[] = {
         0x17u,
     0x00u, 0x49u, 1u, /* offset 73 */
         0x02u,
+    0x11u, 0x7Fu, 1u, /* offset 4479 */
+        0x0Au,
     0x10u, 0x52u, 3u, /* offset 4178 */
         0x14u, 0x32u, 0x01u,
     0x10u, 0x5Au, 15u, /* offset 4186 */
@@ -14777,41 +14976,41 @@ static const unsigned char HC_PRESET_MEM runs_audi_27t_me711[] = {
 
 const hc_preset_t hc_engine_presets[] = {
     { 0u, 0, 0u, 0u, 0u, 0u }, /* Custom / user defined - populates nothing by design */
-#if HC_PRESET_DC && !HC_PRESET_BFB
-    { 1u, runs_vag_18t_me75_awt, 1962u, 0x03C2u, 0u, 3181u }, /* VAG 1.8T DBW */
+#if 0 /* hanicore_presets.NOT_COMPILED */
+    { 1u, runs_vag_18t_me75_awt, 1991u, 0x03C2u, 0u, 3186u }, /* VAG 1.8T DBW */
 #endif
 #if !HC_PRESET_C4
-    { 4u, runs_bosch_me711_board, 17u, 0x02F9u, 1u, 53u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
+    { 4u, runs_bosch_me711_board, 18u, 0x02F9u, 1u, 57u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
 #endif
 #if !HC_PRESET_C4
-    { 3u, runs_vag_18t_me711, 1954u, 0x02F9u, 0u, 3162u }, /* VAG 1.8T DBW */
+    { 3u, runs_vag_18t_me711, 1983u, 0x02F9u, 0u, 3167u }, /* VAG 1.8T DBW */
 #endif
 #if HC_PRESET_C4 && !HC_PRESET_DC
-    { 5u, runs_vag_me71_c4_board, 82u, 0x030Du, 1u, 187u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
+    { 5u, runs_vag_me71_c4_board, 83u, 0x030Du, 1u, 191u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
 #endif
-#if HC_PRESET_C4 && !HC_PRESET_DC
-    { 6u, runs_audi_27t_me71, 1809u, 0x030Du, 0u, 2890u }, /* Audi 2.7T biturbo V6 */
+#if 0 /* hanicore_presets.NOT_COMPILED */
+    { 6u, runs_audi_27t_me71, 1838u, 0x030Du, 0u, 2895u }, /* Audi 2.7T biturbo V6 */
 #endif
 #if HC_PRESET_DC
-    { 7u, runs_me75_dc_board, 134u, 0x03C2u, 1u, 251u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
+    { 7u, runs_me75_dc_board, 135u, 0x03C2u, 1u, 252u }, /* Board defaults - routing only, no engine - BOARD DEFAULT */
 #endif
 #if HC_PRESET_BFB
-    { 10u, runs_vag_18t_me75_bfb, 1945u, 0x03C2u, 0u, 3136u }, /* VAG 1.8T BFB (Audi A4 B7) */
+    { 10u, runs_vag_18t_me75_bfb, 1974u, 0x03C2u, 0u, 3141u }, /* VAG 1.8T BFB (Audi A4 B7) */
 #endif
-#if HC_PRESET_C4 && !HC_PRESET_DC
-    { 9u, runs_vag_18t_me71_c4, 1944u, 0x030Du, 0u, 3132u }, /* VAG 1.8T DBW */
+#if 0 /* hanicore_presets.NOT_COMPILED */
+    { 9u, runs_vag_18t_me71_c4, 1973u, 0x030Du, 0u, 3137u }, /* VAG 1.8T DBW */
 #endif
 #if !HC_PRESET_C4
-    { 8u, runs_audi_27t_me711, 1811u, 0x02F9u, 0u, 2898u }, /* Audi 2.7T biturbo V6 */
+    { 8u, runs_audi_27t_me711, 1840u, 0x02F9u, 0u, 2903u }, /* Audi 2.7T biturbo V6 */
 #endif
 };
 
 #if HC_PRESET_BFB
 const unsigned char hc_engine_preset_count = 3u;
 #elif HC_PRESET_DC
-const unsigned char hc_engine_preset_count = 3u;
+const unsigned char hc_engine_preset_count = 2u;
 #elif HC_PRESET_C4
-const unsigned char hc_engine_preset_count = 4u;
+const unsigned char hc_engine_preset_count = 2u;
 #else
 const unsigned char hc_engine_preset_count = 4u;
 #endif

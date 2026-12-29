@@ -115,6 +115,8 @@ void far hc_knock_arm(void);
 void far hc_knock_step(void);     /* read a closed window, arm the next */
 /* the retard in force, 0.1 deg: the most any cylinder has (telemetry) */
 unsigned int far hc_knock_max_x10(void);
+/* the mean knock retard of all cylinders, 0.1 deg (0 unless ACTIVE) */
+unsigned int far hc_knock_mean_x10(void);
 /* one cylinder's knock retard, 0.1 deg (VCDS groups 20..25) */
 unsigned int far hc_knock_cyl_x10(unsigned char i);
 /* the latched sensor faults, bit per sensor (0 while knock is Off) */

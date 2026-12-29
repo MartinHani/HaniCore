@@ -38,6 +38,14 @@ import hcpaths  # noqa: E402,F401
 import catalog as CAT  # noqa: E402
 
 
+def _engine_preset_absent(board):
+    """True when every engine base tune of `board` is compiled out."""
+    import hanicore_presets as HP
+    keys = {"vag_me71_c4": ("AUDI_27T_ME71", "VAG_18T_ME71_C4"),
+            "vag_me75_dc": ("VAG_18T_ME75_AWT",)}.get(board)
+    return bool(keys) and all(k in HP.NOT_COMPILED for k in keys)
+
+
 # ------------------------------------------------- level conditions (SKIP_IF)
 def conditions() -> dict:
     """Questions about the TREE AS IT IS NOW. A gate whose subject is compiled
@@ -75,8 +83,13 @@ def conditions() -> dict:
         # the C4 board boots from its OWN (donor) boot region through the
         # 05.12 mask ROM: the Porsche owned-region / OEM-boot-block gates have
         # no subject there (me71_c4_boot_proof covers it)
+        # (2026-12-14: also its OWN region through the 05.12 mask ROM -
+        # "hanicore_owned_maskrom", the 018DC since its 5-sector layout:
+        # me711_owned_boot_proof regenerated the PORSCHE region over it and
+        # wrote C167CS RAM at 0xF200; me71_c4_boot_proof covers it)
         "c4_donor_boot": IMG.MANIFEST.exists()
-                         and IMG.metadata().get("boot_region") == "oem_boot_contract",
+                         and IMG.metadata().get("boot_region") in ("oem_boot_contract",
+                                                                    "hanicore_owned_maskrom"),
         # no PORSCHE OEM boot block runs: HaniCore's own region (the
         # Porsche default) or the C4's own donor block (other OEM code)
         # the C4 board's image carries the Audi 2.7T presets, not the AWT: a
@@ -87,6 +100,10 @@ def conditions() -> dict:
         # it has the analog CJ110 - 2026-10-29; the A4 B7 BFB is the DC's code)
         "awt_preset_absent": IMG.MANIFEST.exists()
                              and IMG.metadata().get("board") in ("vag_me71_c4", "vag_me75_dc", "vag_me75_bfb"),
+        # 2026-12-13 (owner): no engine base tune in this board's image -
+        # read from the preset source (hanicore_presets.NOT_COMPILED)
+        "engine_preset_absent": IMG.MANIFEST.exists() and _engine_preset_absent(
+            IMG.metadata().get("board")),
         # the C4 board has no CJ120 (narrowband heaters only, port plan s.3)
         "no_cj120": IMG.MANIFEST.exists()
                     and IMG.metadata().get("board") in ("vag_me71_c4", "vag_me75_dc", "vag_me75_bfb"),
@@ -125,6 +142,8 @@ REASON = {
     "porsche_oem_boot_absent": "no Porsche OEM boot block runs (HaniCore's own region, or the 2.7T's / "
                                "4F's own block) - me711_owned_boot_proof / me71_c4_boot_proof / "
                                "me711_4f_boot_proof cover them",
+    "engine_preset_absent": "this board's image carries no engine base tune (hanicore_presets."
+                            "NOT_COMPILED, owner 2026-12-13: base tunes ship as .msq)",
     "awt_preset_absent": "the AWT preset is not in this board's image; its logic is proven on the "
                          "Porsche image (me71_27t_preset_apply_proof covers this board's preset)",
     "no_cj120": "this board has no CJ120 (narrowband lambda only)",
@@ -132,7 +151,7 @@ REASON = {
     "not_dc_only": "its subject is the 018DC alone (HANICORE_BOARD=vag_me75_dc; the BFB keeps knock off)",
     "dc_board": "its subject is the S5500; the ME7.5 DC has the CC650 (me75_dc_runtime_proof)",
     "no_hwcmp": "this board switches its coils by software (TGT_HWCMP_IGN is the 2.7T's)",
-    "c4_donor_boot": "this board (2.7T, 4F) boots its own boot region via the mask ROM; "
+    "c4_donor_boot": "this board (2.7T, 4F, 018DC) boots its own boot region via the mask ROM; "
                      "me71_c4_boot_proof / me711_4f_boot_proof cover it",
 }
 

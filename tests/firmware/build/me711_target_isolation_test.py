@@ -150,7 +150,8 @@ def guarded_out():
             guard = None
         else:
             m = re.match(r"\{\s*(\d+)u,", s)
-            if m and guard in off:
+            # 2026-12-13: '#if 0' = hanicore_presets.NOT_COMPILED, in no image
+            if m and guard and (guard in off or guard.startswith("#if 0 ")):
                 out.add(int(m.group(1)))
     return out
 

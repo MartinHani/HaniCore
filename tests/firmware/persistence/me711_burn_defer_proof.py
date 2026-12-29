@@ -167,6 +167,44 @@ def main() -> int:
         check("D6 a Burn cut inside its write is owed again after the boot "
               "and written 500 ms after the next stop",
               p6 == 1 and due6 == [0, 0, 1], "pending %s due %s" % (p6, due6))
+    # D7 (2026-12-15, 018DC car): AN UPDATE IS A BURN TOO. Three phone updates
+    # ended "timeout erasing STAGING": the key-on bridge kept every erase window
+    # refused, because only a Burn held the throttle off. Updater images only;
+    # run it with HANICORE_ME711_STEM=<stem>_updater. 366A56DB must FAIL it.
+    if has("hc_upd_active"):
+        import re as _re
+        sp = (ROOT / "firmware/targets/me711/hctarget.h").read_text(encoding="latin1")
+        base, spare, nvm = (int(_re.search(r"#define\s+%s\s+(0x[0-9A-Fa-f]+)" % n,
+                                           sp).group(1), 16)
+                            for n in ("TGT_EXTRAM_BASE", "TGT_RAM_SPARE_B",
+                                      "TGT_RAM_NVM"))
+        cb = base + spare + 0x10                       # hcupd711.h UPD_CB
+
+        def hold_at(state, magic=True, rpm=0, trg=TRG_NO_SIGNAL):
+            r("hc_upd_boot_reset")
+            r.m.w8(cb + 4, state)                      # U_STATE
+            if not magic:
+                r.m.w8(cb, 0)
+            engine(r, rpm, trg)
+            got = u8(r("hc_upd_active")), u8(r("hc_etbcal_burn_hold"))
+            engine(r, 0, TRG_NO_SIGNAL)
+            return got
+        # the store must be idle, or ITS hold would answer for the update
+        r.m.w8(base + nvm + 4, 0)                      # hcnvm.c CB_STATE
+        base7 = hold_at(0)
+        check("D7a no update, store idle: no hold (the case is not vacuous)",
+              base7 == (0, 0), "active/hold %s" % (base7,))
+        run = {s: hold_at(s) for s in (1, 2, 3, 4, 5)}
+        check("D7b an update erasing/ready/writing/sealed/committing holds "
+              "the throttle off", all(v == (1, 1) for v in run.values()), "%s" % run)
+        rel = hold_at(6), hold_at(1, magic=False)
+        check("D7c a failed update, or a block without its magic, releases it",
+              rel == ((0, 0), (0, 0)), "%s" % (rel,))
+        turn = hold_at(1, rpm=900, trg=TRG_SYNC_FULL)
+        check("D7d a turning engine always has its throttle", turn == (1, 0),
+              "%s" % (turn,))
+    else:
+        print("  [SKIP] D7 update holds the throttle: not an --updater image")
     print("\nPASS" if not FAILS else "\n%d FAIL" % FAILS)
     return 1 if FAILS else 0
 

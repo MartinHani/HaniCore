@@ -76,6 +76,9 @@ TPM = R.TICKS_PER_S // 1000   # capture ticks per ms: 1250, or 750 on the 2.7T
 # 2026-10-25): an ON is first seen up to one scan late and the limit is
 # checked once a scan, so a release lands within two scans of the limit
 SCAN_MS = 2
+# the executor's overdue limit, read from the firmware (hcdeadline_plan711.c)
+OVERDUE_MS = int(re.search(r"#define\s+HC_DL_OVERDUE\s+\(\(unsigned long\)US_TO_TICKS\((\d+)u\)\)",
+                           hcpaths.find("hcdeadline_plan711.c").read_text(errors="replace")).group(1)) / 1000.0
 
 CC25IC, CC26IC = 0xF172, 0xF174
 HC_RT = 0xE5A0 if __import__("hc_board").IS_C4 else 0xF280  # hcrtmon711.h TGT_RTMON_ADDR
@@ -459,9 +462,15 @@ def main():
         mutate(s, "hc_deadline_quiesce")
         mutate(s, "hc_rt_supervise")
     s.boot()
+    t_boot = s.t1_ext
     s.run_us(300000, lambda t: 250)
     s.run_us(150000, R.ramp(250, RPM, 0.15))
     t_ref = s.t1_ext
+    # the longest injector pulse of a NORMAL start (crank 250 + ramp, no
+    # fault): the X4 restart runs the same profile, its cranking pulses are
+    # planned (2026-12-14, 018DC: 12.25 ms against a 2.6 ms running pulse)
+    start_inj_max = max([(p[3] - p[2]) / TPM for p in on_periods(s, t_boot, t_ref)
+                         if p[0] == "i" and p[3] is not None] or [0.0])
     s.run_us(100000, lambda t: RPM)
     st = R.edges_stats(s, t_ref, s.t1_ext, RPM)
     dwell = st["dwell_ms"][1] if st["dwell_ms"] else 3.0
@@ -525,11 +534,20 @@ def main():
     flt = s.r16("hc_rt_fault")
     res.append(("X1 executor stalled: hc_rt_fault 0x%04X, faults %d -> %d" % (flt, f0, s.r16("hc_rt_exec_faults")),
                 (flt & 3) != 0 and s.r16("hc_rt_exec_faults") == f0 + 1))
-    span = active_at(s, t_x, t_x_end)
+    # 2026-12-14: the supervisor checks the executor every SECOND ms
+    # (hcrtmon711.c sup_pend, since 2026-10-24): an overdue head is seen up to
+    # one scan late and checked once a scan - release within plan +
+    # HC_DL_OVERDUE + two scans (the P model above). The span also takes an
+    # output that turned ON during the stall: a hardware-compare ON armed
+    # before CC25 stopped switches at its tick (B1 counted those as coils).
+    x_end_rel = t_rel if t_rel is not None else t_x_end
+    span = [p for p in on_periods(s, 0, t_x_end)
+            if p[2] <= x_end_rel and (p[3] is None or p[3] >= t_x)]
+    x_lim = OVERDUE_MS + 2 * SCAN_MS
     over = [p for p in span if p[3] is None
-            or (p[3] - p[2]) > ((dwell if p[0] == "c" else inj_max) + 3.5) * TPM]
-    res.append(("X2 %d output(s) ON at the stall, released %.2f ms after it; over plan + 3.5 ms: %d"
-                % (len(span), ((t_rel - t_x) / TPM) if t_rel else -1, len(over)),
+            or (p[3] - p[2]) > ((dwell if p[0] == "c" else inj_max) + x_lim) * TPM]
+    res.append(("X2 %d output(s) ON at/in the stall, released %.2f ms after it; over plan + %.1f ms: %d"
+                % (len(span), ((t_rel - t_x) / TPM) if t_rel else -1, x_lim, len(over)),
                 t_rel is not None and bool(span) and not over))
     again = [p for p in on_periods(s, t_x, t_x_end) if t_rel is not None and p[2] > t_rel]
     res.append(("X3 outputs ON again while the engine turns (CC25 back for 50 ms): %d" % len(again),
@@ -543,6 +561,7 @@ def main():
     t_s = s.t1_ext
     s.run_us(300000, lambda t: 250)
     s.run_us(150000, R.ramp(250, RPM, 0.15))
+    t_s_ramp = s.t1_ext
     s.run_us(50000, lambda t: RPM)
     st3 = R.edges_stats(s, t_s, s.t1_ext, RPM)
     res.append(("X4 inhibit %d while turning, cleared %.0f ms after the stop (trg_state %d), restart drives %d sparks"
@@ -594,14 +613,22 @@ def main():
 
     # ---------------------------------------------------------- bounds
     allp = on_periods(s, t_bound_start, s.t1_ext)
-    longc = [p for p in allp if p[0] == "c" and p[3] is not None and (p[3] - p[2]) > lim]
-    # the executor-stall case (X2) may hold an open injector up to its plan
-    # + 3.5 ms; anything beyond that is an injector left open
+    # an output of the executor stall is X2's (its own bound above)
+    in_x = set((p[0], p[1], p[2]) for p in span)
+    longc = [p for p in allp if p[0] == "c" and p[3] is not None and (p[3] - p[2]) > lim
+             and (p[0], p[1], p[2]) not in in_x]
+    # anything beyond plan + 3.5 ms is an injector left open; the plan of a
+    # pulse that starts in the X4 restart (crank 250 + ramp) is the normal
+    # START pulse measured at boot, not the 3000 rpm one
     limi = int((inj_max + 3.5) * TPM)
-    longi = [p for p in allp if p[0] == "i" and p[3] is not None and (p[3] - p[2]) > limi]
+    lims = int((max(inj_max, start_inj_max) + 3.5) * TPM)
+    longi = [p for p in allp if p[0] == "i" and p[3] is not None
+             and (p[0], p[1], p[2]) not in in_x
+             and (p[3] - p[2]) > (lims if t_s <= p[2] < t_s_ramp else limi)]
     res.append(("B1 coil ON > %.2f ms: %d (max %.2f ms)" % (lim / TPM, len(longc),
                 max([(p[3] - p[2]) / TPM for p in allp if p[0] == "c" and p[3]] or [0])), not longc))
-    res.append(("B2 injector open > %.2f ms: %d" % (limi / TPM, len(longi)), not longi))
+    res.append(("B2 injector open > %.2f ms (restart %.2f ms): %d" % (limi / TPM, lims / TPM, len(longi)),
+                not longi))
 
     # ---------------------------------------------------------- P: progress
     if args.only != "normal":
@@ -644,7 +671,10 @@ def progress_cases(s):
 
 def corruption_cases(s):
     res = []
-    res.extend(injected_episode(s, "Q1 corrupt head", lambda st: write8(st, "hc_dl_q_head", 254), CFG))
+    # held: an injection inside a dispatch that has already read the head is
+    # overwritten ~10 us later by its good successor and does nothing (2026-12-30)
+    res.extend(injected_episode(s, "Q1 corrupt head", lambda st: write8(st, "hc_dl_q_head", 254), CFG,
+                               hold=True))
     res.extend(injected_episode(s, "Q2 corrupt future time", corrupt_future, CFG | STALL, hold=True))
     res.extend(injected_episode(s, "C1 compare configuration",
                                lambda st: st.cpu._sset(CCM6, st.cpu._sget(CCM6) & ~0x00F0), CFG))

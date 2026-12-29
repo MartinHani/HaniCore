@@ -111,7 +111,8 @@ unsigned int hc_hal_deadline_ports(unsigned char base, unsigned int mask,
 unsigned int hc_hal_ign_arm(unsigned int which, unsigned char physical,
                             unsigned char on, unsigned int at);
 void hc_hal_ign_hw_service(void);
-extern unsigned char HC_C4FAR hc_hw_off_pend;   /* lanes whose OFF toggle is armed, not yet verified */
+extern unsigned char hc_hw_off_pend;   /* lanes whose OFF toggle is armed, not yet verified */
+extern unsigned int HC_C4FAR hc_hw_lost, HC_C4FAR hc_hw_late;   /* toggles not seen / arms too late (the event log) */
 void far hc_hal_ign_hw_service_f(void);
 #endif
 #endif

@@ -88,6 +88,15 @@ void far hc_mt_boot_f(void);
 void far hc_asic_zero_f(void);
 void far hc_mt_stress_f(void);  /* TGT_MON_STRESS only */
 void far hc_mt_rise_f(void);
+#if TGT_DC_MON_TRACE
 void far hc_mt_after_f(unsigned int t1);
+#else
+void far hc_mt_after_f(void);  /* the trace off: t1 unused */
+#endif
+#if TGT_BOARD_VAG_ME71_C4
+/* the coil pins (hc_rt_supervise, 2026-12-14): coils that charged >=
+   HC_RT_COIL_LONG_MS, the longest charge since boot (ms) */
+extern unsigned char HC_C4FAR hc_coil_long_mask, HC_C4FAR hc_coil_pin_max;
+#endif
 void far hc_rst_publish(void);                     /* reset-log target words   */                /* boot: every xxIC = 0     */
 #endif

@@ -25,6 +25,7 @@
 #include "hcengine.h"
 #include "hcts.h"
 #include "hcnvm.h"
+#include "hcupd711.h"     /* hc_upd_active: an update owns the stopped ECU too */
 #define B (*(hc_bias_t huge *)(TGT_EXTRAM_BASE + TGT_RAM_ETBBIAS))
 typedef char bias_fits[(sizeof(hc_bias_t)<=TGT_RAM_ETBBIAS_LIMIT)?1:-1];
 
@@ -1920,6 +1921,17 @@ unsigned char far hc_etbcal_burn_hold(void)
     unsigned int s;
 
     if (trg_rpm != 0u || trg_state != TRG_NO_SIGNAL) return 0u;
+#if HC_UPDATER
+    /* AN UPDATE IS A BURN TOO (2026-12-15, 018DC car: three phone updates
+       ended 'timeout erasing STAGING'). Its erase/program windows are
+       admitted only with no output busy, and with dbwEnable 1 the key-on
+       bridge holds the plate (car log 18:58, dbwState 0x0F02) - so no
+       slice ever ran. The bench passed: no throttle body, bridge off.
+       While the update is active (not IDLE/FAILED) the plate rests on
+       its spring; a failed update hands the throttle back, a committed
+       one resets. */
+    if (hc_upd_active()) return 1u;
+#endif
     s = hc_nvm_state();
     return (unsigned char)(s == HCNV_ST_STAGING || s == HCNV_ST_PENDING
                            || s == HCNV_ST_ARMED || s == HCNV_ST_COMMITTING);

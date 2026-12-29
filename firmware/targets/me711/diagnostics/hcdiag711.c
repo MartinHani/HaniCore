@@ -1202,11 +1202,15 @@ void far hc_upd_service(unsigned int now_ms, unsigned int rpm,
    hc_nvm_service() off (the store and an update share the relocation slot). */
 unsigned char far hc_upd_active(void)
 {
+    unsigned char huge *u = UPD_SB(UPD_CB);
     unsigned int s;
-    if (hc_ram_bad) {
+    /* READ-ONLY (2026-12-15): the 5 ms throttle slot asks this through
+       hc_etbcal_burn_hold(), so it must never take upd_cb()'s re-init
+       path from an interrupt. A block without its magic is no update. */
+    if (hc_ram_bad || upd_be32(u, U_MAGIC) != UPD_MAGIC_VALUE) {
         return 0u;
     }
-    s = (unsigned int)upd_cb()[U_STATE];
+    s = (unsigned int)u[U_STATE];
     return (unsigned char)((s != (unsigned int)HC_UPD_ST_IDLE
                             && s != (unsigned int)HC_UPD_ST_FAILED) ? 1u : 0u);
 }
@@ -1412,7 +1416,7 @@ void far hc_target_cmd_cold(unsigned char *p, unsigned int n)
         break;
     case 'Z':
         /* BENCH ONLY (2026-12-06): '!Z' 255 1 = the cam level alternates without a
-           cam (hctrig_me711.c cam_phase_sample), so the bench rig - which has
+           cam (hctrig_me711.c cam_phase_sample), so a bench ECU - which has
            no cam - runs the car's full-sequential load. Engine stopped only;
            every boot clears it (hc_x_init). '!Z' 255 0 ends it. */
         if (n >= 3 && p[2] == 0xFFu) {

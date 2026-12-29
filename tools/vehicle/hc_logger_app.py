@@ -107,11 +107,10 @@ def kit_dir() -> Path:
 def find_ports():
     from serial.tools import list_ports
     ports = list(list_ports.comports())
-    # the KKL cables by USB vendor id first; never the bench rig (RP2040 0x2E8A)
-    KKL_VIDS = (0x0403, 0x1A86, 0x067B, 0x10C4)   # FTDI, CH340, Prolific, CP210x - the K-line cables; never the bench rig (RP2040 0x2E8A)
+    # the KKL cables by USB vendor id first
+    KKL_VIDS = (0x0403, 0x1A86, 0x067B, 0x10C4)   # FTDI, CH340, Prolific, CP210x - the K-line cables
     usb = [p for p in ports if getattr(p, "vid", None) in KKL_VIDS]
-    return [p.device for p in usb] + [p.device for p in ports
-                                      if p not in usb and getattr(p, "vid", None) != 0x2E8A]
+    return [p.device for p in usb] + [p.device for p in ports if p not in usb]
 
 
 class App:

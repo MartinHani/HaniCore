@@ -39,7 +39,16 @@ def _defs(text: str) -> dict:
 
 class Geometry:
     def __init__(self, header: Path | None = None):
-        text = (header or HDR).read_text(encoding="utf-8", errors="surrogateescape")
+        if header is None:
+            # AS THIS BOARD'S BUILD SEES IT (2026-12-14: the 018DC moves the
+            # store to SA11 in an #if TGT_BOARD_VAG_ME75_DC block; a plain
+            # regex over the file would read the 2.7T's 0x870000). The
+            # HC_UPDATER branch is not resolved: the last value = the plain
+            # image's, which every gate runs.
+            import hc_board
+            text = hc_board.target_text()
+        else:
+            text = header.read_text(encoding="utf-8", errors="surrogateescape")
         d = _defs(text)
         self.base = d["TGT_FLASH_CFG_A"]                 # CPU address
         self.sectors = d["TGT_FLASH_SECTORS"]

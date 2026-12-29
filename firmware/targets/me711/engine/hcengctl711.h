@@ -75,7 +75,9 @@ typedef struct {
     unsigned int since_ae_ms;       /* since acceleration enrichment       */
     /* STFT */
     int stft_pm[2];                 /* per mille fuel trim per bank       */
-    int stft_acc[2];                /* integrator remainder                */
+    /* one integrator per bank PER REGION (2026-12-14, rusEFI
+       ClosedLoopFuelCellImpl): the idle trim must not leak into cruise */
+    int stft_acc[2][4];             /* integrator, 1/16 per mille          */
     unsigned char stft_state, stft_region;
     unsigned int stft_bad_ms[2];    /* sensor not valid this long          */
     /* rev limit and motorsport */

@@ -55,16 +55,16 @@ typedef char hc_idle711_fits[(sizeof(hc_idle711_t) <= TGT_RAM_IGNIDLE_LIMIT) ? 1
 hcidle_t     hc_idl;
 unsigned int hc_idle_floor_x10;
 unsigned int hc_idle_target_rpm;
-static unsigned int acc_ms;
-static unsigned int tim_run_ms;     /* running since start, for idle spark */
+static unsigned int HC_C4FAR acc_ms;
+static unsigned int HC_C4FAR tim_run_ms;     /* running since start, for idle spark */
 /* THE MAIN LOOP PASSES tick_ms - THE UPTIME, not an elapsed time (every
    service here takes now_ms, like hc_fuelpump_service()). 2026-09-29 first passed
    it as elapsed ms: the controllers stepped on every pass with a huge dt,
    which me711_boot_test caught as a 34 % slower main loop. */
-static unsigned int last_ms;
-static unsigned char have_ms;
-static unsigned int ns_track;       /* LLRNS: the tracked setpoint (nsnf)  */
-static unsigned char ns_pull;       /* LLRNS: settled above the band       */
+static unsigned int HC_C4FAR last_ms;
+static unsigned char HC_C4FAR have_ms;
+static unsigned int HC_C4FAR ns_track;       /* LLRNS: the tracked setpoint (nsnf)  */
+static unsigned char HC_C4FAR ns_pull;       /* LLRNS: settled above the band       */
 
 /* KFZNSM (Bosch 1.8T ME7.5 X505P, the 018DC's own engine family): time
    constant of the setpoint's return to idle, by coolant. The map's dns axis
@@ -168,7 +168,8 @@ void far hc_idle_init(void)
     hcidle_reset(&hc_idl);
     IGNIDLE.closed_ms = 0u;          /* ?C_INIT never runs; SRAM keeps junk */
     IGNIDLE.out_x10 = 0;
-    IDLE711.drv = 0u;                /* hc_hal_init() released every output */
+    IGNIDLE.last_rpm = 0u;
+    IDLE711.drv = 0u;               /* hc_hal_init() released every output */
     IDLE711.out_x = 0;
     hc_idle_floor_x10 = 0u;
     hc_idle_target_rpm = 0u;
@@ -293,6 +294,8 @@ void far hc_idle_service(unsigned int now_ms)
             in.target_rpm = (ns_track > lo) ? ns_track : lo;
         }
     }
+    /* the P/I trend from the filtered rpm rate, not two samples (hcidle.h) */
+    if (hc_idl.have_last) hc_idl.last_rpm = hcidle_trend_rpm(in.rpm, HCX.rpm_rate);
     hc_idle_floor_x10 = hcidle_step(&hc_idl, &c, &in, ms);
     /* 2026-11-03 (hcxfn711.c): throttle correctors when the idle spark
        has used its window, one-shot kicks, the learned offset, anti-stall
@@ -351,6 +354,8 @@ void far hc_idle_service(unsigned int now_ms)
         tc.min_x10 = (int)hc_cal_u16(CFG_U_IDLE_TIM_MIN);
         tc.max_x10 = (int)hc_cal_u16(CFG_U_IDLE_TIM_MAX);
         tc.soft_ms = hc_cal_u16(CFG_U_IDLE_TIM_SOFT_MS);
+        /* falling or not from the filtered rpm rate, not two samples (hcidle.h) */
+        hcidle_timing_rate(&IGNIDLE, in.rpm, HCX.rpm_rate);
         (void)hcidle_timing_step(&IGNIDLE, &tc, idling,
                                  in.rpm, in.target_rpm, ms);
         /* ignition first: + the integral, faded out on release */

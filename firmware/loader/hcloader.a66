@@ -48,9 +48,18 @@ $INCLUDE (REG167.INC)
 ; 'DT' (TGT_RAM_SPARE_B; the app writes it, then SRST).
 ;===============================================================================
 
-APP_SEG     EQU     083H        ; SA6..SA9   0x830000..0x86FFFF
-APP_END     EQU     087H
+APP_SEG     EQU     083H        ; SA6..     0x830000..
+$IF (BOARD_APP5)
+; 2026-12-14, the 018DC: a FIVE-sector app (SA6..SA10) and five-sector
+; staging (SA14..SA18); the store keeps SA11..SA13 (hctarget.h).
+APP_END     EQU     088H        ; SA6..SA10  0x830000..0x87FFFF
+STG_SEG     EQU     08BH        ; SA14..SA18 0x8B0000..0x8FFFFF
+APP_NSEC    EQU     5           ; an image is at most APP_NSEC * 64 KiB
+$ELSE
+APP_END     EQU     087H        ; SA6..SA9   0x830000..0x86FFFF
 STG_SEG     EQU     08CH        ; SA15..SA18 0x8C0000..0x8FFFFF
+APP_NSEC    EQU     4
+$ENDIF
 HDR         EQU     0200H       ; header offset in the first sector
 H_M0        EQU     HDR+0
 H_M1        EQU     HDR+2
@@ -176,7 +185,7 @@ HCL_ENTRY       ENDP
 ;-------------------------------------------------------------------------------
 ; HCL_HDR_OK: R10 = segment of an image's first sector. R3 = 1 if its header
 ; carries both magic words, THIS board's code, the seal and a length that
-; fits four sectors; else 0. Uses R12, R13 only (and R3).
+; fits APP_NSEC sectors; else 0. Uses R12, R13 only (and R3).
 ;-------------------------------------------------------------------------------
 HCL_HDR_OK      PROC    NEAR
         MOV     R3,#0
@@ -200,15 +209,15 @@ HCL_HDR_OK      PROC    NEAR
         MOV     R12,[R13]
         CMP     R12,#SEAL
         JMPR    cc_NE,HCL_HDR_NO
-        MOV     R13,#H_LEN1             ; length <= 0x40000, > the header
+        MOV     R13,#H_LEN1             ; length <= APP_NSEC * 0x10000, > the header
         EXTS    R10,#1
         MOV     R12,[R13]
-        CMP     R12,#4
+        CMP     R12,#APP_NSEC
         JMPR    cc_UGT,HCL_HDR_NO
         MOV     R13,#H_LEN0
         EXTS    R10,#1
         MOV     R11,[R13]
-        CMP     R12,#4
+        CMP     R12,#APP_NSEC
         JMPR    cc_NE,HCL_HDR_LEN
         CMP     R11,#0
         JMPR    cc_NE,HCL_HDR_NO
@@ -232,7 +241,7 @@ HCL_HDR_OK      ENDP
 ;===============================================================================
 HCL_RAMP        PROC    FAR
 HCL_RAM:
-        ; ---- erase SA6..SA9 -------------------------------------------------
+        ; ---- erase SA6..APP_END-1 ------------------------------------------
         MOV     R10,#APP_SEG
 HCL_ER:
         MOV     R4,#0AAAH

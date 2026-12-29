@@ -15,6 +15,28 @@
 #include "hcrtmon711.h"
 
 #include "hcatomic.h"
+/* THE EXECUTOR FAULT LATCH IS NOT DOWNGRADED HERE (2026-12-14, 018DC,
+   me711_runtime_fault_proof C2): a corrupt queue or a grossly late edge
+   withdraws the plan - but once the supervisor has latched HC_Q_EXECUTOR
+   (held until standstill) a late edge of the broken executor wrote
+   WITHDRAWN over it, which the planner's re-arm may clear while turning; the
+   supervisor latched it again one tick later and counted a second episode.
+   hcdeadline_plan711.c's two writers already keep the latch the same way. */
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#define DL_WITHDRAW() do { if (hc_dl_inhibit != HC_Q_EXECUTOR) hc_dl_inhibit = HC_Q_WITHDRAWN; } while (0)
+#else
+#define DL_WITHDRAW() (hc_dl_inhibit = HC_Q_WITHDRAWN)
+#endif
+/* A PENDING WAKE IS KEPT ONLY WITH THE WHOLE CONTROL BYTE RIGHT (2026-12-14,
+   018DC, me711_runtime_fault_proof C2): it tested IE/IR alone, so a
+   corrupted CC25 PRIORITY - which hc_deadline_health() flags - was never
+   rewritten by the re-arm of hc_deadline_cancel(); the next start latched
+   the executor fault again. Same instruction count. */
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#define DL_IC_KEEPS ((CC25IC & 0xFFu) == HC_IC(TGT_ILVL_DEADLINE, TGT_GLVL_DEADLINE))
+#else
+#define DL_IC_KEEPS ((CC25IC & 0xC0u) == 0x40u)
+#endif
 #define LOCK(p)   HC_ATOMIC_ENTER(p)       /* the one convention, hcatomic.h */
 #define UNLOCK(p) HC_ATOMIC_EXIT(p)
 #define INC(x) do { if ((x) != 0xFFFFu) (x)++; } while (0)
@@ -87,14 +109,28 @@ unsigned long hc_deadline_capture_time(void)
 /* a coil edge the hardware compare can take: every routed coil lane is a
    CAPCOM1 pin (CC0..CC6) - a coil on cavity 7 (CC7) keeps the whole class
    on the software path */
+#if !(TGT_IGN_P2_MASK & ~TGT_HWCMP_IGN_LANES & 0x00FFu)
+/* every coil pin this board can route is a lane (the 018DC: P2.0..P2.3 =
+   CC0..CC3) - no route read per unit (2026-12-14, CC25 CPU) */
+#define HW_NODE(t) ((unsigned char)((t)-HC_DL_DWELL) <= (unsigned char)(HC_DL_SPARK-HC_DL_DWELL))
+#else
 #define HW_NODE(t) (((t)==HC_DL_DWELL || (t)==HC_DL_SPARK)                     && !(hc_dl_route_phys[0] & (0x00FFu ^ TGT_HWCMP_IGN_LANES)))
 #endif
+#endif
 
-#if TGT_HWCMP_IGN
-#define HC_DL_ON_LATE(t) ((t)==HC_DL_DWELL?HC_DL_HW_LATE:125uL)   /* every coil of a hardware-compare board is a lane (TGT_HWCMP_IGN_LANES) */
+#if TGT_HWCMP_IGN && TGT_DL_ON_LATE < HC_DL_HW_LATE
+/* the hardware compare only RAISES the board's limit, for its coils (every
+   coil of such a board is a lane, TGT_HWCMP_IGN_LANES). 2026-12-14: this was
+   "HW_LATE for a dwell, 125 for the rest" - on the 018DC (TGT_DL_ON_LATE 750,
+   a late injection starts late, never lost) it refused every OPEN 125 ticks
+   late (me711_deadline_proof "an OPEN late within the limit") */
+#define HC_DL_ON_LATE(t) ((t)==HC_DL_DWELL?HC_DL_HW_LATE:TGT_DL_ON_LATE)
 #else
 #define HC_DL_ON_LATE(t) TGT_DL_ON_LATE
 #endif
+/* history keeps running while the head is further away than this */
+#define HC_DL_HIST_MARGIN ((unsigned int)US_TO_TICKS(60u))
+
 static void arm_next(void)
 {
     unsigned long n = now_ticks();
@@ -122,7 +158,7 @@ static void arm_next(void)
        later than the new one stays. Under LOCK; if T7 reaches it meanwhile
        the hardware raises the request with IE set. */
     if (!hc_dl_corrupt && hc_dl_done_head == HC_DL_NONE && left > (long)HC_DL_GUARD
-        && (CC25IC & 0xC0u) == 0x40u && (CCM6 & 0x00F0u) == 0x0040u
+        && DL_IC_KEEPS && (CCM6 & 0x00F0u) == 0x0040u
         && (int)(CC25 - T7) > 0
         && (int)((unsigned int)(T7 + delay) - CC25) >= 0)
         return;
@@ -133,7 +169,10 @@ static void arm_next(void)
     CC25IC = HC_IC(TGT_ILVL_DEADLINE, TGT_GLVL_DEADLINE);
     /* Timer may pass CC25 while it is programmed, or head was already due.
        Request software service instead of waiting an entire timer wrap. */
-    if (!hc_dl_corrupt && (hc_dl_done_head != HC_DL_NONE || left <= HC_DL_GUARD
+    /* pending history asks for the level at once - not with the head
+       inside HC_DL_HIST_MARGIN: history waits for that edge (dispatch) */
+    if (!hc_dl_corrupt && ((hc_dl_done_head != HC_DL_NONE && left > (long)HC_DL_HIST_MARGIN)
+        || left <= HC_DL_GUARD
         || (int)(CC25 - T7) <= 0)) CC25IR = 1;
 }
 
@@ -235,8 +274,6 @@ static void bookkeeping(void)
     hc_dl_done_head=hc_dl_q_next[i];hc_dl_q_type[i]=0u;
 }
 
-/* history keeps running while the head is further away than this */
-#define HC_DL_HIST_MARGIN ((unsigned int)US_TO_TICKS(60u))
 
 void hc_deadline_dispatch(void)
 {
@@ -280,26 +317,31 @@ void hc_deadline_dispatch(void)
             || (tag>=0x90u && tag<0xf0u)
             || ((next=hc_dl_q_next[i])!=HC_DL_NONE && next>=HC_DL_N)))) {
             if(!hc_dl_corrupt) hc_dl_corrupt=1u;
-            hc_dl_inhibit=HC_Q_WITHDRAWN;break;
+            DL_WITHDRAW();break;
         }
         LOCK(ps);
         n=now_ticks();
-#if TGT_HWCMP_IGN
-        /* only as an entry's FIRST unit: an early coil behind an injector
-           close made one entry 168.5 us (budget 160, me711_executor_slice_proof);
-           otherwise arm_next() requests this level again at once */
-        if(i!=HC_DL_NONE) command=n-hc_dl_q_time[i];
-        if(i!=HC_DL_NONE && !total && (long)command<=-(long)HC_DL_HW_MIN
-           && (long)command>=-(long)HC_DL_HW_LEAD && HW_NODE(type)) {
-            hw_now=1u;command=0uL;        /* armed early: not late by definition */
-        }
-        if(i==HC_DL_NONE || (long)command<0) {      /* an early arm has command 0 */
-#else
         if(i==HC_DL_NONE || (long)(command=n-hc_dl_q_time[i])<0) {
+#if TGT_HWCMP_IGN
+          /* NOT DUE - unless a coil edge to arm early (one clock test per
+             unit, 2026-12-14: a second test and two long compares were ~11 %
+             of this function). Only as an entry's FIRST unit: an early coil
+             behind an injector close made one entry 168.5 us (budget 160,
+             me711_executor_slice_proof); otherwise arm_next() requests this
+             level again at once. The window is ONE unsigned compare. */
+          if(i==HC_DL_NONE || total || !HW_NODE(type)
+             || (unsigned long)(0uL-command-HC_DL_HW_MIN)>(unsigned long)(HC_DL_HW_LEAD-HC_DL_HW_MIN)) {
 #endif
             UNLOCK(ps);
             checked=i;      /* not taken: the same node on the next unit */
             if(worked && hc_dl_done_head==HC_DL_NONE) break;
+            /* HISTORY NEVER STARTS NEXT TO AN EDGE (2026-12-14): the first
+               unit used to run whatever the head - one 151-instruction unit
+               begun 4 ticks before an injector close made it and the coil
+               2 ticks behind it late (180 us, the layout-dependent late edge
+               of me711_runtime_stress). A head inside the margin goes first;
+               arm_next() then wakes at its tick, not at once. */
+            if(i!=HC_DL_NONE && (long)command>=-(long)HC_DL_HIST_MARGIN) break;
             /* History units back to back while the head is not near
                (2026-10-24): each unit used to re-take the lock, extend the
                clock and re-test the head - about four passes per edge. The
@@ -310,8 +352,15 @@ void hc_deadline_dispatch(void)
             while(total<4u && hc_dl_done_head!=HC_DL_NONE
                   && (i==HC_DL_NONE || (int)((unsigned int)hc_dl_q_time[i]
                       -(unsigned int)T1)>(int)HC_DL_HIST_MARGIN));
-            if(hc_dl_done_head==HC_DL_NONE) break;
+            /* history done: leave - unless the head fell due meanwhile (it
+               cost a whole new entry, ~90 instructions of lateness) */
+            if(hc_dl_done_head==HC_DL_NONE && (i==HC_DL_NONE
+                || (int)((unsigned int)hc_dl_q_time[i]-(unsigned int)T1)>0)) break;
             continue;
+#if TGT_HWCMP_IGN
+          }
+          hw_now=1u;command=0uL;          /* armed early: not late by definition */
+#endif
         }
         b=(unsigned char)(tag>>4);
         mask=hc_dl_q_mask[i];id=hc_dl_q_id[i];
@@ -392,8 +441,23 @@ void hc_deadline_dispatch(void)
         }
         if(actual) {
 #if TGT_HWCMP_IGN
-            if(hw_now) { actual=(unsigned char)hc_hal_ign_arm(actual,physical,(unsigned char)(!(c&1u)),(unsigned int)hc_dl_q_time[i]);
-                         total=3u; }   /* + the total++ below: an early arm ends the entry */
+            if(hw_now) {
+                /* THE ARM TAKES ITS OWN LOCK (2026-12-14): in the dequeue's
+                   lock it made one ILVL-13 stretch ~100 us (budget 83,
+                   me711_runtime_stress). Between the two only a level above
+                   CC25 runs; of those only the crank's quiesce touches this
+                   state - it steps the generation, and an ON queued before a
+                   quiesce is refused (its rule). An OFF is armed anyway: its
+                   lane kept its ticket. `late` is free until after UNLOCK. */
+                late=hc_dl_generation;
+                UNLOCK(ps);
+                LOCK(ps);
+                if(!(c&1u) && (late!=hc_dl_generation || hc_dl_inhibit)) actual=0u;
+                else actual=(unsigned char)hc_hal_ign_arm(actual,physical,(unsigned char)(!(c&1u)),(unsigned int)hc_dl_q_time[i]);
+                total=2u; }   /* + the total++ below: ONE more unit, its own history
+                                 (2026-12-14: ending the entry here cost an extra CC25
+                                 entry per coil edge, 150 vs 102 at 5000 rpm - the main
+                                 loop lost 2.6 % of the CPU, me75_dc_engine_rate) */
             else
 #endif
             actual=(unsigned char)hc_hal_deadline_ports((unsigned char)(index?HC_OUT_INJ1:HC_OUT_IGN1),actual,physical,(unsigned char)(!(c&1u)));
@@ -427,7 +491,7 @@ void hc_deadline_dispatch(void)
         if(late>125u) INC(D.late);   /* 125 ticks = 4000 CPU clocks, see allowed */
         /* grossly late (2.5 ms, in this board's ticks - it was 3125u, the
            1.25 MHz count) = the executor is broken */
-        if(late>US_TO_TICKS(2500u)) { hc_dl_corrupt|=2u;hc_dl_inhibit=HC_Q_WITHDRAWN; }
+        if(late>US_TO_TICKS(2500u)) { hc_dl_corrupt|=2u;DL_WITHDRAW(); }
         hc_dl_q_time[i]=n;hc_dl_q_mask[i]=actual;
         hc_dl_q_type[i]=(unsigned char)(0xd0u|type);hc_dl_q_next[i]=HC_DL_NONE;
         if(hc_dl_done_head==HC_DL_NONE) hc_dl_done_head=i;
@@ -446,7 +510,11 @@ void hc_deadline_dispatch(void)
         /* bits = the node walked, c = its predecessor, b = nodes walked:
            this edge is done with all three (the CC25 user stack is at its
            budget - new locals spilled 6 B past it) */
-        if(type==HC_DL_SPARK && released) {
+        if(type==HC_DL_SPARK && released
+#if TGT_PLAN_FAST_RPM
+            && !(hc_dl_paired&released)      /* a paired spark has no backstop node */
+#endif
+            ) {
             bits=hc_dl_q_head;c=HC_DL_NONE;b=0u;
             while(bits<HC_DL_N && b++<6u) {
                 if((hc_dl_q_type[bits]&15u)==HC_DL_MAXDWELL && hc_dl_q_id[bits]==id) {

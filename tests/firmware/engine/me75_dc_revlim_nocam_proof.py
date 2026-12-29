@@ -15,7 +15,7 @@ counting INJECTOR OPENINGS ON THE PINS:
   N3  NEGATIVE CONTROL inside the gate: revLimitNoCam 0, without a cam -
       injections run.
 
-NOT PHYSICALLY VERIFIED on a car (the bench rig has no cam: N2 is its case).
+NOT PHYSICALLY VERIFIED on a car (a bench ECU has no cam: N2 is its case).
 """
 import contextlib
 import io

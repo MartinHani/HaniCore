@@ -294,7 +294,11 @@ static void monitor_service(void)
     }
     /* hc_umkom_answers / hc_umkom_mismatch and the trace (far code,
        hcrtmon711.c - NCODE is at its floor) */
+#if TGT_DC_MON_TRACE
     hc_mt_after_f(t1);
+#else
+    hc_mt_after_f();
+#endif
 }
 
 void hc_asic_start_init(void)

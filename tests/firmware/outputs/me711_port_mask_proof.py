@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "lib"))
 import hcpaths  # noqa: F401,E402
+import hc_board                       # noqa: E402
 import c166_disasm as D               # noqa: E402
 import me711_image as PI              # noqa: E402
 import me711_trigger_test as PT       # noqa: E402
@@ -112,14 +113,21 @@ def main() -> int:
                 else (seed | 1, (seed ^ 0x00FF) & ~1))
         check("P2 coil 1 %s: only P2.0 / DP2.0 change" % ("ON" if on else "OFF"),
               got == want, "P2 %04X DP2 %04X, want %04X %04X" % (got + want))
+    # P3 asks for P7.4 (bit 0), P8.3 (bit 3) and P8.7 (bit 7); only the P8
+    # lanes the BOARD has may move (hctarget.h TGT_INJ_P8_MASK: P8.3..P8.7 on
+    # the Porsche/C4, P8.7 alone on the ME7.5, where P8.3 is an input). Until
+    # 2026-12-14 this asked for P8.3 on every board and failed every DC image
+    # for keeping its own input alone.
+    p8 = 0x88 & hc_board.define_int("TGT_INJ_P8_MASK")
+    lanes = "P7.4" + "".join(" / P8.%d" % b for b in (3, 7) if p8 >> b & 1)
     for on in (1, 0):
         for r in (P7, DP7, P8, DP8):
             c.m.sfr[r] = seed
-        deadline_ports(c, 8, 0x09, on)     # P7.4 (bit 0) and P8.3 (bit 3)
+        deadline_ports(c, 8, 0x89, on)
         got = tuple(c.m.sfr[r] for r in (P7, DP7, P8, DP8))
-        want = ((seed & ~0x10, seed | 0x10, seed & ~0x08, seed | 0x08) if on
-                else (seed | 0x10, seed & ~0x10, seed | 0x08, seed & ~0x08))
-        check("P3 injector %s: only P7.4 / P8.3 change" % ("ON" if on else "OFF"),
+        want = ((seed & ~0x10, seed | 0x10, seed & ~p8, seed | p8) if on
+                else (seed | 0x10, seed & ~0x10, seed | p8, seed & ~p8))
+        check("P3 injector %s: only %s change" % ("ON" if on else "OFF", lanes),
               got == want, "P7 %04X DP7 %04X P8 %04X DP8 %04X" % got)
     # P4: the bench pulse path (hc_deadline_bench_port_f), IGN = P2/DP2
     try:

@@ -7,4 +7,8 @@
  * MOD167 MEDIUM (build_me711.bat).
  */
 #define HCNV_RT_ONLY 1
+/* 2026-12-13: and the status getters only hcdiag711.c reads (hcnvm.c, "what
+   TunerStudio reads"): the bridge first, so they are defined as their _f
+   names, the far functions hcdiag711.c already calls */
+#include "hcfarbridge.h"
 #include "hcnvm.c"

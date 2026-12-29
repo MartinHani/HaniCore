@@ -497,7 +497,7 @@ EV_NAMES = {1: "BOOT", 2: "SYNC", 3: "SYNC_LOSS", 4: "CYCLE", 5: "PHASE_CORR",
             6: "ENGINE", 7: "FLAGS", 8: "FUELCUT", 9: "OVERDWELL",
             10: "SPARK_SKIP", 11: "SCHED_MISSED", 12: "SEQ", 13: "ETB",
             14: "DBW", 15: "LAMBDA", 16: "LIMP", 17: "LAMDYN", 18: "KLINE",
-            19: "TIPIN"}
+            19: "TIPIN", 20: "COIL_LONG", 21: "HWCMP"}
 # 2026-10-03: the ring split by SUBJECT, so a question has one file to open. `etb`
 # is spelled `etb_ring` because `etb_events.csv` is phase 2's own procedure
 # log; `faults` is the one file without the `_events` suffix (2026-10-02 name kept).
@@ -505,6 +505,7 @@ EV_FILE = {"SYNC": "trigger", "SYNC_LOSS": "trigger", "CYCLE": "trigger",
            "PHASE_CORR": "trigger", "ENGINE": "trigger",
            "SEQ": "injection", "TIPIN": "injection",
            "FLAGS": "ignition", "OVERDWELL": "ignition",
+           "COIL_LONG": "ignition", "HWCMP": "ignition",
            "SPARK_SKIP": "ignition", "SCHED_MISSED": "ignition",
            "BOOT": "faults", "FUELCUT": "faults", "LIMP": "faults",
            "ETB": "etb_ring", "DBW": "etb_ring",
@@ -1825,6 +1826,16 @@ class Ring:
         if name == "OVERDWELL":
             return "IGNITION: OVERDWELL auto-fire #%d, latched coils 0x%02X @ %d rpm" % (
                 v2, arg, v1)
+        if name == "COIL_LONG":
+            # 2026-12-14: the coil PINS (hcrtmon711.c), whichever executor;
+            # longest charge since boot << 8 | coils that charged >= 10 ms
+            if v2 & 0xFF:
+                return ("IGNITION: COIL CHARGED >= 10 ms (pin), coils 0x%02X, longest "
+                        "%d ms @ %d rpm" % (v2 & 0xFF, v2 >> 8, v1))
+            return "IGNITION: coil pins read, longest charge %d ms @ %d rpm" % (v2 >> 8, v1)
+        if name == "HWCMP":
+            return ("IGNITION: hardware-compare toggles LOST (corrected) %d @ %d rpm"
+                    % (v2, v1))
         if name == "SPARK_SKIP":
             return "IGNITION: SPARK CUT active (skips %d) @ %d rpm" % (v2, v1)
         if name == "SCHED_MISSED":
@@ -4501,14 +4512,13 @@ def parse(argv=None):
 
 
 def pick_port(want: str) -> str:
-    """'auto': the one USB-serial adapter that is not the bench rig."""
+    """'auto': the one K-line USB adapter."""
     if want.lower() != "auto":
         return want
     from serial.tools import list_ports
     ports = list(list_ports.comports())
-    # BY USB VENDOR ID ONLY (2026-12-09): the name test took the bench rig's
-    # Pico ("USB Serial Device", VID 2E8A) when the KKL was not first
-    KKL_VIDS = (0x0403, 0x1A86, 0x067B, 0x10C4)   # FTDI, CH340, Prolific, CP210x - the K-line cables; never the bench rig (RP2040 0x2E8A)
+    # BY USB VENDOR ID ONLY (2026-12-09)
+    KKL_VIDS = (0x0403, 0x1A86, 0x067B, 0x10C4)   # FTDI, CH340, Prolific, CP210x - the K-line cables
     pick = [p for p in ports if getattr(p, "vid", None) in KKL_VIDS]
     if not pick:
         raise SystemExit("no KKL cable found (ports: %s) - plug the KKL in "

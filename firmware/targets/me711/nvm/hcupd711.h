@@ -133,7 +133,7 @@
 #define UPD_BUF_CAP   4096u
 
 /* ---- the ONE NCODE helper (hcnvm.c), reached from FCODE via the bridge ---- */
-unsigned int hc_nvm_stage_op(unsigned int op, unsigned int now_ms,
+unsigned int HCNV_FN hc_nvm_stage_op(unsigned int op, unsigned int now_ms,
                              unsigned int rpm, unsigned char trig_turning,
                              unsigned char outputs_busy,
                              unsigned char page_stable);

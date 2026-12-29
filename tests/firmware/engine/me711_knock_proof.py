@@ -81,11 +81,15 @@ def check(name, ok, detail=""):
 
 class KnockRig(SQ.SeqRig):
     def __init__(self, mode=1, sync_mode=2, ikr=None, rotate=False,
-                 start_x10=None, **ov):
+                 start_x10=None, start_rows=None, rl_x10=800, **ov):
         super().__init__(sync_mode=sync_mode, inj=2, ign=2)
         h = V.gen_h()
         self.page = lambda n: 0x380000 + 12 + V.uoff(n, h)
         self.start_x10 = START_X10 if start_x10 is None else start_x10
+        # 2026-12-19: the start is a [load][rpm] byte map (0.75 deg); rows =
+        # the 4 load rows' value, else start_x10 on every cell
+        self.start_rows = start_rows
+        self.rl_x10 = rl_x10
         self._set_knock_page(mode)
         for n, v in ov.items():            # CFG_U_KNOCK_<n> overrides
             (self.w16 if n in ("REF_MIN", "REF_MAX", "RPM_MIN",
@@ -131,12 +135,19 @@ class KnockRig(SQ.SeqRig):
             self.w8("CFG_U_KNOCK_GAIN", g, i)
         for i, s in enumerate((1, 1, 0, 0, 0, 0, 0, 0)):    # cyl 1,2 -> s2
             self.w8("CFG_U_KNOCK_SENSOR", s, i)
+        # 2026-12-19: byte axes (x50 rpm, x2 % rl) and 0.75-deg byte values
         for i in range(8):
-            self.w16("CFG_U_KNOCK_RPM_AX", 800 + 800 * i, i)
-            self.w16("CFG_U_KNOCK_WIN_START", self.start_x10, i)
-            self.w16("CFG_U_KNOCK_WIN_LEN", LEN_X10, i)
+            self.w8("CFG_U_KNOCK_RPM_AX", 16 + 16 * i, i)          # 800..6400
+            self.w8("CFG_U_KNOCK_WIN_LEN", round(LEN_X10 / 7.5), i)
+        for j in range(4):
+            for i in range(8):
+                self.w8("CFG_U_KNOCK_WIN_START",
+                        self.start_rows[j] if self.start_rows
+                        else round(self.start_x10 / 7.5), 8 * j + i)
+        for j, v in enumerate((25, 38, 50, 65)):                   # 50..130 %
+            self.w8("CFG_U_KNOCK_WIN_LOAD_AX", v, j)
         for i in range(6):
-            self.w16("CFG_U_KNOCK_KEF_RPM", 1000 * (i + 1), i)
+            self.w8("CFG_U_KNOCK_KEF_RPM", 20 * (i + 1), i)        # 1000..6000
             self.w8("CFG_U_KNOCK_KEF", 40, i)                # 2.5 x
         self.w8("CFG_U_KNOCK_KEF_DYN", 18)
         self.w8("CFG_U_KNOCK_TP", 16)
@@ -163,7 +174,7 @@ class KnockRig(SQ.SeqRig):
     def model(self):
         super().model()
         m = self.x.m
-        for n, v in (("eng_rl_x10", 800), ("eng_clt_dc", 10900),
+        for n, v in (("eng_rl_x10", getattr(self, "rl_x10", 800)), ("eng_clt_dc", 10900),
                      ("eng_tps_rate", 0)):
             m.w16(PT.sym(n) & 0xFFFF, v)
 

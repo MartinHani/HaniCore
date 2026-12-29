@@ -12,6 +12,22 @@ extern volatile unsigned char hc_plan_cap_head, hc_plan_cap_tail;
 unsigned int far hc_plan_advance_epoch_f(unsigned int angle);
 void far hc_plan_collect_f(void);
 void far hc_plan_count_tooth_f(unsigned int angle);
+/* COLLECT ONLY WHEN A TOOTH CAN BE COUNTED (2026-12-14, CPU headroom, the
+   018DC - hctarget.h TGT_PLAN_COUNT_INLINE): hc_plan_collect_f() keeps the
+   newest capture for the next walk, so with fewer than two waiting it does
+   nothing - and at 7000 rpm its ~560 calls a half-second counted 75 teeth
+   (23 instructions a call). A capture landing after the test is counted by the
+   next collect or by the service loop, as it would be one tooth later. */
+#if TGT_PLAN_COUNT_INLINE
+#define HC_PLAN_COLLECT()                                                   \
+    do {                                                                    \
+        if ((unsigned char)((hc_plan_cap_head - hc_plan_cap_tail)           \
+                            & (TGT_PLAN_CAP_N - 1u)) >= 2u)                 \
+            hc_plan_collect_f();                                            \
+    } while (0)
+#else
+#define HC_PLAN_COLLECT() hc_plan_collect_f()
+#endif
 /* the tip-in extra injection (2026-12-06): the engine angle now, x10, and the
    last walk's injection-start offset; planner level only */
 void far hc_plan_async_tipin_f(unsigned int angle, unsigned int off_is);
@@ -42,6 +58,17 @@ extern unsigned int hc_dl_token, hc_dl_owner[16];
 extern unsigned int hc_dl_active_inj[8];
 extern unsigned char hc_dl_reserved_ign, hc_dl_reserved_inj, hc_dl_on_ign, hc_dl_on_inj;
 extern unsigned char hc_rt_ign_fresh;
+#if TGT_PLAN_FAST_RPM
+/* coils whose last admitted dwell carries its own spark (no MAXDWELL node) */
+extern unsigned char HC_C4FAR hc_dl_paired;
+extern unsigned int w_stamp, w_dt, hc_plan_tooth_w;
+extern unsigned long hc_plan_dwell_t;
+extern unsigned char hc_plan_ig_slots[];
+#define HC_FAST_CYCLE   1u   /* the engine cycle is known: twins are dropped  */
+#define HC_FAST_INJ_SEQ 2u   /* ... and every injection is a whole one        */
+unsigned char far hc_plan_fast_f(unsigned int off_dw, unsigned int off_is,
+                                 unsigned int adv, unsigned char flags);
+#endif
 extern unsigned char hc_plan_coincide;
 /* 2026-12-06: this publication cannot coincide (a truly sequential event):
    hc_deadline_publish() skips merge_pair()'s queue walk */

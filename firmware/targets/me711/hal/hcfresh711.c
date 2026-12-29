@@ -158,8 +158,12 @@ void far hc_hal_main_sample(unsigned char ch, unsigned int word,
         H.valid = 0u;
         return;
     }
+    /* BOUND[] DIRECTLY (2026-12-12, 1000 samples a second): channel()
+       returns BOUND[sem] unchanged for TPS1/2 and APP1/2 - its PHYS
+       fallback excludes exactly these four - and the four calls were most
+       of this function's cost (simulator profile, 018DC car page). */
     for (track = 0u; track < 2u; track++) {
-        if (ch == channel((unsigned char)(HC_AIN_APP1 + track))
+        if (ch == BOUND[HC_AIN_APP1 + track]
             && (MAIN_SEEN & sample_mask)) {
             H.app_raw[track] = adc_raw[ch]; H.app_ms[track] = ADC_META[2u * ch];
         }
@@ -169,7 +173,7 @@ void far hc_hal_main_sample(unsigned char ch, unsigned int word,
     adc_raw[ch] = (unsigned int)(word & 0x03FFu);
     MAIN_SEEN |= sample_mask; MAIN_BAD &= (unsigned int)~sample_mask;
     for (track = 0u; track < 2u; track++) {
-        if (ch == channel((unsigned char)(HC_AIN_TPS1 + track))) {
+        if (ch == BOUND[HC_AIN_TPS1 + track]) {
             j = H.head[track];
             H.raw[track][j] = adc_raw[ch]; H.ms[track][j] = ms;
             H.head[track] = (unsigned char)((j + 1u) & 7u);

@@ -71,7 +71,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
 import hcpaths  # noqa: F401,E402  (puts every tools/ and tests/ module on sys.path)
 
-PAGE = 4096
+PAGE = 4480                 # the page size since 2026-11-03 (extension block)
 NEVER = {"cfgVersion", "uMagic", "uSchema"}
 
 
@@ -276,6 +276,13 @@ def migrate(src_page: bytes, src: dict, base_page: bytes, dst: dict,
                 elif (lab in LABEL_EQUIV and v < len(d.labels)
                       and d.labels[v] == LABEL_EQUIV[lab]):
                     rep["by_label"].append(name)    # renamed, same meaning
+                elif (name == "enginePreset" and d.labels[:1] == ["Custom / user defined"]
+                      and (lab is None or lab not in d.labels or lab == "INVALID")):
+                    # a preset that is no longer in the image: the page IS the
+                    # tune, so it is "Custom"; leaving the image's default
+                    # (Board defaults) one click from wiping the tune is worse
+                    v = 0
+                    rep["converted"].append("enginePreset: %r gone -> Custom" % lab)
                 elif lab is None or lab not in d.labels or lab == "INVALID":
                     rep["refused"].append("%s: value %s (%r) has no label in the new "
                                           "list" % (name, v, lab))
@@ -491,33 +498,33 @@ def selftest() -> int:
                        and c.typ == "U16" and c.scale == 1 and c.translate == 0
                        and c.hi and c.hi >= 1000)
     moved = dst[name_scalar]
-    moved.off = 3720          # inside the universal block's free tail
+    moved.off = 110           # 110..127: the only free bytes since the blocks filled
     name_rescale = next(k for k, c in dst.items() if c.kind == "scalar"
                         and c.typ == "U16" and c.scale == 0.1 and c.translate == 0
                         and k != name_scalar)
     dst[name_rescale].scale = 0.01
     dst[name_rescale].hi = 1e9
-    dst["brandNewField"] = Const("brandNewField", "scalar", "U08", 3730, (), 1,
+    dst["brandNewField"] = Const("brandNewField", "scalar", "U08", 114, (), 1,
                                  0, 0, 255, None, None)
     gone = next(k for k, c in dst.items() if c.kind == "array")
     del dst[gone]
     bits_name = next(k for k, c in dst.items() if c.kind == "bits"
                      and c.bits == (0, 0) and len(c.labels) == 2)
-    dst[bits_name].off, dst[bits_name].bits = 3740, (3, 3)
+    dst[bits_name].off, dst[bits_name].bits = 118, (3, 3)
     enum_name = next(k for k, c in dst.items() if c.kind == "bits"
                      and c.bits[1] - c.bits[0] >= 1 and len(set(c.labels)) >= 3
                      and "INVALID" not in c.labels[:3] and k != bits_name)
     dst[enum_name].labels = list(reversed(dst[enum_name].labels))
     base2 = bytearray(PAGE)
-    base2[3730] = 0x5A
+    base2[114] = 0x5A
     page, rep = migrate(src_page, src, bytes(base2), dst)
     check("a moved U16 lands at its new offset (%s)" % name_scalar,
-          page[3720:3722] == src_page[src[name_scalar].off:src[name_scalar].off + 2])
+          page[110:112] == src_page[src[name_scalar].off:src[name_scalar].off + 2])
     sv = _get(src_page, src[name_rescale].off, 2, False)
     check("a rescaled field keeps its PHYSICAL value (%s x10)" % name_rescale,
           _get(page, dst[name_rescale].off, 2, False) == (sv * 10) & 0xFFFF
           or name_rescale in rep["clamped"])
-    check("a new field keeps the board default", page[3730] == 0x5A
+    check("a new field keeps the board default", page[114] == 0x5A
           and "brandNewField" in rep["new_default"])
     check("a removed field is reported dropped (%s)" % gone, gone in rep["dropped"])
     # 2026-09-29: a ';' inside a quoted label is text, not a comment
@@ -527,7 +534,7 @@ def selftest() -> int:
           "enumSemi" in q and q["enumSemi"].labels == ["A", "B; still B", "C", "D"])
     vb = (src_page[src[bits_name].off] >> 0) & 1
     check("a bit field moves to its new byte and bit (%s)" % bits_name,
-          ((page[3740] >> 3) & 1) == vb and bits_name in rep["bits_moved"])
+          ((page[118] >> 3) & 1) == vb and bits_name in rep["bits_moved"])
     sc = src[enum_name]
     v = (_get(src_page, sc.off, sc.width, False) >> sc.bits[0]) & (
         (1 << (sc.bits[1] - sc.bits[0] + 1)) - 1)

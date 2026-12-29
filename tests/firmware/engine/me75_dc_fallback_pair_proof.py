@@ -22,7 +22,7 @@ a 200 ms window:
   P4  with --control <bins folder> (an image from before the pairing, e.g. the
       960C646E snapshot): P3 FAILS there - the gate can see the defect.
 
-NOT PHYSICALLY VERIFIED on a car; the bench rig (no cam) runs the P2/P3 case.
+NOT PHYSICALLY VERIFIED on a car; a bench ECU (no cam) runs the P2/P3 case.
 """
 import contextlib
 import io

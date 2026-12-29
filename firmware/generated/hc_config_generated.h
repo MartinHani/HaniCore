@@ -30,7 +30,7 @@
    universal_schema(). A literal here meant that adding a field
    left a battery-backed page from the previous firmware looking
    valid, with the new bytes holding whatever SRAM had. */
-#define HC_UNIVERSAL_SCHEMA          0x64B9u
+#define HC_UNIVERSAL_SCHEMA          0x4623u
 #define HC_UNIVERSAL_MAGIC           0x4855u   /* 'HU' */
 
 /* ------------------------------------------------- layout identity -- */
@@ -39,7 +39,7 @@
    what a stored calibration record carries so that a firmware whose page
    layout has moved REFUSES the record instead of reinterpreting it. See
    layout_id() in tools/config_source/generate_config.py. */
-#define HC_CFG_LAYOUT_ID             0x66EBB7A7uL
+#define HC_CFG_LAYOUT_ID             0xF57863CEuL
 
 /* -------------------------------------------------------- apply policy -- */
 /* WHEN a validated change may reach the running engine. SAFETY_CRITICAL
@@ -114,6 +114,7 @@ typedef enum {
 /* BoostMode: Boost control strategy */
 #define HC_BOOST_OPEN_LOOP            0u
 #define HC_BOOST_CLOSED_LOOP          1u
+#define HC_BOOST_STAGED               2u
 
 /* DbwSfMode: How to read the H-bridge status pin */
 #define HC_DBW_SF_IGNORE              0u
@@ -386,12 +387,12 @@ typedef enum {
 #define CFG_U_CAM_PHASE_LEVEL          2695u /* u8 Cam level at the phase angle */
 #define CFG_U_CAM_PHASE_ANGLE_X10      2696u /* u16 Cam phase check angle */
 #define CFG_U_CAM_PHASE_CONFIRM        2698u /* u8 Cam phase confirmations */
-#define CFG_U_CAM_PHASE_PAD            2699u /* u8 Alignment pad */
+#define CFG_U_BOOST_LEAD               2699u /* u8 Spool brake: look ahead */
 #define CFG_U_CAM1_PATTERN             2700u /* u8 Cam 1 wheel */
 #define CFG_U_CAM2_PATTERN             2701u /* u8 Cam 2 wheel */
 #define CFG_U_CAM2_REF_X10             2702u /* u16 Cam 2 tooth 0 angle */
 #define CFG_U_CAM_TOOTH_TOL            2704u /* u8 Cam tooth spacing tolerance */
-#define CFG_U_CAM_PAT_PAD              2705u /* u8 Alignment pad */
+#define CFG_U_BOOST_BRAKE              2705u /* u8 Spool brake: duty off per kPa */
 #define CFG_U_BOOST_CL_MIN_X10         2706u /* u16 Closed loop above pressure */
 #define CFG_U_BOOST_I_BAND_X10         2708u /* u16 Integrate within (below target) */
 #define CFG_U_IDLE_PEDAL_X10           2710u /* u16 Idle: pedal released below */
@@ -428,17 +429,19 @@ typedef enum {
 #define CFG_U_CEL_ENABLE               2864u /* u8 Check engine lamp output */
 #define CFG_U_PIN_MIL                  2865u /* u8 Check engine lamp pin */
 #define CFG_U_CEL_TEST_ENABLE          2866u /* u8 Key-on lamp test */
-#define CFG_U_CEL_PAD                  2867u /* u8 Alignment pad */
+#define CFG_U_TCHG_CLT_HI              2867u /* u8 Charge temperature: coolant share at 8000 rpm, full throttle */
 #define CFG_U_CEL_TEST_ON_MS           2868u /* u16 Lamp test ON time */
 #define CFG_U_CEL_TEST_GAP_MS          2870u /* u16 Lamp test OFF gap */
 #define CFG_U_KNOCK_MODE               2872u /* u8 Knock control */
 #define CFG_U_KNOCK_BAND               2873u /* u8 Band-pass centre frequency */
 #define CFG_U_KNOCK_GAIN               2874u /* u8[4] Sensor gain */
 #define CFG_U_KNOCK_SENSOR             2878u /* u8[8] Sensor for cylinder */
-#define CFG_U_KNOCK_RPM_AX             2886u /* u16[8] Knock window rpm axis */
-#define CFG_U_KNOCK_WIN_START          2902u /* u16[8] Window start after TDC */
-#define CFG_U_KNOCK_WIN_LEN            2918u /* u16[8] Window length */
-#define CFG_U_KNOCK_KEF_RPM            2934u /* u16[6] Threshold factor rpm axis */
+#define CFG_U_KNOCK_RPM_AX             2886u /* u8[8] Knock window rpm axis */
+#define CFG_U_KNOCK_WIN_START          2894u /* u8[32] Window start after TDC */
+#define CFG_U_KNOCK_WIN_LEN            2926u /* u8[8] Window length */
+#define CFG_U_KNOCK_WIN_LOAD_AX        2934u /* u8[4] Knock window load axis */
+#define CFG_U_KNOCK_KEF_RPM            2938u /* u8[6] Threshold factor rpm axis */
+#define CFG_U_KNOCK_PAD                2944u /* u8[2] Alignment pad */
 #define CFG_U_KNOCK_KEF                2946u /* u8[6] Knock threshold factor */
 #define CFG_U_KNOCK_KEF_DYN            2952u /* u8 Threshold factor in transients */
 #define CFG_U_KNOCK_TP                 2953u /* u8 Reference filter */
@@ -531,7 +534,7 @@ typedef enum {
 #define CFG_U_INJ_PHASE_MODE           3545u /* u8 Injection timing */
 #define CFG_U_ROTIDLE_RPM              3546u /* u16 Rotational idle: below rpm */
 #define CFG_U_IDLE_ETB_RANGE           3548u /* u8 Idle throttle range */
-#define CFG_U_V98_PAD                  3549u /* u8 Alignment pad */
+#define CFG_U_TCHG_CLT_LO              3549u /* u8 Charge temperature: coolant share at low rpm and throttle */
 #define CFG_U_INJ_PHASE_RPM_AX         3550u /* u16[8] Injection timing rpm axis */
 #define CFG_U_INJ_PHASE_LOAD_AX        3566u /* u16[8] Injection timing load axis */
 #define CFG_U_INJ_PHASE                3582u /* u16[64] Injection timing */
@@ -768,6 +771,7 @@ typedef enum {
 #define CFG_U_COAST_RPM                4476u /* u8 Throttle closed above */
 #define CFG_U_IDLE_DAIR                4477u /* u8 Catch air on a fast fall */
 #define CFG_U_DFCO_WE_LIFT             4478u /* u8 Fuel back earlier on a fast fall */
+#define CFG_U_KBOOST_KPA               4479u /* u8 Boost target cut per degree of knock retard */
 
 /* ------------------------------------------------- the slot table -- */
 /* One entry per configuration field, sorted by offset. The config
@@ -785,7 +789,7 @@ typedef struct {
    They stay in the model (hanicore_config_def.py) and the generated
    .ini / descriptor; the validator checks pins from the descriptor. */
 
-#define HC_CFG_SLOT_COUNT   613u
+#define HC_CFG_SLOT_COUNT   620u
 extern const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT];
 
 /* Slot covering `off`, or 0 when the byte belongs to a reserved area.
@@ -847,6 +851,10 @@ typedef char hc_cfg_assert_cfg_tacho_scale[(CFG_TACHO_SCALE == 76u) ? 1 : -1];
 typedef char hc_cfg_assert_cfg_pad_77[(CFG_PAD_77 == 77u) ? 1 : -1];
 typedef char hc_cfg_assert_cfg_ign_boost_ax[(CFG_IGN_BOOST_AX == 78u) ? 1 : -1];
 typedef char hc_cfg_assert_cfg_ign_boost_corr[(CFG_IGN_BOOST_CORR == 94u) ? 1 : -1];
+typedef char hc_cfg_assert_cfg_fuel_press_ax[(CFG_FUEL_PRESS_AX == 110u) ? 1 : -1];
+typedef char hc_cfg_assert_cfg_fuel_press_corr[(CFG_FUEL_PRESS_CORR == 118u) ? 1 : -1];
+typedef char hc_cfg_assert_cfg_lam_ext_lo[(CFG_LAM_EXT_LO == 126u) ? 1 : -1];
+typedef char hc_cfg_assert_cfg_lam_ext_hi[(CFG_LAM_EXT_HI == 127u) ? 1 : -1];
 typedef char hc_cfg_assert_cal_fuel_map[(CAL_FUEL_MAP == 128u) ? 1 : -1];
 typedef char hc_cfg_assert_cal_fuel_rpm_ax[(CAL_FUEL_RPM_AX == 640u) ? 1 : -1];
 typedef char hc_cfg_assert_cal_fuel_load_ax[(CAL_FUEL_LOAD_AX == 672u) ? 1 : -1];

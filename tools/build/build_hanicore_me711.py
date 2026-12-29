@@ -177,6 +177,10 @@ IS_DC = BOARD_NAME in ("vag_me75_dc", "vag_me75_bfb")   # the BFB is the DC's co
 # the DC builds on the 2.7T branch: every IS_C4 path applies to it as well
 IS_C4 = BOARD_NAME in ("vag_me71_c4", "vag_me75_dc", "vag_me75_bfb")
 IS_4F = BOARD_NAME == "audi_4f_v8"
+# 2026-12-14: the 018DC's app is FIVE sectors (SA6..SA10): store SA11..,
+# staging SA14..SA18, loader BOARD_APP5 (hctarget.h, hcloader.a66). The BFB
+# shares the DC's code but keeps four sectors for now (one board at a time).
+APP5 = BOARD_NAME == "vag_me75_dc"
 DONOR_BOOT = BOARD["boot"] == "donor"
 OWN_BLD = BOARD["bld"] != "build"          # a board with its own build dir
 if _arg("--boot-from"):
@@ -319,7 +323,7 @@ VECTAB_PARK_CPU = 0x840000
 # driver spilled it into the store's first sector). SA6 was blank and inside
 # the boot page record; the resident-loader reservation keeps SA5.
 CODE_SEG_LO = 0x030000
-CODE_SEG_HI = 0x06FFFF   # SA6..SA9 from 2026-10-15 (SA6..SA8 2026-09-29, SA7+SA8 2026-09-13)
+CODE_SEG_HI = 0x07FFFF if APP5 else 0x06FFFF   # SA6..SA10 (APP5) / SA6..SA9 from 2026-10-15
 HEX_BASE = 0x030000          # OH166 RANGE start, as a file offset
 ISR_TABLE = 0x020000         # where the first-level table forwards to
 BADVEC_TRAP = 0x7F           # the trap hc_badvec_isr is generated on
@@ -363,7 +367,7 @@ BADVEC_TRAP = 0x7F           # the trap hc_badvec_isr is generated on
 # code moved from SA17 down to SA7.
 BOOTSUM_R1_LIMIT = 0x00810000   # header+0x30 / table+0x10, unchanged
 BOOTSUM_R2_START = 0x0081FFFE   # header+0x34 / table+0x14, unchanged
-BOOTSUM_R2_LIMIT = 0x0086FFFF   # header+0x14  <- 2026-09-13 moved this, and only this
+BOOTSUM_R2_LIMIT = 0x0087FFFF if APP5 else 0x0086FFFF   # header+0x14  <- 2026-09-13 moved this, and only this
 #                                 (0x85FFFF until 2026-10-15: SA9 is code now)
 CAL_SECTOR = None               # retired: the append-only store replaced it
 
@@ -393,7 +397,7 @@ if UPDATER:
 # The append-only calibration store: SA10..SA18, nine 64 KiB sectors,
 # seventy-two 8 KiB cells (SA9..SA18 until 2026-10-15). Wholly above BOOTSUM_R2_LIMIT, which is what makes a reclaim
 # erase an ordinary NVM event instead of a bootmode recovery.
-NVM_LO = 0x070000
+NVM_LO = 0x080000 if APP5 else 0x070000      # APP5: the store starts at SA11
 NVM_HI = 0x0FFFFF
 
 # The 4 defensive bytes at 0x038004. The boot block reads a far pointer there
@@ -664,6 +668,9 @@ LINK_WARNING_ALLOWED = re.compile(
     r"WARNING\s+L14:\s*INCOMPATIBLE MEMORY MODEL\s*"
     r"MODULE:\s*\S*(?:hcvec_me711\.obj\s*\(HCVEC_ME711\)"
     r"|hcio711\.obj\s*\(HCIO711\)"
+    # 2026-12-14: the 018DC's store engine (TGT_NVM_FAR); MEDIUM_MODULES
+    # holds it only for that board, so the count check refuses it elsewhere
+    r"|hcnvm\.obj\s*\(HCNVM\)"
     # 2026-09-25: the cold setup modules, FAR through hcfarbridge.h
     r"|hc_validation\.obj\s*\(HC_VALIDATION\)"
     r"|hc_config_manager\.obj\s*\(HC_CONFIG_MANAGER\)"
@@ -749,7 +756,7 @@ MEDIUM_MODULES = ("HCVEC_ME711", "HCIO711", "HC_VALIDATION",
                   "HCCEL", "HCIGNCORR711", "HCKNOCK", "HCKNOCK711",
                   "HCVVT", "HCVVT711", "HCENGCTL711", "HCEVLOG711",
                   "HC_PRESETS", "HC_PIN_DESCRIPTOR", "HC_PLAN_CFG",
-                  "HCSAFETY")
+                  "HCSAFETY") + (("HCNVM",) if APP5 else ())   # the 018DC's store engine (TGT_NVM_FAR)
 
 
 def check_link_warnings(out: str) -> None:
@@ -787,13 +794,17 @@ def check_link_warnings(out: str) -> None:
 NCODE_MIN_RESERVE = 3072  # 3 KiB, 4.76% of the actual 64512-byte near window
 
 
-def check_ncode_reserve(map_text: str, minimum: int = NCODE_MIN_RESERVE) -> int:
+def check_ncode_reserve(map_text: str, minimum: int = NCODE_MIN_RESERVE,
+                        top: int = 0x84FFFF) -> int:
+    """top = the NCODE class's last byte (the linker file's); 2026-12-13: the
+    018DC gives NCODE's tail to FCODE, so it is no longer always 0x84FFFF"""
     ends = [int(m.group(1), 16) for m in re.finditer(
         r"^[0-9A-F]{6}H\s+([0-9A-F]{6})H\s+[0-9A-F]{6}H\s+CODE\s+.*?\bNCODE\s+", map_text, re.M)]
     if not ends:
         raise SystemExit("FATAL: cannot establish NCODE reserve from linked map")
-    reserve = 0x850000 - max(ends) - 1
-    print(f"NCODE: {64512-reserve}/64512 bytes used; {reserve} bytes reserve (minimum {minimum})")
+    reserve = top - max(ends)
+    size = top + 1 - 0x840400
+    print(f"NCODE: {size-reserve}/{size} bytes used; {reserve} bytes reserve (minimum {minimum})")
     if reserve < minimum:
         raise SystemExit(f"FATAL: NCODE engineering reserve {reserve} < {minimum}; move cold code to FCODE")
     return reserve
@@ -948,7 +959,37 @@ def write_build_id() -> str:
             # 1674 B of far code. The DC's preset table sits in the low
             # HCONST part (0x85CEC0); the tail held 1412 B of 5120.
             # 2026-12-10: 5.5 KiB - hcsafety.c moved to far code (NCODE relief)
-            for old, new in (("0x860000-0x86DFFF)", "0x860000-0x86F5FF)"),
+            # 2026-12-12 (018DC only): 768 B more - the injector duty limp,
+            # the limp/knock lamp blink and fuel by boost pressure left FCODE
+            # 1884 B (reserve 2048) and HCONST 117 B over its reserve. NCONST
+            # had 1862 B free (reserve 1024): it gives 0x300 and stays in the
+            # near-constant page 0x85C000-0x85FFFF (DPP1 0x217); the low
+            # HCONST part keeps its size, one step up.
+            # 2026-12-13 (owner): NO ENGINE PRESET in the 018DC image
+            # (hanicore_presets.NOT_COMPILED, base tunes ship as .msq): its
+            # HCONST is 3168 B, all in the low part. The whole SA9 tail goes
+            # to FCODE (the updater image was 1072 B over FCODE); HCONST
+            # keeps 4224 B (used + the 1024 reserve + 32).
+            # And NCODE's top 778 B (0x84FCF6-0x84FFFF) to FCODE: the store
+            # status getters hcdiag711.c reads moved to far code (hcnvm.c,
+            # 2026-12-13), NCODE keeps exactly its 3072 reserve, FCODE its
+            # 2048. check_ncode_reserve() reads this NCODE top. (Later the same
+            # day: the monitor trace off freed ~750 B FCODE, the charge
+            # temperature calls cost NCODE 2 B: the split moved up 64 B.)
+            # 2026-12-14: down 64 B to 0x84FCB6 - the coil-pin monitor and
+            # the cold data moved to external RAM (far accesses) left the
+            # updater FCODE 14 B under its reserve; NCODE had 3152 B free.
+            # 2026-12-14 (APP5): SA10 (0x870000-0x87FFFF) is far code too -
+            # the store moved to SA11 (hctarget.h)
+            for old, new in (("0x860000-0x86DFFF)", "0x860000-0x86FFFF, 0x870000-0x87FFFF)"
+                              if APP5 else "0x860000-0x86FFFF)"),
+                             ("NCODE  (0x840400-0x84FFFF)", "NCODE  (0x840400-0x84FCB5)"),
+                             ("0x838010-0x83FFFF, 0x850000-", "0x838010-0x83FFFF, 0x84FCB6-0x84FFFF, 0x850000-"),
+                             ("0x850000-0x85CEBF", "0x850000-0x85D47F"),
+                             ("HCONST (0x85CEC0-0x85E1FF, 0x86E000-0x86FFFF)",
+                              "HCONST (0x85D480-0x85E4FF)"),
+                             ("NCONST (0x85E200-0x85FFFF)", "NCONST (0x85E500-0x85FFFF)")) if BOARD_NAME == "vag_me75_dc" else (
+                             ("0x860000-0x86DFFF)", "0x860000-0x86F5FF)"),
                              ("0x86E000-0x86FFFF)", "0x86F600-0x86FFFF)")):
                 assert lnp.count(old) == 1, old
                 lnp = lnp.replace(old, new)
@@ -956,8 +997,21 @@ def write_build_id() -> str:
             # 2026-12-10: the 2.7T's FCODE had 1490 B free (reserve 2048)
             # with the 018DC's code; its preset table (6209 B, one section)
             # left 1983 B of the 8 KiB tail - 1 KiB of it goes to FCODE
-            for old, new in (("0x860000-0x86DFFF)", "0x860000-0x86E3FF)"),
-                             ("0x86E000-0x86FFFF)", "0x86E400-0x86FFFF)")):
+            # 2026-12-13: the hardware tooth counter (crankBlock,
+            # TGT_CRANK_T0IN) took ~1 KiB. The tail must keep the preset
+            # table whole (6209 B, one section), so NCONST gives 1 KiB as on
+            # the 018DC: it had 2077 B free (reserve 1024) and stays in the
+            # near-constant page 0x85C000-0x85FFFF (DPP1 0x217); the low
+            # HCONST part keeps its size, one step up.
+            # 2026-12-13 (owner): NO ENGINE PRESET in the 2.7T image either
+            # (hanicore_presets.NOT_COMPILED): HCONST is 2078 B, all in the
+            # low part. The whole SA9 tail goes to FCODE; HCONST keeps 3136 B
+            # (used + the 1024 reserve + 34).
+            for old, new in (("0x860000-0x86DFFF)", "0x860000-0x86FFFF)"),
+                             ("0x850000-0x85CEBF", "0x850000-0x85D9BF"),
+                             ("HCONST (0x85CEC0-0x85E1FF, 0x86E000-0x86FFFF)",
+                              "HCONST (0x85D9C0-0x85E5FF)"),
+                             ("NCONST (0x85E200-0x85FFFF)", "NCONST (0x85E600-0x85FFFF)")):
                 assert lnp.count(old) == 1, old
                 lnp = lnp.replace(old, new)
         # start_me711.a66 clears the far block with literals (A166 cannot
@@ -1015,7 +1069,13 @@ def main() -> int:
                 HC_KWPDEF=("DEFINE(HC_FAR_BRIDGE, HCKLINE_NO_115200, HCKL_FAR=far, HCKLINE_EXT)"
                            if IS_C4 else "DEFINE(HC_FAR_BRIDGE, HCKLINE_EXT)"),
                 HC_LNP=("%s\\linker.lnp" % BOARD["bld"]) if (OWN_BLD or UPDATER)
-                else "linker_me711.lnp")
+                else "linker_me711.lnp",
+                # the store engine as FAR code on the 018DC (hctarget.h
+                # TGT_NVM_FAR, hcnvm.h HCNV_FN - the two must agree, L166
+                # refuses a near/far mismatch at link)
+                HC_NVM_MODEL="MEDIUM DEFINE(HC_FAR_BRIDGE)" if APP5 else "SMALL",
+                # OH166 RANGE top = the code's last byte (APP5: SA10)
+                HC_HEX_TOP="0x%06X" % (0x800000 + CODE_SEG_HI))
     code, out = run(["cmd", "/c", str(TARGET_DIR / "build_me711.bat")],
                     cwd=TARGET_DIR, env=benv)
     tail = out.replace("\r\n", "\n").strip()[-1200:]
@@ -1027,7 +1087,12 @@ def main() -> int:
     map_file = BUILD_DIR / f"{STEM}.M66"
     # A successful link is insufficient: leave room for emergency fixes and
     # routine growth without changing ISR placement or the 64 KiB CGROUP.
-    check_ncode_reserve(map_file.read_text(errors="replace"))
+    lnp_used = ((BUILD_DIR / "linker.lnp") if (OWN_BLD or UPDATER)
+                else (TARGET_DIR / "linker_me711.lnp")).read_text(errors="replace")
+    m_top = re.search(r"^\s*NCODE\s*\(0x840400-0x([0-9A-Fa-f]+)\)", lnp_used, re.M)
+    if not m_top:
+        raise SystemExit("FATAL: no single NCODE range in the linker file")
+    check_ncode_reserve(map_file.read_text(errors="replace"), top=int(m_top.group(1), 16))
     hex_file = BUILD_DIR / f"{STEM}.hex"
     if not hex_file.exists():
         hex_file = BUILD_DIR / f"{STEM}.H86"
@@ -1382,9 +1447,9 @@ def main() -> int:
         import binascii
         app_hi = max(touched)                       # top of the linked app code
         app_len = (app_hi - CODE_SEG_LO + 2) & ~1   # cover table+header+code
-        if not (APP_HDR_OFF + 32 <= CODE_SEG_LO + app_len <= CODE_SEG_LO + 0x40000):
+        if not (APP_HDR_OFF + 32 <= CODE_SEG_LO + app_len <= CODE_SEG_HI + 1):
             raise SystemExit(f"FATAL: --updater app length 0x{app_len:X} is not "
-                             "within (header, 4 sectors]")
+                             f"within (header, {(CODE_SEG_HI + 1 - CODE_SEG_LO) >> 16} sectors]")
         h = APP_HDR_OFF
         img[h:h + 32] = b"\xFF" * 32
         put16(img, h + 0, _APP_HDR["M0"])

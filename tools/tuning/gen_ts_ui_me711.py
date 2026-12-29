@@ -339,11 +339,14 @@ def _preset_selectors():
     board = ("ME75_4B0906018DC" if hc_board.IS_DC
              else "VAG_ME71_C4" if hc_board.IS_C4 else "BOSCH_ME711")
     ids = {p.ident: p for p in P.ENGINE_PRESETS}
-    last = max(i for i, p in ids.items() if not p.target or p.target == board)
+    # 2026-12-13: a preset the image does not compile is INVALID too
+    off = P.NOT_COMPILED
+    last = max(i for i, p in ids.items()
+               if (not p.target or p.target == board) and p.key not in off)
     eng = []
     for i in range(last + 1):
         p = ids.get(i)
-        if p is None or (p.target and p.target != board):
+        if p is None or (p.target and p.target != board) or p.key in off:
             eng.append("INVALID")
         else:
             eng.append(p.name)
@@ -413,6 +416,7 @@ SHAPE = {
     "pedalMap": "[16x16]", "boostDutyMap": "[16x16]",
     "boostTgtMap": "[16x16]",
     "knockAmpMap": "[4x4]",
+    "knockWinStart": "[8x4]",     # 2026-12-19: [load][rpm], Bosch KFMAKR
 }
 
 
@@ -500,6 +504,11 @@ TABLES = [
     ("knockAmpTbl",    "knockAmpMap",  "knockAmpRpmAx", "RPMValue",
      "knockAmpAx",    "knockStrength",
      "Retard per knock by strength"),
+    # 2026-12-19: the knock window start by rpm x load (hcknock711.c
+    # win_start_x10, [load][rpm]; load = eng_rl_x10, published as rlX10)
+    ("knockWinStartTbl", "knockWinStart", "knockRpmAx", "RPMValue",
+     "knockWinLoadAx", "rlX10",
+     "Knock window start (deg ATDC)"),
 ]
 
 #   (curve id, x field, y field, title, x label, y label)
@@ -529,11 +538,12 @@ CURVES = [
     # 2026-10-16: timing by boost above ambient (Link / Haltech boost trim)
     ("ignBoostCorrCurve", "ignBoostAx", "ignBoostCorr",
      "Boost timing correction", "Boost above ambient", "deg"),
+    # 2026-12-12: fuel by the measured pressure (owner: VE row vs boost)
+    ("fuelPressCurve", "fuelPressAx", "fuelPressCorr",
+     "Fuel by boost pressure", "Pressure", "%"),
     # 2026-09-29: knock (rusEFI knockThresholdCurve / window start + duration)
     ("knockKefCurve", "knockKefRpm", "knockKef",
      "Knock threshold factor", "RPM", "x reference"),
-    ("knockWinStartCurve", "knockRpmAx", "knockWinStart",
-     "Knock window start", "RPM", "deg ATDC"),
     ("knockWinLenCurve", "knockRpmAx", "knockWinLen",
      "Knock window length", "RPM", "deg"),
     ("crankPwCurve",  "crankPwAx",    "crankPwVal",
@@ -650,6 +660,7 @@ TABLE_Y_LABEL = {
     "mapEstimateTbl": "Throttle position (%)",
     "injPhaseTbl": "{bitStringValue(hcLoadAxisList, %s)}" % _FUEL,
     "knockAmpTbl": "Knock strength (x quiet reference)",
+    "knockWinStartTbl": "Cylinder filling (%)",
 }
 
 
@@ -671,6 +682,7 @@ CURVE_TRACER = {
     "wfLoadAx": "rlX10",                          # Bosch wall film (2026-12-09)
     "cltSensAx": "cltRawAsic", "iatSensAx": "iatRawAsic",   # raw ADC counts
     "dbwBiasAx": "etbActual",                     # throttle plate, %
+    "fuelPressAx": "MAPValue",                    # measured pressure, kPa
     "ignBoostAx": "boostAboveAmbient",            # charge/MAP - ambient, kPa
     # 2026-11-03 (page extension)
     "minAdvRpmAx": "RPMValue", "boostIRpmAx": "RPMValue",

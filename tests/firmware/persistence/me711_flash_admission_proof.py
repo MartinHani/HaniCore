@@ -123,6 +123,11 @@ def calla_bytes(target):
     return bytes([0xCA, 0x00, target & 0xFF, (target >> 8) & 0xFF])
 
 
+def calls_bytes(target):
+    """CALLS seg, addr  =  DA <seg> <lo> <hi>."""
+    return bytes([0xDA, (target >> 16) & 0xFF, target & 0xFF, (target >> 8) & 0xFF])
+
+
 def find_decision(img, m66):
     """Locate the admission decision inside ?PR?HCNVM, by SYMBOL.
 
@@ -139,8 +144,16 @@ def find_decision(img, m66):
     e_fo = D.seg_off_to_file(hi >> 16, hi & 0xFFFF) + 1
     blk = img[s_fo:e_fo]
 
-    sscon_call = calla_bytes(sym(m66, "hc_ssc_sscon") & 0xFFFF)
-    pec_call = calla_bytes(sym(m66, "hc_ssc_pec_tx_left") & 0xFFFF)
+    far = re.search(r"CODE\s.*\bFCODE\s+\?PR\?HCNVM\s*$",
+                    Path(m66).read_text(errors="replace"), re.M)
+    if not far:                         # NCODE: near calls
+        sscon_call = calla_bytes(sym(m66, "hc_ssc_sscon") & 0xFFFF)
+        pec_call = calla_bytes(sym(m66, "hc_ssc_pec_tx_left") & 0xFFFF)
+    else:
+        # the store engine is FAR code (the 018DC since 2026-12-14,
+        # hctarget.h TGT_NVM_FAR): it reaches both through their thunks
+        sscon_call = calls_bytes(sym(m66, "hc_ssc_sscon_f"))
+        pec_call = calls_bytes(sym(m66, "hc_ssc_pec_tx_left_f"))
 
     starts = [i for i in range(len(blk) - 6)
               if blk[i:i + 4] == sscon_call

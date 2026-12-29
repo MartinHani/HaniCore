@@ -14,6 +14,7 @@
 #include "hcpower.h"
 #include "hcnvm.h"
 #include "hcupd711.h"         /* hc_nvm_stage_op (NCODE), thunked for the updater */
+#include "hcasicstart.h"      /* hc_mon_flash_admit, for a FAR hcnvm.c */
 #include "hchal_me711.h"
 #include "hcengine.h"
 #include "hcasic.h"
@@ -188,77 +189,17 @@ unsigned int far hc_hal_out_mask_inj_f(void) { return hc_hal_out_mask_inj(); }
 
 void far hc_hal_s5500_window_f(unsigned char base) { hc_hal_s5500_window(base); }
 
+/* 2026-12-13: the store status getters only hcdiag711.c reads are far
+   themselves now (hcnvm_rt711.c) - no thunk */
 unsigned int far hc_nvm_attempts_f(void) { return hc_nvm_attempts(); }
-
-unsigned int far hc_nvm_cells_total_f(void) { return hc_nvm_cells_total(); }
 
 unsigned int far hc_nvm_commits_f(void) { return hc_nvm_commits(); }
 
-unsigned int far hc_nvm_erase_fails_f(void) { return hc_nvm_erase_fails(); }
-
-unsigned int far hc_nvm_erase_ms_f(void) { return hc_nvm_erase_ms(); }
-
-unsigned int far hc_nvm_erase_slices_f(void) { return hc_nvm_erase_slices(); }
-
-unsigned int far hc_nvm_erase_state_f(void) { return hc_nvm_erase_state(); }
-
-unsigned int far hc_nvm_erase_tries_f(void) { return hc_nvm_erase_tries(); }
-
-unsigned int far hc_nvm_error_f(void) { return hc_nvm_error(); }
-
-unsigned int far hc_nvm_fail_exp_f(void) { return hc_nvm_fail_exp(); }
-
-unsigned int far hc_nvm_fail_got_f(void) { return hc_nvm_fail_got(); }
-
-unsigned int far hc_nvm_fail_got2_f(void) { return hc_nvm_fail_got2(); }
-
-unsigned int far hc_nvm_fail_word_f(void) { return hc_nvm_fail_word(); }
-
-unsigned int far hc_nvm_free_cells_f(void) { return hc_nvm_free_cells(); }
-
 unsigned int far hc_nvm_generation_f(void) { return hc_nvm_generation(); }
-
-unsigned int far hc_nvm_live_admission_f(void) { return hc_nvm_live_admission(); }
-
-unsigned int far hc_nvm_live_deadline_ms_f(void) { return hc_nvm_live_deadline_ms(); }
-
-unsigned int far hc_nvm_live_horizon_us_f(void) { return hc_nvm_live_horizon_us(); }
-
-unsigned int far hc_nvm_live_mask_f(void) { return hc_nvm_live_mask(); }
-
-unsigned int far hc_nvm_live_owner_f(void) { return hc_nvm_live_owner(); }
-
-unsigned int far hc_nvm_live_pause_reason_f(void) { return hc_nvm_live_pause_reason(); }
-
-unsigned int far hc_nvm_live_pending_after_f(void) { return hc_nvm_live_pending_after(); }
-
-unsigned int far hc_nvm_live_pending_before_f(void) { return hc_nvm_live_pending_before(); }
-
-unsigned int far hc_nvm_live_predicted_ms_f(void) { return hc_nvm_live_predicted_ms(); }
-
-unsigned int far hc_nvm_live_vector_violations_f(void) { return hc_nvm_live_vector_violations(); }
-
-unsigned int far hc_nvm_live_windows_ok_f(void) { return hc_nvm_live_windows_ok(); }
-
-unsigned int far hc_nvm_live_windows_rejected_f(void) { return hc_nvm_live_windows_rejected(); }
-
-unsigned int far hc_nvm_live_writer_entries_f(void) { return hc_nvm_live_writer_entries(); }
-
-unsigned int far hc_nvm_live_writer_failures_f(void) { return hc_nvm_live_writer_failures(); }
-
-unsigned int far hc_nvm_live_writer_success_f(void) { return hc_nvm_live_writer_success(); }
 
 unsigned int far hc_nvm_lkg_steps_f(void) { return hc_nvm_lkg_steps(); }
 
 unsigned int far hc_nvm_phase_f(void) { return hc_nvm_phase(); }
-
-unsigned int far hc_nvm_poll_max_f(void) { return hc_nvm_poll_max(); }
-
-unsigned int far hc_nvm_poll_min_f(void) { return hc_nvm_poll_min(); }
-
-unsigned int far hc_nvm_prog_flags_f(void) { return hc_nvm_prog_flags(); }
-
-unsigned int far hc_nvm_prog_retries_f(void) { return hc_nvm_prog_retries(); }
 
 unsigned int far hc_nvm_ram_result_f(void) { return hc_nvm_ram_result(); }
 
@@ -270,20 +211,8 @@ unsigned int far hc_nvm_ram_state_f(void) { return hc_nvm_ram_state(); }
 
 unsigned int far hc_nvm_ramtest_f(unsigned int seed, unsigned char safe) { return hc_nvm_ramtest(seed, safe); }
 
-unsigned int far hc_nvm_reclaims_f(void) { return hc_nvm_reclaims(); }
-
-unsigned int far hc_nvm_slot_f(void) { return hc_nvm_slot(); }
-
-unsigned int far hc_nvm_source_f(void) { return hc_nvm_source(); }
-
 unsigned int far hc_nvm_state_f(void) { return hc_nvm_state(); }
 void far hc_nvm_mark_dirty_f(void) { hc_nvm_mark_dirty(); }
-
-unsigned int far hc_nvm_words_completed_f(void) { return hc_nvm_words_completed(); }
-
-unsigned int far hc_nvm_words_remaining_f(void) { return hc_nvm_words_remaining(); }
-
-unsigned int far hc_nvm_words_total_f(void) { return hc_nvm_words_total(); }
 
 unsigned char far hc_power_hold_state_f(void) { return hc_power_hold_state(); }
 
@@ -323,4 +252,12 @@ unsigned int far hc_nvm_stage_op_f(unsigned int op, unsigned int now_ms,
     return hc_nvm_stage_op(op, now_ms, rpm, trig_turning, outputs_busy,
                            page_stable);
 }
+#endif
+
+#if TGT_NVM_FAR
+/* the store engine is FAR on this board (hcnvm.c, 2026-12-14): its near callees */
+void far hc_cfg_set_nonvol_f(unsigned char present) { hc_cfg_set_nonvol(present); }
+void far hcts_finish_deferred_response_f(unsigned char code) { hcts_finish_deferred_response(code); }
+unsigned char far hc_asic_frame_in_flight_f(void) { return hc_asic_frame_in_flight(); }
+unsigned char far hc_mon_flash_admit_f(void) { return hc_mon_flash_admit(); }
 #endif

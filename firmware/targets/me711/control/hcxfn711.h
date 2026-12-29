@@ -23,6 +23,7 @@
 #define HCX_LIMP_MAP   0x02u
 #define HCX_LIMP_CLT   0x04u
 #define HCX_LIMP_KNOCK 0x08u
+#define HCX_LIMP_DUTY  0x10u   /* injector duty (hclimp711.c), until lift-off */
 
 #define HCX_MAGIC      0x5844u /* 'XD': the learned values are valid */
 
@@ -134,6 +135,7 @@ unsigned char far hc_x_tc_skip(void);
 /* boost (hcboost711.c) */
 unsigned int  far hc_x_boost_target(unsigned int tgt_x10);
 unsigned char far hc_x_boost_off(void);
+int           far hc_x_press_fuel_pm(void);   /* fuel by boost pressure, per mille */
 void          far hc_x_boost_ilim(long *integ100);
 /* throttle (hc_dbw.c, hcetbcal.c) */
 unsigned int  far hc_x_dbw_want(unsigned int want_x10);

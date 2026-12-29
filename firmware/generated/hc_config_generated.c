@@ -44,6 +44,10 @@ const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT] = {
     {   77u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* pad77 */
     {   78u,   16u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* ignBoostAx */
     {   94u,   16u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* ignBoostCorr */
+    {  110u,    8u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* fuelPressAx */
+    {  118u,    8u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* fuelPressCorr */
+    {  126u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* lamExtLo */
+    {  127u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* lamExtHi */
     {  128u,  512u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* veTable */
     {  640u,   32u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* fuelRpmAx */
     {  672u,   32u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* fuelLoadAx */
@@ -239,12 +243,12 @@ const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT] = {
     { 2695u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_TRIGGER_SETUP      }, /* camPhaseLevel */
     { 2696u,    2u, HC_APPLY_RPM_ZERO  , HC_GRP_TRIGGER_SETUP      }, /* camPhaseAngleX10 */
     { 2698u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_TRIGGER_SETUP      }, /* camPhaseConfirm */
-    { 2699u,    1u, HC_APPLY_LIVE      , HC_GRP_TRIGGER_SETUP      }, /* camPhasePad */
+    { 2699u,    1u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* boostLeadMs */
     { 2700u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_TRIGGER_SETUP      }, /* cam1Pattern */
     { 2701u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_TRIGGER_SETUP      }, /* cam2Pattern */
     { 2702u,    2u, HC_APPLY_RPM_ZERO  , HC_GRP_TRIGGER_SETUP      }, /* cam2RefX10 */
     { 2704u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_TRIGGER_SETUP      }, /* camToothTol */
-    { 2705u,    1u, HC_APPLY_LIVE      , HC_GRP_TRIGGER_SETUP      }, /* camPatPad */
+    { 2705u,    1u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* boostBrake */
     { 2706u,    2u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* boostClMinKpa */
     { 2708u,    2u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* boostIBand */
     { 2710u,    2u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* idlePedalX10 */
@@ -281,17 +285,19 @@ const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT] = {
     { 2864u,    1u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* celEnable */
     { 2865u,    1u, HC_APPLY_RPM_ZERO  , HC_GRP_OUTPUT_ROUTING     }, /* pinMil */
     { 2866u,    1u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* celTestEnable */
-    { 2867u,    1u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* celPad */
+    { 2867u,    1u, HC_APPLY_LIVE      , HC_GRP_ENGINE_SETUP       }, /* tChargeCltHi */
     { 2868u,    2u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* celTestOnMs */
     { 2870u,    2u, HC_APPLY_LIVE      , HC_GRP_OUTPUT_ROUTING     }, /* celTestGapMs */
     { 2872u,    1u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockMode */
     { 2873u,    1u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockBand */
     { 2874u,    4u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockGain */
     { 2878u,    8u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockSensor */
-    { 2886u,   16u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockRpmAx */
-    { 2902u,   16u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockWinStart */
-    { 2918u,   16u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockWinLen */
-    { 2934u,   12u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockKefRpm */
+    { 2886u,    8u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockRpmAx */
+    { 2894u,   32u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockWinStart */
+    { 2926u,    8u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockWinLen */
+    { 2934u,    4u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockWinLoadAx */
+    { 2938u,    6u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockKefRpm */
+    { 2944u,    2u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockPad */
     { 2946u,    6u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockKef */
     { 2952u,    1u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockKefDyn */
     { 2953u,    1u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* knockTp */
@@ -384,7 +390,7 @@ const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT] = {
     { 3545u,    1u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* injPhaseMode */
     { 3546u,    2u, HC_APPLY_LIVE      , HC_GRP_MOTORSPORT         }, /* rotIdleRpm */
     { 3548u,    1u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* etbIdleRange */
-    { 3549u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* v98Pad */
+    { 3549u,    1u, HC_APPLY_LIVE      , HC_GRP_ENGINE_SETUP       }, /* tChargeCltLo */
     { 3550u,   16u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* injPhaseRpmAx */
     { 3566u,   16u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* injPhaseLoadAx */
     { 3582u,  128u, HC_APPLY_LIVE      , HC_GRP_TABLES             }, /* injPhaseTable */
@@ -622,6 +628,7 @@ const hc_cfg_slot_t hc_cfg_slots[HC_CFG_SLOT_COUNT] = {
     { 4476u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* coastRpm */
     { 4477u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* idleDAirX10 */
     { 4478u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* dfcoResumeLift */
+    { 4479u,    1u, HC_APPLY_LIVE      , HC_GRP_GENERAL            }, /* knockBoostKpa */
 };
 
 /* Apply groups that contain at least one RPM_ZERO field. A group not in
@@ -635,7 +642,7 @@ const hc_cfg_slot_t *hc_cfg_slot_at(unsigned int off)
 
     /* Strictly bounded: the table is sorted by offset and the window
        halves every pass, so this cannot run longer than 9 iterations
-       for 613 slots. No recursion, no allocation, safe from a task or
+       for 620 slots. No recursion, no allocation, safe from a task or
        from an interrupt. */
     while (lo < hi) {
         unsigned int mid = lo + ((hi - lo) >> 1);

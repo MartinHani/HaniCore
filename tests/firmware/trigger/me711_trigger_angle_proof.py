@@ -97,6 +97,14 @@ def events(k):
     return out
 
 
+def _ticks_per_s():
+    """The board's capture clock in ticks a second (2026-12-14): the rig ran
+    every board at the Porsche's 1.25 MHz, so the 018DC's "900 rpm" was 540
+    and J read its pins at the wrong speed. Porsche: 1 250 000, as before."""
+    import me711_gap_scheduler_proof as G
+    return round(G.TICKS_PER_MS * 1000)
+
+
 def pin_sparks(stored, ignpin=None, rpm=900, revs=5):
     """Per P2 pin 0..3: physical angles where the pin is RELEASED after being
     driven LOW (a spark), on the linked image with permissions granted."""
@@ -120,7 +128,7 @@ def pin_sparks(stored, ignpin=None, rpm=900, revs=5):
     rev = k.sym("hc_cfg_active_rev") & 0xFFFF       # re-resolve the routes
     k.x.m.w16(rev, (k.x.m.r16(rev) + 1) & 0xFFFF)
     k.x.call("hc_hal_outputs_live")
-    p = round(1_250_000 / rpm)
+    p = round(_ticks_per_s() / rpm)
     for _ in range(revs):
         k.rev(p)
     out = {b: [] for b in range(4)}
@@ -191,7 +199,7 @@ class Wheel:
 
     def run(self, rpm, revs=6):
         k = self.k
-        p = round(1_250_000 * 60 / (rpm * self.teeth))   # T1 ticks per tooth
+        p = round(_ticks_per_s() * 60 / (rpm * self.teeth))   # T1 ticks per tooth
         for _ in range(revs):
             for _ in range(self.teeth - self.gap - 1):
                 k.wait(p)
@@ -294,7 +302,7 @@ def main_one(stem: str) -> int:
                 seen.append(k.u16("trg_engine_deg_x10"))
         k.edge = edge
         for _ in range(7):
-            k.rev(round(1_250_000 / 600))
+            k.rev(round(_ticks_per_s() / 600))
         steps = [(b - a) % 7200 for a, b in zip(seen, seen[1:])]
         odd = sorted({d for d in steps if d not in (60, 180)})
         wraps = sum(1 for a, b in zip(seen, seen[1:]) if b < a)          # 720 -> 0
@@ -371,6 +379,16 @@ def main_one(stem: str) -> int:
                     for v, g, rc, o in res))
 
     # ---- J: per pin, mod 360 ----
+    # LEVEL CONDITION (2026-12-14): this rig calls the decoder and planner
+    # as functions and sets T1 from Python - no CAPCOM, no interrupt. With
+    # HARDWARE-COMPARE coils (hc_hal_ign_arm linked, the 018DC since
+    # 95bf8df) the spark is a compare toggle at its tick, which this rig
+    # cannot produce; the same per-pin angle on the full CPU simulation is
+    # me711_sequential_proof S8 (+-2 deg) and me711_hwcmp_proof.
+    import me711_image as _PI
+    if "hc_hal_ign_arm" in _PI.MAP.read_text(errors="replace"):
+        print("  [SKIP] J  per pin: hardware-compare coils - see me711_sequential_proof S8 / me711_hwcmp_proof")
+        return FAILS - f0
     for stored in (-780, -20):
         sp = pin_sparks(stored)
         base = (-(py_rotation(stored) / 10.0) - G.ADV_X10 / 10.0) % 360.0

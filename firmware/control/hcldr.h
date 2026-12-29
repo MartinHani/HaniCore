@@ -23,6 +23,36 @@
  *    test measured +15..19 kPa). Bosch bounds the I part (LDIMX) and rusEFI has
  *    iTermMin/Max for the same reason; a band is independent of rpm;
  *  - D acts on the measurement, not the error (no kick on a target step).
+ *  - SPOOL BRAKE (2026-12-15, 018DC car: 249.7 kPa against a 215 target on
+ *    a pull from 1700 rpm). MAP rose 60 kPa/s while the duty fell from 100
+ *    to 42 %: the wastegate opens only once the duty is low, ~0.2 s after
+ *    it, and the turbo feeds itself (more boost, more exhaust energy). A
+ *    brake that waits for the pressure at the target is too late. Bosch
+ *    LDRPID: a strong dynamic-mode P/D from the start of the spool, and for
+ *    overshoot "caused only by the motor/turbo" large KFLDRQ2 (D). Here:
+ *    while the pressure RISES, predicted = MAP + rise rate x lead; duty
+ *    brake x (predicted - target) comes off, in the open-loop part below
+ *    cl_min_map too, and the I term does not build while it acts. Closed
+ *    mode only (it needs the target); lead or gain 0 = off.
+ *    ONLY ON A SPOOL, like Bosch's dynamic mode ("activated above a positive
+ *    control deviation threshold and only withdrawn when the sign of the
+ *    control deviation changes"): armed when the pressure is more than the
+ *    I band (20 kPa if 0) below target, done at the first peak (the
+ *    pressure reaches the target or stops rising). Around the target the
+ *    PID alone - in the simulation an always-on brake made the slow
+ *    wastegate's bobbing at the target twice as large.
+ *  - STAGED mode (2026-12-16, boostMode 2; the brake above is mode 1 only).
+ *    One duty table cannot both spool and hold: the 018DC's map dropped
+ *    95 -> 70 % between 1850 and 2300 rpm while MAP was still 30 kPa under
+ *    target (slow spool), and on a held 2100 rpm pull the same 81 % map
+ *    duty overboosted to 220 against 190 with I pinned at -20 %. Commercial
+ *    ECUs separate them (MaxxECU control stages 1..3, Haltech spool assist +
+ *    control point offset, Link stage 2 = P+D): (1) SPOOL - valve 100 %
+ *    while the PREDICTED pressure (MAP + rise rate x lead) is more than
+ *    i_band under target; (2) APPROACH - the duty table + P + D until the
+ *    pressure is within i_band (no I: the i_band rule above already holds it); (3) HOLD - the duty table (now the duty
+ *    that HOLDS the target) + PID. A fall to 2 x i_band under target spools
+ *    again. Closed-loop start pressure and the brake are not used.
  *
  * Units: pressure 0.1 kPa absolute; duty 0.1 % (0..1000); gains are the
  * page's, x100 per 20 ms step (duty x10 per 0.1 kPa of error).
@@ -51,6 +81,10 @@ typedef struct {
                                       always integrates                      */
     unsigned int  cut_x10;         /* overboost; 0 -> the default           */
     unsigned int  hyst_x10;        /* 0 -> the default; >= cut -> cut - 1   */
+    unsigned int  lead_x10ms;      /* spool brake look-ahead, 10 ms; 0 off  */
+    unsigned int  brake_x10;       /* duty 0.1 % per kPa predicted over     */
+    unsigned char steps;           /* 20 ms steps this call stands for (0=1) */
+    unsigned char staged;          /* closed + staged (boostMode 2)         */
 } hcldr_cfg_t;
 
 typedef struct {
@@ -71,6 +105,7 @@ typedef struct {
 #define HCLDR_S_OPEN     0x10u     /* open loop (or closed below its map)   */
 #define HCLDR_S_CLOSED   0x20u     /* closed loop running                   */
 #define HCLDR_S_SAT      0x40u     /* output saturated (0 or 100 %)         */
+#define HCLDR_S_BRAKE    0x80u     /* the spool brake is taking duty off    */
 
 typedef struct {
     long          integ100;        /* I term, duty x10 x100                 */
@@ -78,10 +113,24 @@ typedef struct {
     unsigned char have_last;
     unsigned char cut;             /* latched overboost                     */
     unsigned char state;
+    unsigned char flags;           /* HCLDR_F_*: in the pad byte (near RAM) */
     unsigned int  duty_x10;
     int           p_x10, i_x10, d_x10;   /* telemetry: the closed-loop parts */
     unsigned int  cuts;            /* overboost events, wrapping            */
+    /* the pressure's rise rate, in every mode while the sensor is valid
+       (the brake's own duty is in d_x10: telemetry D includes it) */
+    unsigned int  r_last;
+    int           rate16;          /* 0.1 kPa per 20 ms step, x16, filtered */
 } hcldr_t;
+#define HCLDR_F_RHAVE    0x01u     /* r_last holds a sample                 */
+#define HCLDR_F_SPOOL    0x02u     /* a spool is on: the brake may act      */
+#define HCLDR_F_SPENT    0x04u     /* this pull's first peak has passed: no
+                                     new spool until the pull ends (2026-12-16) */
+#define HCLDR_F_STG      0x10u     /* staged: spooling (valve 100 %)          */
+#define HCLDR_F_APPR     0x20u     /* staged: approach (table + P + D)       */
+#define HCLDR_F_RISE     0x08u     /* this spool has risen: a fall now is its
+                                     peak (not the rate filter's memory of the
+                                     dip before it)                           */
 
 void HCLDR_FAR hcldr_reset(hcldr_t *b);
 /* one 20 ms control step; returns the valve duty (0..1000). b->cut is the

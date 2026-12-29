@@ -59,15 +59,16 @@ def page(tacho):
     import me711_config_state_test as T
     import me711_preset_apply_proof as AP
     import hc_board          # the C4 image carries the 2.7T preset, not the AWT
+    if hc_board.IS_C4:
+        # 2026-12-13: no engine preset in the C4/DC images - the shared
+        # running-engine page writes the same tune by field name
+        return M.build_27t_page(edits=(("CFG_U_PIN_TACHO", tacho, 1),))
     r = T.boot()
-    # the ME7.5 DC carries the 1.8T tune as preset 1 (as
-    # me711_runtime_stress.build_27t_page), the 2.7T its preset 6
-    AP.press_apply(r, 1 if hc_board.IS_DC else (6 if hc_board.IS_C4 else 3))
+    AP.press_apply(r, 3)
     AP.service(r)
     assert AP.och(r, 764) & 0xFF == 1, "APPLY refused"
     assert r("hc_cfg_mgr_commit_burn", 1, steps=60_000_000) == 0
-    if not hc_board.IS_C4:
-        AP.install_test_fuel(r)  # the AWT preset ships no fuel data
+    AP.install_test_fuel(r)  # the AWT preset ships no fuel data
     AP.set_active(r, AP.off("CFG_U_PIN_TACHO"), tacho, 1)
     r("hc_cfg_mgr_init")
     r("hc_cfg_commit", steps=20_000_000)

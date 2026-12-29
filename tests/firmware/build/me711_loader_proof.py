@@ -46,7 +46,10 @@ if "--board" in sys.argv:
 CUTS = int(sys.argv[sys.argv.index("--cuts") + 1]) if "--cuts" in sys.argv else 12
 LOADER = ROOT / "bins/hanicore" / f"HaniCore_loader_{BOARD}.bin"
 ENTRY = 0x820200
-APP, STG, HDR = 0x030000, 0x0C0000, 0x200
+# app sectors the board's loader copies (hcloader.a66 APP_NSEC; the 018DC's
+# five-sector layout of 2026-12-14 stages at SA14, the others at SA15)
+NSEC = 5 if BOARD == "vag_me75_dc" else 4
+APP, STG, HDR = 0x030000, 0x100000 - NSEC * 0x10000, 0x200
 APP_ENTRY = 0x830400
 SEAL = 0x5AA5
 REQ = 0x386904
@@ -62,7 +65,8 @@ def check(name, ok, detail=""):
     print("  [%s] %-58s %s" % ("PASS" if ok else "FAIL", name, detail))
 
 
-def app_image(tag: int, board: int, length: int = 0x1800, sealed=True) -> bytes:
+def app_image(tag: int, board: int, length: int = 0x1800, sealed=True,
+              tail_only=False) -> bytes:
     """An app: header, and at 0x830400 MOV R15,#tag / JMPR $ - which app
     reached its entry is read off R15."""
     a = bytearray(b"\xFF" * length)
@@ -75,7 +79,9 @@ def app_image(tag: int, board: int, length: int = 0x1800, sealed=True) -> bytes:
         w16(HDR + 30, SEAL)
     code = bytes((0xE6, 0xFF, tag & 0xFF, tag >> 8, 0x0D, 0xFF))  # MOV R15,#tag; JMPR $
     a[0x400:0x400 + len(code)] = code
-    for i in range(0x600, length, 2):                # payload, never 0xFFFF
+    # payload, never 0xFFFF (tail_only: just the last 256 bytes - a full-size
+    # app copies in seconds, erased words are skipped)
+    for i in range(max(0x600, length - 0x100) if tail_only else 0x600, length, 2):
         w16(i, (i * 2654435761 + tag) & 0x7FFF)
     return bytes(a)
 
@@ -221,6 +227,28 @@ def main() -> int:
             bad.append((at, "fetch while busy"))
     check("L7 a power cut at %d points of the %d-cycle copy: old or new app, never broken"
           % (CUTS, total), not bad, "%s" % (bad[:3] or "all recovered"))
+
+    # L9/L10: the size limit is the board's (APP_NSEC sectors, the last
+    # sector included) - one word more is refused
+    full = app_image(0x0333, code, NSEC * 0x10000, tail_only=True)
+    m = mem(flash(old, full), request=True)
+    hows = []
+    for _ in range(6):
+        how, n, tag = boot(m, limit=8_000_000)
+        hows.append(how)
+        if how != "srst":
+            break
+    check("L9 a full %d-sector app is copied, its last sector too" % NSEC,
+          how == "app" and tag == 0x0333 and app_bytes(m, len(full)) == full,
+          "%s, boots %s" % (how, hows))
+    big = bytearray(app_image(0x0444, code, NSEC * 0x10000, tail_only=True))
+    ln = NSEC * 0x10000 + 2
+    big[HDR + 10:HDR + 14] = ln.to_bytes(4, "little")
+    m = mem(flash(old, bytes(big)), request=True)
+    how, n, tag = boot(m)
+    check("L10 CONTROL: length %d sectors + 2 bytes is refused, the old app runs" % NSEC,
+          how == "app" and tag == 0x0111 and not m.flash_writes,
+          "%s, R15 0x%04X, writes %d" % (how, tag or 0, len(m.flash_writes)))
 
     print("\n%d/%d checks pass" % (CHECKS - FAILS, CHECKS))
     if FAILS:

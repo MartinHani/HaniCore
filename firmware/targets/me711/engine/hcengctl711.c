@@ -364,6 +364,15 @@ unsigned int eng_calib_grab(unsigned char what)
     return v;
 }
 
+/* all four region integrators of one bank to 0 */
+static void stft_clear(unsigned char b)
+{
+    unsigned char r;
+    for (r = 0u; r < 4u; r++) {
+        E.stft_acc[b][r] = 0;
+    }
+}
+
 /* ================================================================== init */
 void far hc_ec_init(void)
 {
@@ -382,8 +391,8 @@ void far hc_ec_init(void)
     E.since_ae_ms = 0xFFFFu;
     E.stft_pm[0] = 0;
     E.stft_pm[1] = 0;
-    E.stft_acc[0] = 0;
-    E.stft_acc[1] = 0;
+    stft_clear(0u);
+    stft_clear(1u);
     E.stft_state = EC_STFT_OFF;
     E.stft_region = 0u;
     E.stft_bad_ms[0] = 0u;
@@ -692,13 +701,34 @@ static void stft_bank(unsigned char b, unsigned int lam, unsigned char learn,
     unsigned int mag, step;
 
     if (lam == 0u) {
-        E.stft_acc[b] = 0;               /* never trim from a dead sensor */
+        stft_clear(b);                   /* never trim from a dead sensor */
         return;
     }
     if (!learn) {
         return;
     }
     err = (int)lam - (int)E.lambda_x1000;          /* + = lean: add fuel */
+    if (learn == 2u) {
+        /* OUT OF RANGE, NEVER FROZEN (2026-12-14, 018DC car 12 Dec: the
+           idle cell learned -25 % from a rich return after a fuel cut, the
+           car drove off at lambda 1.25-1.30 - above stftLambdaMax - and
+           the trim stayed -22 % for 30+ s). A trim that pushes the
+           mixture further out (fuel removed while lean, added while rich)
+           unwinds toward 0 with the region's tau; one that points back is
+           held, as before. */
+        a = E.stft_acc[b][reg];
+        if ((err > 0 && a < 0) || (err < 0 && a > 0)) {
+            unsigned int m = (unsigned int)((a < 0) ? -a : a);
+            if (tau < 100u) {
+                tau = 100u;
+            }
+            step = DIV32U((unsigned long)m * E.dt_ms, tau);
+            if (step == 0u) step = 1u;
+            if (step > m) step = m;
+            E.stft_acc[b][reg] = (a < 0) ? (int)(a + (int)step) : (int)(a - (int)step);
+        }
+        return;
+    }
     mag = (unsigned int)((err < 0) ? -err : err);
     if (mag < hc_cal_u8(CFG_U_STFT_DEADBAND)) {
         return;
@@ -715,11 +745,11 @@ static void stft_bank(unsigned char b, unsigned int lam, unsigned char learn,
     if (err < 0 && hc_x_stft_lean_locked()) {
         return;                       /* no leaning yet (stftLeanLock) */
     }
-    a = E.stft_acc[b];
+    a = E.stft_acc[b][reg];
     a = (err < 0) ? (int)(a - (int)step) : (int)(a + (int)step);
     if (a > lim_hi) a = lim_hi;
     if (a < lim_lo) a = lim_lo;
-    E.stft_acc[b] = a;
+    E.stft_acc[b][reg] = a;
 }
 
 static void stft_update(unsigned int rpm, unsigned int load_x10)
@@ -760,8 +790,8 @@ static void stft_update(unsigned int rpm, unsigned int load_x10)
         E.stft_pm[0] = 0;
         E.stft_pm[1] = 0;
         if (st == EC_STFT_OFF) {
-            E.stft_acc[0] = 0;
-            E.stft_acc[1] = 0;
+            stft_clear(0u);
+            stft_clear(1u);
         }
         E.stft_state = st;
         return;
@@ -787,8 +817,13 @@ static void stft_update(unsigned int rpm, unsigned int load_x10)
                not learned from until it recovers (hcxfn711.c) */
             unsigned char sat = hc_x_o2_sat(b, lam[b], E.dt_ms);
             unsigned char l = (unsigned char)(learn && ok && !nbhold && !sat);
-            stft_bank(b, lam[b], l, E.stft_region);
-            E.stft_pm[b] = (int)(E.stft_acc[b] / 16);
+            /* 2 = a valid reading out of range: unwind, never freeze */
+            stft_bank(b, lam[b],
+                      (unsigned char)(l ? 1u
+                          : ((learn && lam[b] != 0u && !inr && !nbhold && !sat) ? 2u : 0u)),
+                      E.stft_region);
+            /* the trim in force is the CURRENT region's cell */
+            E.stft_pm[b] = (int)(E.stft_acc[b][E.stft_region] / 16);
             if (l) {
                 /* the proportional part (stftKp), inside the region's limits */
                 int pp = (int)(E.stft_pm[b] + hc_x_stft_p(E.stft_region,
@@ -1137,6 +1172,7 @@ unsigned int far hc_ec_fuel(unsigned int te_us)
     if (E.als) {
         pm = (int)(pm + (int)(hc_cal_u8(CFG_U_ANTILAG_FUEL_PCT) * 10u));
     }
+    pm = (int)(pm + hc_x_press_fuel_pm());   /* fuel by boost pressure */
     if (pm < 500) pm = 500;
     if (pm > 2000) pm = 2000;
     /* the overrun cut's fade out / fade in with its first-fuel extra

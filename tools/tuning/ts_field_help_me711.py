@@ -196,6 +196,20 @@ HELP: dict[str, str] = {
                 "correction.",
     "ignCltCorr": "Advance added at this coolant temperature (+ = more "
                   "advance, - = retard). 0 everywhere = off.",
+    "lamExtLo": "An external wideband controller's analog output: the lambda "
+                "it sends at 0 V (from the controller's setup: 14Point7 "
+                "Spartan AFR 10 = 0.68, AEM X-series AFR 8.5 = 0.58, Innovate "
+                "LC-2 default AFR 7.35 = 0.50). 0 = 0.68.",
+    "lamExtHi": "The lambda the external controller sends at 5 V (Spartan AFR "
+                "20 = 1.36, AEM AFR 18 = 1.22, Innovate AFR 22.39 = 1.52). 0 = "
+                "1.36. The line runs straight between the two points.",
+    "fuelPressAx": "Pressure breakpoints (absolute, the pressure sensor's "
+                   "reading) of the fuel-by-boost correction, rising. All 0 = "
+                   "the correction is off.",
+    "fuelPressCorr": "Fuel added (+) or taken away (-) at this pressure, on "
+                     "top of the VE table: the VE table's full-throttle row "
+                     "cannot tell 150 kPa from 240 kPa. 0 % = no change. Off "
+                     "while the pressure sensor has failed.",
     "ignBoostAx": "Boost (pressure above ambient) breakpoints of the boost "
                   "timing correction.",
     "ignBoostCorr": "Advance added at this boost: usually a retard (-) as "
@@ -460,9 +474,14 @@ HELP: dict[str, str] = {
                  "reference of about 100 to 500 counts.",
     "knockSensor": "Which knock sensor hears this cylinder.",
     "knockWinStart": "Where the knock measuring window opens, crank degrees "
-                     "after the cylinder's top dead centre.",
+                     "after the cylinder's top dead centre, by rpm and load "
+                     "(knock comes later on boost).",
+    "knockWinLoadAx": "Load (filling) points of the knock window start "
+                      "table.",
+    "knockPad": "Spare byte, no effect.",
     "knockWinLen": "How long the knock measuring window stays open.",
-    "knockRpmAx": "rpm breakpoints of the knock window curves.",
+    "knockRpmAx": "rpm breakpoints of the knock window start table and "
+                  "length curve.",
     "knockKefRpm": "rpm breakpoints of the threshold factor curve.",
     "knockKef": "A window counts as knock when it is louder than the "
                 "cylinder's learned quiet level times this factor. Lower = "

@@ -186,6 +186,7 @@ ENUM_INJ_PRESS = ConfigEnum("InjPressMode", [
 ENUM_BOOST_MODE = ConfigEnum("BoostMode", [
     (0, "BOOST_OPEN_LOOP", "Open loop duty only"),
     (1, "BOOST_CLOSED_LOOP", "Closed loop on target"),
+    (2, "BOOST_STAGED", "Closed loop, staged: spool 100 pct, then hold table + PID"),
 ], "Boost control strategy")
 
 ENUM_PUMP_MODE = ConfigEnum("FuelPumpMode", [
@@ -598,6 +599,30 @@ LEGACY: list[Meta] = [
          category="Ignition",
          note="Pressure ABOVE the onboard ambient (the charge / manifold "
               "sensor minus the ambient); rising."),
+    Meta("CFG_FUEL_PRESS_AX", "fuelPressAx", "Fuel by boost pressure axis", L,
+         G.TABLES, units="kPa", scale=2.0, digits=0, lo=0, hi=255,
+         category="Fuel",
+         note="Measured (absolute) pressure breakpoints, rising. All 0 = "
+              "the correction is off."),
+    Meta("CFG_FUEL_PRESS_CORR", "fuelPressCorr", "Fuel by boost pressure", L,
+         G.TABLES, units="%", scale=1.0, translate=-100.0, digits=0, lo=0,
+         hi=200, category="Fuel",
+         note="Fuel added (+) or taken (-) at this pressure, on top of the "
+              "VE: a throttle-axis VE row cannot see boost. 0 % = no "
+              "change. Off while the axis is all 0 or the pressure sensor "
+              "has failed."),
+    Meta("CFG_LAM_EXT_LO", "lamExtLo", "External wideband: lambda at 0 V", L,
+         G.GENERAL, units="lambda", scale=0.01, digits=2, lo=0, hi=255,
+         category="Fuel",
+         note="The external controller's analog output at 0 V (its setup "
+              "sheet: e.g. AFR 10.0 = 0.68, AEM 8.5 = 0.58, Innovate 7.35 = "
+              "0.50). 0 = 0.68."),
+    Meta("CFG_LAM_EXT_HI", "lamExtHi", "External wideband: lambda at 5 V", L,
+         G.GENERAL, units="lambda", scale=0.01, digits=2, lo=0, hi=255,
+         category="Fuel",
+         note="The output at 5 V (AFR 20.0 = 1.36, AEM 18.0 = 1.22, Innovate "
+              "22.39 = 1.52). 0 = 1.36. Used for lambda sources 'External "
+              "controller, analog 0-5 V'."),
     Meta("CFG_IGN_BOOST_CORR", "ignBoostCorr", "Boost timing correction", L,
          G.TABLES, units="deg", scale=0.1, digits=1, lo=-300, hi=100,
          category="Ignition",
@@ -829,7 +854,7 @@ LEGACY: list[Meta] = [
     Meta("CAL_BOOST_ENABLE", "boostEnable", "Enable boost control", Z,
          G.OUTPUT_ROUTING, lo=0, hi=1, safety_critical=True, category="Boost"),
     Meta("CAL_BOOST_MODE", "boostMode", "Boost mode", L, G.OUTPUT_ROUTING,
-         lo=0, hi=1, enum=ENUM_BOOST_MODE, category="Boost"),
+         lo=0, hi=2, enum=ENUM_BOOST_MODE, category="Boost"),
     Meta("CAL_BOOST_DUTY_MAP", "boostDutyMap", "Boost open-loop duty", L, G.TABLES,
          units="%", scale=0.5, digits=1, lo=0, hi=255, category="Boost"),
     Meta("CAL_BOOST_RPM_AX", "boostRpmAx", "Boost duty RPM axis", L, G.TABLES,
@@ -1702,10 +1727,22 @@ UNIVERSAL: list[NewField] = [
                   note="Consecutive alternating, consistent checks before the "
                        "cycle counts as known (syncState 4)."),
              "u8 consistent checks before full sync"),
-    NewField("CFG_U_CAM_PHASE_PAD", "u8", 1,
-             Meta("CFG_U_CAM_PHASE_PAD", "camPhasePad", "Alignment pad", L,
-                  G.TRIGGER_SETUP, lo=0, hi=255, category="Trigger"),
-             "u8 alignment pad"),
+    # 2026-12-15: was CFG_U_CAM_PHASE_PAD (an alignment pad no code read; the
+    # offset is unchanged, the layout id changes with the name - migration).
+    NewField("CFG_U_BOOST_LEAD", "u8", 1,
+             Meta("CFG_U_BOOST_LEAD", "boostLeadMs",
+                  "Spool brake: look ahead", L, G.OUTPUT_ROUTING,
+                  units="ms", scale=10.0, digits=0, lo=0, hi=100,
+                  category="Boost",
+                  note="SPOOL BRAKE (closed-loop boost mode). While the "
+                       "pressure is RISING, the controller looks this far "
+                       "ahead (pressure + rise rate x this time) and takes "
+                       "duty off as soon as that predicted pressure passes "
+                       "the target - before the turbo overshoots (Bosch "
+                       "LDRPID: a strong D for overshoot from the turbo "
+                       "itself). Works from the first moment of the pull, "
+                       "also below 'Closed loop above pressure'. 0 = off."),
+             "u8 boost spool-brake look-ahead, 10 ms"),
     # 2026-09-29: the cam PATTERN method (firmware/engine/hccam.c). APPENDED - no existing
     # offset moves; the layout id changes (tools/calibration/me711_migrate_calibration.py).
     NewField("CFG_U_CAM1_PATTERN", "u8", 1,
@@ -1739,10 +1776,17 @@ UNIVERSAL: list[NewField] = [
                        "differ from the pattern and still name the tooth. "
                        "Less than half the pattern's closest tooth pair."),
              "u8 cam tooth spacing tolerance, whole degrees"),
-    NewField("CFG_U_CAM_PAT_PAD", "u8", 1,
-             Meta("CFG_U_CAM_PAT_PAD", "camPatPad", "Alignment pad", L,
-                  G.TRIGGER_SETUP, lo=0, hi=255, category="Trigger"),
-             "u8 alignment pad"),
+    # 2026-12-15: was CFG_U_CAM_PAT_PAD (an alignment pad no code read).
+    NewField("CFG_U_BOOST_BRAKE", "u8", 1,
+             Meta("CFG_U_BOOST_BRAKE", "boostBrake",
+                  "Spool brake: duty off per kPa", L, G.OUTPUT_ROUTING,
+                  units="%/kPa", scale=0.1, digits=1, lo=0, hi=100,
+                  category="Boost",
+                  note="SPOOL BRAKE: duty taken off for every kPa the "
+                       "predicted pressure (see 'look ahead') is above the "
+                       "target, while the pressure rises. The I term does "
+                       "not build up while it acts. 0 = off."),
+             "u8 boost spool-brake gain, 0.1 % duty per kPa"),
     # 2026-09-29: the boost control core (firmware/control/hcldr.c). APPENDED.
     NewField("CFG_U_BOOST_CL_MIN_X10", "u16", 1,
              Meta("CFG_U_BOOST_CL_MIN_X10", "boostClMinKpa",
@@ -2049,10 +2093,16 @@ UNIVERSAL: list[NewField] = [
                        "then OFF for the gap, then shows the MIL request - so "
                        "a stored fault reads ON-OFF-ON."),
              "u8 key-on lamp test enable"),
-    NewField("CFG_U_CEL_PAD", "u8", 1,
-             Meta("CFG_U_CEL_PAD", "celPad", "Alignment pad", L,
-                  G.OUTPUT_ROUTING, lo=0, hi=255, category="I/O"),
-             "u8 alignment pad"),
+    # 2026-12-13: the old alignment pad (page full; a stored 0 = off).
+    NewField("CFG_U_TCHG_CLT_HI", "u8", 1,
+             Meta("CFG_U_TCHG_CLT_HI", "tChargeCltHi",
+                  "Charge temperature: coolant share at 8000 rpm, full "
+                  "throttle", L, G.ENGINE_SETUP, units="%", lo=0, hi=100,
+                  category="Fuel",
+                  note="Fast air picks up less heat, so this is usually "
+                       "much smaller than the low-rpm share. A starting "
+                       "value is 10. Both shares 0 = intake air only (off)."),
+             "u8 charge temperature coolant share, high corner, %"),
     NewField("CFG_U_CEL_TEST_ON_MS", "u16", 1,
              Meta("CFG_U_CEL_TEST_ON_MS", "celTestOnMs", "Lamp test ON time",
                   L, G.OUTPUT_ROUTING, units="s", scale=0.001, digits=1,
@@ -2096,28 +2146,44 @@ UNIVERSAL: list[NewField] = [
                        "(3, 2, 0, 1 on KSA1/KSA2); its connector cavity is "
                        "PROBABLY 106 / 107 / 31 / 16 (family table)."),
              "u8[8] knock sensor per cylinder, 0..3"),
-    NewField("CFG_U_KNOCK_RPM_AX", "u16", 8,
+    # 2026-12-19: the window start is a rpm x LOAD map, as Bosch KFMAKR
+    # (the 018DC opens at 9 deg ATDC at 50 % rl, 33 at 130 %): the same 60
+    # bytes as the old u16 curves - axes and length re-encoded to bytes
+    # (50 rpm, 0.75 deg = Bosch's own steps), nothing after them moves.
+    NewField("CFG_U_KNOCK_RPM_AX", "u8", 8,
              Meta("CFG_U_KNOCK_RPM_AX", "knockRpmAx", "Knock window rpm axis", L,
-                  G.TABLES, units="rpm", lo=0, hi=12000, category="Knock"),
-             "u16[8] knock window rpm axis"),
-    NewField("CFG_U_KNOCK_WIN_START", "u16", 8,
+                  G.TABLES, units="rpm", scale=50, lo=0, hi=240,
+                  category="Knock"),
+             "u8[8] knock window rpm axis, x50 rpm"),
+    NewField("CFG_U_KNOCK_WIN_START", "u8", 32,
              Meta("CFG_U_KNOCK_WIN_START", "knockWinStart",
                   "Window start after TDC", L, G.TABLES, units="deg",
-                  scale=0.1, digits=1, lo=0, hi=900, category="Knock",
+                  scale=0.75, digits=2, lo=0, hi=120, category="Knock",
                   note="Where the measurement window OPENS, crank degrees "
-                       "after each cylinder's TDC (Bosch KFMAKR)."),
-             "u16[8] window start, 0.1 deg ATDC"),
-    NewField("CFG_U_KNOCK_WIN_LEN", "u16", 8,
+                       "after each cylinder's TDC, by rpm x load (Bosch "
+                       "KFMAKR). [load][rpm]."),
+             "u8[4][8] window start, 0.75 deg ATDC, [load][rpm]"),
+    NewField("CFG_U_KNOCK_WIN_LEN", "u8", 8,
              Meta("CFG_U_KNOCK_WIN_LEN", "knockWinLen", "Window length", L,
-                  G.TABLES, units="deg", scale=0.1, digits=1, lo=50, hi=900,
+                  G.TABLES, units="deg", scale=0.75, digits=2, lo=7, hi=120,
                   category="Knock",
-                  note="How long the CC195 integrates (Bosch KEMLN)."),
-             "u16[8] window length, 0.1 deg"),
-    NewField("CFG_U_KNOCK_KEF_RPM", "u16", 6,
+                  note="How long the knock chip integrates (Bosch KEMLN)."),
+             "u8[8] window length, 0.75 deg"),
+    NewField("CFG_U_KNOCK_WIN_LOAD_AX", "u8", 4,
+             Meta("CFG_U_KNOCK_WIN_LOAD_AX", "knockWinLoadAx",
+                  "Knock window load axis", L, G.TABLES, units="%",
+                  scale=2, lo=0, hi=255, category="Knock",
+                  note="Load (filling, rl) points of the window start map."),
+             "u8[4] window load axis, x2 % rl"),
+    NewField("CFG_U_KNOCK_KEF_RPM", "u8", 6,
              Meta("CFG_U_KNOCK_KEF_RPM", "knockKefRpm",
                   "Threshold factor rpm axis", L, G.TABLES, units="rpm",
-                  lo=0, hi=12000, category="Knock"),
-             "u16[6] threshold factor rpm axis, ascending"),
+                  scale=50, lo=0, hi=240, category="Knock"),
+             "u8[6] threshold factor rpm axis x50, ascending"),
+    NewField("CFG_U_KNOCK_PAD", "u8", 2,
+             Meta("CFG_U_KNOCK_PAD", "knockPad", "Alignment pad", L,
+                  G.TABLES, lo=0, hi=255, category="Knock"),
+             "u8[2] pad: keeps every later field where it was"),
     NewField("CFG_U_KNOCK_KEF", "u8", 6,
              Meta("CFG_U_KNOCK_KEF", "knockKef", "Knock threshold factor", L,
                   G.TABLES, scale=0.0625, digits=2, lo=16, hi=255,
@@ -2680,10 +2746,25 @@ UNIVERSAL: list[NewField] = [
                        "released-pedal row at 0 so idle can both add and "
                        "remove air."),
              "u8 idle-to-pedal blend range, %"),
-    NewField("CFG_U_V98_PAD", "u8", 1,
-             Meta("CFG_U_V98_PAD", "v98Pad", "Alignment pad", L, G.GENERAL,
-                  lo=0, hi=255, category="Controller"),
-             "u8 keeps the next u16 even-aligned"),
+    # 2026-12-13: the old alignment pad (page full; a stored 0 = off).
+    NewField("CFG_U_TCHG_CLT_LO", "u8", 1,
+             Meta("CFG_U_TCHG_CLT_LO", "tChargeCltLo",
+                  "Charge temperature: coolant share at low rpm and "
+                  "throttle", L, G.ENGINE_SETUP, units="%", lo=0, hi=100,
+                  category="Fuel",
+                  note="The air in the "
+                       "cylinder is warmer than the intake air: it picks up "
+                       "heat from the port and head, most when it moves "
+                       "slowly. The air density for fuel uses intake air + "
+                       "this share of (coolant - intake air). The share "
+                       "goes from this value (500 rpm or closed throttle) to "
+                       "the full-throttle value at 8000 rpm, in proportion "
+                       "to rpm x throttle. Both 0 = intake air only (off). "
+                       "A starting value is 75. A failed "
+                       "coolant sensor = intake air only. Re-check the VE "
+                       "table after changing it: more share = warmer charge "
+                       "= less fuel."),
+             "u8 charge temperature coolant share, low corner, %"),
     NewField("CFG_U_INJ_PHASE_RPM_AX", "u16", 8,
              Meta("CFG_U_INJ_PHASE_RPM_AX", "injPhaseRpmAx",
                   "Injection timing rpm axis", L, G.TABLES, units="rpm", lo=0,

@@ -402,6 +402,26 @@ def d7():
           % (m.r16(DP8) & 1, m.r16(P8) & 1, kn30, m.r8(r.kn34), r30, r34))
 
 
+def d12():
+    """2026-12-19: the window start is a rpm x LOAD map (Bosch KFMAKR): rows
+    15 / 15 / 45 / 45 deg at 50 / 76 / 100 / 130 % rl; at 40 % rl the window
+    must open at TDC + 15, at 88 % (half way 76..100) at + 30, at 150 % at
+    + 45. A driver that ignores load opens all three at the same angle."""
+    res = []
+    for rl, want in ((400, 150), (880, 300), (1500, 450)):
+        BUS.clear()
+        r = DcRig(mode=1, start_rows=[20, 20, 60, 60], rl_x10=rl)
+        r.start_x10 = want                  # what attribution() expects
+        r.start(10)
+        bad, _twin, full = KP.attribution(r, r.win)
+        res.append((rl / 10, want / 10, min(full), bad[:2]))
+    check("D12: window start by load: TDC+15 / +30 / +45 at 40 / 88 / 150 % rl",
+          all(f >= 3 and not b for _rl, _w, f, b in res),
+          "; ".join("%g %%: want %g, %d full windows/cyl%s"
+                    % (rl, w, f, (", " + b[0]) if b else "")
+                    for rl, w, f, b in res))
+
+
 def main() -> int:
     global CHECKS, FAILS
     meta = PI.metadata() if hasattr(PI, "metadata") else {}
@@ -439,6 +459,8 @@ def main() -> int:
         d10()
         print("\n-- D11 OCH 478..491 shared with the updater channel --")
         d11()
+        print("\n-- D12 window start by rpm x load --")
+        d12()
     finally:
         S.Mem.w8 = _orig_w8
     ok = FAILS == 0 and not c1 and not c2

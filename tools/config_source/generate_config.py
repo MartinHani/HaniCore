@@ -100,7 +100,8 @@ def coverage(fields, page: int, uni_base: int, uni_size: int) -> list[str]:
     reserved = []
     core = consts["HC_CFG_CORE"]
     cfg_res = int(_define(consts, "CFG_RESERVED", 76))
-    reserved.append(("cfgReserved", cfg_res, core - cfg_res))
+    if core > cfg_res:                  # 2026-12-13: the core is full
+        reserved.append(("cfgReserved", cfg_res, core - cfg_res))
     uni_used = MODEL.universal_size(uni_base)
     if uni_size > uni_used:
         reserved.append(("uniReserved", uni_base + uni_used, uni_size - uni_used))
@@ -143,7 +144,7 @@ def reserved_arrays(page: int, uni_base: int, uni_size: int):
     core = _raw_define("HC_CFG_CORE")
     cfg_res = _raw_define("CFG_RESERVED")
     cal_res = _raw_define("CAL_RESERVED")
-    out = [("cfgReserved", cfg_res, core - cfg_res)]
+    out = [("cfgReserved", cfg_res, core - cfg_res)] if core > cfg_res else []
     used = MODEL.universal_size(uni_base)
     if uni_size > used:
         out.append(("uniReserved", uni_base + used, uni_size - used))
@@ -940,6 +941,10 @@ _GUARD_ON = {0: (NOT_C4,), 1: (C4_ONLY,), 2: (DC_ONLY, DC_NOT_BFB),
              3: (DC_ONLY, BFB_ONLY)}
 # presets that belong to one board variant beyond their descriptor
 _KEY_GUARD = {"VAG_18T_ME75_BFB": BFB_ONLY, "VAG_18T_ME75_AWT": DC_NOT_BFB}
+# 2026-12-13 (owner): engine base tunes out of the 2.7T / 018DC images -
+# hanicore_presets.NOT_COMPILED; on no board's _GUARD_ON, so not counted
+_KEY_GUARD.update({k_: "#if 0 /* hanicore_presets.NOT_COMPILED */"
+                   for k_ in PRESETS.NOT_COMPILED})
 
 
 def _board_guard(target):

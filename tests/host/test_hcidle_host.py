@@ -21,6 +21,12 @@ KEIL = Path(r"C:\Keil\C166\BIN\C166.EXE")
 TARGET = H.ROOT / "firmware" / "targets" / "me711"
 
 CONTROLS = [
+    ("p_closes_falling", "P closes the throttle on an engine falling to idle (2026-12-14)",
+     "    if (d->have_last && e < 0 && in->rpm < d->last_rpm)\n        p = 0;",
+     ""),
+    ("retard_falling", "the idle spark retards an engine falling to idle (2026-12-14)",
+     "    if (!below && falling)\n        mag = 0u;",
+     ""),
     ("integrate_on_coast", "the PI runs above target + band (coast-down)",
      "    if (over) {",
      "    if (0) {"),

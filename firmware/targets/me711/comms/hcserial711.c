@@ -500,6 +500,13 @@ static const unsigned long huge crc_tab2[256] = {
     0x70D024B9uL,0x69CB15F8uL,0x42E6463BuL,0x5BFD777AuL,
     0xDC656BB5uL,0xC57E5AF4uL,0xEE530937uL,0xF7483876uL,
     0xB809AEB1uL,0xA1129FF0uL,0x8A3FCC33uL,0x9324FD72uL};
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+/* one word of a table entry at a byte offset (tx_gen, the 018DC) */
+#define CRC_W2(o) (*(const unsigned int huge *)((const unsigned char huge *)crc_tab2 + (o)))
+#define CRC_W1(o) (*(const unsigned int *)((const unsigned char *)crc_tab + (o)))
+#define CRC_W2H(o) (*(const unsigned int huge *)(((const unsigned char huge *)crc_tab2 + 2) + (o)))
+#define CRC_W1H(o) (*(const unsigned int *)(((const unsigned char *)crc_tab + 2) + (o)))
+#endif
 static unsigned char tx_gen(unsigned char h)
 {
     unsigned char k = 0u;
@@ -520,6 +527,35 @@ static unsigned char tx_gen(unsigned char h)
             if (r > TX_HALF - k) r = TX_HALF - k;
             r &= 0xFFFEu;
             if (r != 0u && !(a & 1u)) {
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+                /* THE SAME SUM IN WORDS (2026-12-14, the 018DC, stability
+                   issue 05): the CRC as two 16-bit halves and each table
+                   entry as its two words (little-endian: low word first) -
+                   Keil built the 32-bit shift and XORs with four dead moves,
+                   33 instructions a word; same bytes, same CRC */
+                unsigned int cl = (unsigned int)SER.crc;
+                unsigned int ch = (unsigned int)(SER.crc >> 16);
+                unsigned char n = SER.nxt;
+                unsigned char *w = &hc_txp_buf[o + k];
+                k += (unsigned char)r;
+                SER.i += r;
+                do {
+                    unsigned int v = *q++;
+                    unsigned int x2, x1;
+                    w[0] = n;
+                    w[1] = (unsigned char)v;
+                    n = (unsigned char)(v >> 8);
+                    v ^= cl;
+                    /* byte offsets of the two entries (4 bytes each) */
+                    x2 = (unsigned int)((unsigned char)v) << 2;
+                    x1 = (unsigned int)(v >> 6) & 0x03FCu;
+                    cl = (unsigned int)(ch ^ CRC_W2(x2) ^ CRC_W1(x1));
+                    ch = (unsigned int)(CRC_W2H(x2) ^ CRC_W1H(x1));
+                    w += 2;
+                    r -= 2u;
+                } while (r != 0u);
+                SER.crc = ((unsigned long)ch << 16) | cl; SER.nxt = n;
+#else
                 unsigned long c = SER.crc;
                 unsigned char n = SER.nxt;
                 unsigned char *w = &hc_txp_buf[o + k];
@@ -536,6 +572,7 @@ static unsigned char tx_gen(unsigned char h)
                     r -= 2u;
                 } while (r != 0u);
                 SER.crc = c; SER.nxt = n;
+#endif
                 if (k >= TX_HALF) break;
             }
         }

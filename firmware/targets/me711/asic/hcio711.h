@@ -158,6 +158,7 @@ void far hc_io_test_service(unsigned int ms);
 unsigned char far hc_io_wb_fault(unsigned char bank);   /* 2026-09-29 */
 void          far hc_io_wb_clear(void);                 /* !D re-arms a latched fault */
 unsigned int  far hc_io_lambda(unsigned char bank);     /* x1000, 0 = not fresh */
+unsigned int  far hc_io_lam_ext_scale(unsigned int raw);   /* external 0-5 V */
 unsigned int far hc_io_lambda_protection(unsigned char bank);
 /* the CC195 band code into the ASIC P1 image (0xFF = the idle image) */
 void far hc_io_knock_band(unsigned char code);

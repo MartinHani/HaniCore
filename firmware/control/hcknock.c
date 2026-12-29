@@ -210,16 +210,21 @@ void HCKNOCK_FAR hcknock_tick(hcknock_t HCKNOCK_MEM *k,
                              const hcknock_cfg_t HCKNOCK_MEM *cfg, unsigned int ms)
 {
     unsigned char i;
+    /* OUTSIDE THE KNOCK RANGE THE RETARD COMES BACK 4x FASTER (2026-12-14,
+       018DC car: 2 deg took 8 s, 6 deg 24 s, held through lift-off and
+       idle where no window is judged - nothing to hold it for there) */
+    unsigned int rt = k->active ? cfg->reapply_ms : (unsigned int)(cfg->reapply_ms >> 2);
 
+    if (rt == 0u) rt = 1u;
     for (i = 0u; i < cfg->cyls && i < HCKNOCK_CYL; i++) {
         if (k->ret_q[i] == 0u) {
             k->quiet_ms[i] = 0u;
             continue;
         }
         k->quiet_ms[i] = (k->quiet_ms[i] > 65535u - ms) ? 65535u : k->quiet_ms[i] + ms;
-        while (k->ret_q[i] && k->quiet_ms[i] >= cfg->reapply_ms) {
+        while (k->ret_q[i] && k->quiet_ms[i] >= rt) {
             k->ret_q[i]--;
-            k->quiet_ms[i] -= cfg->reapply_ms;
+            k->quiet_ms[i] -= rt;
         }
         if (k->ret_q[i] == 0u) k->quiet_ms[i] = 0u;
     }

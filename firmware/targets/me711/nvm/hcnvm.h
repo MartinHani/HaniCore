@@ -248,6 +248,20 @@
 #ifndef HCNVM_H
 #define HCNVM_H
 
+/* HCNV_FN: far on a board whose store engine is FAR code (hctarget.h
+   TGT_NVM_FAR - the 018DC since 2026-12-14: NCODE is one 64 KiB group and
+   this main-loop-only module was 12 KiB of it). Empty everywhere else. A
+   file that calls in without hctarget.h first gets a near prototype, which
+   L166 refuses at link (L20) - it cannot slip through. */
+#ifdef TGT_NVM_FAR
+#if TGT_NVM_FAR
+#define HCNV_FN far
+#endif
+#endif
+#ifndef HCNV_FN
+#define HCNV_FN
+#endif
+
 /* ---------------------------------------------------------------- state --
  * Published to TunerStudio. "I pressed Burn - did it actually save?" has to
  * have an answer, and this is it. */
@@ -305,7 +319,7 @@
 /* Scan append-only cells, decide where the ACTIVE calibration comes from, and
    handle a prior interrupted intent conservatively. Called from main() AFTER
    hc_cfg_init()/hc_cfg_mgr_init() and BEFORE hc_asic_start_init() and IEN=1. */
-void hc_nvm_boot(void);
+void HCNV_FN hc_nvm_boot(void);
 
 /* THE SEMANTIC HALF OF THE RECOVERY, and it is a separate call on purpose.
  *
@@ -318,25 +332,25 @@ void hc_nvm_boot(void);
  *
  * hc_nvm_lkg_steps() is how many generations it had to go back: 0 is the
  * ordinary case and anything else is worth a tuner seeing. */
-void hc_nvm_lkg_walkback(void);
-unsigned int hc_nvm_lkg_steps(void);
+void HCNV_FN hc_nvm_lkg_walkback(void);
+unsigned int HCNV_FN hc_nvm_lkg_steps(void);
 
 /* A TunerStudio burn. Validates, commits to the standby page, and SNAPSHOTS
    the whole record into the staging buffer. Returns HCNV_ERR_*; never blocks,
    never touches flash, never stops an engine. */
-unsigned int hc_nvm_request(void);
+unsigned int HCNV_FN hc_nvm_request(void);
 
 /* Called from the main loop. Moves PENDING -> ARMED when the engine is stopped
    and the ECU is safe, then performs one bounded RAM-writer chunk per pass.
    The deferred TS acknowledgement is sent only after DONE, scan and live
    source selection succeed. Takes facts as parameters so a gate can drive it. */
-void hc_nvm_service(unsigned int now_ms, unsigned int rpm,
+void HCNV_FN hc_nvm_service(unsigned int now_ms, unsigned int rpm,
                     unsigned char trig_turning, unsigned char outputs_busy,
                     unsigned char page_stable);
 
 /* Mark the page as edited since the last burn. Cheap; called from the write
    path. */
-void hc_nvm_mark_dirty(void);
+void HCNV_FN hc_nvm_mark_dirty(void);
 
 /* THE PROGRAMMER ITSELF, and the marker that gives its length.
  *
@@ -361,35 +375,35 @@ void far hc_nvm_payload_end(void);
  * Each one answers honestly when the SRAM is unusable - hc_nvm_error() then
  * reads HCNV_ERR_RAM and the rest read their idle value.
  */
-unsigned int  hc_nvm_state(void);        /* HCNV_ST_*                        */
-unsigned int  hc_nvm_phase(void);        /* HCNV_PH_*                        */
-unsigned int  hc_nvm_error(void);        /* HCNV_ERR_*                       */
-unsigned int  hc_nvm_slot(void);         /* HCNV_SLOT_* - the ACTIVE record  */
-unsigned int  hc_nvm_source(void);       /* HCNV_SRC_*                       */
-unsigned int  hc_nvm_generation(void);   /* low word of the active record    */
-unsigned int  hc_nvm_attempts(void);
-unsigned int  hc_nvm_commits(void);      /* successful commits, this battery */
-unsigned int  hc_nvm_words_total(void);
-unsigned int  hc_nvm_words_completed(void);
-unsigned int  hc_nvm_words_remaining(void);
-unsigned int  hc_nvm_live_owner(void);
-unsigned int  hc_nvm_live_admission(void);
-unsigned int  hc_nvm_live_pause_reason(void);
-unsigned int  hc_nvm_live_windows_ok(void);
-unsigned int  hc_nvm_live_windows_rejected(void);
-unsigned int  hc_nvm_live_deadline_ms(void);
-unsigned int  hc_nvm_live_horizon_us(void);
-unsigned int  hc_nvm_live_predicted_ms(void);
-unsigned int  hc_nvm_live_writer_entries(void);
-unsigned int  hc_nvm_live_writer_success(void);
-unsigned int  hc_nvm_live_writer_failures(void);
-unsigned int  hc_nvm_live_mask(void);
-unsigned int  hc_nvm_live_pending_before(void);
-unsigned int  hc_nvm_live_pending_after(void);
-unsigned int  hc_nvm_live_vector_violations(void);
+unsigned int  HCNV_FN hc_nvm_state(void);        /* HCNV_ST_*                        */
+unsigned int  HCNV_FN hc_nvm_phase(void);        /* HCNV_PH_*                        */
+unsigned int  HCNV_FN hc_nvm_error(void);        /* HCNV_ERR_*                       */
+unsigned int  HCNV_FN hc_nvm_slot(void);         /* HCNV_SLOT_* - the ACTIVE record  */
+unsigned int  HCNV_FN hc_nvm_source(void);       /* HCNV_SRC_*                       */
+unsigned int  HCNV_FN hc_nvm_generation(void);   /* low word of the active record    */
+unsigned int  HCNV_FN hc_nvm_attempts(void);
+unsigned int  HCNV_FN hc_nvm_commits(void);      /* successful commits, this battery */
+unsigned int  HCNV_FN hc_nvm_words_total(void);
+unsigned int  HCNV_FN hc_nvm_words_completed(void);
+unsigned int  HCNV_FN hc_nvm_words_remaining(void);
+unsigned int  HCNV_FN hc_nvm_live_owner(void);
+unsigned int  HCNV_FN hc_nvm_live_admission(void);
+unsigned int  HCNV_FN hc_nvm_live_pause_reason(void);
+unsigned int  HCNV_FN hc_nvm_live_windows_ok(void);
+unsigned int  HCNV_FN hc_nvm_live_windows_rejected(void);
+unsigned int  HCNV_FN hc_nvm_live_deadline_ms(void);
+unsigned int  HCNV_FN hc_nvm_live_horizon_us(void);
+unsigned int  HCNV_FN hc_nvm_live_predicted_ms(void);
+unsigned int  HCNV_FN hc_nvm_live_writer_entries(void);
+unsigned int  HCNV_FN hc_nvm_live_writer_success(void);
+unsigned int  HCNV_FN hc_nvm_live_writer_failures(void);
+unsigned int  HCNV_FN hc_nvm_live_mask(void);
+unsigned int  HCNV_FN hc_nvm_live_pending_before(void);
+unsigned int  HCNV_FN hc_nvm_live_pending_after(void);
+unsigned int  HCNV_FN hc_nvm_live_vector_violations(void);
 /* The ASIC transfer launcher queries this before changing SSC/PEC state.
    It is true only for the short, admitted AM29 busy ownership interval. */
-unsigned char hc_nvm_word_owned(void);
+unsigned char HCNV_FN hc_nvm_word_owned(void);
 
 /* ------------------------------------------------------- the RAM probe -----
  *
@@ -436,17 +450,17 @@ unsigned char hc_nvm_word_owned(void);
  *       hc_nvm_service(), because this module does not read the engine. When
  *       it is 0 the probe REFUSES AND SAYS SO - HCNV_RP_UNSAFE - rather than
  *       doing nothing quietly. */
-unsigned int  hc_nvm_ramtest(unsigned int seed, unsigned char safe);
+unsigned int  HCNV_FN hc_nvm_ramtest(unsigned int seed, unsigned char safe);
 
-unsigned int  hc_nvm_ram_state(void);    /* HCNV_RP_*                        */
-unsigned int  hc_nvm_ram_runs(void);     /* probes attempted, ever           */
-unsigned int  hc_nvm_ram_seed(void);     /* the seed the last run used       */
-unsigned int  hc_nvm_ram_result(void);   /* what the routine in SRAM computed */
+unsigned int  HCNV_FN hc_nvm_ram_state(void);    /* HCNV_RP_*                        */
+unsigned int  HCNV_FN hc_nvm_ram_runs(void);     /* probes attempted, ever           */
+unsigned int  HCNV_FN hc_nvm_ram_seed(void);     /* the seed the last run used       */
+unsigned int  HCNV_FN hc_nvm_ram_result(void);   /* what the routine in SRAM computed */
 
 /* 1 when a valid, committed flash record exists. This is the ONE thing that
    lets hc_cfg_persist_class() answer HC_PERSIST_NONVOL, and it is set from
    evidence read out of the device rather than from a build-time constant. */
-unsigned char hc_nvm_nonvol(void);
+unsigned char HCNV_FN hc_nvm_nonvol(void);
 
 /* ================================================ THE PROGRAMMER'S DIARY ===
  *
@@ -495,14 +509,14 @@ unsigned char hc_nvm_nonvol(void);
 #define HCNV_PF_UNSAFE     0x40u  /* retry target had an unexpected 0 bit    */
 #define HCNV_PF_STUCK      0x80u  /* it would not return to read-array mode  */
 
-unsigned int  hc_nvm_prog_retries(void);
-unsigned int  hc_nvm_poll_min(void);
-unsigned int  hc_nvm_poll_max(void);
-unsigned int  hc_nvm_fail_word(void);
-unsigned int  hc_nvm_fail_exp(void);
-unsigned int  hc_nvm_fail_got(void);
-unsigned int  hc_nvm_fail_got2(void);
-unsigned int  hc_nvm_prog_flags(void);
+unsigned int  HCNV_FN hc_nvm_prog_retries(void);
+unsigned int  HCNV_FN hc_nvm_poll_min(void);
+unsigned int  HCNV_FN hc_nvm_poll_max(void);
+unsigned int  HCNV_FN hc_nvm_fail_word(void);
+unsigned int  HCNV_FN hc_nvm_fail_exp(void);
+unsigned int  HCNV_FN hc_nvm_fail_got(void);
+unsigned int  HCNV_FN hc_nvm_fail_got2(void);
+unsigned int  HCNV_FN hc_nvm_prog_flags(void);
 
 /* ------------------------------------------------- the reclaim, published --
  * 2026-09-13. The store is reclaimed by erasing a sector, and that has never run on
@@ -513,14 +527,14 @@ unsigned int  hc_nvm_prog_flags(void);
  * the Erase Suspend LATENCY but never the resume-to-suspend interval, so
  * nothing can promise a sliced erase converges. If it does not, the symptom is
  * that the slice count climbs and hc_nvm_reclaims() never moves. */
-unsigned int  hc_nvm_free_cells(void);    /* blank cells the last scan found  */
-unsigned int  hc_nvm_cells_total(void);   /* TGT_FLASH_CELLS                  */
-unsigned int  hc_nvm_erase_state(void);   /* low HCNV_ER_*, high sector       */
-unsigned int  hc_nvm_erase_slices(void);  /* suspend/resume cycles, this erase */
-unsigned int  hc_nvm_erase_ms(void);      /* wall time the last erase took    */
-unsigned int  hc_nvm_reclaims(void);      /* sectors reclaimed, this battery  */
-unsigned int  hc_nvm_erase_fails(void);   /* erases abandoned, this battery   */
-unsigned int  hc_nvm_erase_tries(void);   /* low tries, high rejected sectors */
-unsigned int  hc_nvm_erase_status(void);  /* last status word the poll read   */
+unsigned int  HCNV_FN hc_nvm_free_cells(void);    /* blank cells the last scan found  */
+unsigned int  HCNV_FN hc_nvm_cells_total(void);   /* TGT_FLASH_CELLS                  */
+unsigned int  HCNV_FN hc_nvm_erase_state(void);   /* low HCNV_ER_*, high sector       */
+unsigned int  HCNV_FN hc_nvm_erase_slices(void);  /* suspend/resume cycles, this erase */
+unsigned int  HCNV_FN hc_nvm_erase_ms(void);      /* wall time the last erase took    */
+unsigned int  HCNV_FN hc_nvm_reclaims(void);      /* sectors reclaimed, this battery  */
+unsigned int  HCNV_FN hc_nvm_erase_fails(void);   /* erases abandoned, this battery   */
+unsigned int  HCNV_FN hc_nvm_erase_tries(void);   /* low tries, high rejected sectors */
+unsigned int  HCNV_FN hc_nvm_erase_status(void);  /* last status word the poll read   */
 
 #endif /* HCNVM_H */

@@ -604,6 +604,14 @@ static void eng_step(void)
                        (unsigned char)((io_ro & HC_RO_F_KEYOFF) != 0u));
     hc_hal_out_duty(HC_OUT_BOOST, io_boost_req);
     hc_ec_publish(io_boost_req);      /* the log's fast block, as calculated */
+    /* IDLE, ANTI-STALL / IDLE KICK AND THE PROTECTION CUTS ON THE SAME 10 ms
+       (2026-12-14, stability issue 03): the 12 Dec car logs show ~50 ms
+       passes AT IDLE (10..19 passes > 20 ms every second), so once a pass
+       the idle loop ran at ~20 Hz, slower still above 4000 rpm. Each takes
+       its own elapsed time and steps on its own STEP_MS. */
+    hc_idle_service(tick_ms);
+    hc_x_service(tick_ms);
+    hc_limp_service(tick_ms);
     HC_RT_MAX(svc_eng, (unsigned int)(T7 - svc_t));
     eng_t1 = tick_ms;
 }
@@ -1669,14 +1677,17 @@ void main(void)
         hc_hal_dbw_pwm_poll();
         pass_cp(10u);
         SVC_BEGIN();
-        if (R10) hc_idle_service(tick_ms);   /* the throttle floor hc_dbw uses */
+#if !defined(TGT_LOOP_RASTER)               /* the raster boards: eng_step() */
+        hc_idle_service(tick_ms);            /* the throttle floor hc_dbw uses */
+#endif
         if (R20) hc_vvt_service(tick_ms);    /* cam phase control */
         SVC_END(svc_other);
         pass_cp(11u);
         SVC_BEGIN();
-        if (R20) hc_limp_service(tick_ms);   /* engine protection fuel cuts */
-        /* the anti-stall and the idle kick: with the fuel, 10 ms */
-        if (R10) hc_x_service(tick_ms);      /* throttle safety, limp mode, traction */
+#if !defined(TGT_LOOP_RASTER)               /* the raster boards: eng_step() */
+        hc_limp_service(tick_ms);            /* engine protection fuel cuts */
+        hc_x_service(tick_ms);               /* throttle safety, limp mode, traction */
+#endif
         if (R100) {
             hc_dtc_service(tick_ms);    /* trouble codes + MIL request */
             hc_cel_service(tick_ms,     /* lamp test + MIL (policy only) */

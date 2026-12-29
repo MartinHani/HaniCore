@@ -100,15 +100,18 @@ def reg167_addresses():
 
 
 # ------------------------------------------------------------------- the maps
+_BLD = {"vag_me71_c4": "build_me71c4", "vag_me75_dc": "build_me75dc",
+        "vag_me75_bfb": "build_me75bfb"}.get(hc_board.BOARD, "build")
 TARGETS = [
     ("ME7.1.1 bosch_me711",
      "firmware/targets/me711/build/hani_me711.M66",
      "firmware/targets/me711/linker_me711.lnp"),
 ] if not hc_board.IS_C4 else [
-    # the 2.7T build: its own map and the linker file the builder derives
-    ("ME7.1 C4 vag_me71_c4",
-     "firmware/targets/me711/build_me71c4/hani_me711.M66",
-     "firmware/targets/me711/build_me71c4/linker.lnp"),
+    # the C4-family build: the BOARD's own map and the linker file the
+    # builder derives (until 2026-12-14 the 2.7T's for the 018DC and BFB too)
+    ("C4 family %s" % hc_board.BOARD,
+     "firmware/targets/me711/%s/hani_me711.M66" % _BLD,
+     "firmware/targets/me711/%s/linker.lnp" % _BLD),
 ]
 
 # A KNOWN, MEASURED, ACCEPTED overlap. Printed in full and never hidden; it

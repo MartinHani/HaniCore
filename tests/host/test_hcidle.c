@@ -600,8 +600,70 @@ static void test_coast_rpm_dashpot(void)
         assert(!(d.state & HCIDLE_S_DASH)); }
 }
 
+/* 2026-12-14 (018DC car 12 Dec): pedal released at 1300-1700 rpm, the
+   engine falling to idle by itself - P closed the throttle under the idle
+   position and the idle spark retarded, the engine dipped to 588 rpm. Above
+   target and falling: P = 0 and no retard; above target and steady: both act. */
+static void test_falling_no_close(void)
+{
+    hcidle_cfg_t c = cfg();
+    hcidle_t d;
+    eng_t g;
+    hcidle_in_t in;
+    hcidle_tcfg_t tc = tcfg();
+    hcidle_timing_t t;
+    unsigned int k;
+    settle(&d, &c, &g);
+    in = in_of(&g, 0u);
+    for (k = 0u; k < 5u; k++) {                    /* 1100 -> 1000, falling */
+        in.rpm = (unsigned int)(1100u - 25u * k);
+        (void)hcidle_step(&d, &c, &in, DT);
+        if (k) assert(d.p_x10 == 0);
+    }
+    (void)hcidle_step(&d, &c, &in, DT);            /* steady: P pulls down */
+    assert(d.p_x10 < 0);
+    memset(&t, 0, sizeof t);
+    assert(hcidle_timing_step(&t, &tc, 1u, 900u, 800u, DT) == -100);
+    assert(hcidle_timing_step(&t, &tc, 1u, 880u, 800u, DT) == 0);   /* falling */
+    assert(hcidle_timing_step(&t, &tc, 1u, 880u, 800u, DT) == -80); /* steady  */
+    assert(hcidle_timing_step(&t, &tc, 1u, 780u, 800u, DT) == 20);  /* below: advance */
+    /* 2026-12-15 car: EQUAL successive samples on a falling engine. The rate
+       sets the trend: falling (-300 rpm/s) -> no retard however long the rpm
+       repeats; settled (-20 rpm/s) -> the retard acts; the advance below the
+       target is never held back */
+    {
+        int k2;
+        for (k2 = 0; k2 < 5; k2++) {
+            hcidle_timing_rate(&t, 1000u, -300);
+            assert(hcidle_timing_step(&t, &tc, 1u, 1000u, 800u, DT) == 0);
+        }
+        hcidle_timing_rate(&t, 1000u, -20);
+        assert(hcidle_timing_step(&t, &tc, 1u, 1000u, 800u, DT) == -100);
+        hcidle_timing_rate(&t, 880u, 0);
+        assert(hcidle_timing_step(&t, &tc, 1u, 880u, 800u, DT) == -80);
+        hcidle_timing_rate(&t, 760u, -300);
+        assert(hcidle_timing_step(&t, &tc, 1u, 760u, 800u, DT) == 40); /* below: advance */
+        hcidle_timing_rate(&t, 65535u, -300);                            /* no wrap */
+        assert(t.last_rpm == 65535u);
+        assert(hcidle_trend_rpm(0u, 300) == 0u && hcidle_trend_rpm(900u, 300) == 899u);
+    }
+    /* the air loop: equal samples on a falling engine above target - P must
+       stay 0 (the throttle holds) when the rate says falling */
+    {
+        int k3;
+        for (k3 = 0; k3 < 4; k3++) {
+            d.last_rpm = hcidle_trend_rpm(1000u, -300);
+            in.rpm = 1000u;
+            (void)hcidle_step(&d, &c, &in, DT);
+            assert(d.p_x10 == 0);
+        }
+    }
+    printf("falling to idle: P holds, no idle-spark retard; steady above target: both act\n");
+}
+
 int main(void)
 {
+    test_falling_no_close();
     test_coast_rpm_dashpot();
     test_states();
     test_converge();

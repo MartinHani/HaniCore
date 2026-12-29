@@ -92,6 +92,12 @@ def trim_rig():
 
 
 def engine_side():
+    # its page is the AWT preset (me711_alphan_start_proof.setup); not in
+    # the C4/DC/BFB images - the same level condition as that gate
+    import me711_image as IMG
+    if IMG.metadata().get("board") in ("vag_me71_c4", "vag_me75_dc", "vag_me75_bfb"):
+        print("  [SKIP] T2 / D: the AWT preset is not in this image (owner 2026-12-13)")
+        return
     import me711_config_state_test as T
     import me711_alphan_start_proof as AS
     print("\n--- T2 / D: hc_ec_spark and the dwell, AWT page ---")

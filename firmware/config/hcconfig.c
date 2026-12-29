@@ -806,6 +806,23 @@ void hc_cal_set_u16(unsigned int off, unsigned int v)
    one word read and a rotate instead of two byte reads (2026-12-05) */
 #define SRAM_P(off) ((const unsigned int huge *)&RAM[(unsigned int)(HC_CFG_HDR_LEN + (off))])
 #define SRAM_W(p, i) (_irol_((p)[i], 8))
+#if defined(HC_BRK_N)
+#ifndef HC_BRK_SLOT
+/* axes start on 16/32-byte boundaries: hash the bits above them
+   ((ax_off >> 1) & 7 put every 16-point axis into slot 0) */
+#define HC_BRK_SLOT(off) ((unsigned char)((((off) >> 4) ^ ((off) >> 7)) & (HC_BRK_N - 1u)))
+#endif
+#if defined(HC_BRK_NOTAG)
+/* NO TAG (the board's hctarget.h): the slot is the axis's own, and a hint
+   another axis left there is refused by the axis words like any stale one */
+#define HC_BRK_HIT(k, off) 1
+#define HC_BRK_TAG(k, off)
+unsigned char HC_BRK_MEM hc_brk_ix[HC_BRK_N];
+#else
+#define HC_BRK_HIT(k, off) (HC_BRK_AX(k) == (off))
+#define HC_BRK_TAG(k, off) (HC_BRK_AX(k) = (off))
+#endif
+#endif
 static unsigned char cal_bracket(unsigned int ax_off, unsigned char n,
                                  unsigned int x, unsigned int *frac)
 {
@@ -827,11 +844,8 @@ static unsigned char cal_bracket(unsigned int ax_off, unsigned char n,
            axes this file requires (see above) that is the scan's own answer;
            anything else falls through to the scan. */
         {
-            /* axes start on 16/32-byte boundaries: hash the bits above them
-               ((ax_off >> 1) & 7 put every 16-point axis into slot 0) */
-            unsigned char k = (unsigned char)(((ax_off >> 4) ^ (ax_off >> 7))
-                                              & (HC_BRK_N - 1u));
-            if (HC_BRK_AX(k) == ax_off) {
+            unsigned char k = HC_BRK_SLOT(ax_off);
+            if (HC_BRK_HIT(k, ax_off)) {
                 i = HC_BRK_IX(k);
                 if (i + 1u < n) {
                     const unsigned int huge *q = p + i;
@@ -845,7 +859,7 @@ static unsigned char cal_bracket(unsigned int ax_off, unsigned char n,
                 if (x <= hi) {
                     i--;
                     lo = SRAM_W(p, i);
-                    HC_BRK_AX(k) = ax_off;
+                    HC_BRK_TAG(k, ax_off);
                     HC_BRK_IX(k) = i;
 found:
                     if (hi > lo) {

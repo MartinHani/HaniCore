@@ -258,6 +258,11 @@ import hc_board as _HB                                    # noqa: E402
 # the runnable engine preset each board's image carries: the AWT (3) on the
 # Porsche board, the Audi 2.7T (6) on the C4 board (no AWT preset there)
 ENGINE_PRESET = 6 if _HB.IS_C4 else 3
+# 2026-12-13 (owner): no engine base tune in the C4/DC images
+# (hanicore_presets.NOT_COMPILED): the board default preset (2.7T 5, DC 7)
+import hanicore_presets as _HPR                          # noqa: E402
+if _HB.IS_C4 and "AUDI_27T_ME71" in _HPR.NOT_COMPILED:
+    ENGINE_PRESET = 7 if _HB.IS_DC else 5
 
 
 def key_on(r, on=True):

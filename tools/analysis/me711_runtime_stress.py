@@ -714,10 +714,32 @@ def build_27t_page(dbw=True, edits=()):
     import me711_preset_apply_proof as AP
     r = T.boot()
     import hc_board as _HBD          # the ME7.5 DC has the 1.8T tune (preset 1), not the 2.7T's
-    AP.press_apply(r, 1 if _HBD.IS_DC else 6)
-    AP.service(r)
-    assert AP.och(r, 764) & 0xFF == 1, "APPLY refused"
+    import hanicore_presets as _PRE
+    key = "VAG_18T_ME75_AWT" if _HBD.IS_DC else "AUDI_27T_ME71"
+    tune = []
+    if key not in _PRE.NOT_COMPILED:
+        AP.press_apply(r, 1 if _HBD.IS_DC else 6)
+        AP.service(r)
+        assert AP.och(r, 764) & 0xFF == 1, "APPLY refused"
+    else:
+        # 2026-12-13: the engine presets are not in the DC / 2.7T images any
+        # more (base tunes ship as .msq). APPLY the board default, then write
+        # the same base tune's values by field name, as APPLY wrote them
+        # (after the Burn below: its commit rewrites ACTIVE).
+        AP.press_apply(r, 7 if _HBD.IS_DC else 5)
+        AP.service(r)
+        assert AP.och(r, 764) & 0xFF == 1, "APPLY refused"
+        import hanicore_config_def as _MODEL
+        fields = {f.meta.ts: f for f in _MODEL.resolve()[0]}
+        pr = [x for x in _PRE.ENGINE_PRESETS if x.key == key][0]
+        for name, val in pr.values.items():
+            f = fields[name]
+            w = 1 if f.ctype == "u8" else 2
+            for n, v in enumerate(val.value if isinstance(val.value, list) else [val.value]):
+                tune.append((f.offset + n * w, int(v), w))
     assert r("hc_cfg_mgr_commit_burn", 1, steps=60_000_000) == 0
+    for o, v, w in tune:
+        AP.set_active(r, o, v, w)
     for name, v in (("CFG_REV_MAX", 10000), ("CFG_REV_LIMIT", 9900),
                     # TEST-ONLY: the endpoints of THIS RIG's throttle and
                     # pedal model (adc_value) - the preset leaves them to a

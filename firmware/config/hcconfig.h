@@ -210,7 +210,19 @@
    idea: a throttle-axis ignition table cannot see boost. 0 = off. */
 #define CFG_IGN_BOOST_AX        78      /* u16[8] boost above ambient, 0.1 kPa */
 #define CFG_IGN_BOOST_CORR      94      /* s16[8] correction, 0.1 deg       */
-#define CFG_RESERVED            110     /* to HC_CFG_CORE - 1               */
+/* FUEL BY BOOST PRESSURE (owner, 2026-12-12): the 018DC's full-throttle VE
+   cells read 8 % rich at 150 kPa and 4..9 % lean at 220..240 kPa - one
+   throttle-axis VE row cannot be right at both. A fuel trim by the measured
+   pressure (absolute, eng_map), added in hc_ec_fuel (hcxfn711.c). The
+   axis all 0 = off; a failed pressure sensor = 0. */
+#define CFG_FUEL_PRESS_AX       110     /* u8[8] pressure, 2 kPa            */
+#define CFG_FUEL_PRESS_CORR     118     /* u8[8] fuel, 1 %, 100 = 0 %       */
+/* EXTERNAL WIDEBAND SCALE (owner, 2026-12-13: an external controller's
+   0-5 V output on any board): lambda at 0 V and at 5 V, 0.01 lambda. 0 =
+   the old fixed line 0.68 / 1.36 (14Point7 Spartan: AFR 10-20). */
+#define CFG_LAM_EXT_LO          126     /* u8 lambda at 0 V, 0.01           */
+#define CFG_LAM_EXT_HI          127     /* u8 lambda at 5 V, 0.01           */
+#define CFG_RESERVED            128     /* to HC_CFG_CORE - 1 (none left)   */
 
 #define MAIN_RELAY_OFF           0u
 #define MAIN_RELAY_ON            1u

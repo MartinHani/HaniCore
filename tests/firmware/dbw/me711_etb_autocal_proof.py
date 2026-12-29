@@ -103,12 +103,22 @@ class Bench:
                             ("CAL_PEDAL1_MIN", 150), ("CAL_PEDAL1_MAX", 849),
                             ("CAL_PEDAL2_MIN", 75), ("CAL_PEDAL2_MAX", 424)):
                 AP.set_active(r, AP.off(name), v, 2)
-        if hc_board.IS_DC:
+        # TEST-ONLY, every board: the relay cases' plant changes are sized for
+        # the default +-20 % (the 1.8T/2.7T base tunes carry +-30 %: a 0.65
+        # plant then still repeats within 25 % - PASS on the Porsche, VERIFY
+        # failing on the C4 boards). The gain rule reads the page either way.
+        AP.set_active(r, AP.off("CAL_DBW_TUNE_AMP"), 200, 2)
+        # (2026-12-13: the 2.7T without its engine preset runs the board
+        # default page, which leaves the same fields to AutoCal / Grab)
+        if hc_board.IS_DC or T.ENGINE_PRESET == 5:
             # TEST-ONLY: the base tune leaves authority 0 and the correlations
             # to AutoCal / Grab; this rig's body and pedal track the same way
             AP.set_active(r, AP.off("CFG_U_DBW_MAX_DUTY_X10"), 800, 2)
             AP.set_active(r, AP.off("CFG_U_TPS_CORR"), 1, 1)
             AP.set_active(r, AP.off("CFG_U_APP_CORR"), 1, 1)
+            # the 1.8T base tune leaves dbwSfMode at its default (ignore); this
+            # rig's CJ220 SF is open drain, LOW = faulted (the AWT preset's value)
+            AP.set_active(r, AP.off("CAL_DBW_SF_MODE"), 1, 2)
         self.is_dc = hc_board.IS_DC
         r("hc_hal_init", steps=5_000_000)
         r("hc_route_service", steps=5_000_000)
@@ -361,7 +371,8 @@ def main() -> int:
                                          "CAL_DBW_KD")]
         gains = [b.u16d(o) for o in offs]
         a_x10, tu = b.r("hc_etbcal_value", 6), b.r("hc_etbcal_value", 7)
-        exp = rule(a_x10, tu)
+        amp = b.r("hc_cal_u16", AP.off("CAL_DBW_TUNE_AMP"))   # ACTIVE, as hc_dbw_gains reads it
+        exp = rule(a_x10, tu, amp if 50 <= amp <= 300 else 200)
         check("autotune, healthy: PID PASS", res == 4,
               "result %d why %d a %d.%d%% Tu %d ms"
               % (res, why, a_x10 // 10, a_x10 % 10, tu))

@@ -48,6 +48,12 @@
 #ifndef TGT_BOARD_VAG_ME75_DC   /* used before the DC block (2026-12-01) */
 #define TGT_BOARD_VAG_ME75_DC 0
 #endif
+#ifndef TGT_BOARD_VAG_ME75_BFB  /* used by the DC flash layout (2026-12-14) */
+#define TGT_BOARD_VAG_ME75_BFB 0
+#endif
+/* the store engine (hcnvm.c) is FAR code on the 018DC (2026-12-14; hcnvm.h
+   HCNV_FN, build_hanicore_me711.py APP5 -> HC_NVM_MODEL MEDIUM) */
+#define TGT_NVM_FAR (TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB)
 
 #if !TGT_BOARD_VAG_ME71_C4
 #define TGT_ID                0x0711      /* ME7.1.1, 0261207696 / 1037371766              */
@@ -101,13 +107,13 @@
 
 
 #if !TGT_BOARD_VAG_ME71_C4
-#define TGT_SIGNATURE         "HaniCore ME711 66EBB7A7"
+#define TGT_SIGNATURE         "HaniCore ME711 F57863CE"
 #else
 /* A different board's .ini must refuse this ECU and vice versa: the pin
    dropdowns, the descriptor and the defaults differ even where the page
    layout is shared. The signature names the BOARD, not the engine or the
    ECU family (owner, 2026-10-25: some 2.7T cars carry an ME7.1.1). */
-#define TGT_SIGNATURE         "HaniCore ME71C4 66EBB7A7"
+#define TGT_SIGNATURE         "HaniCore ME71C4 F57863CE"
 #endif
 /* THE SIGNATURE CARRIES THE PAGE LAYOUT, AND UNTIL 2026-09-16 IT DID NOT.
 
@@ -160,9 +166,9 @@
    version string does not contain the version in its own output stem, so
    this cannot silently lag a build again. */
 #if !TGT_BOARD_VAG_ME71_C4
-#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.1.1"
+#define TGT_VERSIONTXT        "HaniCore V1.3 / Bosch ME7.1.1"
 #else
-#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.1 C4"
+#define TGT_VERSIONTXT        "HaniCore V1.3 / Bosch ME7.1 C4"
 #endif
 #ifdef TGT_BOARD_AUDI_4F
 /* the Audi 4F 4.2 V8 (Porsche code on the 4F's own boot region, every
@@ -170,7 +176,7 @@
    the 64-byte 'V' reply (hcts.c send_text): "(outputs inert)" did not, and
    the build id arrived cut to 5 characters. */
 #undef TGT_VERSIONTXT
-#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.1.1 4F"
+#define TGT_VERSIONTXT        "HaniCore V1.3 / Bosch ME7.1.1 4F"
 #endif
 /* + " build XXXXXXXX" (TGT_BUILD_SUFFIX): the source hash of THIS image,
    written by tools/build/build_hanicore_me711.py before every compile, so
@@ -193,7 +199,7 @@
 #define HC_PIN_MEM huge
 /* Deliberate release identity, not a claim about a Git commit. The release
    manifest separately records the source-build and packaging commits. */
-#define TGT_RELEASE_ID        0x0102u    /* major << 8 | minor of TGT_VERSIONTXT */
+#define TGT_RELEASE_ID        0x0103u    /* major << 8 | minor of TGT_VERSIONTXT */
 /* THE ENGINE RUNTIME: hcsched_dry.c's planner and hc_dbw.c's controller.
    The shared code keeps the switch (host builds compile it out). */
 #define TGT_ENGINE_RUNTIME 1
@@ -690,9 +696,12 @@ extern unsigned char far hc_kwp_active(void);
    crankBlock On, T0 counts the teeth and its overflow (reload T0REL = -K)
    interrupts once per block of K teeth instead of CC15 on every tooth
    (hctrig_me711.c). Trap 0x20 = T0INT (C167CR table; the stock image's slot
-   0x80 is its unused T0 vector). Other boards: not established -> 0, and the
-   validator refuses crankBlock On there. */
-#if TGT_BOARD_VAG_ME75_DC
+   0x80 is its unused T0 vector). 2026-12-13: the 2.7T too - its stock
+   4B0907551F runs the same T01CON = 0x414A (0x78C98) [EXACT TARGET BINARY,
+   ME7Sum bins/4B0907551F.bin], and the bench 2.7T counts the rig's
+   teeth on T0 (evidence BENCH_20261213_27T). Porsche / 4F: not established
+   -> 0, and the validator refuses crankBlock On there. */
+#if TGT_BOARD_VAG_ME71_C4
 #define TGT_CRANK_T0IN        1
 #else
 #define TGT_CRANK_T0IN        0
@@ -789,6 +798,20 @@ extern unsigned char far hc_kwp_active(void);
 #undef  HC_PLAN_HORIZON_TICKS
 #define HC_PLAN_HORIZON_TICKS 4500u
 #endif
+/* THE DIRECT HIGH-SPEED WALK (2026-12-13, hcdeadline_plan711.c hc_plan_fast_f).
+   Above this engine speed a coil's dwell start AND its spark are committed
+   together, as one queue pair, the way Bosch's AZUE computes and outputs
+   Schliessbeginn and Zuendung per segment (FR ME7 AZUE 5.60, Zuendbereich 2);
+   rusEFI fixes the spark when the dwell is scheduled too. A charging coil
+   then always has its own spark queued: the planner starving between the two
+   publications (one overdwell per ~350 sparks at 7000 rpm, simulator) cannot
+   happen. Below it - ripple, cranking, strong acceleration per revolution -
+   the spark keeps its own later publication. 0 = off (the 40 MHz boards). */
+#if TGT_BOARD_VAG_ME71_C4
+#define TGT_PLAN_FAST_RPM     4500u
+#else
+#define TGT_PLAN_FAST_RPM     0u
+#endif
 typedef char hc_plan_period_ok[(HC_PLAN_PERIOD_TICKS * 2u < HC_PLAN_HORIZON_TICKS) ? 1 : -1];
 /* The crank capture ring between the crank ISR and the planner level
    (hcsched_dry.c), a power of two; CAP_N - 1 teeth waiting = overflow =
@@ -821,6 +844,25 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #else
 #define TGT_PLAN_DECIM_DT     250u
 #define TGT_PLAN_DECIM4_DT    150u
+#endif
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+/* THE 018DC TAKES EVERY FOURTH TOOTH FROM 3000 rpm (2026-12-14, CPU headroom,
+   stability issue 05; the 2.7T and the BFB keep theirs). Every capture the
+   planner takes costs the crank ISR's ring push, one count on the planner
+   level and a share of a planner entry: at 4500 rpm (simulator) the planner
+   level fell 23.8 -> 21.2 % of the 24 MHz CPU, the crank 15.3 -> 14.5 %. The
+   epoch sum is the same (absolute angles, four teeth inside the step limit)
+   and the walk tooth and its stamp are never skipped: an A/B of the pins at a
+   steady 2500 / 4500 / 7000 rpm put every spark on the same tick. */
+#undef  TGT_PLAN_DECIM4_DT
+#define TGT_PLAN_DECIM4_DT    250u
+#endif
+/* the planner level adds an ordinary counted tooth inline (hcsched_dry.c
+   COUNT_TOOTH; 2026-12-14, the 018DC only) */
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#define TGT_PLAN_COUNT_INLINE 1
+#else
+#define TGT_PLAN_COUNT_INLINE 0
 #endif
 #define TGT_TRAP_T8INT        0x3E    /* the 1 ms system tick                */
 #define TGT_TRAP_SSCRINT      0x2E    /* ASIC frame complete (PEC4 exhausted) */
@@ -1124,13 +1166,24 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
    and the boot before (copied at the top of boot; a reset keeps the
    battery SRAM) - and a ring of the last 16 anomalies. Records only: no
    timing changes. Layout in asic/hcasicstart_dc.inc (MT_*). */
+#ifndef TGT_DC_MON_TRACE
+#define TGT_DC_MON_TRACE 0   /* every board: hcrtmon711.h tests it */
+#endif
 #if TGT_BOARD_VAG_ME75_DC
 #define HC_MT_W(i) (((unsigned int volatile far *)(TGT_EXTRAM_BASE + TGT_RAM_ASICBAD))[i])
 /* flash windows: hcnvm.c's own writer-entry count (NVM_LIVE L_WRITER_ENT,
    big-endian at TGT_RAM_NVM + 112 + 12), read by the trace */
 #define HC_MT_FLASHW() (*(unsigned char volatile far *)(TGT_EXTRAM_BASE + TGT_RAM_NVM + 112uL + 13uL))
 #define HC_MT_CFGN     3u     /* config field copies under the crit level  */
+/* 2026-12-13 (owner): the trace is OFF by default - the 0x1C resets were
+   found (KL15 sag, 14CCC90D), and it cost ~1.5 % CPU in the S5500 slot.
+   Build with TGT_DC_MON_TRACE 1 to record again. Off, hc_mt_after_f keeps
+   only the stock CC650 0x60 write and the hc_umkom_* counters. */
+#if TGT_DC_MON_TRACE
 #define HC_MT_CFG_DONE()    (HC_MT_W(HC_MT_CFGN)++)
+#else
+#define HC_MT_CFG_DONE()    /* nothing: Keil warns C138 on ((void)0) */
+#endif
 #else
 #define HC_MT_CFG_DONE()    /* nothing: Keil warns C138 on ((void)0) */
 #endif
@@ -1256,6 +1309,24 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_RAM_C4FAR_LIMIT   0x0600uL
 #define TGT_RAM_C4SER         TGT_RAM_C4FAR          /* the 64-byte TX buffer */
 #define HC_C4FAR              far
+#if TGT_BOARD_VAG_ME75_DC
+/* THE 018DC's AXIS HINTS (2026-12-12, simulator profile on the car page at
+   7000 rpm: hcconfig.c cal_bracket() 2.4 % of the CPU, most of it the scan
+   after a missed hint - 36 page axes shared the 8 hashed slots above).
+   One byte per 16-byte block of the SRAM part of the page (128..4095),
+   folded to 128 slots: no two of the page's SRAM axes share one. Far data
+   (FDATA0, zeroed at boot); a stale or foreign index is refused by the
+   axis words, so the contents never decide a value. */
+#undef  HC_BRK_N
+#undef  HC_BRK_AX
+#undef  HC_BRK_IX
+#define HC_BRK_N              128u
+#define HC_BRK_NOTAG          1
+#define HC_BRK_MEM            far
+#define HC_BRK_SLOT(off)      ((unsigned char)((((off) >> 4) ^ ((off) >> 9)) & (HC_BRK_N - 1u)))
+#define HC_BRK_IX(i)          (hc_brk_ix[i])
+extern unsigned char far hc_brk_ix[];
+#endif
 #endif
 
 /* THE K-LINE CAPTURE (2026-10-15, hckwp_me711.c). The 2026-09-11 NMI snapshot
@@ -1801,6 +1872,35 @@ unsigned char hc_tlog_byte(unsigned int i);
 #define TGT_FLASH_STAGE_HDR     0x0200uL   /* image header offset in a sector */
 #else
 #define TGT_FLASH_SECTORS     9u           /* SA10..SA18                     */
+#endif
+#if TGT_BOARD_VAG_ME75_DC
+#if !TGT_BOARD_VAG_ME75_BFB
+/* 2026-12-14, the 018DC: A FIVE-SECTOR APP (SA6..SA10, +64 KiB of code).
+   Every class was at its floor and hardware-compare coils did not fit. The
+   store moves up one sector (SA11), K-line staging grows to five sectors
+   (SA14..SA18) so a five-sector app still updates without opening the ECU;
+   the loader (hcloader.a66 BOARD_APP5) copies five. Updater store: SA11..SA13,
+   24 cells (reclaim at 8 free = one sector; er_victim() never erases the
+   sector holding the newest record). The FIRST image with this layout goes
+   in by bootmode (an older app stages only four sectors); the tune is
+   restored after it. build_hanicore_me711.py APP5 mirrors this. */
+#undef  TGT_FLASH_CFG_A
+#define TGT_FLASH_CFG_A       0x880000uL   /* SA11, first store sector       */
+#undef  TGT_FLASH_CFG_SEG
+#define TGT_FLASH_CFG_SEG     0x0088u
+#undef  TGT_FLASH_SECTORS
+#if HC_UPDATER
+#define TGT_FLASH_SECTORS       3u         /* SA11..SA13                     */
+#undef  TGT_FLASH_STAGE_A
+#define TGT_FLASH_STAGE_A       0x8B0000uL /* SA14, first staging sector     */
+#undef  TGT_FLASH_STAGE_SEG
+#define TGT_FLASH_STAGE_SEG     0x008Bu
+#undef  TGT_FLASH_STAGE_SECTORS
+#define TGT_FLASH_STAGE_SECTORS 5u         /* SA14..SA18 (0x8B0000-0x8FFFFF) */
+#else
+#define TGT_FLASH_SECTORS     8u           /* SA11..SA18                     */
+#endif
+#endif
 #endif
 
 /* One cell per 8 KiB checksum page; eight pages per 64 KiB sector.
@@ -2513,9 +2613,9 @@ extern volatile unsigned char hc_probe_sink;
 #undef  TGT_ID
 #define TGT_ID                0x0750      /* ME7.5 DC, 4B0906018DC / 0261207636 */
 #undef  TGT_SIGNATURE
-#define TGT_SIGNATURE         "HaniCore ME75DC 66EBB7A7"
+#define TGT_SIGNATURE         "HaniCore ME75DC F57863CE"
 #undef  TGT_VERSIONTXT
-#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.5 DC"
+#define TGT_VERSIONTXT        "HaniCore V1.3 / Bosch ME7.5 DC"
 /* the analog CJ110 wideband controller (30345): UA on AN6, LA through the
    CC650 (reg 0x46 bit 0) - hccj110.c; no SPI chip, no Ri */
 #define TGT_HAS_CJ110         1
@@ -2649,9 +2749,9 @@ extern volatile unsigned char hc_probe_sink;
 #undef  TGT_ID
 #define TGT_ID                0x0751      /* ME7.5 BFB, 8E0909518AQ / 0261208524 */
 #undef  TGT_SIGNATURE
-#define TGT_SIGNATURE         "HaniCore ME75BFB 66EBB7A7"
+#define TGT_SIGNATURE         "HaniCore ME75BFB F57863CE"
 #undef  TGT_VERSIONTXT
-#define TGT_VERSIONTXT        "HaniCore V1.2 / Bosch ME7.5 BFB"
+#define TGT_VERSIONTXT        "HaniCore V1.3 / Bosch ME7.5 BFB"
 
 /* THIS ECU RUNS AT 32 MHz, NOT THE 18T's 24 MHz (found on the bench
  * 2026-11-02). Evidence: the stock BFB read writes S0BG = 0x5F beside
@@ -2740,8 +2840,16 @@ extern volatile unsigned char hc_probe_sink;
    software executor (13B49125) goes to the car until hardware compare can
    be debugged with the analyser on the bench. */
 #define HC_HWCMP_27T          0
-#define HC_HWCMP_DC           0
-#if ((HC_HWCMP_27T && TGT_BOARD_VAG_ME71_C4 && !TGT_BOARD_VAG_ME75_DC)      || (HC_HWCMP_DC && TGT_BOARD_VAG_ME75_DC))
+/* DC ON again (2026-12-14, owner: "fix it"): the car overdwells of 27-28 Nov
+   came back on the SOFTWARE executor too (kit B350B1B7, log_207) - cause the
+   spark moved later while the coil charged, fixed (spark_before_backstop,
+   pair commit). Room: the five-sector app + the far store engine (above).
+   Proven in simulation only: me711_hwcmp_proof, me711_hwcmp_fault_proof
+   (every 7th compare toggle dropped: all seen, every spark fires); the car's
+   coil-pin monitor (COIL_LONG / HWCMP events) checks it on the road. NOT
+   the BFB (it keeps the four-sector layout). */
+#define HC_HWCMP_DC           1
+#if ((HC_HWCMP_27T && TGT_BOARD_VAG_ME71_C4 && !TGT_BOARD_VAG_ME75_DC)      || (HC_HWCMP_DC && TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB))
 #define TGT_HWCMP_IGN         1
 #else
 #define TGT_HWCMP_IGN         0

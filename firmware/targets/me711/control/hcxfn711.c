@@ -55,6 +55,7 @@
 #include "hcdeadline711.h"
 #include "hcxfn711.h"
 #include "hccan711.h"
+#include "hclimp711.h"           /* the injector duty limp */
 
 typedef char hcx_fits[(sizeof(hcx_t) <= TGT_RAM_XSTATE_LIMIT) ? 1 : -1];
 /* hc_x_init() clears it with a byte index */
@@ -291,6 +292,11 @@ static void safety_step(unsigned int ms)
         }
     }
     if (on == 0u) X.limp_why = 0u;
+    /* injector duty (hclimp711.c): limp while its latch holds - released by
+       lifting off, not latched to the stop; on with its own thresholds */
+    X.limp_why = (unsigned char)((X.limp_why & (HCX_LIMP_LEAN | HCX_LIMP_MAP
+                                                | HCX_LIMP_CLT | HCX_LIMP_KNOCK))
+                 | ((hc_limp.cut & HCLIMP_DUTY) ? HCX_LIMP_DUTY : 0u));
     if (X.limp_why) X.cut_why |= HCX_CUT_LIMP;
 
     eng_fuelcut = (unsigned int)((eng_fuelcut & ~ENG_CUT_SAFE)
@@ -1096,12 +1102,31 @@ unsigned int far hc_x_boost_target(unsigned int tgt_x10)
         if (v != 0u && v < lim) lim = v;
     }
     X.blim_x10 = (lim == 0xFFFFu) ? 0u : lim;
-    return (tgt_x10 > lim) ? lim : tgt_x10;
+    if (tgt_x10 > lim) tgt_x10 = lim;
+    /* KNOCK -> BOOST (2026-12-13, Bosch LDRLMX/FLDRRX: the mean knock
+       retard lowers the boost): 0.1 deg x kPa/deg = 0.1 kPa (16 bits:
+       the retard ceiling 63.75 deg x 50). ponytail: proportional, no own
+       filter - it recovers as the retard does; add FLDRRX's long/short
+       low-passes if the boost hunts. */
+    v = (unsigned int)(hc_knock_mean_x10() * u8v(CFG_U_KBOOST_KPA));
+    return (tgt_x10 > v) ? (unsigned int)(tgt_x10 - v) : 0u;
 }
 
 unsigned char far hc_x_boost_off(void)
 {
     return (unsigned char)(X.limp_why != 0u);
+}
+
+/* FUEL BY BOOST PRESSURE (owner, 2026-12-12; hcconfig.h CFG_FUEL_PRESS_*):
+   per mille on hc_ec_fuel's fuel, from the measured pressure on a u8 axis
+   (2 kPa) and u8 values (1 %, 100 = 0). Off with the last breakpoint 0 (a
+   page without it: all 0) or a failed pressure sensor. */
+int far hc_x_press_fuel_pm(void)
+{
+    if (u8v(CFG_FUEL_PRESS_AX + 7u) == 0u || (eng_sensor_err & ENG_ERR_MAP)) return 0;
+    /* curve8 returns x16: (v16 - 100 x 16) x 10 / 16 per mille */
+    return smuldiv((int)curve8(CFG_FUEL_PRESS_AX, CFG_FUEL_PRESS_CORR, 8u,
+                               eng_map_kpa_x10, 20u) - 1600, 5u, 8u);
 }
 
 void far hc_x_boost_ilim(long *integ100)

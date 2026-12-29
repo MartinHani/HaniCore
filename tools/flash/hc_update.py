@@ -75,6 +75,9 @@ HDR_MAGIC1 = 0x5041          # 'AP'
 HDR_SEAL = 0x5AA5
 BOARD_CODE = {1: "porsche_me711", 2: "vag_me71_c4",
               3: "audi_4f_v8", 4: "vag_me75_dc", 5: "vag_me75_bfb"}
+# app sectors (SA6..) the board's loader copies; the 018DC has five since
+# 2026-12-14 (hcloader.a66 BOARD_APP5, staging SA14..SA18)
+APP_SECTORS = {4: 5}
 BOARD_NAME = {v: k for k, v in BOARD_CODE.items()}
 
 # ---- the wire protocol (TS-framed; hcdiag711.c hc_target_cmd_cold) ----------
@@ -159,8 +162,9 @@ def parse_app(image: bytes) -> dict:
     length = u32(image, h + 10)
     hdr_crc = u32(image, h + 14)
     build_id = u32(image, h + 18)
-    if not (HDR_OFF - APP_BASE + 32 <= length <= 0x40000):
-        raise ImageError(f"app length 0x{length:X} is not within (header, 4 sectors]")
+    nsec = APP_SECTORS.get(board, 4)
+    if not (HDR_OFF - APP_BASE + 32 <= length <= nsec << 16):
+        raise ImageError(f"app length 0x{length:X} is not within (header, {nsec} sectors]")
     body = image[APP_BASE:APP_BASE + length]       # the bytes STAGING receives
     # CRC-32 over the app region EXCLUDING its own 32-byte header (the crc/seal/
     # build-id fields are written after the CRC, so they cannot be inside it).
@@ -580,6 +584,12 @@ class Updater:
         self.last = st
         self.say("STAGING erased in %.1f s" % (time.monotonic() - self.erase_t0))
         body = app["body"]
+        if app["length"] > 0x40000:
+            # 2026-12-14: an ECU still on the four-sector layout refuses the
+            # first write past 0x40000 - that one flash has to be bootmode
+            self.say("NOTE: app is larger than four sectors (018DC layout of "
+                     "2026-12-14). If the ECU refuses a write, it runs an older "
+                     "layout: flash this image ONCE in bootmode, then restore the tune.")
         chunks = plan_chunks(app["length"])
         total = chunks[-1][0] + chunks[-1][1]
         t0 = time.monotonic()
@@ -658,6 +668,12 @@ class Updater:
                                          % ERR_NAME[st["error"]])
                     time.sleep(0.01)
                     st = self.status()
+                if off >= 0x40000 and st["erased"] <= (off >> 16):
+                    # an ECU with the older four-sector layout never erases a
+                    # fifth: it would refuse this chunk forever
+                    raise SystemExit("this firmware needs a newer flash layout than the "
+                                     "ECU has: flash it ONCE in boot mode, then load your "
+                                     "tune. The ECU still runs its old firmware and tune")
             data = body[off:off + n]
             data = data + b"\xFF" * (n - len(data))
             lost = False

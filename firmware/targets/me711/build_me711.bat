@@ -176,7 +176,8 @@ rem 2026-09-28: ETB endpoint calibration + PID autotune - FAR code, thunks via h
 if errorlevel 1 goto :fail
 "%KEIL_BIN%\C166.EXE" hal\hcfresh711.c MOD167 MEDIUM RENAMECLASS(NDATA0=XNDATA0) OBJECT(%HC_BLD%\hcfresh711.obj) PRINT(%HC_BLD%\hcfresh711.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
-"%KEIL_BIN%\C166.EXE" nvm\hcnvm.c MOD167 SMALL OBJECT(%HC_BLD%\hcnvm.obj) PRINT(%HC_BLD%\hcnvm.lst) INCDIR(%INC%)
+if "%HC_NVM_MODEL%"=="" set HC_NVM_MODEL=SMALL
+"%KEIL_BIN%\C166.EXE" nvm\hcnvm.c MOD167 %HC_NVM_MODEL% OBJECT(%HC_BLD%\hcnvm.obj) PRINT(%HC_BLD%\hcnvm.lst) INCDIR(%INC%)
 if errorlevel 1 goto :fail
 rem 2026-11-04: the relocated flash routines, FAR (hcnvm.c with HCNV_RT_ONLY)
 "%KEIL_BIN%\C166.EXE" nvm\hcnvm_rt711.c MOD167 MEDIUM OBJECT(%HC_BLD%\hcnvm_rt711.obj) PRINT(%HC_BLD%\hcnvm_rt711.lst) INCDIR(%INC%)
@@ -263,7 +264,8 @@ rem 2026-10-25: up to 0x86FFFF - SA9 joined FCODE on 2026-10-15 but this
 rem range stayed at SA8, so a section the linker put in SA9 was dropped from
 rem the image (it ran into blank flash). The builder now checks every CODE
 rem section of the map against the image.
-"%KEIL_BIN%\OH166.EXE" %HC_BLD%\%TARGET%.abs H167 RANGE(0x830000-0x86FFFF)
+if "%HC_HEX_TOP%"=="" set HC_HEX_TOP=0x86FFFF
+"%KEIL_BIN%\OH166.EXE" %HC_BLD%\%TARGET%.abs H167 RANGE(0x830000-%HC_HEX_TOP%)
 if errorlevel 1 goto fail
 
 if exist %HC_BLD%\%TARGET%.H86 copy /Y %HC_BLD%\%TARGET%.H86 %HC_BLD%\%TARGET%.hex >nul

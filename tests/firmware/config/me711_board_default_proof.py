@@ -101,10 +101,14 @@ def off(name):
 # cavity at all. Battery sense therefore has no routing field on this board and
 # belongs to the HAL's TGT_ADC_BATT_CH. me711_preset_routing_proof is what
 # caught it, once the ME7.1.1 sheet layer landed.
+import hc_board as _HB0                                   # noqa: E402
 WANT = [
     ("CFG_U_PIN_CRANK",     82, "cavity 82 DZG+_S, the proven VR crank input"),
     ("CFG_U_PIN_CAM1",      86, "cavity 86 PHA1_S, Phasensignal 1"),
-    ("CFG_U_PIN_CAM2",      87, "cavity 87 PHA2_S, Phasensignal 2"),
+    # the ME7.5 (018DC/BFB) has no cavity 87: its board default leaves cam 2
+    # unrouted (255) - this list was the Porsche/C4 one until 2026-12-13
+    ("CFG_U_PIN_CAM2",      255 if _HB0.IS_DC else 87,
+     "no cam 2 input on the ME7.5" if _HB0.IS_DC else "cavity 87 PHA2_S, Phasensignal 2"),
     ("CFG_U_SYNC_MODE",      1, "SYNC_CRANK_ONLY - a V8's four cam refs cannot "
                                 "resolve the cycle"),
     ("CFG_U_PIN_TPS1",      92, "cavity 92 IP1_S -> AN1"),

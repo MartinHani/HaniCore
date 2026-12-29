@@ -107,18 +107,18 @@ static const hcdtc_def_t HCDTC_CMEM defs[P_N] = {
 typedef char hc_dtc_paths_fit[(P_N <= HCDTC_MAX) ? 1 : -1];
 
 typedef char hc_dtc_fits[(sizeof(hcdtc_t) <= TGT_RAM_DTC_LIMIT) ? 1 : -1];
-static unsigned char cel_driven;    /* the lamp stage is configured */
+static unsigned char HC_C4FAR cel_driven;    /* the lamp stage is configured */
 unsigned int   hc_dtc_list[8];      /* active 0..3, stored 4..7, per step */
 unsigned char  hc_dtc_clear_req;
-static unsigned int acc_ms;
-static unsigned int last_sync, last_cycle, last_asic;
-static unsigned char have_last;
+static unsigned int HC_C4FAR acc_ms;
+static unsigned int HC_C4FAR last_sync, HC_C4FAR last_cycle, HC_C4FAR last_asic;
+static unsigned char HC_C4FAR have_last;
 /* THE MAIN LOOP PASSES tick_ms - THE UPTIME, not an elapsed time (every
    service here takes now_ms, like hc_fuelpump_service()). 2026-09-29 first passed
    it as elapsed ms: the controllers stepped on every pass with a huge dt,
    which me711_boot_test caught as a 34 % slower main loop. */
-static unsigned int last_ms;
-static unsigned char have_ms;
+static unsigned int HC_C4FAR last_ms;
+static unsigned char HC_C4FAR have_ms;
 
 static unsigned int elapsed(unsigned int now_ms)
 {
@@ -304,9 +304,27 @@ unsigned char far hc_cel_lamp_req(unsigned char req)
     return (unsigned char)(ph < 400u || (ph >= 800u && ph < 1200u));
 }
 
+/* LIMP AND KNOCK BLINK (owner, 2026-12-12: "the CEL/EPC should blink so I
+   know it is limp; knock - the spark pulled back - blinks fast like the
+   original ECU"). On the lamps that show limp mode (canEpcSource bit 1 EPC,
+   bit 5 CEL): knock retard toggles every 256 ms, else limp every 512 ms
+   (uptime bits; the 100 ms lamp raster rounds the edges). 0 = neither,
+   1 = lamp on, 2 = lamp off. */
+unsigned char far hc_cel_limp_blink(void)
+{
+    unsigned int m = (hc_knock_max_x10() != 0u) ? 0x0100u
+                   : (hc_x_limp_why() != 0u) ? 0x0200u : 0u;
+    if (m == 0u) return 0u;
+    return (unsigned char)((hc_tick_ms & m) ? 1u : 2u);
+}
+
 void far hc_cel_service(unsigned int now_ms, unsigned char key_on)
 {
     unsigned char cmd;
+    unsigned char bl = hc_cel_limp_blink();
+    unsigned char src = hc_cal_u8(CFG_U_CAN_EPC_SRC);
+    unsigned char tf = (unsigned char)(hc_cal_u8(CAL_DBW_ENABLE) != 0u
+                                       && hc_dbw_faults() != 0u);
     hccel_config(&CEL, hc_cal_u8(CFG_U_CEL_TEST_ENABLE),
                  hc_cal_u16(CFG_U_CEL_TEST_ON_MS),
                  hc_cal_u16(CFG_U_CEL_TEST_GAP_MS));
@@ -327,14 +345,14 @@ void far hc_cel_service(unsigned int now_ms, unsigned char key_on)
        fault, bit 1 limp mode, bit 2 the check-engine request (with its
        key-on test), bit 3 the check-engine request NOT on the MIL lamp. */
     {
-        unsigned char src = hc_cal_u8(CFG_U_CAN_EPC_SRC);
         unsigned char epc = 0u;
-        if ((src & 1u) && hc_cal_u8(CAL_DBW_ENABLE) != 0u && hc_dbw_faults() != 0u) epc = 1u;
-        if ((src & 2u) && hc_x_limp_why() != 0u) epc = 1u;
         /* the codes on the EPC need only the lamp policy ON - not cavity
            47: a cluster with ONLY an EPC lamp has nothing on 47 (owner,
            2026-11-29) */
         if ((src & 4u) && hc_cal_u8(CFG_U_CEL_ENABLE) == 1u && cmd) epc = 1u;
+        /* limp / knock blink over the codes; a throttle fault stays lit */
+        if ((src & 2u) && bl) epc = (unsigned char)(bl == 1u);
+        if ((src & 1u) && tf) epc = 1u;
         HC_DC_EPC = epc;
         if (src & 8u) cmd = 0u;
     }
@@ -345,11 +363,8 @@ void far hc_cel_service(unsigned int now_ms, unsigned char key_on)
        the Burn blink. CEL.cmd = the lamp as finally commanded (celState
        bit 8, the LibreTune badge). */
     if (key_on) {
-        unsigned char srcc = hc_cal_u8(CFG_U_CAN_EPC_SRC);
-        if (((srcc & 0x10u) && hc_cal_u8(CAL_DBW_ENABLE) != 0u && hc_dbw_faults() != 0u)
-            || ((srcc & 0x20u) && hc_x_limp_why() != 0u)) {
-            cmd = 1u;
-        }
+        if ((src & 0x20u) && bl) cmd = (unsigned char)(bl == 1u);
+        if ((src & 0x10u) && tf) cmd = 1u;
         CEL.cmd = cmd;
     }
     hc_io_duty(HC_IO_MIL, (cel_driven && cmd) ? 1000u : 0u);

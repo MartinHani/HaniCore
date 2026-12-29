@@ -112,6 +112,7 @@ typedef struct {
 typedef struct {
     unsigned int  closed_ms;       /* time in closed loop, saturating       */
     int           out_x10;         /* the correction, 0.1 deg (+ = advance) */
+    unsigned int  last_rpm;        /* the trend: no retard while falling    */
 } hcidle_timing_t;
 
 void HCIDLE_FAR hcidle_reset(hcidle_t *d);
@@ -126,6 +127,20 @@ unsigned int HCIDLE_FAR hcidle_step(hcidle_t *d, const hcidle_cfg_t *c,
 #define hcidle_closed_arg(st) \
     ((unsigned char)(((st) & HCIDLE_S_CLOSED) == 0u ? 0u \
                      : (((st) & HCIDLE_S_DASH) != 0u ? HCIDLE_TIM_CATCH : 1u)))
+/* THE TREND FROM THE RPM RATE (2026-12-15, 018DC car 17:20): the step's own
+   "falling = rpm < the previous sample" missed a fall whenever two 20 ms
+   steps saw the same rpm (the rpm updates per tooth group, slower than the
+   step at idle) - the spark then jumped to full retard and back, up to -10
+   deg at ~1000 rpm on the way down to idle, 67 times in one drive. The
+   caller with a filtered rate (rpm/s) sets the trend before the step: moving
+   faster than HCIDLE_FALL_RATE = falling / rising, else steady. The same for
+   the air loop's P/I trend (hcidle_t.last_rpm, set before hcidle_step). */
+#define HCIDLE_FALL_RATE  50
+#define hcidle_trend_rpm(rpm, rate) \
+    (((int)(rate) < -HCIDLE_FALL_RATE && (rpm) < 0xFFFFu) ? (unsigned int)((rpm) + 1u) \
+     : (((int)(rate) > HCIDLE_FALL_RATE && (rpm) > 0u) ? (unsigned int)((rpm) - 1u) \
+     : (unsigned int)(rpm)))
+#define hcidle_timing_rate(t, rpm, rate) ((t)->last_rpm = hcidle_trend_rpm(rpm, rate))
 /* returns out_x10 */
 int HCIDLE_FAR hcidle_timing_step(hcidle_timing_t HCIDLE_TMEM *t,
                                   const hcidle_tcfg_t *c, unsigned char closed,

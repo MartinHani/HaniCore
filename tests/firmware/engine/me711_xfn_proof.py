@@ -21,6 +21,12 @@ negative control: the old behaviour).
   6  warm-up lambda is the richer of the table and the curve
   7  knock strength map and the AutoCal endpoint check
   8  idle spark integral bounded by its window; throttle slew by position
+  9  injector duty (2026-12-12): limp (boost off), NO fuel cut, released by
+     lifting off; independent of limpEnable
+ 10  the limp / knock lamp blink (canEpcSource bits 1 and 5)
+ 11  fuel by boost pressure (core page 110..125): the curve, off, sensor fault
+ 12  external wideband 0-5 V scale (core page 126/127): default line, page
+     line, a line that does not rise
 """
 from __future__ import annotations
 
@@ -33,6 +39,8 @@ sys.path.insert(0, str(ROOT / "tools" / "lib"))
 import hcpaths  # noqa: F401,E402
 
 import me711_trigger_test as T                       # noqa: E402
+import hc_board                                      # noqa: E402
+EPC = 1 if hc_board.IS_DC else 0     # the wired EPC lamp: the 018DC only
 
 FAIL = 0
 HDR = (ROOT / "firmware/config/hcconfig.h").read_text()
@@ -81,11 +89,11 @@ def pg16(x, name, v):
 
 
 def ram16(x, name, v):
-    x.m.w16(T.sym(name) & 0xFFFF, v & 0xFFFF)
+    x.m.w16(T.addr(name), v & 0xFFFF)
 
 
 def ram8(x, name, v):
-    x.m.w8(T.sym(name) & 0xFFFF, v & 0xFF)
+    x.m.w8(T.addr(name), v & 0xFF)
 
 
 def u8r(v):
@@ -329,6 +337,129 @@ def main() -> int:
     check("closing near the stop: 1 %/10 ms -> 0.5 % per 5 ms step",
           n == 25, f"30 -> {n}")
     check("control: opening has no limit", x.call("hc_x_dbw_slew", 30, 500, 5) == 500)
+
+    # 9 ------------------------------------------------------------------
+    print("--- 9 injector duty limp ---")
+    eng_cut_limp = cdef(ENG, "ENG_CUT_LIMP")
+    x = fresh()
+    pg16(x, "CFG_U_INJ_DUTY_INST_X10", 950)
+    pg16(x, "CFG_U_INJ_DUTY_SUST_X10", 900)
+    pg16(x, "CFG_U_INJ_DUTY_SUST_MS", 300)
+    ram16(x, "trg_rpm", 3000)
+    ram16(x, "eng_deadtime_us", 0)
+    ram8(x, "dry_seq_active", 1)
+    x.call("hc_limp_init")
+    tl = [0]
+
+    def limp_svc(ms):
+        for _ in range(ms // 10):
+            tl[0] += 10
+            x.call("hc_limp_service", tl[0] & 0xFFFF)
+            x.t = (x.t + 10) & 0xFFFF
+            x.call("hc_x_service", x.t)
+    ram16(x, "eng_ti_base_us", 39000)       # 39 ms x 3000 rpm = 97.5 %
+    limp_svc(50)
+    why = u8r(x.call("hc_x_limp_why"))
+    check("duty 97.5 % > 95 %: limp (0x10), boost off", (why & 0x10) and
+          u8r(x.call("hc_x_boost_off")) == 1, f"why 0x{why:02X}")
+    check("... and NO fuel cut (ENG_CUT_LIMP clear)",
+          not (x.u16("eng_fuelcut") & eng_cut_limp), f"cut 0x{x.u16('eng_fuelcut'):04X}")
+    ram16(x, "eng_ti_base_us", 24000)       # 60 %: still pressed, held
+    limp_svc(200)
+    check("held while the pedal stays down (duty 60 %)",
+          u8r(x.call("hc_x_limp_why")) & 0x10)
+    ram16(x, "eng_ti_base_us", 2000)        # 5 %: lifted off
+    limp_svc(50)
+    check("lift-off (duty 5 % < 20 %) clears it - boost again",
+          not (u8r(x.call("hc_x_limp_why")) & 0x10)
+          and u8r(x.call("hc_x_boost_off")) == 0)
+    ram16(x, "eng_ti_base_us", 37200)       # 93 % > 90 % for 0.3 s
+    limp_svc(200)
+    early = u8r(x.call("hc_x_limp_why")) & 0x10
+    limp_svc(150)
+    check("sustained 93 % > 90 %: limp after 0.3 s, not at 0.2 s",
+          not early and (u8r(x.call("hc_x_limp_why")) & 0x10))
+
+    # 10 -----------------------------------------------------------------
+    print("--- 10 limp / knock lamp blink ---")
+    pg8(x, "CFG_U_CAN_EPC_SRC", 0x22)       # EPC + CEL on limp
+    pg8(x, "CFG_U_CEL_TEST_ENABLE", 0)
+
+    def lamp(tick):
+        ram16(x, "hc_tick_ms", tick)
+        x.call("hc_cel_service", 30000, 1)
+        st = x.call("hc_cel_state")
+        return (st >> 8) & 1, (st >> 11) & 1    # CEL.cmd, the wired EPC
+    on, off_ = lamp(0x0200), lamp(0x0000)
+    check("limp: CEL (and the 018DC's EPC) on at bit 0x200, off without it",
+          on == (1, EPC) and off_ == (0, 0), f"{on} {off_}")
+    kn = 0x380000 + cdef(TGT, "TGT_RAM_KNOCK")
+    ko = None
+    for o in range(0, 0x200):               # find KN.ret_knock (a byte)
+        x.m.w8(kn + o, 0x17)
+        if x.call("hc_knock_max_x10") == 0x17:
+            ko = o
+            break
+        x.m.w8(kn + o, 0)
+    check("knock retard located (hc_knock_max_x10)", ko is not None)
+    if ko is not None:
+        f1, f0, f2 = lamp(0x0100), lamp(0x0000), lamp(0x0200)
+        check("knock retard: fast - on at bit 0x100, off at 0x000 and 0x200",
+              f1 == (1, EPC) and f0 == (0, 0) and f2 == (0, 0), f"{f1} {f0} {f2}")
+        x.m.w8(kn + ko, 0)
+    ram16(x, "eng_ti_base_us", 2000)
+    limp_svc(50)
+    check("control: no limp, no knock -> lamps off at every phase",
+          lamp(0x0200) == (0, 0) and lamp(0x0100) == (0, 0))
+
+    # 11 -----------------------------------------------------------------
+    print("--- 11 fuel by boost pressure ---")
+    x = fresh()
+    hcfg = T.addr("hc_cfg")
+    ax = [50, 60, 70, 80, 90, 100, 110, 120]      # 100..240 kPa
+    cv = [100, 100, 95, 94, 96, 100, 104, 110]     # 0 0 -5 -6 -4 0 +4 +10 %
+    po = off("CFG_FUEL_PRESS_AX"), off("CFG_FUEL_PRESS_CORR")
+    check("the curve's page offsets", po == (110, 118), str(po))
+    for i in range(8):
+        x.m.w8(hcfg + po[0] + i, ax[i])
+        x.m.w8(hcfg + po[1] + i, cv[i])
+    got = {}
+    for kpa in (100, 150, 240, 260):
+        ram16(x, "eng_map_kpa_x10", kpa * 10)
+        got[kpa] = s16(x.call("hc_x_press_fuel_pm"))
+    check("100 kPa 0, 150 kPa -55, 240 kPa +100, 260 kPa clamped +100 (per mille)",
+          got == {100: 0, 150: -55, 240: 100, 260: 100}, str(got))
+    ram16(x, "eng_map_kpa_x10", 1500)
+    te = x.call("hc_ec_fuel", 10000)
+    check("hc_ec_fuel applies it: 10000 us at 150 kPa -> 9450", te == 9450, str(te))
+    ram16(x, "eng_sensor_err", cdef(ENG, "ENG_ERR_MAP"))
+    check("a failed pressure sensor -> 0", s16(x.call("hc_x_press_fuel_pm")) == 0)
+    ram16(x, "eng_sensor_err", 0)
+    for i in range(8):
+        x.m.w8(hcfg + po[0] + i, 0)
+    check("control: the axis all 0 (a page without it) -> 0",
+          s16(x.call("hc_x_press_fuel_pm")) == 0)
+
+    # 12 -----------------------------------------------------------------
+    print("--- 12 external wideband scale ---")
+    x = fresh()
+    hcfg = T.addr("hc_cfg")
+    lo_o, hi_o = off("CFG_LAM_EXT_LO"), off("CFG_LAM_EXT_HI")
+    check("the scale's page offsets", (lo_o, hi_o) == (126, 127), str((lo_o, hi_o)))
+
+    def scale(lo, hi, raws=(0, 512, 1023)):
+        x.m.w8(hcfg + lo_o, lo)
+        x.m.w8(hcfg + hi_o, hi)
+        return [x.call("hc_io_lam_ext_scale", r) for r in raws]
+    d = scale(0, 0)
+    check("0 / 0 = the old line: 0 V 0.680, mid 1.020, 5 V 1.359",
+          d == [680, 1020, 1359], str(d))
+    a = scale(58, 122)
+    check("AEM X-series 0.58 / 1.22: 580, 900, 1219", a == [580, 900, 1219], str(a))
+    n = scale(50, 152)
+    check("Innovate 0.50 / 1.52: 500, 1010, 1519", n == [500, 1010, 1519], str(n))
+    bad = scale(120, 100)
+    check("control: a line that falls -> the old line", bad == [680, 1020, 1359], str(bad))
 
     print()
     print("PAGE-EXTENSION FUNCTIONS PROOF %s - %d failed"

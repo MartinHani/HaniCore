@@ -194,21 +194,53 @@ static unsigned int lerp_u16(unsigned int x0, unsigned int x1, unsigned int v0,
     return (unsigned int)(v0 - muldiv((unsigned int)(v0 - v1), d, span));
 }
 
-/* the 8-point knock rpm curve at rpm */
-static unsigned int curve8(unsigned int val_off, unsigned int rpm)
+/* THE WINDOW (2026-12-19): byte axes (rpm x50, load x2 % rl) and byte
+   values in 0.75 deg - Bosch's own steps (KFMAKR / KEMLN). A byte curve
+   at x, returned x16 so the interpolation keeps its fraction (<= 4080). */
+static unsigned int curve_u8(unsigned int ax, unsigned char n, unsigned char mul,
+                             unsigned int x, unsigned int val_off)
 {
     unsigned char i;
-    unsigned int a0 = hc_cal_u16(CFG_U_KNOCK_RPM_AX), a1;
-    if (rpm <= a0) return hc_cal_u16v(val_off);
-    for (i = 1u; i < 8u; i++) {
-        a1 = hc_cal_u16v((unsigned int)(CFG_U_KNOCK_RPM_AX + 2u * i));
-        if (rpm < a1) {
-            return lerp_u16(a0, a1, hc_cal_u16v((unsigned int)(val_off + 2u * (i - 1u))),
-                            hc_cal_u16v((unsigned int)(val_off + 2u * i)), rpm);
+    unsigned int a0 = (unsigned int)hc_cal_u8v(ax) * mul, a1;
+    if (x <= a0) return (unsigned int)hc_cal_u8v(val_off) << 4;
+    for (i = 1u; i < n; i++) {
+        a1 = (unsigned int)hc_cal_u8v((unsigned int)(ax + i)) * mul;
+        if (x < a1) {
+            return lerp_u16(a0, a1,
+                            (unsigned int)hc_cal_u8v((unsigned int)(val_off + i - 1u)) << 4,
+                            (unsigned int)hc_cal_u8v((unsigned int)(val_off + i)) << 4, x);
         }
         a0 = a1;
     }
-    return hc_cal_u16v((unsigned int)(val_off + 14u));
+    return (unsigned int)hc_cal_u8v((unsigned int)(val_off + n - 1u)) << 4;
+}
+
+/* x16 of 0.75 deg -> 0.1 deg (v <= 4080: v * 15 fits 16 bits) */
+#define KN_X16_TO_X10(v)  ((unsigned int)(((unsigned int)(v) * 15u) >> 5))
+
+/* the window start: the rpm curve of each load row, then across the rows
+   by load (Bosch KFMAKR is rpm x rl: the 018DC opens at 9 deg ATDC at
+   50 % rl and at 33 at 130 % - the knock of a part-load engine comes
+   earlier than the boosted one's). [load][rpm], 8 rpm x 4 load. */
+static unsigned int win_start_x10(unsigned int rpm, unsigned int load)
+{
+    unsigned char j;
+    unsigned int a0 = (unsigned int)hc_cal_u8(CFG_U_KNOCK_WIN_LOAD_AX) * 2u, a1, w;
+    unsigned int v = curve_u8(CFG_U_KNOCK_RPM_AX, 8u, 50u, rpm, CFG_U_KNOCK_WIN_START);
+    if (load > a0) {
+        for (j = 1u; j < 4u; j++) {
+            w = curve_u8(CFG_U_KNOCK_RPM_AX, 8u, 50u, rpm,
+                         (unsigned int)(CFG_U_KNOCK_WIN_START + 8u * j));
+            a1 = (unsigned int)hc_cal_u8v((unsigned int)(CFG_U_KNOCK_WIN_LOAD_AX + j)) * 2u;
+            if (load < a1) {
+                v = lerp_u16(a0, a1, v, w, load);
+                break;
+            }
+            v = w;
+            a0 = a1;
+        }
+    }
+    return KN_X16_TO_X10(v);
 }
 
 /* ------------------------------------------------------ configuration -- */
@@ -238,7 +270,7 @@ static void cfg_load(void)
     KN.cfg.tp = hc_cal_u8(CFG_U_KNOCK_TP);
     KN.cfg.tp_dyn = hc_cal_u8(CFG_U_KNOCK_TP_DYN);
     for (i = 0u; i < HCKNOCK_KEFN; i++) {
-        KN.cfg.kef_rpm[i] = hc_cal_u16v((unsigned int)(CFG_U_KNOCK_KEF_RPM + 2u * i));
+        KN.cfg.kef_rpm[i] = (unsigned int)hc_cal_u8v((unsigned int)(CFG_U_KNOCK_KEF_RPM + i)) * 50u;
         KN.cfg.kef16[i] = hc_cal_u8v((unsigned int)(CFG_U_KNOCK_KEF + i));
     }
     KN.cfg.kef_dyn16 = hc_cal_u8(CFG_U_KNOCK_KEF_DYN);
@@ -652,6 +684,19 @@ unsigned int far hc_knock_max_x10(void)
     return (unsigned int)KN.ret_knock;
 }
 
+/* the mean knock retard over the cylinders, 0.1 deg, ACTIVE mode only
+   (Bosch wkrma: KRRA's mean of the cylinder-individual retards) */
+unsigned int far hc_knock_mean_x10(void)
+{
+    unsigned int s = 0u;
+    unsigned char i, n = KN.geom_n;
+
+    if (KN.mode != KN_MODE_ACTIVE || n == 0u) return 0u;
+    if (n > HCKNOCK_CYL) n = HCKNOCK_CYL;
+    for (i = 0u; i < n; i++) s += KN.k.ret_q[i];
+    return (unsigned int)(((s * 5u) >> 1) / n);
+}
+
 /* ----------------------------------------------------------- telemetry -- */
 static void o16(unsigned int off, unsigned int v)
 {
@@ -793,8 +838,9 @@ void far hc_knock_service(unsigned int now_ms)
         /* every pass: hccc650_init() (an ASIC start) clears the request */
         hccc650_kn34 = (unsigned char)(0x80u | (KN.band_code & 15u));
 #endif
-        KN.win_start_x10 = curve8(CFG_U_KNOCK_WIN_START, trg_rpm);
-        KN.win_len_x10 = curve8(CFG_U_KNOCK_WIN_LEN, trg_rpm);
+        KN.win_start_x10 = win_start_x10(trg_rpm, (unsigned int)(eng_rl_x10 / 10u));
+        KN.win_len_x10 = KN_X16_TO_X10(curve_u8(CFG_U_KNOCK_RPM_AX, 8u, 50u, trg_rpm,
+                                                CFG_U_KNOCK_WIN_LEN));
         if (KN.win_len_x10 < 50u) KN.win_len_x10 = 50u;
         if (KN.st == KN_ST_CLOSED) {
             sample();

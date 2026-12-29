@@ -46,6 +46,8 @@
 #include "hcwb.h"
 #include "hcevlog711.h"
 #include "hcxfn711.h"
+#include "hcrtmon711.h"
+#include "hcdeadline711.h"
 
 #define EV_MAGIC     0x4845u     /* "HE" */
 #define EV_VERSION   1u
@@ -58,6 +60,8 @@ typedef struct {                 /* the snapshot: what was published last */
     unsigned int etb, skips, rx[6], dyn, eng;
     unsigned int t_skip, t_missed, t_rx;
     unsigned int tipin, t_tipin;     /* HCX.ae_n (hcxfn711.c) */
+    unsigned int coil, t_coil;       /* hcrtmon711.c coil pins: max << 8 | mask */
+    unsigned int hwl, t_hw;          /* hc_hw_lost (hchal_me711.c) */
     unsigned char ok;
 } hc_ev_snap_t;
 
@@ -238,6 +242,8 @@ void far hc_evlog_service(unsigned int ms)
         s->eng = 0u;
         s->t_skip = ms; s->t_missed = ms; s->t_rx = ms;
         s->tipin = HCX.ae_n; s->t_tipin = ms;
+        s->coil = 0u; s->t_coil = ms;
+        s->hwl = 0u; s->t_hw = ms;
         s->ok = 1u;
         return;
     }
@@ -290,6 +296,16 @@ void far hc_evlog_service(unsigned int ms)
     counted(EV_SPARK_SKIP, dry_spark_skips, &s->skips, &s->t_skip, rpm);
     counted(EV_SCHED_MISSED, och(292u), &s->missed, &s->t_missed, rpm);
     counted(EV_TIPIN, HCX.ae_n, &s->tipin, &s->t_tipin, rpm);
+#if TGT_BOARD_VAG_ME71_C4
+    /* the coil PINS (hcrtmon711.c): the longest charge grew (the first
+       events after a start show the normal dwell = the pins are read) or a
+       coil charged HC_RT_COIL_LONG_MS or longer */
+    counted(EV_COIL_LONG, (unsigned int)((unsigned int)hc_coil_pin_max << 8) | hc_coil_long_mask,
+            &s->coil, &s->t_coil, rpm);
+#endif
+#if TGT_HWCMP_IGN
+    counted(EV_HWCMP, hc_hw_lost, &s->hwl, &s->t_hw, rpm);   /* toggles lost, corrected */
+#endif
 
     /* the throttle and its procedures */
     v = hc_etbcal_status();

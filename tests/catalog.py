@@ -174,6 +174,9 @@ SKIP_IF = {
     "me711_table_order_proof": "awt_preset_absent",
     "me711_awt_first_start_page_proof": "awt_preset_absent",
     "me711_preset_apply_proof": "awt_preset_absent",
+    # 2026-12-13: their subject is an engine base tune's apply
+    "me711_preset_gap_proof": "engine_preset_absent",
+    "me71_27t_preset_apply_proof": "engine_preset_absent",
     "me711_engine_control_proof": "awt_preset_absent",
     "me711_alphan_start_proof": "awt_preset_absent",
     "me711_sensor_fallback_proof": "awt_preset_absent",

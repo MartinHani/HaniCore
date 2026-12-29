@@ -22,4 +22,6 @@ void HC_COLD hc_load_protect(unsigned int rpm, unsigned int target_lambda);
    Linked tests inject eligibility here; no command exposes this helper. */
 void HC_COLD hc_load_lean_step(unsigned int rpm,unsigned int target,unsigned int measurement);
 void HC_COLD hc_load_publish(void);
+/* the charge temperature, eng_iat_dc's encoding (rusEFI getTCharge) */
+unsigned int HC_COLD hc_load_tchg_dc(void);
 #endif

@@ -140,6 +140,8 @@ extern unsigned int hc_stack_hwm, hc_sysstack_hwm;
 #define HC_RT_BEAT_MS     20u
 #define HC_RT_RECOVER_MS  100u
 #define HC_RT_COIL_MS     25u    /* MAXDWELL backstop OVD_MAX 20 ms + 5 ms     */
+#define HC_RT_COIL_LONG_MS 10u   /* a coil PIN charging this long is reported
+                                    (hcrtmon711.c, the event log; 2026-12-14) */
 #define HC_RT_INJ_MS      140u   /* longest admissible pulse 131 ms + 9 ms     */
 extern volatile unsigned int hc_rt_fault;
 extern unsigned int hc_rt_exec_faults;

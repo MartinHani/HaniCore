@@ -15,6 +15,11 @@ hctrans711.c's page reads and T1 time base around the host-tested core
   E  after-start: +asPct at the end of cranking, decaying over asDecayMs
   F  warm-up is INTERPOLATED between curve points (15 C on the AWT curve:
      half-way between 131 % and 122 %), not the nearest cell below
+  I  the pedal released and the idle control on the throttle (hc_idle_released(),
+     2026-12-12): the film ADDS nothing; C and D run with the pedal pressed
+  J  the Bosch film (wallFilmModel 1, the 1.8T/2.7T default since 2026-12-12)
+     works from the LOAD: a load step adds fuel, then converges. A..I use the
+     X-tau model (0)
 The time base is T1 (1.25 MHz); the rig advances it 10 ms per call.
 """
 from __future__ import annotations
@@ -69,6 +74,13 @@ class Rig:
         for i, v in enumerate(vals):
             self.r("hc_cal_set_u8", base + i, v)
 
+    def pedal(self, pressed):
+        """hc_idl.state (hcidle.h hcidle_t: long, 6 words, have_last, state)"""
+        a = (T.sym("hc_idl") & 0xFFFFFF) + 17
+        was = self.r.m.r8(a)
+        self.r.m.w8(a, 0 if pressed else 0x20)     # HCIDLE_S_CLOSED
+        return was
+
     def fuel(self, base, rpm=2000, crank=0, cut=0, ms=10):
         # T1 ticks per ms of THIS board (1250, or 750 on the 2.7T)
         self.t = (self.t + TPMS // 10 * ms) & 0xFFFF
@@ -99,10 +111,12 @@ def main() -> int:
           str(sorted(outs)))
 
     k.page8("CFG_U_TRANS_ENABLE", 1)
+    k.page8("CFG_U_UK_MODEL", 0)
     for _ in range(600):
         o = k.fuel(5000)
     check("B steady: delivered converges to the want (+/-1 %)",
           abs(o - 5000) <= 50, "%d us" % o)
+    boot_state = k.pedal(True)
     first = k.fuel(8000)
     for _ in range(400):
         o = k.fuel(8000)
@@ -112,6 +126,26 @@ def main() -> int:
     reentry = k.fuel(8000)
     check("D cut: nothing delivered; the re-entry rebuilds the film",
           set(cut) == {0} and reentry > 8000, "re-entry %d" % reentry)
+
+    k.pedal(False)
+    for _ in range(600):
+        k.fuel(5000)
+    rel = k.fuel(8000)
+    check("I pedal released: the film adds nothing to a 5 -> 8 ms step",
+          rel == 8000, "%d us (idle state at boot 0x%02X)" % (rel, boot_state))
+    k.pedal(True)
+
+    rl = T.sym("eng_rl_x10") & 0xFFFF
+    k.page8("CFG_U_UK_MODEL", 1)
+    k.r.m.w16(rl, 400)
+    for _ in range(300):
+        k.fuel(5000)
+    k.r.m.w16(rl, 900)
+    up = [k.fuel(8000) for _ in range(300)]
+    check("J Bosch film: a 40 -> 90 % load step adds fuel, then converges",
+          up[0] > 8000 and abs(up[-1] - 8000) <= 80, "first %d, settled %d" % (up[0], up[-1]))
+    k.r.m.w16(rl, 0)
+    k.page8("CFG_U_UK_MODEL", 0)
 
     k.page8("CFG_U_TRANS_ENABLE", 1)
     k.curve("CFG_U_WW_X_PCT", [0] * 16)

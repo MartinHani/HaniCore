@@ -17,7 +17,9 @@ def attach(mem):
             port = address & ~1
             direction, pulls = (DP2, EN) if port == P2 else (DP7, IN1 | IN2)
             latch = mem.sfr.get(port, 0)
-            value = latch | (pulls & ~mem.sfr.get(direction, 0))
+            # an input bit a rig drives high (mem.pin_hi) reads high too: the
+            # 018DC's CJ220 SF is on P2.9 (until 2026-12-08 this read dropped it)
+            value = latch | ((pulls | mem.pin_hi.get(port, 0)) & ~mem.sfr.get(direction, 0))
             return (value >> (8 * (address & 1))) & 255
         return original(a)
     mem.r8 = read

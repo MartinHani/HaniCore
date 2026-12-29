@@ -608,13 +608,14 @@ static void eng_state(hccan_eng_t *e)
         unsigned char mil = hc_cel_lamp_req((unsigned char)(hc_dtc.mil != 0u));
         if (mil && !(epc & 8u))                              f |= HCCAN_F_MIL;
         /* 2026-11-30: the MIL also on a throttle fault (bit 4) / limp (bit 5) */
+        /* limp / knock BLINK like the wired lamps (2026-12-13, hcdtc711.c) */
         if (((epc & 0x10u) && dbw && hc_dbw_faults() != 0u)
-            || ((epc & 0x20u) && hc_x_limp_why() != 0u))     f |= HCCAN_F_MIL;
+            || ((epc & 0x20u) && hc_cel_limp_blink() == 1u)) f |= HCCAN_F_MIL;
         if (mil && (epc & 4u))                               f |= HCCAN_F_EPC;
     }
     if (hc_dtc.n_stored != 0u)                               f |= HCCAN_F_DTC_STORED;
     if (((epc & 1u) && dbw && hc_dbw_faults() != 0u)
-        || ((epc & 2u) && hc_x_limp_why() != 0u))            f |= HCCAN_F_EPC;
+        || ((epc & 2u) && hc_cel_limp_blink() == 1u))        f |= HCCAN_F_EPC;
     hot = hc_cal_u16(CFG_U_CAN_HOT_CLT);
     if (hot != 0u && !(err & ENG_ERR_CLT) && eng_clt_dc > hot) f |= HCCAN_F_HOT;
     if (eng_fuelcut != 0u)                                   f |= HCCAN_F_CUT;

@@ -7,6 +7,15 @@
  * boot path and is built to be RESTARTED by the monitoring module rather than
  * to outrun it.
  */
+#ifdef HC_FAR_BRIDGE
+/* FAR CODE on a TGT_NVM_FAR board (the 018DC, 2026-12-14: MOD167 MEDIUM,
+   build_me711.bat HC_NVM_MODEL). It runs from the main loop and the boot path
+   only - the flash itself is driven by the routines copied to SRAM - so where
+   it sits in flash changes nothing; NCODE gets ~10 KiB back. Its own names
+   stay (HCNV_SELF), every near callee goes through a thunk. */
+#define HCNV_SELF 1
+#include "hcfarbridge.h"
+#endif
 #include <reg167.h>
 #include "hctarget.h"
 #include "hcconfig.h"
@@ -735,6 +744,45 @@ void far hc_nvm_stage_payload_end(void);
 #ifndef HCNV_RT_ONLY
 #define HCNV_RT_ONLY 0
 #endif
+/* ==================================== shared by both objects (2026-12-13) ==
+ * The SRAM readers the status getters need. Compiled into BOTH objects: the
+ * near store (hcnvm.c) and its far twin (hcnvm_rt711.c), where the status
+ * getters that only hcdiag711.c reads now live (see "what TunerStudio
+ * reads"). Pure: SRAM in, value out. Byte order: big-endian, like every
+ * other multi-byte field HaniCore stores. */
+static unsigned int be16(unsigned char huge *p, unsigned int off)
+{
+    return (unsigned int)(((unsigned int)p[off] << 8) | p[off + 1u]);
+}
+
+static unsigned long be32(unsigned char huge *p, unsigned int off)
+{
+    return ((unsigned long)p[off] << 24) | ((unsigned long)p[off + 1u] << 16)
+         | ((unsigned long)p[off + 2u] << 8) | (unsigned long)p[off + 3u];
+}
+
+/* the control block, read and written IN PLACE: no near-RAM mirror, `cb`
+   is the block itself in the SRAM that must survive the reset */
+#define CB       SRAMB(NVM_CB)
+#define NVW      SRAMB(NVW_BASE)
+
+#define cb_state      (CB[CB_STATE])
+#define cb_phase      (CB[CB_PHASE])
+#define cb_cell       (CB[CB_CELL])
+#define cb_err        (CB[CB_ERR])
+/* WHY NEITHER SLOT WAS USABLE, kept apart from the control block's own
+   error (see the note at its old place below) */
+#define scan_why      (NVW[W_SCANWHY])
+/* the programmer's diary */
+#define DGB      SRAMB(NVM_DG)
+#define NVM_RETRY_ISSUE  0xFDu
+
+static unsigned int dg16(unsigned int off)
+{
+    return be16(DGB, off);
+}
+/* the reclaim control block */
+#define ERB   SRAMB(NVM_ER)
 void far hc_nvm_eraser(void);
 void far hc_nvm_eraser_end(void);
 #if !HCNV_RT_ONLY
@@ -815,21 +863,10 @@ static unsigned int crc_block(unsigned char huge *p, unsigned int n)
 
 /* ================================================== byte order, one place ==
  * Big-endian, like every other multi-byte field HaniCore stores. */
-static unsigned int be16(unsigned char huge *p, unsigned int off)
-{
-    return (unsigned int)(((unsigned int)p[off] << 8) | p[off + 1u]);
-}
-
 static void set_be16(unsigned char huge *p, unsigned int off, unsigned int v)
 {
     p[off] = (unsigned char)(v >> 8);
     p[off + 1u] = (unsigned char)(v & 0xFFu);
-}
-
-static unsigned long be32(unsigned char huge *p, unsigned int off)
-{
-    return ((unsigned long)p[off] << 24) | ((unsigned long)p[off + 1u] << 16)
-         | ((unsigned long)p[off + 2u] << 8) | (unsigned long)p[off + 3u];
 }
 
 static void set_be32(unsigned char huge *p, unsigned int off, unsigned long v)
@@ -845,13 +882,7 @@ static void set_be32(unsigned char huge *p, unsigned int off, unsigned long v)
  * There is no near-RAM mirror. `cb` is the block itself; every read and every
  * write goes to the SRAM that has to survive the reset this design expects.
  */
-#define CB       SRAMB(NVM_CB)
-#define NVW      SRAMB(NVW_BASE)
-
-#define cb_state      (CB[CB_STATE])
-#define cb_phase      (CB[CB_PHASE])
-#define cb_cell       (CB[CB_CELL])
-#define cb_err        (CB[CB_ERR])
+/* CB, NVW and the cb_* fields: defined above the CRC section (2026-12-13) */
 
 static unsigned long cb_gen_get(void)
 {
@@ -869,7 +900,7 @@ static unsigned int cb_attempts_get(void)
    by a DIFFERENT PAGE LAYOUT was correctly rejected and reported as nothing at
    all. The gate caught it; a tuner staring at a defaults boot would not
    have. */
-#define scan_why      (NVW[W_SCANWHY])
+/* scan_why: defined above the CRC section (2026-12-13) */
 
 static void cb_seal(void)
 {
@@ -1848,7 +1879,18 @@ void far hc_nvm_eraser(void)
     unsigned int done = 0u;
     unsigned int failed = 0u;
 
+    /* THE BOUND OF THE AREA BEING ERASED. The updater's STAGING erase reuses
+       this routine (ER_BASESEG = TGT_FLASH_STAGE_SEG); bounding its sector
+       by the STORE's count refused staging sector 3 of the 018DC's
+       five-sector staging (store 3 sectors, 2026-12-14 bench: every K-line
+       update failed 'erasing STAGING: ERASE' at 192 KB). The 2.7T never saw
+       it: store 5 sectors > staging 4. */
+#if HC_UPDATER
+    if (er[ER_SECTOR] >= (unsigned char)((er[ER_BASESEG] == (unsigned char)TGT_FLASH_STAGE_SEG)
+                                         ? TGT_FLASH_STAGE_SECTORS : TGT_FLASH_SECTORS)) {
+#else
     if (er[ER_SECTOR] >= (unsigned char)TGT_FLASH_SECTORS) {
+#endif
         er[ER_RESULT] = (unsigned char)HCNV_ERR_ERASE;
         cb[CB_RESULT] = (unsigned char)HCNV_ERR_ERASE;
         return;
@@ -2600,6 +2642,7 @@ unsigned int hc_nvm_ramtest(unsigned int seed, unsigned char safe)
     unsigned char huge *dst = SRAMB(NVM_RT);
     unsigned char huge *code;
     unsigned int i;
+    void (far *fp)(void);
 
     if (hc_ram_bad) {
         return (unsigned int)HCNV_RP_REFUSED;
@@ -2624,8 +2667,11 @@ unsigned int hc_nvm_ramtest(unsigned int seed, unsigned char safe)
        only thing that will say why, and it survives the reset. */
     rp[RP_STATE] = (unsigned char)HCNV_RP_RUNNING;
 
-    code = SRAMB(TGT_CODE_BASE
-                 + (unsigned long)(unsigned int)&hc_nvm_ramprobe);
+    /* a far function pointer is segment:offset = the linear address, as in
+       fl_prepare_sel() (2026-12-14: TGT_CODE_BASE + offset assumed the
+       probe in NCODE's segment 0x84; on a TGT_NVM_FAR board it is not) */
+    fp = hc_nvm_ramprobe;
+    code = SRAMB((unsigned long)fp);
     for (i = 0u; i < 1024u; i++) {
         dst[i] = code[i];
     }
@@ -2668,13 +2714,7 @@ unsigned int hc_nvm_ram_result(void)
  * it. NOT CRC-protected, never read back as truth, and outside every boot
  * decision: it is evidence for a human. See hcnvm.h.
  */
-#define DGB      SRAMB(NVM_DG)
-#define NVM_RETRY_ISSUE  0xFDu
-
-static unsigned int dg16(unsigned int off)
-{
-    return be16(DGB, off);
-}
+/* DGB, NVM_RETRY_ISSUE and dg16(): defined above the CRC section (2026-12-13) */
 
 static void dg_set16(unsigned int off, unsigned int v)
 {
@@ -3618,7 +3658,7 @@ void hc_nvm_mark_dirty(void)
  * neither blank nor valid and erases it again. The recovery is derived from
  * the DEVICE, never remembered in RAM.
  */
-#define ERB   SRAMB(NVM_ER)
+/* ERB: defined above the CRC section (2026-12-13) */
 
 static void er_init(void)
 {
@@ -4253,6 +4293,15 @@ unsigned int hc_nvm_phase(void)
     return hc_ram_bad ? HCNV_PH_NONE : (unsigned int)cb_phase;
 }
 
+/* 2026-12-13: THE GETTERS ONLY hcdiag711.c READS ARE FAR CODE, in the
+   far object (hcnvm_rt711.c, MOD167 MEDIUM, hcfarbridge.h first so each is
+   defined as its _f name). Until now each was a near function plus a far
+   thunk in hcfar_me711.c: ~1 KB of NCODE for the 018DC updater image. Their
+   callers already called the _f names, so nothing else changed. The ones a
+   near module or a gate calls by name stay near (state, phase, generation,
+   attempts, commits, word_owned, nonvol, erase_status). */
+#endif /* !HCNV_RT_ONLY */
+#if HCNV_RT_ONLY   /* far: hcnvm_rt711.c */
 unsigned int hc_nvm_error(void)
 {
     if (hc_ram_bad) {
@@ -4276,6 +4325,8 @@ unsigned int hc_nvm_source(void)
     return hc_ram_bad ? HCNV_SRC_DEFAULTS : (unsigned int)NVW[W_SOURCE];
 }
 
+#endif /* HCNV_RT_ONLY */
+#if !HCNV_RT_ONLY
 unsigned int hc_nvm_generation(void)
 {
     return hc_ram_bad ? 0u : be16(NVW, W_GENERATION);
@@ -4291,6 +4342,8 @@ unsigned int hc_nvm_commits(void)
     return hc_ram_bad ? 0u : be16(NVW, W_COMMITS);
 }
 
+#endif /* !HCNV_RT_ONLY */
+#if HCNV_RT_ONLY   /* far: hcnvm_rt711.c */
 unsigned int hc_nvm_words_total(void) { return (unsigned int)REC_TOTAL_WORDS; }
 unsigned int hc_nvm_words_completed(void)
 {
@@ -4332,6 +4385,8 @@ unsigned int hc_nvm_live_mask(void) { return live16(L_MASK); }
 unsigned int hc_nvm_live_pending_before(void) { return live16(L_PENDING_BEF); }
 unsigned int hc_nvm_live_pending_after(void) { return live16(L_PENDING_AFT); }
 unsigned int hc_nvm_live_vector_violations(void) { return live16(L_VECTOR_BAD); }
+#endif /* HCNV_RT_ONLY */
+#if !HCNV_RT_ONLY
 unsigned char hc_nvm_word_owned(void)
 {
     return (unsigned char)(SRAMB(NVM_LIVE)[L_OWNER]
@@ -4343,6 +4398,8 @@ unsigned char hc_nvm_nonvol(void)
     return (unsigned char)(hc_ram_bad ? 0u : NVW[W_NONVOL]);
 }
 
+#endif /* !HCNV_RT_ONLY */
+#if HCNV_RT_ONLY   /* far: hcnvm_rt711.c */
 /* ------------------------------------------------ the programmer's diary --
  * Honest when the SRAM is unusable, like every accessor above: there is then
  * no diary either, and 0 / 0xFFFF is what "nothing was measured" looks like.
@@ -4464,6 +4521,8 @@ unsigned int hc_nvm_erase_tries(void)
     return (unsigned int)((n << 8) | (be16(ERB, ER_TRIES) & 0x00FFu));
 }
 
+#endif /* HCNV_RT_ONLY */
+#if !HCNV_RT_ONLY
 /* The last status word the erase poll read out of the device. 0xFFFF after a
    completed erase - that is erased array data, not status. */
 unsigned int hc_nvm_erase_status(void)

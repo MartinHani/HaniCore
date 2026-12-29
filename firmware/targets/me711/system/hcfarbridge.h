@@ -120,6 +120,7 @@
 #define hc_hal_out_mask_ign hc_hal_out_mask_ign_f
 #define hc_hal_out_mask_inj hc_hal_out_mask_inj_f
 #define hc_hal_s5500_window hc_hal_s5500_window_f
+#ifndef HCNV_SELF   /* hcnvm.c, FAR itself (TGT_NVM_FAR), keeps its own names */
 #define hc_nvm_attempts hc_nvm_attempts_f
 #define hc_nvm_cells_total hc_nvm_cells_total_f
 #define hc_nvm_commits hc_nvm_commits_f
@@ -169,6 +170,7 @@
 #define hc_nvm_words_completed hc_nvm_words_completed_f
 #define hc_nvm_words_remaining hc_nvm_words_remaining_f
 #define hc_nvm_words_total hc_nvm_words_total_f
+#endif
 #define hc_power_hold_state hc_power_hold_state_f
 #define hc_power_nl_predict hc_power_nl_predict_f
 #define hc_rst_get hc_rst_get_f
@@ -188,5 +190,12 @@
    calls. Unconditional - this header is included before HC_UPDATER is defined
    (hc_board.h), and the macro is inert in a release build (nothing references
    hc_nvm_stage_op there). */
+#ifndef HCNV_SELF   /* hcnvm.c, FAR itself (TGT_NVM_FAR), keeps its own names */
 #define hc_nvm_stage_op hc_nvm_stage_op_f
+#endif
+/* the near callees of hcnvm.c when it is FAR itself (TGT_NVM_FAR, 2026-12-14) */
+#define hc_cfg_set_nonvol             hc_cfg_set_nonvol_f
+#define hcts_finish_deferred_response hcts_finish_deferred_response_f
+#define hc_asic_frame_in_flight       hc_asic_frame_in_flight_f
+#define hc_mon_flash_admit            hc_mon_flash_admit_f
 #endif

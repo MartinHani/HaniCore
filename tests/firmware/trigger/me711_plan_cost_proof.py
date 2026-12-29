@@ -438,12 +438,21 @@ def main() -> int:
         print("  [INFO] %-54s %s" % (name + (" - would pass" if ok else ""), detail))
     for name, ok, detail in verdict_walk(full):
         check(name, ok, detail)
-    # checks 4/5 CAN FAIL: the same rows with the planner 2x slower per
-    # revolution and one walk 4x longer than it is must both go red
-    slow = [(c, 4 * w, st, 2 * t) for c, w, st, t in full]
-    check("the walk checks fail on a planner 2x/4x slower (control)",
-          not any(ok for _n, ok, _d in verdict_walk(slow)),
-          "; ".join("%s" % ok for _n, ok, _d in verdict_walk(slow)))
+    # checks 4/5 CAN FAIL: the same rows with the planner slower per
+    # revolution (2x, 4x ..) and one walk longer (4x, 8x ..) must both go
+    # red at some factor up to 16 (2026-12-13: the paired high-speed walk
+    # made the planner cheap enough that 2x/4x still fitted; a measurement
+    # of nothing never goes red and fails here)
+    k_red = None
+    for k in (1, 2, 4, 8):
+        slow = [(c, 4 * k * w, st, 2 * k * t) for c, w, st, t in full]
+        if not any(ok for _n, ok, _d in verdict_walk(slow)):
+            k_red = k
+            break
+    check("the walk checks fail on a slower planner (control)",
+          k_red is not None,
+          "red at %dx per revolution / %dx per walk" % (2 * k_red, 4 * k_red)
+          if k_red else "still green at 16x/32x")
 
     print("\n%d/%d checks pass" % (CHECKS - FAILS, CHECKS))
     if FAILS:

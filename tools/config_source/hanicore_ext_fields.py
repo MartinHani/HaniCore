@@ -183,10 +183,13 @@ def add(M) -> None:
       note="After the overrun cut ends the fuel rises from 'First fuel' "
            "back to 100 % over this time. 0 = full fuel at once.")
     f("DFCO_REST_ADD", "u8", 1, "dfcoRestoreAdd",
-      "Fuel cut end: first fuel", D, units="%", hi=100,
+      "Fuel cut end: first fuel", D, units="%", hi=200,
       note="The first injection after the cut gets this share of the "
-           "normal fuel, rising to 100 % over the fade-in time - NOT extra "
-           "fuel: 25 means a quarter of the normal fuel.")
+           "normal fuel, going to 100 % over the fade-in time. Under 100 = "
+           "less fuel (25 = a quarter); over 100 = EXTRA fuel to wet the "
+           "dried port wall again (Bosch ESWE: ~120 at idle, ~140 off idle, "
+           "gone in ~5 engine cycles - with a fade-in of ~0.4 s). The "
+           "fade-in time must not be 0 for it to act. 0 = off.")
     f("O2SAT_LAM", "u8", 1, "o2SatLambda",
       "Sensor saturated after a cut above", D, scale=0.01, tr=1.0, hi=155,
       note="After an overrun fuel cut the sensor reads very lean for a "
@@ -704,7 +707,7 @@ def add(M) -> None:
            "the missing-tooth gap and the cam check tooth are still taken one "
            "by one, and any doubt about the count drops back to every tooth. "
            "Frees processor time at high rpm. Only on boards whose crank "
-           "signal also reaches the counter input (018DC); refused elsewhere.")
+           "signal also reaches the counter input (018DC, 2.7T); refused elsewhere.")
     f("CRANK_BLOCK_RPM", "u8", 1, "crankBlockRpm", "Hardware tooth count from",
       "Trigger", units="rpm", scale=100, hi=200, crit=True, policy=Z,
       note="Above this speed (crank synchronised) the teeth are counted in "
@@ -804,6 +807,15 @@ def add(M) -> None:
            "overrun). Bosch 1.8T: 440 rpm. Not 0 also moves the cut and "
            "resume speeds up on a cold engine (Bosch KFNWEGM: about 4 rpm "
            "per C below 90 C, +450 at -30 C). 0 = off.")
+    # APPENDED LAST (2026-12-13): the block's last free byte (4479).
+    f("KBOOST_KPA", "u8", 1, "knockBoostKpa",
+      "Boost target cut per degree of knock retard", "Boost",
+      units="kPa/deg", hi=50,
+      note="Knock retard also lowers the boost, so the engine does not "
+           "stay on retarded (hot, slow) timing. The boost "
+           "target drops by this much for every degree of the mean knock "
+           "retard of all cylinders, and comes back as the retard recovers. "
+           "Only with knock control Active. 0 = off.")
 
     # LAYOUT: the 16-bit fields first (even offsets without pads), then the
     # bytes; the order inside each kind is the order above.

@@ -706,6 +706,10 @@ def analyse_session(folder: Path, log: Log) -> dict:
             add("spark_cut", t, text)
         elif typ == "OVERDWELL":
             add("overdwell", t, text)
+        elif typ == "COIL_LONG" and "CHARGED" in text:
+            add("coil_long", t, text)
+        elif typ == "HWCMP":
+            add("hwcmp_lost", t, text)
         elif typ == "SCHED_MISSED":
             add("scheduler_missed", t, text)
         elif typ == "LAMDYN" and ("STUCK" in text or "NOT proven" in text):

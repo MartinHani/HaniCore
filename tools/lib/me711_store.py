@@ -19,7 +19,10 @@ import me711_v101_compat as V102  # noqa: E402
 
 GEN_H = ROOT / "firmware/generated/hc_config_generated.h"
 CFG_H = ROOT / "firmware/config/hcconfig.h"
-STORE = 0x070000                 # TGT_FLASH_CFG_A 0x870000, file offset
+# SA10..SA18 = 72 cells: the store of every board (TGT_FLASH_CFG_A 0x870000),
+# and the 018DC's since 2026-12-14 (0x880000, SA11..) - a record is found by
+# its magic + CRC wherever it sits, so old and new DC dumps both read
+STORE = 0x070000                 # file offset
 CELLS, CELL, OFF = 72, 0x2000, 2  # TGT_FLASH_CELLS, _PAGE, _CELL_OFF
 # the page size the firmware in this tree writes (4480 since the page
 # extension, 2026-11-03); a record of another size is another layout

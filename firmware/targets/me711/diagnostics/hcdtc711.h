@@ -20,6 +20,8 @@ void far hc_dtc_service(unsigned int now_ms);
 void far hc_cel_service(unsigned int now_ms, unsigned char key_on);
 /* the lamp request with the Burn-waiting double blink laid over it */
 unsigned char far hc_cel_lamp_req(unsigned char req);
+/* limp mode / knock retard blink phase: 0 neither, 1 lamp on, 2 lamp off */
+unsigned char far hc_cel_limp_blink(void);
 unsigned int far hc_cel_state(void);   /* mode | cmd << 8 | mil << 9 */
 unsigned char far hc_dtc_n(void);
 /* the k-th code whose status has a bit of mask (HCDTC_S_*), 0 = none */

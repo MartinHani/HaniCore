@@ -237,9 +237,12 @@ static void test_inactive(void)
     in = run_in(1000u); in.clt = 38;
     assert(hcknock_ignition(&k, &c, 0u, &in) == 0u && k.active == 0u);
     assert(k.ref16[0] == before && k.knocks == 0u);
+    /* 2026-12-14: outside the knock range one q per reapply_ms / 4 */
+    hcknock_tick(&k, &c, c.reapply_ms);
+    assert(k.ret_q[0] == 16u);
     hcknock_tick(&k, &c, 20u * c.reapply_ms);
     assert(k.ret_q[0] == 0u);
-    printf("inactive (rpm/load/clt below): no detection, no learning, retard still recovers\n");
+    printf("inactive (rpm/load/clt below): no detection, no learning, retard recovers 4x faster\n");
 }
 
 static void test_learn_wait(void)

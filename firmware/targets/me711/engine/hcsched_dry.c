@@ -101,7 +101,7 @@ unsigned char hc_prime_on;
 unsigned int dry_spark_skips;
 unsigned int hc_plan_generation;
 #define planner_generation hc_plan_generation
-#define collect_during_plan hc_plan_collect_f
+#define collect_during_plan HC_PLAN_COLLECT
 #define count_tooth hc_plan_count_tooth_f
 #define advance_angle_epoch hc_plan_advance_epoch_f
 unsigned int far hc_plan_advance_epoch_f(unsigned int angle);
@@ -171,7 +171,11 @@ static unsigned char phase_shifted;
 static unsigned int g_gap_step;
 /* THE WHEEL'S TOOTH WIDTH IN TENTHS OF A DEGREE - see the note above
    queue_event(); declared here since 2026-09-27 because the epoch step limit uses it. */
-static unsigned int  g_tooth_x10;
+unsigned int hc_plan_tooth_w;           /* shared with hcdeadline_plan711.c */
+#define g_tooth_x10 hc_plan_tooth_w
+#if TGT_PLAN_FAST_RPM
+static unsigned int HC_C4FAR g_fast_dt;  /* tooth period at TGT_PLAN_FAST_RPM */
+#endif
 static unsigned int g_pre_gap;
 
 /* 2026-09-27 overdwell watch and planner reentry guard - see hc_drysched_overdwell_service(). */
@@ -609,7 +613,8 @@ static unsigned char g_inj_eoi;
 #define INLIST_N    16u
 
 unsigned int  hc_plan_ign_anchors[IGLIST_N];    /* ignition anchors, ASCENDING */
-static unsigned char ig_slot[IGLIST_N];
+unsigned char hc_plan_ig_slots[IGLIST_N];
+#define ig_slot hc_plan_ig_slots
 unsigned char hc_plan_ig_n;
 #define ig_n hc_plan_ig_n
 unsigned int  hc_plan_inj_anchors[INLIST_N];    /* injection anchors, ASCENDING */
@@ -737,6 +742,11 @@ static void geometry_refresh(void)
         g_tooth_x10 = hc_plan_tooth_x10(60u);   /* the decoder's own default */
     }
 
+#if TGT_PLAN_FAST_RPM
+    /* ticks per 0.1 deg at R rpm = (ticks per ms x 10) / (R x 0.6) */
+    g_fast_dt = (unsigned int)((unsigned long)g_tooth_x10 * TGT_TICKS_PER_MS_X10
+                               / (TGT_PLAN_FAST_RPM * 6uL / 10uL));
+#endif
     g_ign_strat = hc_cal_u8(CFG_U_IGN_STRATEGY);
     g_inj_strat = hc_cal_u8(CFG_U_INJ_STRATEGY);
     g_ign_cyls = hc_plan_ign_cyls(g_cyl);
@@ -882,7 +892,9 @@ static unsigned char geometry_valid(void)
 
 /* time -> timer ticks, cached on the value it was computed from */
 static unsigned int  cvt_dwell_src, cvt_inj_src;
-static unsigned long cvt_dwell_ticks, cvt_inj_ticks;
+unsigned long hc_plan_dwell_t;
+#define cvt_dwell_ticks hc_plan_dwell_t
+static unsigned long cvt_inj_ticks;
 
 /* Point every cursor at the next anchor of its kind.
  *
@@ -964,6 +976,10 @@ static unsigned char pair_open(unsigned char k, unsigned char s0, unsigned char 
                              & (unsigned int)((1u << (a - 1u)) | (1u << (b - 1u)))));
 }
 
+/* A SEQUENTIAL TWIN IS DROPPED BEFORE ITS ARITHMETIC (2026-12-12): far,
+   hcdeadline_plan711.c hc_plan_twin_drop_f() (NCODE reserve). */
+unsigned char far hc_plan_twin_drop_f(unsigned char inj, unsigned char slot);
+
 static void walk_kind(unsigned char k, unsigned int off, unsigned char type,
                       unsigned char emit)
 {
@@ -1022,9 +1038,19 @@ static void walk_kind(unsigned char k, unsigned int off, unsigned char type,
         } else {
             break;                  /* still ahead: nothing more this tooth */
         }
+        /* the cycle is known: a twin never pairs (pair_open()) */
+        if (emit && (slt[c] & HC_SLOT_TWIN) && trg_state >= TRG_SYNC_FULL
+            && (k == K_DWELL ? g_ign_seq : (k == K_INJ_ON && g_inj_seq))) {
+            if (hc_plan_twin_drop_f((unsigned char)(k == K_INJ_ON), slt[c])) {
+                if (w_cu && dry_sched_catchup != 0xFFFFu) dry_sched_catchup++;
+                goto next;
+            }
+        }
         if (emit) {
             w_sl = slt[c]; w_mk = msk[c]; w_pr = 0u;
-            if ((unsigned char)(guard + 1u) < n) {
+            /* pair_open() refuses every pair once the cycle is known: the
+               neighbour's anchor and slot are not read then (2026-12-12) */
+            if ((unsigned char)(guard + 1u) < n && trg_state < TRG_SYNC_FULL) {
                 w_c1 = (unsigned char)(c + 1u);
                 if (w_c1 >= n) w_c1 = 0u;
                 if (ang[w_c1] == a_c && ((slt[c] ^ slt[w_c1]) & HC_SLOT_TWIN)
@@ -1046,6 +1072,7 @@ static void walk_kind(unsigned char k, unsigned int off, unsigned char type,
             if (w_pr) { c = w_c1; guard++; }
             if (w_cu && dry_sched_catchup != 0xFFFFu) dry_sched_catchup++;
         }
+next:
         c = (unsigned char)(c + 1u);
         if (c >= n) {
             c = 0u;
@@ -1076,6 +1103,34 @@ unsigned int hc_plan_acc;
 unsigned char hc_plan_acc_bad;
 #define plan_acc hc_plan_acc
 #define plan_acc_bad hc_plan_acc_bad
+#if TGT_PLAN_COUNT_INLINE
+/* THE ORDINARY COUNTED TOOTH, INLINE (2026-12-14, CPU headroom, stability
+   issue 05; hctarget.h TGT_PLAN_COUNT_INLINE): a step inside the cycle, not
+   zero, at most the gap step + one tooth (so never a phase move) and short of
+   the epoch's wrap is added here - exactly what hc_plan_count_tooth_f() ->
+   hc_plan_advance_epoch_f() -> sub720() do for it, without the three calls
+   (~45 instructions a capture on the planner level). Every other case - the
+   first angle, a phase move, a crankBlock block, a discontinuity, a zero
+   step, the wrap - takes that far path as before. `st` is the caller's
+   scratch: a new local here cost the planner level 2 B of user stack. */
+#define COUNT_TOOTH(ang, st)                                                \
+    do {                                                                    \
+        (st) = (ang);                                                       \
+        (st) = ((st) >= angle_last) ? (unsigned int)((st) - angle_last)     \
+                                    : (unsigned int)((st) + 7200u - angle_last); \
+        if (angle_valid && (st) != 0u && (st) <= 3600u                      \
+            && (st) <= (unsigned int)(g_gap_step + g_tooth_x10)             \
+            && angle_epoch < (unsigned long)(DRY_EPOCH_WRAP - (st))) {      \
+            angle_epoch += (unsigned long)(st);                             \
+            angle_last = (ang);                                             \
+            plan_acc = (unsigned int)(plan_acc + (st));                     \
+        } else {                                                            \
+            count_tooth(ang);                                               \
+        }                                                                   \
+    } while (0)
+#else
+#define COUNT_TOOTH(ang, st) count_tooth(ang)
+#endif
 unsigned int hc_plan_last;             /* also hctrig_me711.c's ordinary tooth */
 #define plan_last hc_plan_last
 
@@ -1297,6 +1352,26 @@ static void plan_tooth(unsigned int angle, unsigned int stamp, unsigned int dt)
     w_off_is=off_is;        /* async_tipin(): where injections start */
     collect_during_plan();
 
+#if TGT_PLAN_FAST_RPM
+    /* THE DIRECT WALK (hctarget.h TGT_PLAN_FAST_RPM). Only the plain running
+       case: no spark cut or skip and a dwell to make; with the engine cycle
+       known or in the fallback. The spark cursor still moves here - it publishes only the
+       spark of a coil charged by an unpaired dwell - and whatever the direct
+       walk does not take (a catch-up, a late or refused event) it leaves
+       under its cursor for the ordered walk below. */
+    if (dt < g_fast_dt && dwell_angle != 0u && !dry_rev_spark_cut && !dry_skip_ratio
+        && !hc_dl_inhibit) {
+        walk_kind(K_SPARK, off_sp, HC_DRY_SPARK,
+                  (unsigned char)((hc_dl_reserved_ign & (unsigned char)~hc_dl_paired) != 0u));
+        if (hc_plan_fast_f(off_dw, off_is, adv_x10,
+                (unsigned char)(trg_state < TRG_SYNC_FULL ? 0u
+                                : g_inj_seq ? (HC_FAST_CYCLE | HC_FAST_INJ_SEQ)
+                                : HC_FAST_CYCLE))) {
+            if (hc_dl_count) dry_sched_status |= DRY_ST_NEAR_ARMED;
+            return;
+        }
+    }
+#endif
     /* Earlier publications outrank later kinds. Fixed kind ordering can
        consume a short injector lead while preparing a later dwell/spark. */
     {
@@ -1645,10 +1720,11 @@ static void publish_edge(unsigned int target, unsigned int stamp,
             if (duration <= cvt_dwell_ticks) duration = cvt_dwell_ticks + 1u;
         }
     } else if (type == HC_DRY_SPARK) {
-        {   /* the first output of the mask - shifted, not 1 << b per bit */
-            unsigned char m = mask;
-            for (b = 0; m && !(m & 1u); b++) m >>= 1;
-            if (!m) b = 8u; else id = ign_token[b];
+        {   /* the first output of the mask: the lowest set bit, isolated,
+               numbered by PRIOR (15 - k for bit k) - no loop (2026-12-12) */
+            unsigned int lsb = (unsigned int)mask & (unsigned int)(0u - (unsigned int)mask);
+            if (!lsb) b = 8u;
+            else { b = (unsigned char)(15u - (unsigned int)_prior_((int)lsb)); id = ign_token[b]; }
         }
         /* A spark whose dwell no longer owns the coil - the sequential twin of
            a coil that already fired, or a dwell refused at publication - is a
@@ -1827,11 +1903,11 @@ void hc_drysched_service(unsigned int now, unsigned int sync_state)
                HC_PLAN_PERIOD_TICKS - every tooth below ~2500 rpm, every
                fourth at 9600. Seeding (no cursors) always walks. */
             if (cursors_valid && cap_tail != cap_head) {
-                count_tooth(a);
+                COUNT_TOOTH(a, age);
             } else if (cursors_valid && d < HC_PLAN_PERIOD_TICKS
                        && (unsigned int)(s - plan_last) < HC_PLAN_PERIOD_TICKS
                        && plan_acc < (unsigned int)(hc_plan_ahead >> 1)) {
-                count_tooth(a);
+                COUNT_TOOTH(a, age);
             } else {
                 /* The capture whose stamp the walk's deadlines use. */
                 HC_RT_MAX(plan_lat_max, age);

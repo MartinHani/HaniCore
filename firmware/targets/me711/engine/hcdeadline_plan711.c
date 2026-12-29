@@ -16,6 +16,7 @@
 #include "hccalfast.h"
 #include "hcfarinline.h"
 #include "hcxfn711.h"
+#include "hcknock711.h"
 #define LOCK(p)   HC_ATOMIC_ENTER(p)       /* the one convention, hcatomic.h */
 #define UNLOCK(p) HC_ATOMIC_EXIT(p)
 #define INC(x) do { if ((x)!=0xFFFFu) (x)++; } while(0)
@@ -23,6 +24,9 @@
 /* Current injector ownership is separate from its one pending next pulse.
    On-chip XRAM remains a bounded near access in the urgent edge path. */
 unsigned int hc_dl_active_inj[8];
+#if TGT_PLAN_FAST_RPM
+unsigned char HC_C4FAR hc_dl_paired;
+#endif
 
 void HC_COLD hc_drysched_test_set_epoch(unsigned int hi, unsigned int lo)
 {
@@ -100,6 +104,40 @@ void far hc_plan_merge_f(unsigned int *ang, unsigned char *slot,
         (*n)--;
     }
     for (i = 0u; i < *n; i++) slot[i] = (unsigned char)(slot[i] & ~HC_SLOT_REPEAT);
+}
+
+/* A SEQUENTIAL TWIN IS DROPPED BEFORE ITS ARITHMETIC (2026-12-12, simulator
+   profile on the 018DC car page at 7000 rpm: with the cycle known, every
+   dwell start and injection start still had its twin go through
+   queue_event()'s multiply and divide and into publish_edge(), which then
+   threw it away - every other event of those two kinds). hcsched_dry.c
+   walk_kind() calls this for a twin of a sequential kind (g_ign_seq for a
+   dwell, g_inj_seq for an injection) once the cycle is known: the same
+   decisions and counters as publish_edge()'s twin branches - but a dropped
+   twin no longer writes dry_sched_next_angle: the "next event" telemetry
+   (and a quiesce reason parked there) stays with events that are queued. A
+   spark twin still goes to publish_edge(): its drop depends on the coil's
+   owner ticket there. Returns 1 when the event is consumed (also for a stale
+   generation - publish_edge() does nothing then either). Far: the release
+   build's NCODE reserve. */
+unsigned char far hc_plan_twin_drop_f(unsigned char inj, unsigned char slot)
+{
+    unsigned char s = (unsigned char)(slot & HC_SLOT_MASK);
+    unsigned int sm, ps;
+    /* an injection twin is never slot 0: twins exist only with g_inj_seq,
+       and a sequential slot is the cylinder + 1 (hc_plan_inj_slot) */
+    if (s > 8u) return 0u;                       /* publish_edge() decides */
+    if (hc_plan_generation != hc_dl_generation) return 1u;
+    if (inj) {
+        sm = 1u; sm <<= (unsigned char)(s - 1u);
+        if (!(dry_seq_inj_mask & sm)) {
+            dry_seq_inj_mask |= sm;
+            INC(dry_seq_enters);
+        }
+        INC(dry_seq_skips);
+    }
+    LOCK(ps); INC(D.suppressed); UNLOCK(ps);   /* = SCHED_SUPPRESS() */
+    return 1u;
 }
 
 /* Paired/batch/fallback outputs may fire more than once per engine cycle.
@@ -334,16 +372,17 @@ unsigned char HC_COLD hc_deadline_flash_admit(unsigned int guard_ticks)
 }
 static unsigned char packed(unsigned char type,unsigned char mask)
 {
-    unsigned char b=1u;
     /* EVERY LANE (batch injection, an all-coil group): CC25 takes the
        routed lanes from the route table itself. Until 2026-10-24 only a board
        with all eight lanes routed got this tag; the 2.7T's six injectors
        went through the per-lane loop, ~600 instructions at ILVL 13. */
     if(mask==255u && type<=HC_DL_MAXDWELL) return (unsigned char)(type|0xf0u);
-    if(mask && !(mask&(mask-1u))) {
-        while(!(mask&1u)) { mask>>=1; b++; }
-        return (unsigned char)(type|(b<<4));
-    }
+    /* ONE LANE: its 1-based number in the high nibble. PRIOR counts the
+       shifts that bring bit 15 up: 15 - k for bit k, so the lane is
+       16 - PRIOR (2026-12-12: the shift loop was 0.9 % of the CPU at 7000
+       rpm on the 018DC car page; Keil's ?C_ULDIV already runs PRIOR). */
+    if(mask && !(mask&(mask-1u)))
+        return (unsigned char)(type|((16u-(unsigned int)_prior_((int)mask))<<4));
     return type;
 }
 unsigned long HC_COLD hc_deadline_inj_request(unsigned char mask,unsigned int fuel,unsigned int dead,unsigned long period)
@@ -438,8 +477,16 @@ void HC_COLD hc_deadline_publish_diag(void)
    caller's long scratch. Same order as the function it replaces. */
 #define DL_ON_CLASS(t) \
     (((((t) & 15u) == HC_DL_SPARK) || (((t) & 15u) >= HC_DL_CLOSE)) ? 0u : 1u)
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+/* THE SAME ORDER AS JUMPS (2026-12-14, the 018DC, CPU headroom): Keil built
+   the ?: below as a 32-bit 0/1 per branch, ~25 instructions a queue node of
+   the walk; before = behind (d < 0), or equal and a lower ON class. */
+#define DL_BEFORE(d, a, acls, b, bt) \
+    (((d) = (long)((a) - (b))) < 0L || ((d) == 0L && (acls) < DL_ON_CLASS(bt)))
+#else
 #define DL_BEFORE(d, a, acls, b, bt) \
     (((d) = (long)((a) - (b))) != 0L ? ((d) < 0L) : ((acls) < DL_ON_CLASS(bt)))
+#endif
 
 /* Task only. Prepare payload/position unlocked, then commit one pointer pair.
    Crank cancellation/compare dispatch increments hc_dl_revision before returning.
@@ -487,20 +534,68 @@ static unsigned char insert(unsigned int generation, unsigned long when,
 /* Publish a complete pulse in one revision-checked commit. OFF ordering is
    established before ON becomes visible; no partial pair or second rearm.
    The task walks the existing list once. Critical work is constant size. */
+#define PAIR_SPARK 0x10u
+/* a near OPEN is committed this far ahead of the clock (insert_pair) */
+#define HC_DL_OPEN_LEAD ((unsigned long)US_TO_TICKS(150u))
 static unsigned char insert_pair(unsigned int generation, unsigned long start,
     unsigned long end, unsigned char type, unsigned char mask, unsigned int id)
 {
     unsigned char retry, i, j, p, prev, sp, sn, ep, en, seen, walked;
+#if TGT_PLAN_FAST_RPM
+    /* PAIR_SPARK in type: this dwell ends in its own SPARK, not a backstop */
+    unsigned char ending = (unsigned char)((type & PAIR_SPARK) ? HC_DL_SPARK
+                         : type == HC_DL_DWELL ? HC_DL_MAXDWELL : HC_DL_CLOSE);
+#else
     unsigned char ending = (unsigned char)(type == HC_DL_DWELL ? HC_DL_MAXDWELL : HC_DL_CLOSE);
-    unsigned char start_tag=packed(type,mask),end_tag=packed(ending,mask);
-    unsigned char scls=DL_ON_CLASS(type), ecls=DL_ON_CLASS(ending);
+#endif
+    /* both types are <= HC_DL_MAXDWELL: the end shares the start's lane tag */
+    unsigned char start_tag=packed((unsigned char)(type&15u),mask);
+    unsigned char end_tag=(unsigned char)((start_tag&0xf0u)|ending);
+    unsigned char scls=DL_ON_CLASS(type&15u), ecls=DL_ON_CLASS(ending);
     unsigned int rev, ps;
     long d;
     for (retry = 0; retry < 4u; retry++) {
+        /* AN INJECTION IS NEVER COMMITTED BEHIND THE CLOCK (2026-12-14,
+           me711_runtime_stress decel 6000 -> 1000 on the 018DC: an OPEN
+           admitted 100 ticks ahead of the limit was written 100 ticks PAST
+           due - the crank and CC25 ran between hc_deadline_publish()'s clock
+           read and this commit - and opened 213 us late while its CLOSE kept
+           its time: a pulse 23 % short). An OPEN behind the clock starts now
+           with its WHOLE width (the publish policy for a late start), before
+           the walk, so the walk orders the shifted pair; the commit below
+           retries the walk if the clock passed it again. A coil pair is not
+           moved: its end is the spark's or the backstop's own time. */
+        if ((type & 15u) == HC_DL_OPEN) {
+            /* the queue's clock, T1 extended, inline - no call (planner
+               stack). 32 bits: a 16-bit look read a start 65535 ticks ahead
+               as 1 tick late (me711_deadline_proof). Unlocked, a CC25 clock
+               step between the two reads errs by that step's few ticks;
+               the commit below re-checks under the lock. `d` is the walk's
+               scratch, free here. */
+            /* An OPEN this near goes to now + HC_DL_OPEN_LEAD: the walk and
+               commit below take ~70 ticks (sim, tip-in on the 018DC), so a
+               re-base to "now" was behind again at the commit - three walks,
+               then committed 176 us late anyway. */
+            d = (long)(start - (hc_dl_clock_ticks + (unsigned int)(T1 - hc_dl_clock_last)))
+                - (long)HC_DL_OPEN_LEAD;
+            if (d < 0) { start -= (unsigned long)d; end -= (unsigned long)d; }
+        }
         rev = hc_dl_revision;
         if (generation != hc_dl_generation || generation == 0xFFFFu) return 0u;
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+        {   /* the same two free slots, scanned in a register (2026-12-14,
+               the 018DC: Keil kept i and j in the frame, 8 instructions a
+               slot) */
+            unsigned char k;
+            for (k = 0u; k < HC_DL_N && hc_dl_q_type[k]; k++) { }
+            i = k;
+            for (k++; k < HC_DL_N && hc_dl_q_type[k]; k++) { }
+            j = k;
+        }
+#else
         for (i = 0; i < HC_DL_N && hc_dl_q_type[i]; i++) { }
         for (j = (unsigned char)(i + 1u); j < HC_DL_N && hc_dl_q_type[j]; j++) { }
+#endif
         if (j >= HC_DL_N) return 0u;
         p = hc_dl_q_head; prev = HC_DL_NONE; seen = walked = 0u;
         while (p < HC_DL_N && walked++ < HC_DL_N) {
@@ -524,6 +619,10 @@ static unsigned char insert_pair(unsigned int generation, unsigned long start,
         hc_dl_q_time[i] = start; hc_dl_q_id[i] = id; hc_dl_q_mask[i] = mask;
         hc_dl_q_time[j] = end; hc_dl_q_id[j] = id; hc_dl_q_mask[j] = mask;
         LOCK(ps);
+        if ((type & 15u) == HC_DL_OPEN && retry < 3u
+            && (long)(start - (hc_dl_clock_ticks + (unsigned int)(T1 - hc_dl_clock_last))) < 0) {
+            UNLOCK(ps); continue;          /* behind the clock again: re-base, re-walk */
+        }
         if (walked <= HC_DL_N && rev == hc_dl_revision && generation == hc_dl_generation) {
             hc_dl_q_next[j] = en;
             hc_dl_q_next[i] = (sp == ep && sn == en) ? j : sn;
@@ -531,7 +630,14 @@ static unsigned char insert_pair(unsigned int generation, unsigned long start,
             if (ep == HC_DL_NONE) hc_dl_q_head = j; else hc_dl_q_next[ep] = j;
             if (sp == HC_DL_NONE) hc_dl_q_head = i; else hc_dl_q_next[sp] = i;
             hc_dl_count += 2u; hc_dl_revision++;
+#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+            /* INC twice as one saturating +2 (2026-12-14, the 018DC: 22
+               instructions inside the lock, the far counter read four times) */
+            dry_sched_queued = hc_dl_count;
+            if (D.armed < 0xFFFEu) D.armed += 2u; else D.armed = 0xFFFFu;
+#else
             dry_sched_queued = hc_dl_count; INC(D.armed); INC(D.armed);
+#endif
             HC_RT_MAX(dlq_hwm, hc_dl_count);
             hc_deadline_arm_f(); UNLOCK(ps); return 1u;
         }
@@ -714,7 +820,12 @@ unsigned int hc_deadline_publish(unsigned int generation, unsigned int stamp,
     if (opening) {
         hc_dl_token++; if (hc_dl_token == 0u) hc_dl_token++;
         id = hc_dl_token;
-        if (type == HC_DL_DWELL) hc_dl_reserved_ign |= mask; else hc_dl_reserved_inj |= mask;
+        if (type == HC_DL_DWELL) {
+            hc_dl_reserved_ign |= mask;
+#if TGT_PLAN_FAST_RPM
+            hc_dl_paired &= (unsigned char)~mask;     /* this one has its backstop */
+#endif
+        } else hc_dl_reserved_inj |= mask;
         {
             unsigned int *o = &hc_dl_owner[type == HC_DL_DWELL ? 0u : 8u];
             for (bits=mask;bits;o++,bits>>=1) if(bits&1u) *o = id;
@@ -752,6 +863,253 @@ refused:
 }
 
 
+#define K_DWELL   0u
+#define K_SPARK   1u
+#define K_INJ_ON  2u
+#define K_INJ_OFF 3u
+#if TGT_PLAN_FAST_RPM
+#define ign_token ((unsigned int huge *)(TGT_EXTRAM_BASE + TGT_RAM_SCHEDPLAN + 6u * 16u + 32u))
+#endif
+#if TGT_PLAN_FAST_RPM
+/* THE DIRECT HIGH-SPEED WALK (2026-12-13; hctarget.h TGT_PLAN_FAST_RPM).
+   plan_tooth() calls it, above that speed and in plain running only, instead
+   of the ordered walk of hcsched_dry.c. It moves the dwell and the
+   injection-start cursor over everything due before the horizon:
+
+   * A COIL CHARGE IS ONE COMMIT: the spark's time comes from the spark's own
+     angle (adv, knock retard included), the dwell starts exactly the dwell
+     time before it, and both go into the queue as one pair under one ticket.
+     The spark node is the release, so it needs no MAXDWELL backstop and no
+     second publication later. (The ordered path publishes the dwell with a
+     backstop and the spark on a later walk - if the planner starved in
+     between, the backstop fired the coil.) The independent 25 ms coil
+     supervisor (hcrtmon711.c) is unchanged.
+   * An injection goes through the same request / publish / admit calls as
+     publish_edge()'s.
+
+   Returns 1 when nothing is left. Returns 0 with the cursor ON the first
+   event it did not take - less than half a dwell left, an injection behind
+   the crank, refused by the queue - and the ordered walk then decides it as
+   it always did. A dwell whose coil still has its last spark ahead (wasted
+   spark near the dwell limit) stays under its cursor for the next walk while
+   there is time for one; the ordered path refuses it, a lost spark. */
+static void fast_suppressed(unsigned int sup)
+{
+    unsigned int ps;
+    LOCK(ps);
+    D.suppressed = (D.suppressed > (unsigned int)(0xFFFFu - sup)) ? 0xFFFFu
+                   : (unsigned int)(D.suppressed + sup);
+    UNLOCK(ps);
+}
+
+#define FAST_LEAD_MIN 60      /* ticks from here to the earliest start: the insert's own time */
+/* coils: dwell + spark. 1 = events left for the ordered walk */
+static unsigned char fast_ign(unsigned int off_dw, unsigned int adv, unsigned char flags)
+{
+    unsigned int cyc = hc_plan_cycle, tw = hc_plan_tooth_w;
+    unsigned int want, dwt, d, e, lead, dwl, id, ps, sup = 0u, st;
+    unsigned long t, base, end;
+    unsigned char c, n, g, s, m, b, bits, r, two, cu, left = 0u;
+
+    if (hc_plan_generation != hc_dl_generation) return 1u;
+    hc_hal_deadline_prepare_f();
+    LOCK(ps);
+    base = hc_deadline_now_f();
+    base -= (unsigned int)(hc_dl_clock_last - w_stamp);   /* the tooth, extended */
+    UNLOCK(ps);
+
+    n = hc_plan_ig_n;
+    e = (off_dw >= adv) ? (unsigned int)(off_dw - adv)
+                        : (unsigned int)(off_dw + cyc - adv);
+    dwl = (unsigned int)hc_plan_dwell_t;
+    if (n && (e >= (cyc >> 1) || (hc_plan_dwell_t >> 16) || !dwl)) left = 1u;
+    want = (unsigned int)(hc_plan_angle + off_dw);
+    if (want >= cyc) want -= cyc;
+    c = hc_plan_cursors[K_DWELL];
+    if (!left) for (g = 0u; g < n; g++) {
+        d = hc_plan_ign_anchors[c];
+        d = (d >= want) ? (unsigned int)(d - want) : (unsigned int)(d + cyc - want);
+        cu = 0u;
+        if (d >= hc_plan_ahead) {
+            if (d < (unsigned int)(cyc - w_window)) break;
+            cu = 1u;                   /* its dwell start is already behind */
+        }
+        s = hc_plan_ig_slots[c];
+        m = hc_plan_ign_masks[c];
+        r = HC_KN711.slot_ret[s & 0x0Fu];
+        b = 0u;
+        if (flags & HC_FAST_CYCLE) {
+            if (s & HC_SLOT_TWIN) { sup++; goto next_ign; }
+        } else if ((unsigned char)(g + 1u) < n) {
+            /* the fallback: a coil and its 360-degree partner are one event,
+               with the larger retard of the two (walk_kind(), pair_open()) */
+            b = (unsigned char)(c + 1u); if (b >= n) b = 0u;
+            bits = hc_plan_ig_slots[b];
+            if (hc_plan_ign_anchors[b] == hc_plan_ign_anchors[c] && ((s ^ bits) & HC_SLOT_TWIN)
+                && (s & HC_SLOT_MASK) && (bits & HC_SLOT_MASK)) {
+                m |= hc_plan_ign_masks[b];
+                if (s & HC_SLOT_TWIN) s = bits;
+                bits = HC_KN711.slot_ret[bits & 0x0Fu];
+                if (bits > r) r = bits;
+                b = 1u;
+            } else b = 0u;
+        }
+        two = b;
+        s &= HC_SLOT_MASK;
+        d = (unsigned int)(d + e + r);              /* from here to the spark */
+        if (cu) {
+            if (d <= cyc) { left = 1u; break; }     /* the spark is behind too */
+            d = (unsigned int)(d - cyc);
+        }
+        t = (unsigned long)w_dt * d;
+        if ((unsigned int)(t >> 16) >= tw || !m) { left = 1u; break; }
+        end = base + (unsigned int)(t / (unsigned int)tw);
+        LOCK(ps);
+        if (hc_plan_generation != hc_dl_generation) { UNLOCK(ps); return 1u; }
+        lead = (unsigned int)((unsigned int)end - dwl - T1);
+        dwt = dwl;
+        if ((int)lead < FAST_LEAD_MIN) {
+            /* STARTED TOO LATE FOR THE WHOLE DWELL (a planner that starved, a
+               large advance step): the spark keeps its angle and the coil
+               charges for what is left, at least half the dwell - Bosch's
+               CW_AZUE bit 0 = 1 (FR ME7 AZUE 5.60, 2.6). */
+            dwt = (unsigned int)(dwl + lead - FAST_LEAD_MIN);
+            if ((int)dwt < (int)(dwl >> 1)) { UNLOCK(ps); left = 1u; break; }
+            cu = 1u;
+        }
+        if ((hc_dl_reserved_ign & m) || hc_dl_inhibit) {
+            UNLOCK(ps);
+            if ((int)lead <= (int)(HC_PLAN_PERIOD_TICKS + (HC_PLAN_PERIOD_TICKS >> 1))) left = 1u;
+            break;
+        }
+        if (cu) INC(dry_sched_catchup);
+        hc_dl_token++; if (hc_dl_token == 0u) hc_dl_token++;
+        id = hc_dl_token;
+        hc_dl_reserved_ign |= m;
+        hc_dl_paired |= m;
+        for (b = 0u, bits = m; bits; b++, bits >>= 1) if (bits & 1u) {
+            hc_dl_owner[b] = id;
+            ign_token[b] = 0u;      /* nothing left for the spark walk */
+        }
+        INC(D.planned[HC_DL_DWELL - 1u]); INC(D.planned[HC_DL_SPARK - 1u]);
+        UNLOCK(ps);
+        if (!insert_pair(hc_plan_generation, end - dwt, end, HC_DL_DWELL | PAIR_SPARK, m, id)) {
+            LOCK(ps);
+            if (hc_plan_generation == hc_dl_generation) {
+                hc_dl_reserved_ign &= (unsigned char)~m;
+                for (b = 0u, bits = m; bits; b++, bits >>= 1) if (bits & 1u) hc_dl_owner[b] = 0u;
+            }
+            D.reason = HC_DL_FULL; INC(D.rejected);
+            UNLOCK(ps);
+            left = 1u; break;
+        }
+        D.requested_tick = (unsigned int)(end - dwt); D.reason = HC_DL_OK;
+        st = hc_plan_ign_anchors[c];
+        dry_dwell_start_angle = (st >= off_dw) ? (unsigned int)(st - off_dw)
+                                               : (unsigned int)(st + cyc - off_dw);
+        dry_spark_angle = (st >= adv) ? (unsigned int)(st - adv)
+                                      : (unsigned int)(st + cyc - adv);
+        dry_sched_next_angle = dry_dwell_start_angle;
+        dry_next_ign_slot = s;
+        HC_PLAN_COLLECT();
+        if (two) { if (++c >= n) c = 0u; g++; }
+next_ign:
+        if (++c >= n) c = 0u;
+    }
+    hc_plan_cursors[K_DWELL] = c;
+    if (sup) fast_suppressed(sup);
+    return left;
+}
+
+/* injection starts. 1 = events left for the ordered walk */
+static unsigned char fast_inj(unsigned int off_is, unsigned char flags)
+{
+    unsigned int cyc = hc_plan_cycle, tw = hc_plan_tooth_w;
+    unsigned int want, d, id, sup = 0u, st;
+    unsigned long t, end;
+    unsigned char c, n, g, s, m, b, j, two, left = 0u;
+
+    n = hc_plan_in_n;
+    want = (unsigned int)(hc_plan_angle + off_is);
+    if (want >= cyc) want -= cyc;
+    c = hc_plan_cursors[K_INJ_ON];
+    for (g = 0u; g < n; g++) {
+        d = hc_plan_inj_anchors[c];
+        d = (d >= want) ? (unsigned int)(d - want) : (unsigned int)(d + cyc - want);
+        if (d >= hc_plan_ahead) {
+            if (d >= (unsigned int)(cyc - w_window)) left = 1u;
+            break;
+        }
+        s = hc_plan_inj_slots[c]; m = hc_plan_inj_masks[c];
+        b = (unsigned char)(flags & HC_FAST_INJ_SEQ);
+        if (dry_inj_pulse_us == 0u) goto next_inj;       /* a fuel cut: no event */
+        two = 0u;
+        if (s & HC_SLOT_TWIN) {
+            if (flags & HC_FAST_CYCLE) {
+                if (!(dry_seq_inj_mask & m)) { left = 1u; break; }    /* its switch to whole */
+                sup++; INC(dry_seq_skips);
+                goto next_inj;
+            }
+        }
+        if (!(flags & HC_FAST_CYCLE)) {
+            if (dry_seq_inj_mask) { left = 1u; break; }      /* its switch back to halves */
+            /* the fallback: a twin and its partner, two half pulses, one event */
+            j = (unsigned char)(c + 1u); if (j >= n) j = 0u;
+            if ((unsigned char)(g + 1u) < n && hc_plan_inj_anchors[j] == hc_plan_inj_anchors[c]
+                && ((s ^ hc_plan_inj_slots[j]) & HC_SLOT_TWIN)
+                && (s & HC_SLOT_MASK) && (hc_plan_inj_slots[j] & HC_SLOT_MASK)) {
+                m |= hc_plan_inj_masks[j];
+                if (s & HC_SLOT_TWIN) s = hc_plan_inj_slots[j];
+                two = 1u;
+            }
+        }
+        s &= HC_SLOT_MASK;
+        if (b && (!s || (dry_seq_inj_mask & m) != m)) { left = 1u; break; }
+        t = (unsigned long)w_dt * d;
+        end = (unsigned long)w_dt * (b ? cyc : HC_DL_WIDTH.next_angle[s ? (s - 1u) : 0u]);
+        if (!m || (unsigned int)(t >> 16) >= tw || (unsigned int)(end >> 16) >= tw) { left = 1u; break; }
+        t = (unsigned int)(t / (unsigned int)tw);
+        end = (unsigned int)(end / (unsigned int)tw);             /* the period */
+        id = b ? eng_ti_base_us : (unsigned int)(eng_ti_base_us >> 1);
+        if (id == 0u) goto next_inj;
+        if (b) {                                  /* Bosch tibc(k0): the late shot */
+            HCX.ti_given[s - 1u] = id;
+            HCX.nsp_m1 &= (unsigned char)~m;
+            HCX.nsp_m2 &= (unsigned char)~m;
+        }
+        end = hc_deadline_inj_request(m, id, eng_deadtime_us, end);
+        st = w_stamp;
+        if (t == 0uL) { st = T1; t = 250uL; }
+        hc_plan_merge_off = (unsigned char)(b | two);
+        id = hc_deadline_publish(hc_plan_generation, st, t, HC_DL_OPEN, m, end);
+        dry_inj_width_us = hc_deadline_inj_admitted(m, id, hc_plan_generation, end);
+        if (!id) { dry_inj_width_us = 0u; INC(dry_inj_nofree); }
+        st = hc_plan_inj_anchors[c];
+        dry_inj_start_angle = (st >= off_is) ? (unsigned int)(st - off_is)
+                                             : (unsigned int)(st + cyc - off_is);
+        dry_sched_next_angle = dry_inj_start_angle;
+        dry_next_inj_slot = s;
+        HC_PLAN_COLLECT();
+        if (hc_plan_generation != hc_dl_generation) break;
+        if (two) { if (++c >= n) c = 0u; g++; }
+next_inj:
+        if (++c >= n) c = 0u;
+    }
+    hc_plan_cursors[K_INJ_ON] = c;
+    if (sup) fast_suppressed(sup);
+    return left;
+}
+
+unsigned char far hc_plan_fast_f(unsigned int off_dw, unsigned int off_is,
+                                 unsigned int adv, unsigned char flags)
+{
+    unsigned char left = fast_ign(off_dw, adv, flags);
+    if (hc_plan_generation != hc_dl_generation) return 1u;
+    left |= fast_inj(off_is, flags);
+    return (unsigned char)!left;
+}
+#endif
+
 /* ===================== COLD PLANNER ROUTINES, FAR (2026-10-24) ==========
    Moved verbatim from hcsched_dry.c to give NCODE room for the 2.7T's hot
    path: they run at a resync, a cam phase decision, a configuration change
@@ -759,10 +1117,6 @@ refused:
    read the planner's state through the names hcsched_dry.c uses. */
 #define PLAN_N 16u
 #define EV_NONE 0u
-#define K_DWELL   0u
-#define K_SPARK   1u
-#define K_INJ_ON  2u
-#define K_INJ_OFF 3u
 #define PLANBUF     ((unsigned char huge *)(TGT_EXTRAM_BASE + TGT_RAM_SCHEDPLAN))
 #define plan_epoch  ((unsigned long huge *)PLANBUF)
 #define plan_type   (PLANBUF + 4u * PLAN_N)
@@ -1045,6 +1399,9 @@ void HC_COLD hc_deadline_init(void)
     p=(unsigned char huge *)&HC_DL_WIDTH;
     for(i=0;i<sizeof(hc_dl_width_t);i++) p[i]=0u;
     HC_DL_SPARK_HELD = 0u;
+#if TGT_PLAN_FAST_RPM
+    hc_dl_paired = 0u;
+#endif
     hc_dl_clock_last = T1; hc_dl_clock_ticks = hc_dl_clock_last;
     hc_dl_token = 0u; hc_dl_generation = 0u; hc_dl_revision = 0u; hc_dl_count = 0u;
     hc_dl_inhibit = 0u; hc_dl_beat = 0u; hc_dl_stale_n = 0u; hc_dl_stale_id = 0u;

@@ -53,6 +53,10 @@ import hc_board  # noqa: E402
 # the aux cavities (hctarget.h TGT_AUX_CAV0/1): 115 / 120 on the Porsche,
 # 114 / 104 on the C4 board - the same port bits, P7.0 / P7.1 (POUT0/1)
 A0, A1 = (114, 104) if hc_board.IS_C4 else (115, 120)
+# the A/C request switch: the 018DC reads cavity 39 (its ASIC snapshot
+# HC_DC_SW42 bit 6, set = pin low) and 56, it has no 87
+CC650_RUN = 2                          # HCCC650_PH_RUN
+AC_REQ = 39 if hc_board.IS_DC else 87
 INHIBIT_KEYOFF = 0x0010
 ENG_CUT_LIMP = 0x0008
 ERR_CLT = 0x0001
@@ -87,11 +91,24 @@ class Aux:
         A = AS.A
         r = T.boot()
         r.publish_on_service = True
-        A.press_apply(r, 6)
+        # 2026-12-13: no engine preset in the C4/DC images - APPLY the board
+        # default, then the same 2.7T tune by field name (as
+        # me711_runtime_stress.build_27t_page)
+        import hanicore_config_def as MODEL
+        import hanicore_presets as PRE
+        which = 7 if hc_board.IS_DC else 5
+        A.press_apply(r, which)
         A.service(r)
         r("hc_hal_init", steps=5_000_000)
-        check("the 2.7T preset applied through '!E'", A.och(r, 764) == 0x0601,
+        check("the board default applied through '!E'", A.och(r, 764) == (which << 8 | 1),
               "0x%04X" % A.och(r, 764))
+        key = "VAG_18T_ME75_AWT" if hc_board.IS_DC else "AUDI_27T_ME71"
+        fields = {f.meta.ts: f for f in MODEL.resolve()[0]}
+        for name, val in [x for x in PRE.ENGINE_PRESETS if x.key == key][0].values.items():
+            f = fields[name]
+            w = 1 if f.ctype == "u8" else 2
+            for i, v in enumerate(val.value if isinstance(val.value, list) else [val.value]):
+                A.set_active(r, f.offset + i * w, int(v), w)
         for o in (AS.off("CAL_TPS1_MIN"), AS.off("CAL_TPS2_MIN")):
             AS.w16page(r, o, AS.TPS_MIN)
         for o in (AS.off("CAL_TPS1_MAX"), AS.off("CAL_TPS2_MAX")):
@@ -228,18 +245,39 @@ def aircon(x):
     print("\n--- A: A/C (request 87 to ground, relay 120, fan 115) ---")
     x.page("CFG_U_PIN_FAN", A0)
     x.page("CFG_U_FAN_WITH_AC", 1)
-    x.page("CFG_U_PIN_AC_REQ", 87)
+    x.page("CFG_U_PIN_AC_REQ", AC_REQ)
     x.page("CFG_U_AC_REQ_ACTIVE", 1)
     x.page("CFG_U_PIN_AC_CLUTCH", A1)
     p2 = x.r.m.sfr.get(P2, 0)
-    x.r.m.sfr[P2] = p2 | 0x0200                       # released: no request
+
+    def request(on):
+        if not hc_board.IS_DC:
+            x.r.m.sfr[P2] = p2 & ~0x0200 if on else p2 | 0x0200
+            return
+        import re
+        t = hc_board.board_text(ROOT / "firmware/targets/me711/hctarget.h")
+        spare = int(re.search(r"#define\s+TGT_RAM_SPARE_C\s+(0x[0-9A-Fa-f]+)", t).group(1), 16)
+        x.r.m.w8(0x380000 + spare + 0x0185, 0x40 if on else 0)
+        # hc_asic_healthy() (hcasicstart_dc.inc): run_live and the CC650 in its
+        # RUN phase - cc is static, so its phase byte is what the call reads
+        x.r.m.w8(x.a("hc_asic_run_live"), 1)
+        seen, rd = [], x.r.m.r8
+        x.r.m.r8 = lambda a, _o=rd: (seen.append(a), _o(a))[1]
+        try:
+            x.r.callb("hc_asic_healthy")
+        finally:
+            x.r.m.r8 = rd
+        phase = [a for a in seen if 0xE000 <= (a & 0xFFFF) < 0xF000][0]
+        x.r.m.w8(phase, CC650_RUN)
+        assert x.r.callb("hc_asic_healthy") == 1, "the CC650 phase byte was not found"
+    request(False)                                    # released: no request
     x.set(rpm=900, clt=85, tps=5)
     x.run(100)
     idle0 = x.r("hc_aux_idle_up_x10"), x.r("hc_aux_idle_rpm")
     check("A0 no request: relay and fan off, no idle-up",
           x.pin(B120) == "off" and x.pin(B115) == "off" and idle0 == (0, 0),
           str(idle0))
-    x.r.m.sfr[P2] = p2 & ~0x0200                      # request
+    request(True)
     x.run(200)
     early = x.pin(B120), (x.status() >> 8) & 15
     x.run(400)
@@ -262,7 +300,7 @@ def aircon(x):
     x.set(clt=85)
     x.run(700)
     back = x.pin(B120)
-    x.r.m.sfr[P2] = p2 | 0x0200
+    request(False)
     x.run(60)
     gone = x.pin(B120), x.r("hc_aux_idle_up_x10")
     check("A4 back on after the cut-out; request released: off, no idle-up",
@@ -407,13 +445,15 @@ def validator(x):
     # on the C4 board the 2.7T preset routes the N75 (boost) to 104: 104 is
     # taken, 114 is free
     taken, free = (104, 114) if hc_board.IS_C4 else (115, 120)
+    if hc_board.IS_DC:        # this tune leaves the boost valve unrouted
+        val(CFG_U_PIN_BOOST=104)
     v9 = val(CFG_U_PIN_FAN=9)
     v115 = val(CFG_U_PIN_FAN=taken)
     v120 = val(CFG_U_PIN_FAN=free)
     two = val(CFG_U_PIN_AC_CLUTCH=free)
     val(CFG_U_PIN_AC_CLUTCH=255, CFG_U_PIN_FAN=255)
     req41 = val(CFG_U_PIN_AC_REQ=41)
-    req87 = val(CFG_U_PIN_AC_REQ=87)
+    req87 = val(CFG_U_PIN_AC_REQ=AC_REQ)
     val(CFG_U_PIN_AC_REQ=255)
     oil82 = val(CFG_U_PIN_OIL_PRESS=82)
     oil29 = val(CFG_U_PIN_OIL_PRESS=29)
@@ -428,7 +468,7 @@ def validator(x):
     check("V2 one cavity, two owners refused: fan on the cam 1 solenoid's "
           "115, A/C relay on the fan's 120",
           v115 & 0x0040 and two & 0x0040, "%04X / %04X" % (v115, two))
-    check("V3 A/C request on 41 (no read path) refused, 87 accepted",
+    check("V3 A/C request on 41 (no read path) refused, %d accepted" % AC_REQ,
           req41 != 0 and req87 == 0, "%04X / %04X" % (req41, req87))
     check("V4 oil sensor on 82 (crank, no analog) refused, 29 accepted",
           oil82 != 0 and oil29 == 0, "%04X / %04X" % (oil82, oil29))

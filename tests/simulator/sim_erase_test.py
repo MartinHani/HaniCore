@@ -32,8 +32,11 @@ import hcpaths  # noqa: F401,E402  (puts every tools/ and tests/ module on sys.p
 import c167sim as S
 
 CHECKS = FAILS = 0
-SEC = 0x070000          # store sector 0, file offset (SA10 since 2026-10-15)
-CPU_SEC = 0x870000
+import me711_nvm_geometry as NG
+# store sector 0 as this board's build sees it (SA10 since 2026-10-15; the
+# 018DC's SA11 since 2026-12-14)
+CPU_SEC = NG.Geometry().base
+SEC = CPU_SEC - 0x800000
 
 
 def check(label, ok, detail=""):

@@ -110,6 +110,13 @@ static unsigned int closed_loop(hcidle_t *d, const hcidle_cfg_t *c,
     if (d->have_last && ((e < 0 && in->rpm < d->last_rpm)
                          || (e > 0 && in->rpm > d->last_rpm)))
         di = 0L;
+    /* NOR DOES P CLOSE THE THROTTLE ON AN ENGINE ALREADY FALLING TO IDLE
+       (2026-12-14, 018DC car 12 Dec: pedal released at 1300-1700 rpm, P
+       took the throttle to 1.2-1.4 % - under the 1.9 % idle - while the
+       rpm fell by itself; it went on to 588-642 rpm). Above target and
+       falling: the throttle holds at base + I. */
+    if (d->have_last && e < 0 && in->rpm < d->last_rpm)
+        p = 0;
     d->last_rpm = in->rpm;
     d->have_last = 1u;
     /* the I part alone never exceeds the authority (anti-windup) */
@@ -227,7 +234,9 @@ int HCIDLE_FAR hcidle_timing_step(hcidle_timing_t HCIDLE_TMEM *t,
     unsigned int e, kp, mag;
     unsigned char below;
     int out;
+    unsigned char falling = (unsigned char)(rpm < t->last_rpm);
 
+    t->last_rpm = rpm;
     if (!c->enabled || !closed) {
         t->closed_ms = 0u;
         t->out_x10 = 0;
@@ -247,6 +256,10 @@ int HCIDLE_FAR hcidle_timing_step(hcidle_timing_t HCIDLE_TMEM *t,
     mag = (unsigned int)((unsigned long)e * kp / 100u);
     if (c->soft_ms != 0u && t->closed_ms < c->soft_ms)
         mag = (unsigned int)((unsigned long)mag * t->closed_ms / c->soft_ms);
+    /* no retard on an engine already falling to the target (2026-12-14,
+       018DC car: 3 deg at 962 rpm on the way to a 588 rpm dip) */
+    if (!below && falling)
+        mag = 0u;
     out = below ? (int)mag : -(int)mag;         /* below target: advance */
     if (out > c->max_x10) out = c->max_x10 > 0 ? c->max_x10 : 0;
     if (out < c->min_x10) out = c->min_x10 < 0 ? c->min_x10 : 0;

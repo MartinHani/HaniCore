@@ -104,6 +104,14 @@ if getattr(hc_board, "IS_BFB", False):
         10: ("VAG_18T_ME75_BFB - VAG 1.8T BFB (Audi A4 B7)", None, ""),
     }
 
+# 2026-12-13 (owner): the engine base tunes of the 2.7T / 018DC are not in
+# their images (hanicore_presets.NOT_COMPILED, base tunes ship as .msq) -
+# a preset the image does not carry is not one a tuner can select
+import hanicore_presets as _HP  # noqa: E402
+_KEY = {p_.ident: p_.key for p_ in _HP.ENGINE_PRESETS}
+EXPECT = {k: v for k, v in EXPECT.items() if _KEY.get(k) not in _HP.NOT_COMPILED}
+_BOARD_ONLY = (hc_board.IS_C4 and len(EXPECT) == 1)   # the board default alone
+
 CHECKS = FAILS = 0
 
 
@@ -162,7 +170,28 @@ def main() -> int:
     # refused. This says the apply DOES something - preset 2 and the board
     # default must reach DIFFERENT verdicts, which they can only do if the
     # values actually landed.
-    if hc_board.IS_DC:
+    if _BOARD_ONLY:
+        # no engine preset in this image: the board default is the one that
+        # writes - move a field it owns and the apply must put it back
+        bd = sorted(EXPECT)[0]
+        r = T.boot()
+        crank = T.O.get("CFG_U_PIN_CRANK", 2548)
+        want = r.active(crank)
+        r("hc_cal_set_u8", crank, 255)
+        moved = r.active(crank)
+        rc = r("hc_preset_apply_engine_active", bd) & 0xFF
+        after = r.active(crank)
+        check("the preset apply actually changes the page",
+              moved == 255 and rc == 0 and after == want and want != 255,
+              "pinCrank %d -> %d -> %d (board default %d, apply rc %d)"
+              % (want, moved, after, bd, rc))
+        gone = [k for k, v in _KEY.items() if v in _HP.NOT_COMPILED]
+        other = r("hc_preset_apply_engine_active",
+                  1 if hc_board.IS_DC else 6) & 0xFF
+        check("CONTROL: a base tune not in this image is refused",
+              other in (1, 2), "apply(%d) rc %d (1 = not in this image; "
+              "not compiled: %s)" % (1 if hc_board.IS_DC else 6, other, gone))
+    elif hc_board.IS_DC:
         r = T.boot()
         before = bytes(r.active(i) for i in range(4096))
         # the image's engine preset: 1 (AWT) on the 18T, 10 on the BFB

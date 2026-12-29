@@ -22,6 +22,10 @@ import c167sim as S                      # noqa: E402
 import me711_image as PI                 # noqa: E402
 import me711_heartbeat_gap_proof as HB   # noqa: E402
 import me711_ts_gap_proof as G           # noqa: E402
+import me711_nvm_geometry as NG          # noqa: E402
+
+# code ends where the store starts (0x870000; the 018DC 0x880000 since 2026-12-14)
+CODE_TOP = NG.Geometry().base
 
 ROOT = Path(__file__).resolve().parents[3]
 START = ROOT / "firmware/targets/me711/system/start_me711.a66"
@@ -203,7 +207,7 @@ def largest_frames():
 
     out = []
     for a0, a1 in ((0x830000, 0x840000), (0x840400, 0x850000),
-                   (0x850000, 0x85C000), (0x860000, 0x870000)):
+                   (0x850000, 0x85C000), (0x860000, CODE_TOP)):
         b = img[a0 - 0x800000:a1 - 0x800000]
         # WORD-ALIGNED ONLY. Every C167 instruction starts on an even
         # address; scanning odd offsets matches operand bytes, and 2026-09-25's first

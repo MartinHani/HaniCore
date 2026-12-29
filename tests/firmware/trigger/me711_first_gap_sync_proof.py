@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "lib"))
 import hcpaths  # noqa: F401,E402
 
-CONTROL = (ROOT.parents[0] / "evidence" / "CAR_20261013_RESETS"
+CONTROL = (Path(hcpaths.RAW_EVIDENCE) / "CAR_20261013_RESETS"
            / "CAR_KIT_20261014_5248F4C9" / "bins" / "hanicore")
 FAILS = 0
 import me711_heartbeat_gap_proof as HB  # noqa: E402
