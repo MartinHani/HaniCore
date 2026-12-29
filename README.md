@@ -46,9 +46,9 @@ only on the bench, please send a
 [test report](https://github.com/MartinHani/HaniCore/issues/new?template=test-report.yml).
 "It works" is useful too.
 
-If you want to work on something, pick a task from the
-[open issues](https://github.com/MartinHani/HaniCore/issues). Pull requests are
-welcome.
+Everything that is still to be done is in the
+[open issues](https://github.com/MartinHani/HaniCore/issues). Tasks marked
+`help wanted` are a good place to start. Pull requests are welcome.
 
 ## Safety
 
