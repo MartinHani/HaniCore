@@ -54,7 +54,8 @@ def constants(ini: str):
     sec = ini[ini.index("[Constants]"):]
     sec = sec[:re.search(r"^\[(?!Constants)", sec[1:], re.M).start() + 1]
     for line in sec.splitlines():
-        line = line.split(";", 1)[0].strip()
+        # a ; inside a quoted label is text ("Sequential COP - ...; wasted COP until then")
+        line = re.sub(r'^((?:[^";]|"[^"]*")*);.*$', r"\1", line).strip()
         m = re.match(r"(\w+)\s*=\s*(scalar|array|bits)\s*,(.*)", line)
         if m:
             yield m.group(1), m.group(2), split_fields(m.group(3))
