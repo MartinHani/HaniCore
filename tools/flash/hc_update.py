@@ -562,6 +562,13 @@ class Updater:
         self.k.set_baud(self.k.base_baud)
         self.say("the line did not hold %d baud - staying at %d"
                  % (baud, self.k.base_baud))
+        if self.kwp:
+            # ON THE VEHICLE PATH THE ECU DOES NOT FOLLOW US BACK DOWN (no rate
+            # hunt on a shared bus): it stays at the bulk rate and every later
+            # request goes unanswered - the 8N0906018H bench, GitHub #4
+            # ("no reply to R\0" right after this line). Re-enter the session
+            # at the base rate, as recover_link() does.
+            self.recover_link()
         return False
 
     def stage(self, app: dict, progress=None):
@@ -971,6 +978,11 @@ def update_over_serial(args, app) -> int:
         (out / "result.json").write_text(json.dumps(result, indent=1))
         say("UPDATE COMPLETE: build %s" % app["build_id"])
         return 0
+    except (SystemExit, Exception) as e:
+        # the reason a try died goes into update.log too: the car's 10 Dec
+        # failures left only the console, which nobody kept
+        say("STOPPED: %s: %s" % (type(e).__name__, e))
+        raise
     finally:
         k.close()
         logf.close()
@@ -1150,6 +1162,50 @@ def self_test() -> int:
         ck("a CRC the ECU does not match refuses the SEAL", False)
     except SystemExit as e:
         ck("a CRC the ECU does not match refuses the SEAL", "REFUSED SEAL" in str(e))
+
+    # 3b. GitHub #4: on the vehicle path a line that will not hold 250 kbaud
+    #     leaves the ECU at the bulk rate (no hunt there) - the host must
+    #     re-enter the session, or every later request goes unanswered
+    class KwpLine(FakeEcu):
+        base_baud = 124800
+
+        def __init__(self):
+            super().__init__()
+            self.baud = self.ecu_baud = 124800
+            self.entered = 0
+
+        def set_baud(self, b):
+            self.baud = b
+
+        def kwp_enter(self, rate, say=print, tries=3):
+            self.ecu_baud, self.entered = rate, self.entered + 1
+            return rate
+
+        def request(self, payload, data_len, **kw):
+            if self.baud != self.ecu_baud or self.baud == 250000:
+                raise LinkError("no reply")         # wrong rate / a line that cannot
+            if payload == b"!b":
+                self.ecu_baud = 250000              # the ECU moves after its reply
+                return b""
+            return super().request(payload, data_len, **kw)
+
+        def status(self):
+            if self.baud != self.ecu_baud or self.baud == 250000:
+                raise LinkError("no reply")
+            return super().status()
+
+    line = KwpLine()
+    u = Updater(line, quiet, poll_s=0)
+    u.kwp = True
+    fast = u.go_fast()
+    try:
+        line.status()
+        talks = True
+    except LinkError:
+        talks = False
+    ck("vehicle path: a failed 250 kbaud switch re-enters the session (GitHub #4)",
+       fast is False and line.entered == 1 and talks,
+       "entered %d, ECU at %d, host at %d" % (line.entered, line.ecu_baud, line.baud))
 
     # 4. every built --updater image parses, its CRC and identity agree
     imgs = sorted(glob.glob(str(ROOT / "bins/hanicore/*_updater.bin")))
