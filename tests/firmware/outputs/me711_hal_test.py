@@ -129,7 +129,7 @@ class Call:
             self.c.sr(8 + i, v & 0xFFFF)
         self.c.csp, self.c.ip = a >> 16, a & 0xFFFF
         for _ in range(60000):
-            if self.c.ip == 0xFFFE:
+            if self.c.ip == 0xFFFE and self.c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
                 if fn in ("hc_hal_ain_ok", "hc_hal_ain_phys", "hc_hal_ain_bound"):
                     # Keil byte returns leave RH4 unspecified.
                     return self.c.gr(4) & 0xFF

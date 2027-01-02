@@ -230,7 +230,7 @@ def trace_call(c, fn, *args):
     c.m.w16(0xff10,saved_psw&~0x800)
     pcs = []
     for _ in range(80000):
-        if c.c.ip == 0xFFFE:
+        if c.c.ip == 0xFFFE and c.c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
             c.m.w16(0xff10,saved_psw)
             return pcs
         pcs.append((c.c.csp << 16) | c.c.ip)

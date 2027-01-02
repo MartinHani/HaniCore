@@ -259,5 +259,7 @@ unsigned int far hc_nvm_stage_op_f(unsigned int op, unsigned int now_ms,
 void far hc_cfg_set_nonvol_f(unsigned char present) { hc_cfg_set_nonvol(present); }
 void far hcts_finish_deferred_response_f(unsigned char code) { hcts_finish_deferred_response(code); }
 unsigned char far hc_asic_frame_in_flight_f(void) { return hc_asic_frame_in_flight(); }
+#ifdef TGT_MON_PORT_BIT             /* the 68HC05 monitor: the ME7.5 only */
 unsigned char far hc_mon_flash_admit_f(void) { return hc_mon_flash_admit(); }
+#endif
 #endif

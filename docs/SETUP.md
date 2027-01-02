@@ -87,7 +87,7 @@ py tools\flash\hc_update.py --image <file>.bin --port COM3
 Add `--kwp` when you are connected through the car's OBD socket. The tune is
 kept.
 
-**1.8T ME7.5 from v1.2.2 or older to v1.3:** this one update has to be done in
+**To v1.3 from any older version, on every ECU:** this one update has to be done in
 boot mode, because the flash layout changed. Then open your saved tune, write it
 and Burn. Later updates go through the K-line again.
 

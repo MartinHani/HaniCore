@@ -14,15 +14,15 @@ bench or in a closed test environment.
 | ECU | Part number | State | Download |
 |---|---|---|---|
 | 1.8T ME7.5 | `4B0906018DC` / `0261207636` | runs the test car | [v1.3](https://github.com/MartinHani/HaniCore/releases/tag/v1.3) |
-| Porsche ME7.1.1 | `022906032BT` / `0261207696` | has run a 1.8T car | [v1.1.1](https://github.com/MartinHani/HaniCore/releases/tag/v1.1.1) |
-| Audi 2.7T ME7.1 | `4B0907551F` / `0261206378` | bench only | [v1.1.1](https://github.com/MartinHani/HaniCore/releases/tag/v1.1.1) |
-| Audi 4F 4.2 V8 ME7.1.1 | `4F0910560` / `0261208363` | experimental | [v1.1.1](https://github.com/MartinHani/HaniCore/releases/tag/v1.1.1) |
+| Porsche ME7.1.1 | `022906032BT` / `0261207696` | has run a 1.8T car on an older version, v1.3 simulator only | [v1.3](https://github.com/MartinHani/HaniCore/releases/tag/v1.3) |
+| Audi 2.7T ME7.1 | `4B0907551F` / `0261206378` | bench only on an older version, v1.3 simulator only | [v1.3](https://github.com/MartinHani/HaniCore/releases/tag/v1.3) |
+| Audi 4F 4.2 V8 ME7.1.1 | `4F0910560` / `0261208363` | experimental, v1.3 simulator only | [v1.3](https://github.com/MartinHani/HaniCore/releases/tag/v1.3) |
 | Audi A4 B7 1.8T ME7.5 (BFB) | `8E0909518AQ` / `0261208524` | experimental | [v1.1.1](https://github.com/MartinHani/HaniCore/releases/tag/v1.1.1) |
 
 The part number has to match. Do not flash an image made for another ECU.
 
-Most of the work goes into the 1.8T ECU first. The other ECUs get the same
-changes later, so they are a few versions behind.
+Most of the work goes into the 1.8T ECU first and the other ECUs get the same
+changes later. The BFB is still a few versions behind.
 
 ## Getting started
 

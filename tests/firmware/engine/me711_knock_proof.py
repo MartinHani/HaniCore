@@ -199,7 +199,7 @@ class KnockRig(SQ.SeqRig):
         x.m.w16(0xFF10, psw & ~0x0800)
         x.c.csp, x.c.ip = a >> 16, a & 0xFFFF
         for _ in range(20000):
-            if x.c.ip == 0xFFFE:
+            if x.c.ip == 0xFFFE and x.c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
                 return
             x.c.step()
         raise SystemExit(fn + " did not return")
@@ -263,7 +263,7 @@ class KnockRig(SQ.SeqRig):
             m.w8(a, (c & 0x0F) | 0x20)
 
     def service_to(self, ticks):
-        n = max(2, ticks // 250)
+        n = max(2, ticks // 150)
         t0, c0, a0 = self.t, self.clock, self.cum
         span = 6.0 * ticks / self.p
         for q in range(1, n):
@@ -274,7 +274,7 @@ class KnockRig(SQ.SeqRig):
             self.x.call("trg_service")
             ph = a0 + span * q / n
             self.knock_hw(t1, ph)
-            self.rows.append((self.clock, self.x.call("hc_hal_out_mask_ign"),
+            self.rows.append((self.clock, self.ign_pins(),
                               self.x.call("hc_hal_out_mask_inj"), ph,
                               self.x.m.r8(PT.sym("trg_state") & 0xFFFF)))
         self.t = (t0 + ticks) & 0xFFFF
@@ -328,7 +328,13 @@ def k1_k2(rotate=False):
     if rotate:
         return ok_all
     sel_bad = []
+    zero = 0
     for c, _p0, _p1, p3, _st in r.win:
+        # KSA3 (P3.6) high = the zero test window (hcknock711.c, on every CC195
+        # board since 2026-12-30): the integrator reads its own zero, no sensor
+        if p3 & 0x40:
+            zero += 1
+            continue
         sens = 1 if c in (0, 1) else 0
         sel = 3 if sens == 0 else 2
         gain = {0: 2, 1: 5}[sens]       # step 2 -> code 2, step 4 -> code 5
@@ -337,7 +343,8 @@ def k1_k2(rotate=False):
         if got_sel != sel or got_gain != gain or p3 & 0x60:
             sel_bad.append("cyl %d P3 0x%04X" % (c + 1, p3))
     check("K2: sensor select + gain on P3 before each window",
-          not sel_bad, "; ".join(sel_bad[:3]))
+          not sel_bad and zero * 4 <= len(r.win), "%d zero-test window(s) of %d; %s"
+          % (zero, len(r.win), "; ".join(sel_bad[:3])))
     check("K2: CC195 lines driven (DP3.1..7 + DP8.0 outputs)",
           (r.x.m.r16(DP3) & 0xFE) == 0xFE and (r.x.m.r16(DP8) & 1) == 1,
           "DP3 0x%04X DP8 0x%04X" % (r.x.m.r16(DP3), r.x.m.r16(DP8)))

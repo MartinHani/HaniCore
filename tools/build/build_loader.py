@@ -30,8 +30,8 @@ BLD = ROOT / "firmware/loader/build"
 SA5 = 0x820000
 LOADER_AT = 0x820200
 APP_VEC_SEG = 0x83
-SETS = {"porsche_me711": "", "audi_4f_v8": ",BOARD_4F",
-        "vag_me71_c4": ",BOARD_C4", "vag_me75_dc": ",BOARD_C4,BOARD_DC,BOARD_APP5",
+SETS = {"porsche_me711": ",BOARD_APP5", "audi_4f_v8": ",BOARD_4F,BOARD_APP5",
+        "vag_me71_c4": ",BOARD_C4,BOARD_APP5", "vag_me75_dc": ",BOARD_C4,BOARD_DC,BOARD_APP5",
         "vag_me75_bfb": ",BOARD_C4,BOARD_DC,BOARD_BFB"}
 
 

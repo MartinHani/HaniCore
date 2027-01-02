@@ -47,7 +47,7 @@ def execute(r,limit,inject=None,trace=False,idle_end=False):
         if trace:
             new=state(r)
             if new!=old:points.add(k);old=new
-        if ((idle_end and r.c.csp==0 and r.c.ip==0xe800) or (not idle_end and r.c.ip==0xfffe)) and (inject is None or k>=inject and lost):return points,k+1,minimum,sysmin,lost,bad
+        if ((idle_end and r.c.csp==0 and r.c.ip==0xe800) or (not idle_end and r.c.ip==0xfffe and r.m.r16(0xfe12)>=0xf6fe)) and (inject is None or k>=inject and lost):return points,k+1,minimum,sysmin,lost,bad
     raise AssertionError('call failed to return')
 
 def main():

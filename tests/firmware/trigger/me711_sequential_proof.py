@@ -160,6 +160,21 @@ class SeqRig(V.Rig):
             m.w16(PT.sym(n) & 0xFFFF, 1)
         m.w16(PT.sym("hc_cfg_validation") & 0xFFFF, 0)
 
+    def ign_pins(self):
+        """the coils ON at the PIN. hc_hal_out_mask_ign is the direction the
+        software last wrote; a hardware-compare coil (TGT_HWCMP_IGN) is
+        switched by its latch first and the direction follows at the next
+        service - whole teeth late (2026-12-30)."""
+        ign, m = self.x.call("hc_hal_out_mask_ign"), self.x.m
+        for b in range(8):
+            if ign & (1 << b):
+                n = m.r8((PT.sym("hc_hal_actuator_route") & 0xFFFFFF) + b)
+                for lane in range(8):
+                    ccm = m.r16(0xFF52 if lane < 4 else 0xFF54) >> (4 * (lane & 3))
+                    if n == 1 << lane and ccm & 15 == 0xD and m.r16(0xFFC0) & n:
+                        ign &= ~(1 << b)          # latch back at its idle HIGH
+        return ign
+
     def service_to(self, ticks):
         n = max(2, ticks // 150)
         t0, c0, a0 = self.t, self.clock, self.cum
@@ -169,7 +184,7 @@ class SeqRig(V.Rig):
             self.clock = c0 + ticks * q // n
             self.model()
             self.x.call("trg_service")
-            self.rows.append((self.clock, self.x.call("hc_hal_out_mask_ign"),
+            self.rows.append((self.clock, self.ign_pins(),
                               self.x.call("hc_hal_out_mask_inj"),
                               a0 + span * q / n,
                               self.x.m.r8(PT.sym("trg_state") & 0xFFFF)))

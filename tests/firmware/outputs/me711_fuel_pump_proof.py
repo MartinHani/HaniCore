@@ -198,7 +198,7 @@ def part_one(img):
     # ---- key on: the bounded prime -------------------------------------
     # 2026-09-25: the permission is withheld FROM KEY-ON (see the HELD check below).
     for nm in ("hc_dbw_allowed", "hc_ignition_allowed", "hc_injection_allowed"):
-        p.rig.mem.w16(sym(nm) & 0xFFFF, 0)
+        p.rig.mem.w16(sym(nm), 0)
     st, cmd, _ = p.service(1000, 1, 0, TRG_NO_SIGNAL, 0)
     check("key on with no engine: PRIME, and the pump IS commanded",
           st == fp_const("FP_PRIME") and cmd == 1,

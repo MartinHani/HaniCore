@@ -76,8 +76,9 @@ HDR_SEAL = 0x5AA5
 BOARD_CODE = {1: "porsche_me711", 2: "vag_me71_c4",
               3: "audi_4f_v8", 4: "vag_me75_dc", 5: "vag_me75_bfb"}
 # app sectors (SA6..) the board's loader copies; the 018DC has five since
-# 2026-12-14 (hcloader.a66 BOARD_APP5, staging SA14..SA18)
-APP_SECTORS = {4: 5}
+# 2026-12-14 (hcloader.a66 BOARD_APP5, staging SA14..SA18), the Porsche,
+# the 4F and the 2.7T since 2026-12-30
+APP_SECTORS = {1: 5, 2: 5, 3: 5, 4: 5}
 BOARD_NAME = {v: k for k, v in BOARD_CODE.items()}
 
 # ---- the wire protocol (TS-framed; hcdiag711.c hc_target_cmd_cold) ----------
@@ -594,8 +595,8 @@ class Updater:
         if app["length"] > 0x40000:
             # 2026-12-14: an ECU still on the four-sector layout refuses the
             # first write past 0x40000 - that one flash has to be bootmode
-            self.say("NOTE: app is larger than four sectors (018DC layout of "
-                     "2026-12-14). If the ECU refuses a write, it runs an older "
+            self.say("NOTE: app is larger than four sectors (the layout of "
+                     "v1.3 and later). If the ECU refuses a write, it runs an older "
                      "layout: flash this image ONCE in bootmode, then restore the tune.")
         chunks = plan_chunks(app["length"])
         total = chunks[-1][0] + chunks[-1][1]

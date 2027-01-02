@@ -86,6 +86,8 @@ def main():
     print("main chain: " + " -> ".join(out["main_chain"][:8]))
     for L, v in out["levels"].items():
         print("  ILVL %-2s user %3d B, system %3d B  %s" % (L, v["user"], v["sys"], v["handler"]))
+    if out["upd_user"]:
+        print("  a K-line update (engine stopped): user %d B, system %d B" % (out["upd_user"], out["upd_sys"]))
     nf = 0
     for n, ok in res:
         print("  [%s] %s" % ("PASS" if ok else "FAIL", n))

@@ -156,7 +156,7 @@ def main() -> int:
             b.mem.w8(b.addr(off), v & 0xFF)
         b.call("trg_init")
         b.call("trg_service")
-        return b.mem.r16(LK.sym("trg_cfg_capture_map") & 0xFFFF)
+        return b.mem.r16(LK.sym("trg_cfg_capture_map"))
 
     m = capture_map(82, 86, 87)
     cc15, cc8, cc9 = roles(m)

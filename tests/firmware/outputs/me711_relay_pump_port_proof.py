@@ -117,7 +117,7 @@ class Ecu(AOR.Rig):
     def permit(self, on):
         for n in ("hc_dbw_allowed", "hc_ignition_allowed",
                   "hc_injection_allowed"):
-            self.rig.mem.w16(sym(n) & 0xFFFF, 1 if on else 0)
+            self.rig.mem.w16(sym(n), 1 if on else 0)
 
     # ---- config ---------------------------------------------------------
     def set8(self, name, v):
@@ -188,7 +188,7 @@ def part_a_boot(e):
           "state=%d pin=%s left=%d ms" % (st, e.pin65(),
                                           e.call(sym("hc_fuelpump_prime_left"))))
     e.set8("CFG_U_FUEL_PUMP_MODE", 0)
-    e.rig.run(100_000)
+    e.rig.run(400_000)      # past the slow lane's raster (100 000 = 8 ms at 24 MHz)
     check("mode back to OFF: the real loop RELEASES the pin",
           not e.pin65()[0], "DP2/P2 bit 12 = %s" % (e.pin65(),))
     check("...through the INACTIVE level: no release pulse at the cavity",

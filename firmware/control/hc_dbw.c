@@ -277,7 +277,7 @@ static unsigned char pair_bad(unsigned int a, unsigned int b,
 /* Everything that must be true of the page before a motor may turn. Checked
    on EVERY step, not once: a tuner can edit these live. */
 #if defined(TGT_ETBCAL_FAR)
-#if defined(TGT_DBW_SLOT) && TGT_BOARD_VAG_ME71_C4
+#if defined(TGT_DBW_SLOT)
 /* THE PAGE'S PLAUSIBILITY, ONCE PER PAGE CHANGE (2026-11-28). It ran on every
    5 ms step - spans, correlations, limits, ~20 page reads - against a page
    that changes only when a tuner edits it. Recomputed when either page
@@ -664,18 +664,13 @@ static void dbw_step(unsigned int now_ms, unsigned int rpm, unsigned char armed)
 /* THE PID TEMPORARIES OFF THE USER STACK (2026-11-28): the 5 ms throttle
    slot nests on top of the main loop, and these five longs (20 B) were the
    largest frame on its deepest chain (me711_stack_budget_proof). Only one
-   context ever runs this function (D.busy), so one copy in the spare SRAM
-   block is safe. The C4 boards (2.7T, 018DC) keep their far data in that
-   block (FDATA0): there it is one more far object. */
+   context ever runs this function (D.busy), so one copy in the external SRAM
+   (FDATA0, hctarget.h HC_C4FAR) is safe. */
 #if defined(TGT_DBW_SLOT)
 #define DBW_SCRATCH 1
 struct dbw_scr { long p, i, d, out, mag; };
-#if TGT_BOARD_VAG_ME71_C4
 static struct dbw_scr HC_C4FAR dbw_scr;
 #define DS dbw_scr
-#else
-#define DS (*(struct dbw_scr huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_A))
-#endif
 #define p   DS.p
 #define i   DS.i
 #define d   DS.d

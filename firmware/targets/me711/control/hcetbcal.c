@@ -1763,14 +1763,7 @@ unsigned int far hc_etbcal_config_faults(unsigned char override)
    100 calls (0.5 s at the throttle raster) whatever happens. Far code: the
    near class needed the room. */
 struct etb_cfgq { unsigned int f, ra, rd; unsigned char ovr, n, ok; };
-#if TGT_BOARD_VAG_ME71_C4
 static struct etb_cfgq HC_C4FAR cfgq;
-#else
-/* the Porsche/4F: in the spare SRAM block after hc_dbw.c's PID scratch
-   (20 B at its start) - their XRAM had no 10 bytes left (2026-12-06);
-   battery-backed, so hc_etbcal_init() clears `ok` */
-#define cfgq (*(struct etb_cfgq huge *)(TGT_EXTRAM_BASE + TGT_RAM_SPARE_A + 0x0020uL))
-#endif
 static void cfgq_clear(void) { cfgq.ok = 0u; }
 unsigned int far hc_etbcal_config_faults_cached(unsigned char override)
 {

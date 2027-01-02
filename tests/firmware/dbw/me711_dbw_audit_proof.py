@@ -71,7 +71,7 @@ def sgn(v):
 
 
 def batt(r, dv):
-    r.mem.w16(DC.sym("eng_batt_dv") & 0xFFFF, dv)
+    r.mem.w16(DC.sym("eng_batt_dv"), dv)
     fs = r.call("cfg_u16", (62,))
     r.set_adc(5, (dv * 1023 + fs - 1) // fs)
 

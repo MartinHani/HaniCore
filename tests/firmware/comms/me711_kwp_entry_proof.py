@@ -302,7 +302,7 @@ def main() -> int:
     T.run_ms(400)
     cnt0 = T.och16(846)
     T.five_baud(0x33)
-    T.run_ms(200)
+    T.run_ms(500)       # past the live data's 100 ms raster (2026-12-30)
     cnt1 = T.och16(846)
     check("F  5-baud 0x33 opens nothing (rate unchanged, still locked)",
           T.rate() == 124800, "rate %s" % T.rate())

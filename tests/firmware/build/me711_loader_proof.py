@@ -47,8 +47,9 @@ CUTS = int(sys.argv[sys.argv.index("--cuts") + 1]) if "--cuts" in sys.argv else 
 LOADER = ROOT / "bins/hanicore" / f"HaniCore_loader_{BOARD}.bin"
 ENTRY = 0x820200
 # app sectors the board's loader copies (hcloader.a66 APP_NSEC; the 018DC's
-# five-sector layout of 2026-12-14 stages at SA14, the others at SA15)
-NSEC = 5 if BOARD == "vag_me75_dc" else 4
+# five-sector layout of 2026-12-14 - the Porsche's and the 4F's since
+# 2026-12-30 - stages at SA14, the others at SA15)
+NSEC = 5 if BOARD in ("vag_me75_dc", "porsche_me711", "audi_4f_v8", "vag_me71_c4") else 4
 APP, STG, HDR = 0x030000, 0x100000 - NSEC * 0x10000, 0x200
 APP_ENTRY = 0x830400
 SEAL = 0x5AA5

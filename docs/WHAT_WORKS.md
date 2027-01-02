@@ -56,8 +56,11 @@ The firmware update has not been tried on the 4F yet.
   mode while the starter is still turning. Setting `crankRpmMax` to 550 helps.
 * The K-line connection drops for about a second when the engine starts.
 
-Porsche and 2.7T:
+Porsche, 2.7T and 4F:
 
+* **v1.3 has only run in the simulator on these three ECUs**, not on a real one.
+  The table above is from the 1.8T ECU.
+* 2.7T: keep the rev limit at 6000. Above that the CPU runs out of time.
 * Now and then one message between two chips on the board has a checksum error
   with the engine running. The ECU does not reset and the next message is good.
 

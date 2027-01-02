@@ -296,7 +296,7 @@ void far hc_evlog_service(unsigned int ms)
     counted(EV_SPARK_SKIP, dry_spark_skips, &s->skips, &s->t_skip, rpm);
     counted(EV_SCHED_MISSED, och(292u), &s->missed, &s->t_missed, rpm);
     counted(EV_TIPIN, HCX.ae_n, &s->tipin, &s->t_tipin, rpm);
-#if TGT_BOARD_VAG_ME71_C4
+#if TGT_BOARD_VAG_ME71_C4 || TGT_DC_LINE
     /* the coil PINS (hcrtmon711.c): the longest charge grew (the first
        events after a start show the normal dwell = the pins are read) or a
        coil charged HC_RT_COIL_LONG_MS or longer */

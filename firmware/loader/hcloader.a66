@@ -50,7 +50,8 @@ $INCLUDE (REG167.INC)
 
 APP_SEG     EQU     083H        ; SA6..     0x830000..
 $IF (BOARD_APP5)
-; 2026-12-14, the 018DC: a FIVE-sector app (SA6..SA10) and five-sector
+; 2026-12-14, the 018DC (2026-12-30 the Porsche and the 4F): a FIVE-sector
+; app (SA6..SA10) and five-sector
 ; staging (SA14..SA18); the store keeps SA11..SA13 (hctarget.h).
 APP_END     EQU     088H        ; SA6..SA10  0x830000..0x87FFFF
 STG_SEG     EQU     08BH        ; SA14..SA18 0x8B0000..0x8FFFFF

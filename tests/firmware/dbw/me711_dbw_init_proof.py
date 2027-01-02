@@ -104,6 +104,9 @@ import me711_dbw_control_proof as DC        # noqa: E402
 def make_rig():
     r = DC.Rig()
     r.baseline()                 # a calibration that describes A throttle
+    # last thing before the vectors, interrupts off: the 5 ms throttle slot
+    # must not step between the init and the first look (2026-12-30)
+    r.mem.sfr[0xFF10] = r.mem.sfr.get(0xFF10, 0) & ~0x0800
     r.call("hc_dbw_init")
     return r
 

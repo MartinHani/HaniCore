@@ -193,7 +193,7 @@ class Rig:
         """The three runtime conditions hc_hal_outputs_live() now requires."""
         self.set8("CFG_OUTPUTS_ARMED", 1)
         # hc_cfg_validation is a plain near word; a refused page can never arm.
-        self.mem.w16(sym("hc_cfg_validation") & 0xFFFF, 0)
+        self.mem.w16(sym("hc_cfg_validation"), 0)
         # healthy, cal_ok, crank_ok, cycle_ok, explicit_arm - all true. The
         # throttle only needs the first two and the arm, but passing all five
         # keeps this rig about the CONTROLLER rather than about the masks.
@@ -255,7 +255,7 @@ class Rig:
         return out
 
     def service(self, ms, rpm=0, armed=1):
-        self.mem.w16(sym("hc_tick_ms") & 0xFFFF, ms & 0xFFFF)
+        self.mem.w16(sym("hc_tick_ms"), ms & 0xFFFF)
         # The fixture models a completed scan, including constant signals.
         # Frozen channels explicitly stop conversion publication.
         for ch in (5, ADC_TPS1, ADC_TPS2, ADC_APP1, ADC_APP2):
@@ -286,6 +286,15 @@ class Rig:
     def baseline(self):
         """A calibration that describes A throttle - not a 1.8T one. Every
         number here is a TEST FIXTURE and none is a claim about hardware."""
+        # INTERRUPTS OFF while the fixture is rebuilt (2026-12-30): the throttle
+        # slot stepped between hc_dbw_init and hc_fresh_init, saw a running bridge
+        # without samples and latched STALE for the next vector (2.7T, by phase).
+        # The ECU calls hc_fresh_init once, at boot, before the slot runs.
+        self.mem.sfr[0xFF10] = self.mem.sfr.get(0xFF10, 0) & ~0x0800
+        self._baseline()
+        self.mem.sfr[0xFF10] = self.mem.sfr.get(0xFF10, 0) | 0x0800
+
+    def _baseline(self):
         self.call("hc_dbw_init")
         for sem,ch in ((4,ADC_TPS1),(5,ADC_TPS2),(6,ADC_APP1),(7,ADC_APP2)):
             self.call("hc_hal_ain_bind",(sem,ch))
@@ -300,7 +309,7 @@ class Rig:
         # The ENGINE's battery value too (the main loop writes it on the ECU;
         # this rig has no main loop): the Bosch DLR monitor is suspended
         # below 6.5 V, and at 0 every DLR vector here passed vacuously.
-        self.mem.w16(sym("eng_batt_dv") & 0xFFFF, 135)
+        self.mem.w16(sym("eng_batt_dv"), 135)
         self.set8("CAL_DBW_ENABLE", 1)
         self.set16("CAL_PEDAL1_MIN", 100); self.set16("CAL_PEDAL1_MAX", 900)
         self.set16("CAL_PEDAL2_MIN", 100); self.set16("CAL_PEDAL2_MAX", 900)
@@ -687,18 +696,18 @@ def main() -> int:
     check("stale-only TPS latches STALE and releases bridge",
           q["faults"] == F["STALE"] and q["on"] == 0 and q["duty"] == 0,
           str(q))
-    r.mem.w16(sym("trg_rpm") & 0xFFFF, 1800)
-    r.mem.w16(sym("eng_sensor_err") & 0xFFFF, 0)
+    r.mem.w16(sym("trg_rpm"), 1800)
+    r.mem.w16(sym("eng_sensor_err"), 0)
     r.set16("CFG_U_ETB_LIMP_RPM", 1500)
     r.call("hc_limp_init")
     r.call("hc_limp_service", (100,))
     r.call("hc_limp_service", (110,))
     check("stale-only ETB fault cuts fuel above 1500 rpm",
-          bool(r.mem.r16(sym("eng_fuelcut") & 0xFFFF) & 8))
-    r.mem.w16(sym("trg_rpm") & 0xFFFF, 1000)
+          bool(r.mem.r16(sym("eng_fuelcut")) & 8))
+    r.mem.w16(sym("trg_rpm"), 1000)
     r.call("hc_limp_service", (120,))
     check("stale ETB fault permits limp operation below limit/hysteresis",
-          not bool(r.mem.r16(sym("eng_fuelcut") & 0xFFFF) & 8))
+          not bool(r.mem.r16(sym("eng_fuelcut")) & 8))
     r.stale.clear(); r.steps(3, start=t+200)
     check("fresh samples cannot clear the latched stale fault",
           r.s()["faults"] == F["STALE"] and r.s()["on"] == 0)

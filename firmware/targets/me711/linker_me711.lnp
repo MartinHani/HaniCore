@@ -309,7 +309,9 @@ CLASSES (
   ; (FCODE from 0x830220) had 1814 B free, under the 2048 reserve, and its
   ; preset table is 3310 B.
   FCODE  (0x830000-0x837FFF, 0x838010-0x83FFFF, 0x850000-0x85CEBF,
-          0x860000-0x86DFFF),
+          0x860000-0x86DFFF, 0x870000-0x87FFFF),
+  ; 2026-12-30: + SA10, the 018DC's five-sector app on the Porsche / 4F too
+  ; (hctarget.h TGT_APP5; the 2.7T and BFB copies take it out again)
   ; 2026-10-02: HCONST - the generated preset item tables (hc_presets.c,
   ; HC_PRESET_MEM huge) had filled NCONST; 16 KB out of FCODE's SA8 tail
   ; (FCODE used 3 KB of 0x850000-0x85BFFF).
@@ -345,7 +347,10 @@ CLASSES (
   IDATA  (0xF800-0xFCDF, 0xFD00-0xFDFF),
   IDATA0 (0xF800-0xFCDF, 0xFD00-0xFDFF),
   ; 2026-09-25: the cold modules compiled RENAMECLASS(NDATA0=XNDATA0) - see below.
-  XNDATA0 (0xE000-0xE09F, 0xE200-0xE7FF)
+  XNDATA0 (0xE000-0xE09F, 0xE200-0xE7FF),
+  ; 2026-12-30: the cold objects marked HC_C4FAR, external SRAM (hctarget.h
+  ; TGT_RAM_C4FAR; its first 128 bytes are the C4 boards' K-line buffer)
+  FDATA0 (0x382A80-0x382FFF)
 )
 ; --------------------------------------------------------------------------
 ; 2026-09-29. THE CLASS GAINED 0xE000-0xE09F (160 bytes): the boost, idle, DTC

@@ -1010,7 +1010,12 @@ class CPU:
         # (0x0FF0), so a handler that had been preempted resumed at level 0 and
         # could be re-entered by its own source on its own register bank (the
         # planner at ILVL 9 under a crank tooth, 5000+ rpm).
-        saved = (psw & 0xFFF0) | (self.n) | (self.c << 1) | (self.z << 3)
+        # V BELONGS IN IT TOO (2026-12-31): modelled since 2026-10-14 but
+        # neither pushed here nor restored by RETI, so an interrupt between a
+        # CMP and its signed branch left the HANDLER's V - a rare wrong branch
+        # that the ECU cannot make (tests/unit/test_c167sim_bitops.py).
+        saved = ((psw & 0xFFF0) | self.n | (self.c << 1) | (self.v << 2)
+                 | (self.z << 3))
         self.push(saved)
         self.push(self.csp)
         self.push(self.ip)
@@ -1083,7 +1088,8 @@ class CPU:
     # (hcaux711.c's threshold clamp, me711_aux_proof G1). Every flag-setting
     # instruction goes through setzn/setznb, which CLEAR V (MOV, the logical
     # ops: V = 0 on the CPU); the 16-bit add/subtract/compare forms then set
-    # it from the operands. Byte arithmetic still leaves V = 0, as before.
+    # it from the operands. Byte arithmetic does the same since
+    # 2026-12-31 (alu8).
     v = 0
 
     def setzn(self, v):
@@ -1156,6 +1162,24 @@ class CPU:
         else:                                  # 0x70 OR
             r = x | y
             self.setzn(r)
+        return r
+
+    def alu8(self, base, x, y):
+        """The byte form of alu16: same operations, flags from bit 7."""
+        if base in (0x00, 0x10):                       # ADDB, ADDCB
+            r = x + y + (self.c if base == 0x10 else 0)
+            v, c = (~(x ^ y) & (x ^ r) & 0x80), r > 0xFF
+        elif base in (0x20, 0x30, 0x40):               # SUBB, SUBCB, CMPB
+            r = x - y - (self.c if base == 0x30 else 0)
+            v, c = ((x ^ y) & (x ^ r) & 0x80), r < 0
+        else:                                          # XORB, ANDB, ORB
+            r = x ^ y if base == 0x50 else x & y if base == 0x60 else x | y
+            v, c = 0, self.c                           # C as in alu16: left alone
+        zprev = self.z
+        self.setznb(r)
+        self.v, self.c = (1 if v else 0), (1 if c else 0)
+        if base in (0x10, 0x30) and not zprev:         # Z is sticky
+            self.z = 0
         return r
 
     def cond(self, cc):
@@ -1269,6 +1293,7 @@ class CPU:
             psw = self.pop()
             self.n = psw & 1
             self.c = (psw >> 1) & 1
+            self.v = (psw >> 2) & 1
             self.z = (psw >> 3) & 1
             self._sset(0xFF10, psw & 0xFFF0)
             self._endext(); return
@@ -1632,67 +1657,31 @@ class CPU:
             w = (v | 0xFF00) if (op == 0xD5 and (v & 0x80)) else v
             self.m.w16(self.mem_addr(a16), w & 0xFFFF)
             self.setzn(w); self._endext(); return
-        if op in (0x03, 0x23, 0x43, 0x63, 0x73, 0x53):   # ALU byte reg,mem
-            rr = self.fetch8(); a16 = self.fetch16()
-            ra = self.reg_addr_b(rr, esfr); ma = self.mem_addr(a16)
-            x = self.m.r8(ra); src = self.m.r8(ma)
-            y = {0x03: x + src, 0x23: x - src, 0x43: x - src,
-                 0x63: x & src, 0x73: x | src, 0x53: x ^ src}[op]
-            if op in (0x23, 0x43):
-                self.c = 1 if (x & 0xFF) < (src & 0xFF) else 0
-            self.z = 1 if (y & 0xFF) == 0 else 0
-            self.n = 1 if (y & 0x80) else 0
-            if op != 0x43:
-                self.m.w8(ra, y & 0xFF)
-            self._endext(); return
-        if op in (0x05, 0x25, 0x45, 0x65, 0x75, 0x55):   # ALU byte mem,reg
-            rr = self.fetch8(); a16 = self.fetch16()
-            ra = self.reg_addr_b(rr, esfr); ma = self.mem_addr(a16)
-            x = self.m.r8(ma); src = self.m.r8(ra)
-            y = {0x05: x + src, 0x25: x - src, 0x45: x - src,
-                 0x65: x & src, 0x75: x | src, 0x55: x ^ src}[op]
-            if op in (0x25, 0x45):
-                self.c = 1 if (x & 0xFF) < (src & 0xFF) else 0
-            self.z = 1 if (y & 0xFF) == 0 else 0
-            self.n = 1 if (y & 0x80) else 0
-            if op != 0x45:
-                self.m.w8(ma, y & 0xFF)
-            self._endext(); return
-        if op in (0x07, 0x27, 0x47, 0x67, 0x77, 0x57):   # ALU byte reg,#data8
-            rr = self.fetch8(); d = self.fetch16() & 0xFF
-            a = self.reg_addr_b(rr, esfr); x = self.m.r8(a)
-            y = {0x07: x + d, 0x27: x - d, 0x47: x - d,
-                 0x67: x & d, 0x77: x | d, 0x57: x ^ d}[op]
-            if op in (0x27, 0x47):
-                self.c = 1 if (x & 0xFF) < (d & 0xFF) else 0
-            self.z = 1 if (y & 0xFF) == 0 else 0
-            self.n = 1 if (y & 0x80) else 0
-            if op != 0x47:
-                self.m.w8(a, y & 0xFF)
-            self._endext(); return
-        if op in (0x09, 0x29, 0x49, 0x69, 0x79, 0x59, 0x19, 0x39):  # ALU byte Rb,#data3|[Rwi]
-            b = self.fetch8(); rb = b >> 4; lo = b & 0x0F
-            src = self.m.r8(self.mem_addr(self.gr(lo & 3))) if (lo & 8) else (lo & 7)
-            a = self.cp() + rb; x = self.m.r8(a)
-            y = {0x09: x + src, 0x19: x + src, 0x29: x - src, 0x39: x - src,
-                 0x49: x - src, 0x69: x & src, 0x79: x | src, 0x59: x ^ src}[op]
-            if op in (0x29, 0x39, 0x49):
-                self.c = 1 if (x & 0xFF) < (src & 0xFF) else 0
-            self.z = 1 if (y & 0xFF) == 0 else 0
-            self.n = 1 if (y & 0x80) else 0
-            if op != 0x49:
-                self.m.w8(a, y & 0xFF)
-            self._endext(); return
-        if op in (0x01, 0x21, 0x41, 0x61, 0x71, 0x51, 0x11, 0x31):  # ALU byte Rb,Rb
+        # ALU BYTE FORMS, all through alu8 (2026-12-31). Each addressing form
+        # had its own copy that never touched V (a signed byte compare used the
+        # V of an EARLIER instruction), never set C on ADDB and ignored the
+        # carry input of ADDCB/SUBCB.
+        lo4, base = op & 0x0F, op & 0xF0
+        if op < 0x80 and lo4 in (0x01, 0x03, 0x05, 0x07, 0x09) and op != 0x45:
             b = self.fetch8()
-            a = self.cp() + (b >> 4); x = self.m.r8(a); src = self.m.r8(self.cp() + (b & 0x0F))
-            y = {0x01: x + src, 0x11: x + src, 0x21: x - src, 0x31: x - src,
-                 0x41: x - src, 0x61: x & src, 0x71: x | src, 0x51: x ^ src}[op]
-            if op in (0x21, 0x31, 0x41):
-                self.c = 1 if (x & 0xFF) < (src & 0xFF) else 0
-            self.z = 1 if (y & 0xFF) == 0 else 0
-            self.n = 1 if (y & 0x80) else 0
-            if op != 0x41:
+            if lo4 == 0x01:                              # Rb,Rb
+                a = self.cp() + (b >> 4)
+                src = self.m.r8(self.cp() + (b & 0x0F))
+            elif lo4 == 0x09:                            # Rb,#data3 | [Rwi] | [Rwi+]
+                a = self.cp() + (b >> 4)
+                lo = b & 0x0F
+                src = self.m.r8(self.mem_addr(self.gr(lo & 3))) if (lo & 8) else (lo & 7)
+                if (lo & 0x0C) == 0x0C:
+                    self.sr(lo & 3, self.gr(lo & 3) + 1)
+            elif lo4 == 0x07:                            # reg,#data8
+                src = self.fetch16() & 0xFF
+                a = self.reg_addr_b(b, esfr)
+            else:                                        # reg,mem | mem,reg
+                ma = self.mem_addr(self.fetch16())
+                ra = self.reg_addr_b(b, esfr)
+                a, src = (ra, self.m.r8(ma)) if lo4 == 0x03 else (ma, self.m.r8(ra))
+            y = self.alu8(base, self.m.r8(a), src)
+            if base != 0x40:                             # CMPB stores nothing
                 self.m.w8(a, y & 0xFF)
             self._endext(); return
         if op in (0xC0, 0xC1, 0xD0, 0xD1 - 0xD1):        # MOVBZ / MOVBS
@@ -1705,7 +1694,12 @@ class CPU:
             v = self.m.r8(self.cp() + (b >> 4))
             if op == 0xD0 and (v & 0x80):
                 v |= 0xFF00
-            self.sr(b & 0x0F, v); self._endext(); return
+            self.sr(b & 0x0F, v)
+            # Z and N follow the byte, C and V stay (2026-12-31: this form left
+            # every flag alone, the reg,mem forms above already set them).
+            self.z = 1 if (v & 0xFF) == 0 else 0
+            self.n = 1 if (v & 0x8000) else 0
+            self._endext(); return
         # Shift and rotate. The C166 lays these out as PAIRS: the even opcode
         # takes its count from a REGISTER, the next one from a #data4 nibble.
         #     0C/1C ROL   2C/3C ROR   4C/5C SHL   6C/7C SHR   AC/BC ASHR
@@ -1761,11 +1755,32 @@ class CPU:
             sz = (self.m.r16(az) >> z) & 1
             if op == 0x4A:      res = sq              # BMOV
             elif op == 0x3A:    res = sq ^ 1          # BMOVN
-            elif op == 0x2A:    res = sz & sq         # BAND
-            elif op == 0x6A:    res = sz | sq         # BOR
-            elif op == 0x5A:    res = sz ^ sq         # BXOR
-            else:                                     # BCMP: flags only
-                self.z = 1 if sz == sq else 0
+            else:
+                # THE FOUR LOGICAL FORMS WERE MIXED UP UNTIL 2026-12-31 (2A was
+                # BAND, 5A BXOR, 6A BOR, 7A BCMP). Keil A166 V5.36 encodes
+                # BCMP 2A, BOR 5A, BAND 6A, BXOR 7A. The runtime's signed 32-bit
+                # division flips its sign bit with BXOR Rx.0,ONES.0, so a
+                # NEGATIVE DIVISOR gave the wrong sign here, never on the ECU.
+                # Found by running the same instructions on a second CPU model
+                # (tests/simulator/c167sim_second_core_proof.py).
+                # Flags: Z = NOR, V = OR, C = AND, N = XOR of the two bits.
+                fz, fv, fc, fn = 1 - (sz | sq), sz | sq, sz & sq, sz ^ sq
+                if op == 0x2A:                        # BCMP: flags only
+                    self.z, self.v, self.c, self.n = fz, fv, fc, fn
+                    self._endext(); return
+                res = {0x5A: sz | sq,                 # BOR
+                       0x6A: sz & sq,                 # BAND
+                       0x7A: sz ^ sq}[op]             # BXOR
+                w = self.m.r16(az)
+                w = (w | (1 << z)) if res else (w & ~(1 << z))
+                self.m.w16(az, w)
+                self.z, self.v, self.c, self.n = fz, fv, fc, fn
+                if az == self.PSW_ADDR:               # the written bit wins
+                    self.psw_compose()
+                    w = self.m.r16(az)
+                    w = (w | (1 << z)) if res else (w & ~(1 << z))
+                    self.m.w16(az, w)
+                    self.psw_extract()
                 self._endext(); return
             w = self.m.r16(az)
             w = (w | (1 << z)) if res else (w & ~(1 << z))

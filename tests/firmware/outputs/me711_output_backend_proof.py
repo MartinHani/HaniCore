@@ -275,7 +275,7 @@ def main() -> int:
     # ARMING. Route coil 1 to cavity 102 (P2.0) and injector 1 to 96 (P7.6).
     set8(PIN_IGN, 102)
     set8(PIN_INJ, 96)
-    mem.w16(sym("hc_cfg_validation") & 0xFFFF, 0)
+    mem.w16(sym("hc_cfg_validation"), 0)
     mem.w16(GATE, 0)
     # AS AN APPLY WOULD: bump hc_cfg_active_rev so the route cache re-reads.
     # Until 2026-09-25 this gate got away without it because nothing resolved the
@@ -316,13 +316,13 @@ def main() -> int:
 
     # --- negative control B: armed but the page is refused ---------------
     set8(ARMED, 1)
-    mem.w16(sym("hc_cfg_validation") & 0xFFFF, 0x0020)
+    mem.w16(sym("hc_cfg_validation"), 0x0020)
     mem.w16(GATE, 0x8000)          # what the main loop latches at standstill
     call("hc_safety_service", (1, 1, 1, 1, 1))
     drive(HC_OUT_IGN1, 1)
     check("NEGATIVE CONTROL - a REFUSED page cannot drive, even armed",
           (mem.r16(DP2) & 0x0001) == 0, "cfgValidation=0x0020")
-    mem.w16(sym("hc_cfg_validation") & 0xFFFF, 0)
+    mem.w16(sym("hc_cfg_validation"), 0)
     mem.w16(GATE, 0)
 
     # --- negative control C: no crank, a coil is an ANGLE ----------------

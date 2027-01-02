@@ -22,7 +22,7 @@
    WITHDRAWN over it, which the planner's re-arm may clear while turning; the
    supervisor latched it again one tick later and counted a second episode.
    hcdeadline_plan711.c's two writers already keep the latch the same way. */
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#if TGT_DC_LINE
 #define DL_WITHDRAW() do { if (hc_dl_inhibit != HC_Q_EXECUTOR) hc_dl_inhibit = HC_Q_WITHDRAWN; } while (0)
 #else
 #define DL_WITHDRAW() (hc_dl_inhibit = HC_Q_WITHDRAWN)
@@ -32,7 +32,7 @@
    corrupted CC25 PRIORITY - which hc_deadline_health() flags - was never
    rewritten by the re-arm of hc_deadline_cancel(); the next start latched
    the executor fault again. Same instruction count. */
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#if TGT_DC_LINE
 #define DL_IC_KEEPS ((CC25IC & 0xFFu) == HC_IC(TGT_ILVL_DEADLINE, TGT_GLVL_DEADLINE))
 #else
 #define DL_IC_KEEPS ((CC25IC & 0xC0u) == 0x40u)
@@ -107,7 +107,7 @@ unsigned long hc_deadline_capture_time(void)
 #endif
 #if TGT_HWCMP_IGN
 /* a coil edge the hardware compare can take: every routed coil lane is a
-   CAPCOM1 pin (CC0..CC6) - a coil on cavity 7 (CC7) keeps the whole class
+   CAPCOM1 pin of TGT_HWCMP_IGN_LANES - one that is not keeps the whole class
    on the software path */
 #if !(TGT_IGN_P2_MASK & ~TGT_HWCMP_IGN_LANES & 0x00FFu)
 /* every coil pin this board can route is a lane (the 018DC: P2.0..P2.3 =
@@ -118,7 +118,12 @@ unsigned long hc_deadline_capture_time(void)
 #endif
 #endif
 
-#if TGT_HWCMP_IGN && TGT_DL_ON_LATE < HC_DL_HW_LATE
+#if TGT_HWCMP_IGN
+#if TGT_DL_ON_LATE < HC_DL_HW_LATE
+#define HC_DL_LATE_SPLIT
+#endif
+#endif
+#ifdef HC_DL_LATE_SPLIT
 /* the hardware compare only RAISES the board's limit, for its coils (every
    coil of such a board is a lane, TGT_HWCMP_IGN_LANES). 2026-12-14: this was
    "HW_LATE for a dwell, 125 for the rest" - on the 018DC (TGT_DL_ON_LATE 750,

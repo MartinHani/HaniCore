@@ -80,6 +80,11 @@ def handler_levels():
              ("TACHO", "TACHO"),
              ("SSCRINT", "ASIC"), ("SSCTINT", "ASIC_TX"), ("PLAN", "PLAN"),
              ("S0TBINT", "SERIAL_TX"))
+    # the compare-driven tacho (hc_tacho_isr) is the 018DC's; on the other
+    # boards 0x45 is an unarmed catch-all (counted by mistake until 2026-12-30)
+    import hc_board
+    if not re.search(r"#define\s+TGT_TACHO_CMP\b", hc_board.target_text()):
+        pairs = tuple(p for p in pairs if p[0] != "TACHO")
     if "TGT_RX_PEC" not in d:             # the CC7 drain exists only without PEC
         pairs += (("CC7INT", "SERIAL"),)
     lv = {d["TGT_TRAP_" + t]: d["TGT_ILVL_" + lvl] for t, lvl in pairs
@@ -171,8 +176,17 @@ def analyse(verbose=False, sizes=None):
         e = img.b[VEC + 4 * n: VEC + 4 * n + 4]
         if e[0] == 0xFA:
             t = (0x800000 | ((e[1] & 0x0F) << 16) | (e[2] | (e[3] << 8)))
+            # an updater image: the loader's table forwards to the app's own
+            # vector table (0x830000 + 4n), another JMPS. Until 2026-12-30 the
+            # walk stopped there and counted every handler as empty.
+            hops = 0
+            while img.sec_of(t) is None and img.byte(t) == 0xFA and hops < 4:
+                b1 = img.byte(t + 1)
+                t = 0x800000 | ((b1 & 0x0F) << 16) | img.byte(t + 2) | (img.byte(t + 3) << 8)
+                hops += 1
             vec_targets[n] = t
     levels = handler_levels()
+    blind = [n for n in levels if n not in vec_targets or img.sec_of(vec_targets[n]) is None]
     main = next(a for a, nm in img.labels.items() if nm == "main")
     entries = set(a for a in img.labels if img.sec_of(a))
     entries |= set(vec_targets.values())
@@ -205,7 +219,7 @@ def analyse(verbose=False, sizes=None):
             continue
         frames[a] = sweep(img, *bb)
     memo = {}
-    problems = []
+    problems = ["trap 0x%02X: its handler is not in a code section" % n for n in blind]
 
     def depth(a, path=()):
         if a in memo:
@@ -232,21 +246,44 @@ def analyse(verbose=False, sizes=None):
         memo[a] = (u + bu, s + bs, [img.name(a)] + bchain)
         return memo[a]
 
+    def nest(skip=()):
+        per_level = {}
+        for trap, a in vec_targets.items():
+            if trap not in levels or trap in skip:
+                continue
+            L = levels[trap]
+            u, s, ch = depth(a)
+            s += 6                                      # PSW, CSP, IP
+            cur = per_level.get(L)
+            if cur is None or u > cur[0] or s > cur[1]:
+                per_level[L] = (max(u, cur[0] if cur else 0), max(s, cur[1] if cur else 0),
+                                "%s(0x%02X)" % (img.name(a), trap))
+        return per_level
+
+    # TWO SITUATIONS on an updater image (2026-12-30). hc_upd_service()
+    # serves the link from inside its own pass, one main-loop chain deeper -
+    # only while a K-line update holds the flash, which it does with the
+    # engine stopped (hcdiag711.c upd_service_body: a turning crank defers and
+    # returns). No planner, executor or knock window exists then. Everything
+    # else runs with every level on top.
+    upd = next((a for a, nm in img.labels.items() if nm == "hc_upd_service"), None)
     mu, ms, mch = depth(main)
-    per_level = {}
-    for trap, a in vec_targets.items():
-        if trap not in levels:
-            continue
-        L = levels[trap]
-        u, s, ch = depth(a)
-        s += 6                                          # PSW, CSP, IP
-        cur = per_level.get(L)
-        if cur is None or u > cur[0] or s > cur[1]:
-            per_level[L] = (max(u, cur[0] if cur else 0), max(s, cur[1] if cur else 0),
-                            "%s(0x%02X)" % (img.name(a), trap))
+    per_level = nest()
     total_u = mu + sum(v[0] for v in per_level.values())
     total_s = ms + sum(v[1] for v in per_level.values())
-    out = dict(user_main=mu, sys_main=ms, main_chain=mch[:12],
+    upd_u = upd_s = 0
+    if upd is not None and any(upd == t for f in frames.values() for t, _ in f[2]):
+        d = _defines()
+        still = nest([d[k] for k in ("TGT_TRAP_PLAN", "TGT_TRAP_CC25INT", "TGT_TRAP_CC16INT") if k in d])
+        upd_u = mu + sum(v[0] for v in still.values())
+        upd_s = ms + sum(v[1] for v in still.values())
+        memo.clear()
+        memo[upd] = (0, 0, [img.name(upd)])             # its own case, above
+        mu, ms, mch = depth(main)
+        # its frame when it only looks and returns is under any other chain
+        total_u = max(upd_u, mu + sum(v[0] for v in per_level.values()))
+        total_s = max(upd_s, ms + sum(v[1] for v in per_level.values()))
+    out = dict(upd_user=upd_u, upd_sys=upd_s, user_main=mu, sys_main=ms, main_chain=mch[:12],
                levels={str(k): dict(user=v[0], sys=v[1], handler=v[2]) for k, v in sorted(per_level.items())},
                user_worst=total_u, sys_worst=total_s, user_size=user_size, sys_size=sys_size,
                problems=problems[:20])

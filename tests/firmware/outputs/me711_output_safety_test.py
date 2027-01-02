@@ -241,7 +241,7 @@ def main() -> int:
     c.csp, c.ip = a >> 16, a & 0xFFFF
     rc = "maxsteps"
     for _ in range(20000):
-        if c.ip == 0xFFFE:
+        if c.ip == 0xFFFE and c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
             rc = "ok"
             break
         try:

@@ -180,7 +180,8 @@ IS_4F = BOARD_NAME == "audi_4f_v8"
 # 2026-12-14: the 018DC's app is FIVE sectors (SA6..SA10): store SA11..,
 # staging SA14..SA18, loader BOARD_APP5 (hctarget.h, hcloader.a66). The BFB
 # shares the DC's code but keeps four sectors for now (one board at a time).
-APP5 = BOARD_NAME == "vag_me75_dc"
+# 2026-12-30: the Porsche, the 4F and the 2.7T have it too (hctarget.h TGT_DC_LINE).
+APP5 = BOARD_NAME in ("vag_me75_dc", "porsche_me711", "audi_4f_v8", "vag_me71_c4")
 DONOR_BOOT = BOARD["boot"] == "donor"
 OWN_BLD = BOARD["bld"] != "build"          # a board with its own build dir
 if _arg("--boot-from"):
@@ -206,6 +207,11 @@ def board_text(path: Path) -> str:
         m = re.match(r"#\s*if\s+(!?)\s*TGT_BOARD_VAG_ME75_DC\b", s)
         if m:
             stack.append((True, (m.group(1) == "!") != IS_DC))
+            continue
+        # `#if TGT_DC_LINE` (hctarget.h): every board but the BFB
+        m = re.match(r"#\s*if\s+(!?)\s*TGT_DC_LINE\s*$", s)
+        if m:
+            stack.append((True, (m.group(1) == "!") != APP5))
             continue
         # the BFB's own block (end of hctarget.h): without this it was an
         # ordinary ACTIVE conditional on EVERY board, and its #undef gave the
@@ -938,8 +944,7 @@ def write_build_id() -> str:
                 ("NDATA0 (0xF200-0xF27F, 0xF800-0xFCDF, 0xFD00-0xFDFF)",
                  "NDATA0 (0xF880-0xFCDF, 0xFD00-0xFDFF)"),
                 ("XNDATA0 (0xE000-0xE09F, 0xE200-0xE7FF)",
-                 "XNDATA0 (0xE000-0xE09F, 0xE1EC-0xE57F),\n"
-                 "  FDATA0 (0x382A80-0x382FFF)"),
+                 "XNDATA0 (0xE000-0xE09F, 0xE1EC-0xE57F)"),
                 ("?C_USERSTACK%NDATA (0xF380)", "?C_USERSTACK%NDATA (0xE600)\n)\n"
                  "; the register banks share the bit-addressable 0xFD00-0xFDFF\n"
                  "; with the planner's idata, so the C data gets 0xF880-0xFCDF\n"
@@ -981,7 +986,7 @@ def write_build_id() -> str:
             # updater FCODE 14 B under its reserve; NCODE had 3152 B free.
             # 2026-12-14 (APP5): SA10 (0x870000-0x87FFFF) is far code too -
             # the store moved to SA11 (hctarget.h)
-            for old, new in (("0x860000-0x86DFFF)", "0x860000-0x86FFFF, 0x870000-0x87FFFF)"
+            for old, new in (("0x860000-0x86DFFF, 0x870000-0x87FFFF)", "0x860000-0x86FFFF, 0x870000-0x87FFFF)"
                               if APP5 else "0x860000-0x86FFFF)"),
                              ("NCODE  (0x840400-0x84FFFF)", "NCODE  (0x840400-0x84FCB5)"),
                              ("0x838010-0x83FFFF, 0x850000-", "0x838010-0x83FFFF, 0x84FCB6-0x84FFFF, 0x850000-"),
@@ -989,7 +994,7 @@ def write_build_id() -> str:
                              ("HCONST (0x85CEC0-0x85E1FF, 0x86E000-0x86FFFF)",
                               "HCONST (0x85D480-0x85E4FF)"),
                              ("NCONST (0x85E200-0x85FFFF)", "NCONST (0x85E500-0x85FFFF)")) if BOARD_NAME == "vag_me75_dc" else (
-                             ("0x860000-0x86DFFF)", "0x860000-0x86F5FF)"),
+                             ("0x860000-0x86DFFF, 0x870000-0x87FFFF)", "0x860000-0x86F5FF)"),
                              ("0x86E000-0x86FFFF)", "0x86F600-0x86FFFF)")):
                 assert lnp.count(old) == 1, old
                 lnp = lnp.replace(old, new)
@@ -1007,23 +1012,24 @@ def write_build_id() -> str:
             # (hanicore_presets.NOT_COMPILED): HCONST is 2078 B, all in the
             # low part. The whole SA9 tail goes to FCODE; HCONST keeps 3136 B
             # (used + the 1024 reserve + 34).
-            for old, new in (("0x860000-0x86DFFF)", "0x860000-0x86FFFF)"),
-                             ("0x850000-0x85CEBF", "0x850000-0x85D9BF"),
+            # 2026-12-30 (APP5): SA10 is far code too, and the 018DC's split.
+            for old, new in (("0x860000-0x86DFFF, 0x870000-0x87FFFF)", "0x860000-0x86FFFF, 0x870000-0x87FFFF)"),
+                             ("0x850000-0x85CEBF", "0x850000-0x85D47F"),
                              ("HCONST (0x85CEC0-0x85E1FF, 0x86E000-0x86FFFF)",
-                              "HCONST (0x85D9C0-0x85E5FF)"),
-                             ("NCONST (0x85E200-0x85FFFF)", "NCONST (0x85E600-0x85FFFF)")):
+                              "HCONST (0x85D480-0x85E4FF)"),
+                             ("NCONST (0x85E200-0x85FFFF)", "NCONST (0x85E500-0x85FFFF)")):
                 assert lnp.count(old) == 1, old
                 lnp = lnp.replace(old, new)
-        # start_me711.a66 clears the far block with literals (A166 cannot
-        # read hctarget.h): they must be the header's
-        asm = (TARGET_DIR / "system" / "start_me711.a66").read_text(errors="replace")
-        hdr = (TARGET_DIR / "hctarget.h").read_text(errors="replace")
-        far = int(re.search(r"#define TGT_RAM_C4FAR\s+0x([0-9A-F]+)uL", hdr).group(1), 16)
-        lim = int(re.search(r"#define TGT_RAM_C4FAR_LIMIT\s+0x([0-9A-F]+)uL", hdr).group(1), 16)
-        if ("MOV     R13,#0%04XH" % far not in asm
-                or "CMP     R13,#0%04XH" % (far + lim) not in asm):
-            raise SystemExit("start_me711.a66's far-block clear does not match "
-                             "hctarget.h TGT_RAM_C4FAR 0x%04X+0x%04X" % (far, lim))
+    # start_me711.a66 clears the far block with literals (A166 cannot
+    # read hctarget.h): they must be the header's
+    asm = (TARGET_DIR / "system" / "start_me711.a66").read_text(errors="replace")
+    hdr = (TARGET_DIR / "hctarget.h").read_text(errors="replace")
+    far = int(re.search(r"#define TGT_RAM_C4FAR\s+0x([0-9A-F]+)uL", hdr).group(1), 16)
+    lim = int(re.search(r"#define TGT_RAM_C4FAR_LIMIT\s+0x([0-9A-F]+)uL", hdr).group(1), 16)
+    if ("MOV     R13,#0%04XH" % far not in asm
+            or "CMP     R13,#0%04XH" % (far + lim) not in asm):
+        raise SystemExit("start_me711.a66's far-block clear does not match "
+                         "hctarget.h TGT_RAM_C4FAR 0x%04X+0x%04X" % (far, lim))
     if OWN_BLD or UPDATER:
         (BUILD_DIR / "linker.lnp").write_text(lnp, encoding="latin-1")
         # the per-build linker file is a compiled input too: two Porsche
@@ -1060,14 +1066,15 @@ def main() -> int:
                         + (",P0_SRST" if P0_SRST else ""),
                 # the 2.7T's C167CR: the K-line session is far (hckline.h
                 # HCKL_FAR), and the engine/HAL values live in the XRAM
-                # (hcsafety.h) - every macro empty for the Porsche
-                HC_KLDEF="DEFINE(HCKLINE_NO_115200, HCKL_FAR=far, HCKLINE_EXT)" if IS_C4 else "DEFINE(HCKLINE_EXT)",
+                # (hcsafety.h). 2026-12-30: the session is far on the Porsche
+                # / 4F too (hctarget.h HC_C4FAR); 115200 stays theirs
+                HC_KLDEF="DEFINE(HCKLINE_NO_115200, HCKL_FAR=far, HCKLINE_EXT)" if IS_C4 else "DEFINE(HCKL_FAR=far, HCKLINE_EXT)",
                 HC_C4X="RENAMECLASS(NDATA0=XNDATA0)" if IS_C4 else "",
                 # ONE DEFINE per command line: C166 keeps only the LAST
                 # DEFINE directive (a second one dropped HC_FAR_BRIDGE and
                 # hckwp_me711.c called near code without its thunks)
                 HC_KWPDEF=("DEFINE(HC_FAR_BRIDGE, HCKLINE_NO_115200, HCKL_FAR=far, HCKLINE_EXT)"
-                           if IS_C4 else "DEFINE(HC_FAR_BRIDGE, HCKLINE_EXT)"),
+                           if IS_C4 else "DEFINE(HC_FAR_BRIDGE, HCKL_FAR=far, HCKLINE_EXT)"),
                 HC_LNP=("%s\\linker.lnp" % BOARD["bld"]) if (OWN_BLD or UPDATER)
                 else "linker_me711.lnp",
                 # the store engine as FAR code on the 018DC (hctarget.h

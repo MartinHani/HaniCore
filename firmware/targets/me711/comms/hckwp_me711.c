@@ -35,7 +35,7 @@ static const unsigned char KW_SIG[] = TGT_SIGNATURE;
 
 /* in the external SRAM on the 2.7T (HC_C4FAR, hctarget.h): its C167CR has
    1 KB less on-chip RAM; the shared core then takes far pointers */
-#if TGT_BOARD_VAG_ME71_C4 != HCKL_FAR_SET
+#if (TGT_BOARD_VAG_ME71_C4 || TGT_DC_LINE) != HCKL_FAR_SET
 #error "hckline.h must see DEFINE(HCKL_FAR=far) on the 2.7T build and only there"
 #endif
 static hckline_t     HC_C4FAR kw;

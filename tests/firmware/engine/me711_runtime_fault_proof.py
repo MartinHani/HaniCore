@@ -151,6 +151,16 @@ def observe_quiesce(s):
                             end = s.t1_ext + ((when - now + 0x80000000) & 0xFFFFFFFF) - 0x80000000
                             key = (kind, pin + (12 if kind == "i" and pin < 3 else 0))
                             endings[key] = min(endings.get(key, end), end)
+            # an OFF already handed to the compare hardware has left the queue:
+            # its ending is the lane's own compare tick (2026-12-30)
+            try:
+                pend = m.r8(R.sym("hc_hw_off_pend") & 0xFFFFFF)
+            except (Exception, SystemExit):
+                pend = 0                # an image without hardware coils
+            for bit in range(8):
+                if pend & (1 << bit):
+                    d = (m.r16(0xFE80 + 2 * bit) - t7 + 0x8000) & 0xFFFF
+                    endings[("c", bit)] = s.t1_ext + d - 0x8000
             records.append((s.t1_ext, s.edges[-1][1], endings))
         return write_word(m, address, value)
     s.rig._hooks = (read, write_byte, write)
@@ -168,7 +178,7 @@ def committed_releases(s, records):
             count += 1
             wanted = endings.get((kind, bit))
             if wanted is None or off is None:
-                missing.append((bit, wanted, off))
+                missing.append((kind, bit, t_q, wanted, off, _on))
             elif off < wanted - 1:       # one timer tick of observation alignment
                 early.append((bit, (off - wanted) / (TPM / 1000.0)))
             elif off > wanted + 125:    # strict normal engine lateness budget
@@ -627,7 +637,9 @@ def main():
              and (p[3] - p[2]) > (lims if t_s <= p[2] < t_s_ramp else limi)]
     res.append(("B1 coil ON > %.2f ms: %d (max %.2f ms)" % (lim / TPM, len(longc),
                 max([(p[3] - p[2]) / TPM for p in allp if p[0] == "c" and p[3]] or [0])), not longc))
-    res.append(("B2 injector open > %.2f ms (restart %.2f ms): %d" % (limi / TPM, lims / TPM, len(longi)),
+    res.append(("B2 injector open > %.2f ms (restart %.2f ms): %d %s" % (limi / TPM, lims / TPM, len(longi),
+                ["pin %d from %d: %.2f ms; X stall at %s, S at %d" % (p[1], p[2], (p[3] - p[2]) / TPM, t_s, t_d)
+                 for p in longi]),
                 not longi))
 
     # ---------------------------------------------------------- P: progress

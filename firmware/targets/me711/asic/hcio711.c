@@ -305,8 +305,13 @@ static unsigned char HC_C4FAR ro_low, HC_C4FAR ro_turned;
 
 /* HC_C4FAR (hctarget.h): on the 2.7T board - no CJ120, and 1 KB less
    on-chip RAM (hcsafety.h) - the wideband-chip state lives in the external
-   SRAM and the shared core is never called (TGT_HAS_CJ120 0). Empty on the
-   Porsche: its image does not change. */
+   SRAM and the shared core is never called (TGT_HAS_CJ120 0). HC_WBMEM: what
+   the core takes by near pointer - near on the boards with the two CJ120. */
+#if TGT_HAS_CJ120
+#define HC_WBMEM
+#else
+#define HC_WBMEM HC_C4FAR
+#endif
 static unsigned char HC_C4FAR cj_phase[2], cj_next;
 static unsigned int  HC_C4FAR cj_reg1[2], cj_ident[2], cj_diag[2], cj_err[2];
 static unsigned char HC_C4FAR cj_rv[2];   /* DIAG polls since the last INIT_REG1 check */
@@ -319,7 +324,7 @@ static unsigned int  HC_C4FAR cj_mark, cj_xfers;
 static unsigned int  HC_C4FAR cj_tmo[2]; /* SSC exchanges that never completed */
 
 /* 2026-09-28 wideband state, per bank - the shared core's */
-static hcwb_t        HC_C4FAR wb[2];
+static hcwb_t        HC_WBMEM wb[2];
 static unsigned int  HC_C4FAR wb_ur_raw[2];
 /* a bench MODE HOLD - both chips held in one INIT_REG1 for a bounded
    time (hcbench mode 5, channels 8..13), heater off, lambda withheld: the
@@ -913,7 +918,7 @@ void far hc_io_lambda_service(unsigned int ms, unsigned int ua1,
                               unsigned int ur2, unsigned int vbatt_dv,
                               unsigned char running)
 {
-    static hcwb_pair_in_t HC_C4FAR in; /* static: the user stack is small */
+    static hcwb_pair_in_t HC_WBMEM in; /* static: the user stack is small */
     unsigned char b, mask;
 
     mask = (unsigned char)(
@@ -1408,7 +1413,7 @@ void far hc_io_publish(unsigned int boost_req_x10, unsigned char part)
         och16(900u, (unsigned int)hc_ldr.d_x10);
         och16(902u, hc_ldr_open_x10);
         och16(904u, hc_ldr.cuts);
-#if !TGT_BOARD_VAG_ME75_DC              /* there eng_step() publishes it */
+#if !defined(TGT_LOOP_RASTER)           /* there eng_step() publishes it */
         hc_ec_publish(boost_req_x10);  /* the fast block + engine control */
 #endif
         return;

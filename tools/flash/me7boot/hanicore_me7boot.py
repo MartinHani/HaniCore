@@ -344,6 +344,24 @@ def verify_image(args, tool: Path, port: str, image: Path, keep_path: Path | Non
                 pass
 
 
+class _Tee:
+    """stdout passed through and kept, to look for upstream's own end line"""
+
+    def __init__(self, out):
+        self.out, self.text = out, []
+
+    def write(self, s):
+        self.text.append(s)
+        return self.out.write(s)
+
+    def __getattr__(self, name):
+        return getattr(self.out, name)
+
+    def write_succeeded(self) -> bool:
+        t = "".join(self.text)
+        return "write extFlash successfull" in t and "successfull: False" not in t
+
+
 def cmd_write(args, tool: Path, port: str) -> int:
     image = Path(args.image).expanduser().resolve()
     if not image.is_file():
@@ -369,9 +387,19 @@ def cmd_write(args, tool: Path, port: str) -> int:
     image_hash = sha256_file(image)
     print(f"WRITE port={port} baud={args.baud} bytes={size} image={image}")
     print(f"IMAGE SHA256: {image_hash}")
-    rc = run_upstream(tool, port, upstream_args_for_write(args.baud, image))
+    tee = _Tee(sys.stdout)
+    sys.stdout = tee
+    try:
+        rc = run_upstream(tool, port, upstream_args_for_write(args.baud, image))
+    finally:
+        sys.stdout = tee.out
     # For external-flash write, upstream returns 1 after the success message and
-    # normally -1 on programming/erase/communication failures.
+    # normally -1 on programming/erase/communication failures. It ALSO returns 1
+    # after an exception (a port that does not open), so its own end line is
+    # required too (2026-12-30: a write to a missing port reported PASS).
+    if rc == 1 and not tee.write_succeeded():
+        rc = EXIT_TOOL_FAILED
+        print("ERROR: the tool ended without its write-success line", file=sys.stderr)
     if rc != 1:
         emit_result(args, "FAIL", operation="write", code=rc)
         return EXIT_TOOL_FAILED

@@ -67,17 +67,13 @@ void HC_COLD hc_hal_port_of(unsigned char cav, unsigned char *port,
     case 110u: *port = OP_P2; *bitno = 4u;  break;   /* ZUE5 P2.4/CC4 */
     case 111u: *port = OP_P2; *bitno = 5u;  break;   /* ZUE6 P2.5/CC5 */
     case 8u:   *port = OP_P2; *bitno = 6u;  break;   /* ZUE7 P2.6/CC6 */
-    /* ZUE8 IS ROUTABLE. P2.7 is CC7's pin and CC7 IS the serial RX
-       drain tick - but in COMPARE MODE 0 (hcts.c: CCM1[15:12] = 0x4), which
-       is interrupt-only: "The corresponding port pin CCxIO is not affected by
-       compare events in this mode and can be used as general purpose IO
-       pin" and "the port latch and pin remain unaffected in compare mode 0"
-       [C167CR UM V3.1 15.x, c167cr_um_v3.1.txt]. The drain
-       needs the TIMER MATCH, not the pin, so the earlier "an eighth coil
-       would fight the K-line" was never true of this configuration. Cavity 7
-       A_T_ZUE8 <- ZDG8_P27 through S8621 (CK110), the same chip that already
-       drives ZUE7 on cavity 8 (the ME7.1.1 schematic p1). DO NOT move CC7 to compare
-       mode 1 or 3 - those drive the pin, and then this route WOULD conflict. */
+    /* ZUE8 IS ROUTABLE. Cavity 7 A_T_ZUE8 <- ZDG8_P27 through S8621 (CK110),
+       the same chip that already drives ZUE7 on cavity 8 (the ME7.1.1 schematic p1).
+       P2.7 is CC7's pin; CC7 was the K-line drain tick (compare mode 0, the
+       pin untouched) until the PEC receiver took over (TGT_RX_PEC, every
+       board): CC7 is free, and since 2026-12-30 it switches this coil in
+       compare mode 1 like the other seven (hctarget.h TGT_HWCMP_IGN_LANES).
+       A build that brings the CC7 drain back must take lane 7 out there. */
     case 7u:   *port = OP_P2; *bitno = 7u;  break;   /* ZUE8 P2.7/CC7 */
     /* EKP, THE BOARD'S OWN PUMP PIN (hctarget.h TGT_EKP_PORT_NO/BIT):
        P2.12 Porsche, P4.4 2.7T, P3.7 ME7.5 DC. The DC builds on the 2.7T

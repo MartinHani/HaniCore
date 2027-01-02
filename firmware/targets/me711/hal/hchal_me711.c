@@ -930,8 +930,8 @@ unsigned char hc_hw_on_pend, hc_hw_off_pend;   /* armed, not verified */
 unsigned int HC_C4FAR hc_hw_lost, hc_hw_armed, hc_hw_late;
 static unsigned char hw_mode_lanes;   /* lanes in compare mode 1 */
 
-/* one lane's mode nibble: CC0..3 in CCM0, CC4..6 in CCM1 (CC7, bits 15..12
-   of CCM1, is the serial drain and never touched) */
+/* one lane's mode nibble: CC0..3 in CCM0, CC4..7 in CCM1 (CC7 only where
+   TGT_HWCMP_IGN_LANES has it) */
 static void hw_mode1(unsigned char l, unsigned int nib)
 {
     unsigned int sh = (unsigned int)((unsigned int)(l & 3u) << 2);
@@ -950,8 +950,14 @@ static void hw_disarm(unsigned int lanes)
     if (!lanes) return;
     if (lanes & 0x000Fu) CCM0 = (unsigned int)(CCM0 & ~((lanes & 1u ? 0x000Fu : 0u)
         | (lanes & 2u ? 0x00F0u : 0u) | (lanes & 4u ? 0x0F00u : 0u) | (lanes & 8u ? 0xF000u : 0u)));
+#if TGT_HWCMP_IGN_LANES & 0x0080u
+    if (lanes & 0x00F0u) CCM1 = (unsigned int)(CCM1 & ~((lanes & 0x10u ? 0x000Fu : 0u)
+        | (lanes & 0x20u ? 0x00F0u : 0u) | (lanes & 0x40u ? 0x0F00u : 0u)
+        | (lanes & 0x80u ? 0xF000u : 0u)));
+#else
     if (lanes & 0x0070u) CCM1 = (unsigned int)(CCM1 & ~((lanes & 0x10u ? 0x000Fu : 0u)
         | (lanes & 0x20u ? 0x00F0u : 0u) | (lanes & 0x40u ? 0x0F00u : 0u)));
+#endif
     l = (unsigned char)lanes;
     hw_mode_lanes &= (unsigned char)~l;
     hc_hw_on_pend &= (unsigned char)~l;
@@ -1033,9 +1039,15 @@ unsigned int hc_hal_ign_arm(unsigned int which, unsigned char physical,
               | (arm & 4u ? 0x0F00u : 0u) | (arm & 8u ? 0xF000u : 0u);
             CCM0 = (unsigned int)((CCM0 & ~m) | (0xDDDDu & m));
         }
+#if TGT_HWCMP_IGN_LANES & 0x0080u
+        if (arm & 0x00F0u) {
+            m = (arm & 0x10u ? 0x000Fu : 0u) | (arm & 0x20u ? 0x00F0u : 0u)
+              | (arm & 0x40u ? 0x0F00u : 0u) | (arm & 0x80u ? 0xF000u : 0u);
+#else
         if (arm & 0x0070u) {
             m = (arm & 0x10u ? 0x000Fu : 0u) | (arm & 0x20u ? 0x00F0u : 0u)
               | (arm & 0x40u ? 0x0F00u : 0u);
+#endif
             CCM1 = (unsigned int)((CCM1 & ~m) | (0xDDDDu & m));
         }
         hw_mode_lanes |= (unsigned char)arm;

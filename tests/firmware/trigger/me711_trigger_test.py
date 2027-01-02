@@ -146,7 +146,7 @@ class Call:
         self.c.csp, self.c.ip = a >> 16, a & 0xFFFF
         before = self.c.steps
         for _ in range(80000):
-            if self.c.ip == 0xFFFE:
+            if self.c.ip == 0xFFFE and self.c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
                 if getattr(self,'deadline_clock',False):
                     self.m.w16(0xFF50,self.m.r16(0xFF50)&~0x4000)
                     self.m.w16(0xFF20,self.m.r16(0xFF20)&~0x0040)
@@ -182,6 +182,24 @@ class Call:
         self.deadline_clock=True
         self.m.w16(0xFF10,0x0800)
 
+    def t1_advance(self, ticks):
+        """Move T1, with CC0..CC7 in compare mode 1 on T1 toggling P2.n at the
+        match - the hardware-switched coils (hctarget.h TGT_HWCMP_IGN). Without
+        it (until 2026-12-30) an armed spark showed only at the executor's next
+        entry: whole teeth, 6 deg."""
+        m=self.m;t=m.r16(0xFE52)
+        if not getattr(self,'_lanes_here',False):
+            # c167sim's own compare model runs per instruction; T1 stands still
+            # while code runs in this rig, so a tick equal to CCn matched again
+            # on every step. The coil lanes toggle here only.
+            self._lanes_here=True;own=self.c.cc_toggle
+            self.c.cc_toggle=lambda ch:None if ch<8 else own(ch)
+        for n in range(8):
+            nib=(m.r16(0xFF52 if n<4 else 0xFF54)>>(4*(n&3)))&15
+            if nib==0xD and 0<((m.r16(0xFE80+2*n)-t)&0xffff)<=ticks:
+                m.sfr[0xFFC0]=m.sfr.get(0xFFC0,0)^(1<<n)
+        m.w16(0xFE52,(t+ticks)&0xffff)
+
     def advance_deadlines(self, ticks):
         remaining=ticks
         for _ in range(128):
@@ -191,14 +209,14 @@ class Call:
             pending=bool(self.m.r16(0xF172)&0x80)
             if not enabled or (not pending and (not remaining or distance>remaining)):
                 self.m.w16(0xF050,(self.m.r16(0xF050)+remaining)&0xffff)
-                self.m.w16(0xFE52,(self.m.r16(0xFE52)+remaining)&0xffff)
+                self.t1_advance(remaining)
                 return
             advance=0 if pending else distance
             if not advance and not pending: advance=65536
             if advance>remaining: return
             remaining-=advance
             self.m.w16(0xF050,(self.m.r16(0xF050)+advance)&0xffff)
-            self.m.w16(0xFE52,(self.m.r16(0xFE52)+advance)&0xffff)
+            self.t1_advance(advance)
             self.m.w16(0xF172,self.m.r16(0xF172)|0x80)
             self.m.w8(0xE800,0x0D);self.m.w8(0xE801,0xFF)
             self.c.csp=0;self.c.ip=0xE800
@@ -214,7 +232,7 @@ class Call:
             if self.m.r16(0xF172)&0x80 and remaining:
                 guard=min(16,remaining);remaining-=guard
                 self.m.w16(0xF050,(self.m.r16(0xF050)+guard)&0xffff)
-                self.m.w16(0xFE52,(self.m.r16(0xFE52)+guard)&0xffff)
+                self.t1_advance(guard)
             elif not remaining: return
         raise AssertionError('too many compare checkpoints in one clock advance')
 

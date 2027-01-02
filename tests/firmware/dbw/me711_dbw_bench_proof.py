@@ -217,10 +217,10 @@ def run_case(pokes, cmd_name, steps):
     after = [h for h in hits if h[0] >= max(first, arm_step)]
     return {
         "writes": [[w[1], w[2]] for w in after],
-        "state": rig.mem.r16(BOP.sym("hcb_state") & 0xFFFF),
-        "refuse": rig.mem.r16(BOP.sym("hcb_refuse") & 0xFFFF),
-        "abort": rig.mem.r16(BOP.sym("hcb_abort") & 0xFFFF),
-        "pulses": rig.mem.r16(BOP.sym("hcb_pulses") & 0xFFFF),
+        "state": rig.mem.r16(BOP.sym("hcb_state")),
+        "refuse": rig.mem.r16(BOP.sym("hcb_refuse")),
+        "abort": rig.mem.r16(BOP.sym("hcb_abort")),
+        "pulses": rig.mem.r16(BOP.sym("hcb_pulses")),
         "dp2": rig.mem.r16(0xFFC2),
         "dp4": rig.mem.r16(0xFFCA),
         "dp7": rig.mem.r16(0xFFD2),
@@ -357,8 +357,17 @@ def main() -> int:
     # used to report DONE having driven nothing. It must refuse, and say why.
     r = sub([[-1, 0, 0], [armed, 1, 1]] + ok_pair, DBW_A)
     check("key off: the throttle is not permitted, nothing moves",
-          not r["writes"] and (r["refuse"] & BOP.refuse_bit("PERMIT")) != 0,
-          "state=%d refuse=0x%04X" % (r["state"], r["refuse"]))
+          # refused before the run, or - the command came inside the key-off
+          # debounce - aborted as DRIVE before any pulse. Either way the
+          # bridge enable (P2.11) is never written and every pin is released;
+          # the P7/DP7 writes of an abort are that release (2026-12-30).
+          (not r["writes"] and (r["refuse"] & BOP.refuse_bit("PERMIT")) != 0)
+          or (r["state"] == 4 and (r["abort"] & BOP.abort_bit("DRIVE")) != 0
+              and r["pulses"] == 0 and (r["dp2"] & en_bit) == 0
+              and (r["dp7"] & 0x0084) == 0
+              and not any(nm in ("P2", "DP2") for _pc, nm in r["writes"])),
+          "state=%d refuse=0x%04X abort=0x%04X pulses=%d"
+          % (r["state"], r["refuse"], r["abort"], r["pulses"]))
 
     # NO THROTTLE DUTY CEILING: hc_dbw_drive() would refuse every pulse, and
     # the run reported DONE having driven nothing (until 2026-10-12).

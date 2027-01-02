@@ -39,6 +39,9 @@ IS_C4 = BOARD in ("vag_me71_c4", "vag_me75_dc", "vag_me75_bfb")
 # the 4F (2026-10-27) is Porsche code on its own boot region: IS_C4 False,
 # every Porsche branch applies; only its image name and boot region differ
 IS_4F = BOARD == "audi_4f_v8"
+# hctarget.h TGT_DC_LINE (2026-12-30): the boards with the 018DC's engine-side
+# work and its five-sector app - the 018DC, the Porsche and the 4F
+IS_DC_LINE = not IS_BFB
 STEM = {"porsche_me711": None, "vag_me71_c4": "HaniCore_ME71_27T_dev",
         "audi_4f_v8": "HaniCore_ME711_4F_dev",
         "vag_me75_dc": "HaniCore_ME75_DC_dev",
@@ -103,6 +106,11 @@ def board_text(path: Path, is_c4: bool | None = None,
         m = re.match(r"#\s*if\s+(!?)\s*TGT_BOARD_VAG_ME75_DC\b", s)
         if m:
             stack.append((True, (m.group(1) == "!") != dc))
+            continue
+        # `#if TGT_DC_LINE` (hctarget.h): every board but the BFB
+        m = re.match(r"#\s*if\s+(!?)\s*TGT_DC_LINE\s*$", s)
+        if m:
+            stack.append((True, (m.group(1) == "!") != (not bfb)))
             continue
         m = re.match(r"#\s*if\s+(!?)\s*TGT_BOARD_VAG_ME75_BFB\b", s)
         if m:

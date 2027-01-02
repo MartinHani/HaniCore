@@ -84,7 +84,12 @@ def main() -> int:
     how, _ = B.boots(B.flip(img, 0x8038), rom)
     ck("CONTROL: a wrong startup record (0x8038) is refused",
        how != "reached", how)
-    for off in (0x070000, 0x08FFFE, 0x0FE000):
+    # the five-sector app (2026-12-30) owns 0x070000: code, so it is refused; the
+    # store starts at 0x080000 (build_hanicore_me711.py NVM_LO)
+    how, _ = B.boots(B.flip(img, 0x70000), rom)
+    ck("CONTROL: a changed word in the fifth app sector is refused",
+       how != "reached", how)
+    for off in (0x080000, 0x08FFFE, 0x0AFFFE, 0x0FE000):
         how, _ = B.boots(B.flip(img, off), rom)
         ck("a change inside the persistence store at 0x%06X still boots" % off,
            how == "reached", how)

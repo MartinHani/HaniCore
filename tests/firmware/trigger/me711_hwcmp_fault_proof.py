@@ -38,7 +38,7 @@ import me711_runtime_stress as R  # noqa: E402
 import me711_image as PI  # noqa: E402
 import hc_board as HB  # noqa: E402
 
-NC = 4 if HB.IS_DC else 6
+NC = 4 if HB.IS_DC else 6 if HB.IS_C4 else 8      # the 40 MHz boards: all eight (V8)
 DROP_EVERY = 7
 RPM = 4000
 LONG_MS = 10.0
@@ -64,7 +64,7 @@ def var(s, name):
 def run(control: bool, hw: bool) -> int:
     global FAILS
     FAILS = 0
-    s = R.Stress(R.build_27t_page(), ts=True, baud_div=1)
+    s = R.Stress(R.build_27t_page() if HB.IS_C4 else R.build_v8_page(), ts=True, baud_div=1)
     s.dbw_plant, s.pedal = True, 0.25
     s.boot()
     global LONG_MS
@@ -142,7 +142,7 @@ def main() -> int:
     print("=== %s, %s (%s) %s===" % (
         "hardware-compare coils" if hw else "software coils",
         "lost toggles" if hw else "pin monitor",
-        "ME7.5 DC" if HB.IS_DC else "2.7T", "CONTROL " if control else ""))
+        "ME7.5 DC" if HB.IS_DC else "2.7T" if HB.IS_C4 else "ME7.1.1 40 MHz, V8", "CONTROL " if control else ""))
     f = run(control, hw)
     if control:
         ok = f > 0

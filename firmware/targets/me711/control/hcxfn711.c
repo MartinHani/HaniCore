@@ -1201,7 +1201,13 @@ unsigned char far hc_x_etbcal_check(unsigned int t1c, unsigned int t1o,
 }
 
 #if TGT_CRANK_T0IN
+/* at 40 MHz in half steps, twice the result (75000 is past 16 bits) */
 #if (TGT_TICKS_PER_MS_X10 * 6uL) > 65535uL
+#define BLK_HALF 2u
+#else
+#define BLK_HALF 1u
+#endif
+#if (TGT_TICKS_PER_MS_X10 * 6uL / BLK_HALF) > 65535uL
 #error "hc_x_blk_config: the 16-bit tooth-period steps overflow at this clock"
 #endif
 /* ======================================================================
@@ -1237,7 +1243,7 @@ void far hc_x_blk_config(unsigned char on, unsigned int rpm, unsigned char kmax,
        15000 / 60 = 250 ticks. rpm comes in whole hundreds (the field). */
     den = (unsigned int)(rpm / 100u);
     blk_dt_on = (den && teeth)
-        ? (unsigned int)((unsigned int)((unsigned int)(TGT_TICKS_PER_MS_X10 * 6u) / den) * 10u / teeth)
+        ? (unsigned int)((unsigned int)((unsigned int)((unsigned int)(TGT_TICKS_PER_MS_X10 * 6uL / BLK_HALF) / den) * 10u / teeth) * BLK_HALF)
         : 0u;
     blk_stop0 = (real > 2u) ? (unsigned int)(real - 2u) : 0u;
     blk_stop = blk_stop0;

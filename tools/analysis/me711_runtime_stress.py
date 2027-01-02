@@ -525,7 +525,7 @@ class Stress:
                 if o != self.out_prev:
                     self.edges.append((self.t1_ext, o))
                     if getattr(self, "probe", None) is not None:   # debug: compare state at each edge
-                        self.probe.append((self.t1_ext, o[0], [sfr.get(0xFE80 + 2 * k, 0) for k in range(6)],
+                        self.probe.append((self.t1_ext, o[0], [sfr.get(0xFE80 + 2 * k, 0) for k in range(8)],
                                            sfr.get(0xFF52, 0), sfr.get(0xFF54, 0), sfr.get(0xFFC0, 0) & 0xFF,
                                            sfr.get(0xFFC2, 0) & 0xFF))
                     self.out_prev = o
@@ -758,7 +758,8 @@ def build_27t_page(dbw=True, edits=()):
     for e in edits:                       # experiments (prof / A-B runs)
         name, v, width = e[:3]
         idx = e[3] if len(e) > 3 else 0   # an array element (2026-11-04)
-        AP.set_active(r, AP.off(name) + idx * width, v, width)
+        base = name if isinstance(name, int) else AP.off(name)
+        AP.set_active(r, base + idx * width, v, width)
     r("hc_cfg_mgr_init")
     r("hc_cfg_commit", steps=20_000_000)
     blob = page_snapshot(r)
@@ -821,7 +822,8 @@ def build_awt_page(dbw=True, edits=()):
     for e in edits:                       # 2026-11-04: as build_27t_page
         name, v, width = e[:3]
         idx = e[3] if len(e) > 3 else 0
-        AP.set_active(r, AP.off(name) + idx * width, v, width)
+        base = name if isinstance(name, int) else AP.off(name)
+        AP.set_active(r, base + idx * width, v, width)
     r("hc_cfg_mgr_init")
     r("hc_cfg_commit", steps=20_000_000)
     blob = page_snapshot(r)
@@ -829,6 +831,28 @@ def build_awt_page(dbw=True, edits=()):
     assert (blob[12 + o] << 8) | blob[13 + o] == 1781, "displacement lost"
     assert blob[12 + AP.off("CFG_TRIG_SOURCE")] == 1, "preset disabled capture timer"
     return blob
+
+
+# THE EIGHT-CYLINDER PAGE (2026-12-30): the 40 MHz boards' whole output side -
+# coils on all eight ZUE (P2.0..P2.7), injectors on all eight EV. The Porsche
+# V8 firing order 1-3-7-2-6-5-4-8, 90 deg apart; everything else is the AWT
+# test page's, twice the displacement.
+V8_TDC = [0] * 8
+for _i, _c in enumerate((1, 3, 7, 2, 6, 5, 4, 8)):
+    V8_TDC[_c - 1] = _i * 900
+V8_IGN_PINS = (102, 103, 94, 95, 110, 111, 8, 7)       # ZUE1..ZUE8
+V8_INJ_PINS = (96, 89, 97, 88, 112, 113, 24, 19)       # EV1..EV8 cavities
+
+
+def build_v8_page(inj=1, ign=1, dbw=True, edits=()):
+    import hanicore_config_def as _MODEL
+    f = {x.meta.ts: x for x in _MODEL.resolve()[0]}
+    raw = [("cylinders", [8], 1), ("firingOrder", [0], 1), ("tdcCylDegX10", V8_TDC, 2),
+           ("ignPin", V8_IGN_PINS, 1), ("injPin", V8_INJ_PINS, 1),
+           ("injStrategy", [inj], 1), ("ignStrategy", [ign], 1),
+           ("lambda1CylMask", [0x0F], 2), ("lambda2CylMask", [0xF0], 2)]
+    e = [(f[n].offset + k * w, v, w) for n, vs, w in raw for k, v in enumerate(vs)]
+    return build_awt_page(dbw=dbw, edits=list(edits) + e)
 
 
 import json  # noqa: E402

@@ -477,7 +477,7 @@ void HC_COLD hc_deadline_publish_diag(void)
    caller's long scratch. Same order as the function it replaces. */
 #define DL_ON_CLASS(t) \
     (((((t) & 15u) == HC_DL_SPARK) || (((t) & 15u) >= HC_DL_CLOSE)) ? 0u : 1u)
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#if TGT_DC_LINE
 /* THE SAME ORDER AS JUMPS (2026-12-14, the 018DC, CPU headroom): Keil built
    the ?: below as a 32-bit 0/1 per branch, ~25 instructions a queue node of
    the walk; before = behind (d < 0), or equal and a lower ON class. */
@@ -582,7 +582,7 @@ static unsigned char insert_pair(unsigned int generation, unsigned long start,
         }
         rev = hc_dl_revision;
         if (generation != hc_dl_generation || generation == 0xFFFFu) return 0u;
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#if TGT_DC_LINE
         {   /* the same two free slots, scanned in a register (2026-12-14,
                the 018DC: Keil kept i and j in the frame, 8 instructions a
                slot) */
@@ -630,7 +630,7 @@ static unsigned char insert_pair(unsigned int generation, unsigned long start,
             if (ep == HC_DL_NONE) hc_dl_q_head = j; else hc_dl_q_next[ep] = j;
             if (sp == HC_DL_NONE) hc_dl_q_head = i; else hc_dl_q_next[sp] = i;
             hc_dl_count += 2u; hc_dl_revision++;
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#if TGT_DC_LINE
             /* INC twice as one saturating +2 (2026-12-14, the 018DC: 22
                instructions inside the lock, the far counter read four times) */
             dry_sched_queued = hc_dl_count;

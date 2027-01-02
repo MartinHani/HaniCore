@@ -71,8 +71,7 @@ unsigned int loop_count;
    Burn, configuration) and finds nothing to do - that is the headroom. A
    late raster runs at once and never twice: the services take their own
    elapsed time (each keeps its own last value). */
-#if TGT_BOARD_VAG_ME75_DC
-#define TGT_LOOP_RASTER 1
+#if defined(TGT_LOOP_RASTER)
 static unsigned int  rs_mark[3];
 static unsigned char rs_due[3];
 static const unsigned char rs_ms[3] = { 10u, 20u, 100u };
@@ -1080,7 +1079,7 @@ void main(void)
     boot_stage = 0;
     loop_count = 0;
     io_boost_req = 0u;    /* the slow lane applies it before its first step */
-#if TGT_BOARD_VAG_ME75_DC
+#if defined(TGT_LOOP_RASTER)
     HC_PUB_RXN = HC_KLSTAT(0); HC_PUB_RXMS = tick_ms;   /* publish from boot */
 #endif
     frames = 0;
@@ -1414,7 +1413,7 @@ void main(void)
         hc_kwp_service(tick_ms);   /* the tick samples the pin */
         pass_cp(3u);
 
-#if TGT_BOARD_VAG_ME75_DC
+#if defined(TGT_LOOP_RASTER)
         /* page, recovery, telemetry: 100 ms. The windows themselves are read
            by hc_knock_step() at every service boundary */
         if (R100)
@@ -1824,7 +1823,7 @@ void main(void)
             och_mark = tick_ms;
             och_cycle = 1u;
         }
-#if TGT_BOARD_VAG_ME75_DC
+#if defined(TGT_LOOP_RASTER)
         /* LIVE DATA ONLY WHILE A TOOL TALKS (2026-11-28): the publication
            is ~2500 instructions a pass and nothing reads it without a
            tuning tool or logger on the K-line - the normal car. Any received

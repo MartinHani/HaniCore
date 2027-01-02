@@ -206,9 +206,9 @@ class Rig:
         This gate is about the HAL's own release behaviour. Whether the
         permission layer grants correctly is me711_safety_test's subject, and
         duplicating it here would only mean two places to disagree."""
-        self.rig.mem.w16(sym("hc_ignition_allowed") & 0xFFFF, 1)
-        self.rig.mem.w16(sym("hc_injection_allowed") & 0xFFFF, 1)
-        self.rig.mem.w16(sym("hc_cfg_validation") & 0xFFFF, 0)
+        self.rig.mem.w16(sym("hc_ignition_allowed"), 1)
+        self.rig.mem.w16(sym("hc_injection_allowed"), 1)
+        self.rig.mem.w16(sym("hc_cfg_validation"), 0)
 
 
 def drive(r, base, which, on):

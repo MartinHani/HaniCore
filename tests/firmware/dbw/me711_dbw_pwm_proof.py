@@ -156,7 +156,7 @@ def run(stem):
     mem.w8(cfg + OUT_ARMED, 1)
     rev = img.sym("hc_cfg_active_rev") & 0xFFFF
     mem.w16(rev, (mem.r16(rev) + 1) & 0xFFFF)
-    mem.w16(img.sym("hc_cfg_validation") & 0xFFFF, 0)
+    mem.w16(img.sym("hc_cfg_validation"), 0)
     allowed = img.sym("hc_dbw_allowed") & 0xFFFF
     results = []
 

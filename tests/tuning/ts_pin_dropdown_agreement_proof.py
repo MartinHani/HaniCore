@@ -102,6 +102,29 @@ def output_binding_rule():
     return bound, driven, only
 
 
+AUX_TS = ("pinFan", "pinAcClutch", "pinGp1", "pinGp2")
+# the .ini of each board on the current layout, and its hctarget.h branch
+AUX_INI = (("hanicore_me711", False), ("hanicore_me71_27t", True),
+           ("hanicore_me75_dc", True))
+
+
+def aux_cavities():
+    """{is_c4: cavities} - the ONLY cavities hc_validate() takes for the fan,
+    the A/C relay and the two general outputs (TGT_AUX_CAV0/1). Until
+    2027-01-01 the dropdowns offered every low side and this gate passed."""
+    val = (ROOT / "firmware/config/hc_validation.c").read_text(errors="replace")
+    tgt = (ROOT / "firmware/targets/me711/hctarget.h").read_text(errors="replace")
+    if not re.search(r"p != TGT_AUX_CAV0 && p != TGT_AUX_CAV1\)", val):
+        return {}
+    m = re.search(r"#if !TGT_BOARD_VAG_ME71_C4\n(#define TGT_AUX_CAV0.*?)"
+                  r"\n#else\n(.*?)\n#endif", tgt, re.S)
+    if not m:
+        return {}
+    return {c4: {int(x) for x in
+                 re.findall(r"#define\s+TGT_AUX_CAV[01]\s+(\d+)u", m.group(i))}
+            for c4, i in ((False, 1), (True, 2))}
+
+
 def ini_path():
     """The SHIPPED .ini, not the UserDefined fallback beside it.
 
@@ -135,6 +158,10 @@ def main() -> int:
              {k[10:]: sorted(v) for k, v in sorted(only.items())}))
     check("the model declares pin fields", len(fields) >= 20,
           "%d pin fields" % len(fields))
+
+    aux = aux_cavities()
+    check("the auxiliary output rule was read from the C",
+          len(aux.get(False, ())) == 2 and len(aux.get(True, ())) == 2, str(aux))
 
     offered_total = 0
     mismatches = []
@@ -188,6 +215,8 @@ def main() -> int:
                     ok = False
                 elif slot in only:
                     ok = cav in only[slot]
+            if ok and ts in AUX_TS:
+                ok = cav in aux.get(False, ())
             if ok:
                 accepted.add(cav)
 
@@ -223,6 +252,14 @@ def main() -> int:
     ign = offered_for("ignPin1")
     check("the ignition dropdown offers exactly the eight coil cavities",
           ign == {7, 8, 94, 95, 102, 103, 110, 111}, sorted(ign))
+
+    # the auxiliary outputs on every board's tuner .ini, not only the ME7.1.1
+    for stem, c4 in AUX_INI:
+        text = (ROOT / "tuning" / (stem + ".ini")).read_text(errors="replace")
+        got = {ts: offered_for(ts) for ts in AUX_TS}
+        check("%s: fan, A/C and GP outputs offer what the ECU takes" % stem,
+              all(v == aux.get(c4) for v in got.values()),
+              {k: sorted(v) for k, v in got.items()})
 
     # NEGATIVE CONTROL: the comparison must be able to fail. Ask for a
     # capability no cavity on this board has and require an empty accept set.

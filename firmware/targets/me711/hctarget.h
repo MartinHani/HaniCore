@@ -51,9 +51,22 @@
 #ifndef TGT_BOARD_VAG_ME75_BFB  /* used by the DC flash layout (2026-12-14) */
 #define TGT_BOARD_VAG_ME75_BFB 0
 #endif
-/* the store engine (hcnvm.c) is FAR code on the 018DC (2026-12-14; hcnvm.h
-   HCNV_FN, build_hanicore_me711.py APP5 -> HC_NVM_MODEL MEDIUM) */
-#define TGT_NVM_FAR (TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB)
+/* THE BOARDS THAT RUN THE 018DC's ENGINE-SIDE WORK (2026-12-30): the 018DC,
+   where it was built and driven, the 40 MHz ME7.1.1 (Porsche / 4F) and the
+   2.7T ME7.1 -
+   compare-switched coils, the tooth counter, the paired dwell + spark, the
+   long planner walk, PEC replies, the 10 ms engine step. Every tick value is
+   per board: 1.25 MHz on the 40 MHz ones, 0.75 MHz on the others. Not the BFB.
+   The same boards have the FIVE-SECTOR APP (SA6..SA10, the layout below) and
+   the store engine (hcnvm.c) as FAR code (2026-12-14; hcnvm.h HCNV_FN,
+   build_hanicore_me711.py APP5 -> HC_NVM_MODEL MEDIUM).
+   tools/lib/hc_board.py and the build resolve `#if TGT_DC_LINE` by name. */
+#define TGT_DC_LINE (!TGT_BOARD_VAG_ME75_BFB)
+#define TGT_NVM_FAR TGT_DC_LINE
+/* the main loop on 10 / 20 / 100 ms rasters (hcmain_me711.c eng_step) */
+#if TGT_BOARD_VAG_ME75_DC || TGT_DC_LINE
+#define TGT_LOOP_RASTER 1
+#endif
 
 #if !TGT_BOARD_VAG_ME71_C4
 #define TGT_ID                0x0711      /* ME7.1.1, 0261207696 / 1037371766              */
@@ -699,13 +712,12 @@ extern unsigned char far hc_kwp_active(void);
    0x80 is its unused T0 vector). 2026-12-13: the 2.7T too - its stock
    4B0907551F runs the same T01CON = 0x414A (0x78C98) [EXACT TARGET BINARY,
    ME7Sum bins/4B0907551F.bin], and the bench 2.7T counts the rig's
-   teeth on T0 (evidence BENCH_20261213_27T). Porsche / 4F: not established
-   -> 0, and the validator refuses crankBlock On there. */
-#if TGT_BOARD_VAG_ME71_C4
+   teeth on T0 (evidence BENCH_20261213_27T). Porsche: its stock 022906032BT
+   runs T01CON = 0x424A and T78CON = 0x474A (0x8C0DBE / 0x8C0DC6) = the same
+   T0 counter on T0IN [EXACT TARGET BINARY, bins/32bt_orig/
+   the target OEM firmware], and P3.0/T0IN is KWDG in the ME7.1.1 port map
+   (2026-12-30; not yet run on hardware with crankBlock On). */
 #define TGT_CRANK_T0IN        1
-#else
-#define TGT_CRANK_T0IN        0
-#endif
 #define TGT_TRAP_T0INT        0x20
 #define HC_CRANK_BLOCK_MAX    12u     /* teeth per block, the field's own limit */
 /* the decoder's speed ceiling with crankBlock On (TGT_RPM_CPU_MAX is the
@@ -715,7 +727,11 @@ extern unsigned char far hc_kwp_active(void);
    edges 190 / 14.5 deg - the planner (35 %) and executor (18-20 %) are the
    next limit, and the real ECU is ~2x slower than the simulator. 8000 until
    the bench measures it. */
+#if TGT_BOARD_VAG_ME71_C4
 #define TGT_RPM_CPU_MAX_BLOCK 8000u
+#else
+#define TGT_RPM_CPU_MAX_BLOCK 12000u  /* the 40 MHz boards: TGT_RPM_CPU_MAX */
+#endif
 #define TGT_DEADLINE_EXECUTOR 1
 #define TGT_TRAP_CC25INT 0x39
 #define TGT_ILVL_DEADLINE 11
@@ -767,10 +783,14 @@ extern unsigned char far hc_kwp_active(void);
    plan_tooth): 2500 T1 ticks = 2.0 ms, the publication allowance that covers
    the walk period and the planner level's own latency. */
 #if !TGT_BOARD_VAG_ME71_C4
-#define HC_PLAN_HORIZON_TICKS 2500u
+/* Porsche and 4F: 4.0 ms, not the 24 MHz boards' 6.0 ms. At 6.0 ms the walk
+   reaches a wasted coil's next charge while its last spark is still queued:
+   a V8 page lost its spark angle at 7000 rpm (2 overdwells, dwell 1.7..3.2 ms
+   in 200 ms); at 4.0 / 1.47 ms every charge is whole (2026-12-30, simulator). */
+#define HC_PLAN_HORIZON_TICKS 5000u
 #else
-/* 2.7T: 3000 ticks = 4.0 ms (see HC_PLAN_PERIOD_TICKS) */
-#define HC_PLAN_HORIZON_TICKS 3000u
+/* 2.7T: 4500 ticks = 6.0 ms, the 018DC's since 2026-12-30 (3000 before) */
+#define HC_PLAN_HORIZON_TICKS 4500u
 #endif
 /* ...and the full per-cylinder walk runs at most this often (0.4 ms); every
    capture still advances the angle epoch. Must stay well under the horizon.
@@ -781,9 +801,9 @@ extern unsigned char far hc_kwp_active(void);
    (port plan section 15). Extrapolating 4 ms ahead at 7000 rpm moves a
    spark by < 0.2 deg at 1500 rpm/s of acceleration. */
 #if !TGT_BOARD_VAG_ME71_C4
-#define HC_PLAN_PERIOD_TICKS  500u
+#define HC_PLAN_PERIOD_TICKS  1833u   /* 1.47 ms (0.4 ms before 2026-12-30) */
 #else
-#define HC_PLAN_PERIOD_TICKS  1450u
+#define HC_PLAN_PERIOD_TICKS  2200u   /* the 018DC's since 2026-12-30 (1450 before) */
 #endif
 #if TGT_BOARD_VAG_ME75_DC
 /* THE 018DC WALKS EVERY 2.9 ms WITH A 6.0 ms HORIZON (2026-12-06, the 7200
@@ -806,12 +826,8 @@ extern unsigned char far hc_kwp_active(void);
    then always has its own spark queued: the planner starving between the two
    publications (one overdwell per ~350 sparks at 7000 rpm, simulator) cannot
    happen. Below it - ripple, cranking, strong acceleration per revolution -
-   the spark keeps its own later publication. 0 = off (the 40 MHz boards). */
-#if TGT_BOARD_VAG_ME71_C4
+   the spark keeps its own later publication. 0 = off. */
 #define TGT_PLAN_FAST_RPM     4500u
-#else
-#define TGT_PLAN_FAST_RPM     0u
-#endif
 typedef char hc_plan_period_ok[(HC_PLAN_PERIOD_TICKS * 2u < HC_PLAN_HORIZON_TICKS) ? 1 : -1];
 /* The crank capture ring between the crank ISR and the planner level
    (hcsched_dry.c), a power of two; CAP_N - 1 teeth waiting = overflow =
@@ -839,11 +855,12 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
    every FOURTH tooth: four teeth are at most the wheel's gap step plus one
    tooth (the epoch's step limit) on any wheel with a gap. */
 #if !TGT_BOARD_VAG_ME71_C4
-#define TGT_PLAN_DECIM_DT     0u
-#define TGT_PLAN_DECIM4_DT    0u
+/* the 018DC's 333 us (every fourth tooth from 3000 rpm on a 60-2) */
+#define TGT_PLAN_DECIM_DT     417u
+#define TGT_PLAN_DECIM4_DT    417u
 #else
 #define TGT_PLAN_DECIM_DT     250u
-#define TGT_PLAN_DECIM4_DT    150u
+#define TGT_PLAN_DECIM4_DT    250u    /* the 018DC's since 2026-12-30 (150 before) */
 #endif
 #if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
 /* THE 018DC TAKES EVERY FOURTH TOOTH FROM 3000 rpm (2026-12-14, CPU headroom,
@@ -858,8 +875,8 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_PLAN_DECIM4_DT    250u
 #endif
 /* the planner level adds an ordinary counted tooth inline (hcsched_dry.c
-   COUNT_TOOTH; 2026-12-14, the 018DC only) */
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+   COUNT_TOOTH; 2026-12-14) */
+#if TGT_DC_LINE
 #define TGT_PLAN_COUNT_INLINE 1
 #else
 #define TGT_PLAN_COUNT_INLINE 0
@@ -1294,10 +1311,13 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 
 #if !TGT_BOARD_VAG_ME71_C4
 /* FREE (2026-10-28): the old frozen-ASIC-reply block (hcasicdump.c, V6..2026-09-16,
-   compiled into no image since 2026-09-16). The 2.7T keeps its far data here. */
-#define TGT_RAM_SPARE_A       0x2A00uL
-#define TGT_RAM_SPARE_A_LIMIT 0x0600uL
-#define HC_C4FAR
+   compiled into no image since 2026-09-16). 2026-12-30: the 40 MHz boards keep their
+   cold data here too, exactly as the C4 boards do below (class FDATA0,
+   0x382A80..; zeroed at boot by start_me711.a66): with the 018DC's code the
+   XRAM was 46 bytes over. */
+#define TGT_RAM_C4FAR         0x2A00uL
+#define TGT_RAM_C4FAR_LIMIT   0x0600uL
+#define HC_C4FAR              far
 #else
 /* THE 2.7T's NEAR DATA THAT DOES NOT FIT ITS C167CR (2026-10-26). That CPU
    has 1 KB less on-chip RAM than the Porsche's C167CS (hcsafety.h), so the
@@ -1309,7 +1329,8 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define TGT_RAM_C4FAR_LIMIT   0x0600uL
 #define TGT_RAM_C4SER         TGT_RAM_C4FAR          /* the 64-byte TX buffer */
 #define HC_C4FAR              far
-#if TGT_BOARD_VAG_ME75_DC
+#endif
+#if TGT_BOARD_VAG_ME75_DC || TGT_DC_LINE
 /* THE 018DC's AXIS HINTS (2026-12-12, simulator profile on the car page at
    7000 rpm: hcconfig.c cal_bracket() 2.4 % of the CPU, most of it the scan
    after a missed hint - 36 page axes shared the 8 hashed slots above).
@@ -1326,7 +1347,6 @@ typedef char tgt_plan_cap_pow2[((TGT_PLAN_CAP_N & (TGT_PLAN_CAP_N - 1u)) == 0u) 
 #define HC_BRK_SLOT(off)      ((unsigned char)((((off) >> 4) ^ ((off) >> 9)) & (HC_BRK_N - 1u)))
 #define HC_BRK_IX(i)          (hc_brk_ix[i])
 extern unsigned char far hc_brk_ix[];
-#endif
 #endif
 
 /* THE K-LINE CAPTURE (2026-10-15, hckwp_me711.c). The 2026-09-11 NMI snapshot
@@ -1873,9 +1893,8 @@ unsigned char hc_tlog_byte(unsigned int i);
 #else
 #define TGT_FLASH_SECTORS     9u           /* SA10..SA18                     */
 #endif
-#if TGT_BOARD_VAG_ME75_DC
-#if !TGT_BOARD_VAG_ME75_BFB
-/* 2026-12-14, the 018DC: A FIVE-SECTOR APP (SA6..SA10, +64 KiB of code).
+#if TGT_DC_LINE
+/* 2026-12-14, the 018DC (2026-12-30 the Porsche and the 4F): A FIVE-SECTOR APP (SA6..SA10, +64 KiB of code).
    Every class was at its floor and hardware-compare coils did not fit. The
    store moves up one sector (SA11), K-line staging grows to five sectors
    (SA14..SA18) so a five-sector app still updates without opening the ECU;
@@ -1899,7 +1918,6 @@ unsigned char hc_tlog_byte(unsigned int i);
 #define TGT_FLASH_STAGE_SECTORS 5u         /* SA14..SA18 (0x8B0000-0x8FFFFF) */
 #else
 #define TGT_FLASH_SECTORS     8u           /* SA11..SA18                     */
-#endif
 #endif
 #endif
 
@@ -2445,11 +2463,20 @@ extern unsigned int adc_raw[];
    car's idle KI is 154..158. The OEM compensates it (FR GGKS Nulltest,
    DKROKO); uncompensated, a knock that doubles the signal moved the level
    1.0 -> 1.3 against thresholds of 2..3, and a dead sensor never read
-   below the diagnosis' minimum reference. Not measured on the other boards. */
+   below the diagnosis' minimum reference. The CC195 boards (2026-12-30):
+   the Porsche's stock starts from 0x25 * 4 = 148 counts [0x0947C8] and holds
+   the measured one inside 100..192 [0x09493C..0x094956], the same as here;
+   the zero test corrects it at run time. The 2.7T's stock is the same code:
+   KSA3 high [4B0907551F 0x02698], start 0x25 [0x05EC14], held inside 0x19..
+   0x30 [0x05EE88..0x05EEA2]. */
 #if TGT_BOARD_VAG_ME75_DC
 #define TGT_KNOCK_KI_ZERO     150u
 #else
-#define TGT_KNOCK_KI_ZERO     0u
+#if !TGT_BOARD_VAG_ME71_C4
+#define TGT_KNOCK_KI_ZERO     148u
+#else
+#define TGT_KNOCK_KI_ZERO     148u
+#endif
 #endif
 
 /* Full scale: the battery voltage that reads 1023 counts.
@@ -2599,7 +2626,7 @@ extern volatile unsigned char hc_probe_sink;
    instructions a reply byte, 23 % of the real 24 MHz CPU while the car logger
    polls at 57600 (the maintainer's records). */
 #ifndef TGT_TX_PEC
-#define TGT_TX_PEC TGT_BOARD_VAG_ME75_DC
+#define TGT_TX_PEC (TGT_BOARD_VAG_ME75_DC || TGT_DC_LINE)
 #endif
 /* THE 2026-10-22 KWP SESSION RULES (hckwp_me711.c, 2026-11-06 night): 1 takes
    back the three session changes made since OBD held on 21-22.10 (rate pin
@@ -2839,7 +2866,9 @@ extern volatile unsigned char hc_probe_sink;
    loss / overflow / missed event - the bench analyser had seen none. The
    software executor (13B49125) goes to the car until hardware compare can
    be debugged with the analyser on the bench. */
-#define HC_HWCMP_27T          0
+/* 2.7T ON (2026-12-30): with the 018DC's planner and the lost-toggle check the
+   findings above are fixed; its own bench was the software executor. */
+#define HC_HWCMP_27T          1
 /* DC ON again (2026-12-14, owner: "fix it"): the car overdwells of 27-28 Nov
    came back on the SOFTWARE executor too (kit B350B1B7, log_207) - cause the
    spark moved later while the coil charged, fixed (spark_before_backstop,
@@ -2849,7 +2878,12 @@ extern volatile unsigned char hc_probe_sink;
    coil-pin monitor (COIL_LONG / HWCMP events) checks it on the road. NOT
    the BFB (it keeps the four-sector layout). */
 #define HC_HWCMP_DC           1
-#if ((HC_HWCMP_27T && TGT_BOARD_VAG_ME71_C4 && !TGT_BOARD_VAG_ME75_DC)      || (HC_HWCMP_DC && TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB))
+/* The 40 MHz ME7.1.1 (Porsche / 4F), 2026-12-30: ALL EIGHT coils. CC7 was
+   kept out for the K-line drain tick, which no build with TGT_RX_PEC arms
+   (hcts.c) - it is free; its partner CC15 is the crank CAPTURE and CC8..CC14
+   are captures or off, so no double-register effect. Simulation only. */
+#define HC_HWCMP_ME711        1
+#if ((HC_HWCMP_27T && TGT_BOARD_VAG_ME71_C4 && !TGT_BOARD_VAG_ME75_DC)      || (HC_HWCMP_ME711 && !TGT_BOARD_VAG_ME71_C4)      || (HC_HWCMP_DC && TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB))
 #define TGT_HWCMP_IGN         1
 #else
 #define TGT_HWCMP_IGN         0
@@ -2857,7 +2891,11 @@ extern volatile unsigned char hc_probe_sink;
 #if TGT_BOARD_VAG_ME75_DC
 #define TGT_HWCMP_IGN_LANES   0x000Fu       /* CC0..CC3 = P2.0..P2.3        */
 #else
+#if !TGT_BOARD_VAG_ME71_C4
+#define TGT_HWCMP_IGN_LANES   0x00FFu       /* CC0..CC7 = P2.0..P2.7        */
+#else
 #define TGT_HWCMP_IGN_LANES   0x007Fu       /* CC0..CC6 = P2.0..P2.6        */
+#endif
 #endif
 
 /* THE THROTTLE'S RASTER INSIDE THE ENGINE CALCULATION (2026-11-22). The
@@ -2878,7 +2916,11 @@ void hc_eng_yield(void);
 #if TGT_BOARD_VAG_ME75_DC
 #define TGT_DL_ON_LATE        750uL
 #else
-#define TGT_DL_ON_LATE        125uL
+#if !TGT_BOARD_VAG_ME71_C4
+#define TGT_DL_ON_LATE        1250uL        /* the same 1 ms at 1.25 MHz */
+#else
+#define TGT_DL_ON_LATE        750uL         /* 1 ms at 0.75 MHz */
+#endif
 #endif
 #if TGT_HWCMP_IGN && TGT_IGN_ACTIVE_HIGH
 #error "hardware-compare coils assume an active-LOW coil stage"

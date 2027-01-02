@@ -391,6 +391,17 @@ $ELSE
         MOV     STKOV,#0F586H
         MOV     STKUN,#0F800H
         MOV     SP,#0F800H
+        ; the cold far data (class FDATA0) in the external SRAM: battery-
+        ; backed, so zeroed here as on the C4 boards (above). The same
+        ; literals: hctarget.h TGT_RAM_C4FAR / _LIMIT, checked by the build
+        MOV     R12,#0
+        MOV     R13,#02A00H
+HC_CLR_FAR:
+        EXTP    #0E0H,#1        ; page 0xE0 = 0x380000, the external SRAM
+        MOV     [R13],R12
+        ADD     R13,#2
+        CMP     R13,#03000H     ; 0x2A00 + 0x0600
+        JMPR    cc_ULT,HC_CLR_FAR
 $ENDIF
 
         MOV     DPP0,#?C_PAGEDPP0

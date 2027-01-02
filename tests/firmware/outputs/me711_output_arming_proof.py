@@ -77,7 +77,7 @@ class Rig(G.Rig):
         self.cfg = G.sym("hc_cfg") & 0xFFFF
 
     def u16(self, name):
-        return self.rig.mem.r16(G.sym(name) & 0xFFFF)
+        return self.rig.mem.r16(G.sym(name))
 
     def armed_byte(self):
         return self.rig.mem.r8(self.cfg + G.gen_off("CFG_OUTPUTS_ARMED"))
@@ -109,6 +109,16 @@ class Rig(G.Rig):
         else:
             self.call(G.sym("hc_hal_out_group"), (base, which, 1 if on else 0))
         return self.dirs()
+
+
+def cfg_gate():
+    """the address of the latched page verdict, from hctarget.h"""
+    import re
+    h = hcpaths.find("hctarget.h").read_text(encoding="utf-8", errors="replace")
+    spare = int(re.search(r"#define\s+TGT_RAM_SPARE_C\s+(0x[0-9A-Fa-f]+)", h).group(1), 16)
+    off = int(re.search(r"#define\s+TGT_RAM_CFGGATE\s+\(TGT_RAM_SPARE_C \+ (0x[0-9A-Fa-f]+)",
+                        h).group(1), 16)
+    return 0x380000 + spare + off
 
 
 def bench_case(stem):
@@ -198,6 +208,12 @@ def run(stem, control=False):
     r.group(HC_OUT_IGN1, 0x0001, True)
     on = r.dirs()
     r.rig.mem.w16(vaddr, 0x0010)
+    # The outputs obey the verdict LATCHED AT STANDSTILL (hctarget.h
+    # TGT_RAM_CFGGATE, 2026-11-22), not hc_cfg_validation: a page refused
+    # while driving never stops the engine. The latch itself is
+    # me711_live_edit_proof's; here it is set as a refused start would.
+    if not control:
+        r.rig.mem.w16(cfg_gate(), 0x8000)
     r.group(HC_OUT_IGN1, 0x0001, False)
     off = r.dirs()
     b = r.group(HC_OUT_INJ1, 0x0001, True)

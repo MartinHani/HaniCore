@@ -66,6 +66,9 @@ extern volatile unsigned char hccc650_kn34;
 #else
 #define KN_DC 0
 #endif
+/* the zero test and all that rests on it (the KI zero taken off, the gain
+   adapting per cylinder): the 018DC, and since 2026-12-30 the CC195 boards */
+#define KN_ZT (KN_DC || TGT_DC_LINE)
 
 #define KN HC_KN711
 typedef char hc_kn_fits[(sizeof(hc_kn711_t) <= TGT_RAM_KNOCK_LIMIT) ? 1 : -1];
@@ -132,10 +135,15 @@ static void p3_select(unsigned char gain, unsigned char sel, unsigned char zt)
     KN_CC650(0x30u) = r30;
 #else
     unsigned int set = (unsigned int)((gain & 7u) << 1);
-    if (zt) set &= 0xFFFFu;    /* the CC195's zero test: not yet (a (void) cast is Keil C138) */
+    /* the CC195's zero test: KSA3 (P3.6) high for the whole window. The
+       stock sets it at the close before [0x094B16], reads KI in that window
+       and takes the value as the offset [0x094A2C..], start value 0x25 * 4 =
+       148 counts [0x0947C8], limited to 0x19..0x30 * 4 [0x09493C..] */
+    if (zt) set |= 0x0040u;
     if (sel & 1u) set |= 0x0010u;           /* KSA1 P3.4 */
     if (sel & 2u) set |= 0x0080u;           /* KSA2 P3.7 */
-    /* KTI (P3.5) and KSA3 (P3.6) stay LOW, the OEM's idle levels. Two
+    /* KTI (P3.5) stays LOW, KSA3 (P3.6) too but in a zero test: the OEM's
+       idle levels. Two
        single-instruction ops: nothing else on P3 is touched. */
     P3 |= set;
     P3 &= (unsigned int)~(0x00FEu & ~set);
@@ -287,9 +295,9 @@ static void cfg_load(void)
     KN.cfg.stop_n = hc_cal_u8(CFG_U_KNOCK_STOP_N);
     /* the page gain per sensor is the START step; it then adapts per
        cylinder (hcknock.c gain_adapt, Bosch KRKE) */
-    /* only where the zero is taken off (the 018DC): on the CC195 boards an
-       uncompensated zero would read as signal and step the gain down */
-    KN.cfg.gain_auto = (unsigned char)(KN_DC ? 1u : 0u);
+    /* only where the zero is taken off: an uncompensated zero would read as
+       signal and step the gain down */
+    KN.cfg.gain_auto = (unsigned char)(KN_ZT ? 1u : 0u);
     for (i = 0u; i < HCKNOCK_CYL; i++) {
         KN.cfg.gain0[i] = (unsigned char)(hc_cal_u8v((unsigned int)(CFG_U_KNOCK_GAIN
                                           + (KN.cfg.sensor[i] & 3u))) % 7u);
@@ -425,7 +433,7 @@ void far hc_knock_arm(void)
     if ((unsigned long)KN.win_len_x10 * dt >= (unsigned long)tooth * MAX_LEAD_TICKS) {
         return;
     }
-#if KN_DC
+#if KN_ZT
     /* one zero test 16 windows after boot, then one every 255 (the stock:
        every ~255 working cycles, alternating with its test pulse) */
     KN.zt_win = 0u;
@@ -550,10 +558,8 @@ static void sample(void)
         for (i = 0u; i < KN.geom_n && i < HCKNOCK_CYL; i++) {
             if (KN.k.ret_q[i] != 0u) n++;
         }
-#if KN_DC
         /* MONITOR moves no spark: the learned map (kadaptMode 2) would */
         if (KN.mode == KN_MODE_ACTIVE)
-#endif
         hc_x_knock_learn(q > KN.cfg.step_q ? q : KN.cfg.step_q, n);
     }
 }

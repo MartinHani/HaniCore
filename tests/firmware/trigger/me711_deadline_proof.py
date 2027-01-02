@@ -20,6 +20,10 @@ HORIZON = hc_board.define_int("HC_PLAN_HORIZON_TICKS")
 # an ON edge later than this is refused; earlier ones start late (the 018DC:
 # 750, every other board 125 - hctarget.h TGT_DL_ON_LATE)
 ON_LATE = hc_board.define_int("TGT_DL_ON_LATE")
+# the overlap cases: a pulse (us; x 5/4 = ticks) whose close is still more
+# than a horizon + 500 ahead of "now" while it runs (the 6 ms = 7500 tick
+# horizon of the 40 MHz boards: a fixed 5000 us put that time in the past)
+OVL_US = max(5000, (HORIZON + 2000) * 4 // 5)
 # HC_DL_OFF_TICKS x 2: 100 us of software OFF separation on each side, in
 # capture ticks (TPMS = ticks per 10 ms: 250 at 1.25 MHz, 150 on the 2.7T)
 OFF2 = 2 * (HB.TPMS // 100)
@@ -191,7 +195,7 @@ def future_pulse_tests():
     check('quiesce retains current CLOSE and refuses the pending next OPEN',
           len(lens)==1 and abs(lens[0]-6250)<=125 and r.dirs()==(0,0,0),str(lens))
     for overlap, admitted in ((500, True), (HORIZON + 500, False)):
-        r=Rig();first=r.publish(3,1,1000,5000);r.run(2000)
+        r=Rig();first=r.publish(3,1,1000,5000 if admitted else OVL_US);r.run(2000)
         close=next(r.m.r16(P.sym('hc_dl_q_time')+4*i)
                    for i in range(24) if r.m.r8(P.sym('hc_dl_q_type')+i)&15==4
                    and r.m.r16(P.sym('hc_dl_q_id')+2*i)==first)
@@ -207,7 +211,8 @@ def future_pulse_tests():
         r.run(14000)
         ports=transitions(r);lens=widths(ports)
         check('overlap handling preserves each admitted pulse width',
-              len(lens)==(2 if admitted else 1) and abs(lens[0]-6250)<=125
+              len(lens)==(2 if admitted else 1)
+              and abs(lens[0]-(6250 if admitted else OVL_US*5//4))<=125
               and (not admitted or abs(lens[1]-2500)<=125),str(lens))
 
 def main():
@@ -276,7 +281,7 @@ def main():
     r=Rig(); r.publish(3,1,1000,5000); r.run(3000)
     r.call('hc_drysched_abort',0)
     check('abort during pulse releases physical command',not (r.dirs()[1]&0x70),str(r.log))
-    r=Rig(); first=r.publish(3,1,1000,5000)
+    r=Rig(); first=r.publish(3,1,1000,OVL_US)
     check('pending overlap refused',r.publish(3,1,2000,5000)==0)
     # run only until the first pulse is ON: the overlap time below (close -
     # HORIZON - 500) must still be AHEAD of "now". Published as an absolute
@@ -288,7 +293,7 @@ def main():
                for i in range(24) if r.m.r8(P.sym('hc_dl_q_type')+i)&15==4)
     check('active overlap beyond phase-adjustment bound refused',
           r.publish(3,1,(close-HORIZON-500)&65535,5000,absolute=True)==0)
-    r.run(4000)
+    r.run(4000+(OVL_US-5000)*5//4)
     second=r.publish(3,1,1000,5000)
     check('next legal pulse accepted after close/off separation',bool(second))
     r.publish(4,1,2000,first);r.run(4000)

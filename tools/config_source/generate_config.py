@@ -1295,6 +1295,12 @@ _OUT_BIND_CAVITIES = {
     "pinMil": {47},            # 2026-09-29: the ASIC P7.0 lamp stage
     "pinIdleValve": {115, 120},   # 2026-10-31: POUT0 / POUT1 (hcidle711.c)
     "pinIdleValve2": {115, 120},
+    # The auxiliary outputs (hcaux711.c): hc_validate() takes TGT_AUX_CAV0 /
+    # TGT_AUX_CAV1 only. Until 2027-01-01 the lists offered every low side.
+    "pinFan": {115, 120},
+    "pinAcClutch": {115, 120},
+    "pinGp1": {115, 120},
+    "pinGp2": {115, 120},
 }
 # The Audi 2.7T C4 board (hctarget.h C4 branch, hc_hal_out_bindable as the
 # 2.7T image executes it, 2026-10-26): no cavity-23 relay stage (run-on is
@@ -1307,7 +1313,12 @@ _OUT_BIND_CAVITIES_C4 = dict(_OUT_BIND_CAVITIES,
                              # a real PWM unit only - the ASIC's 115 is a
                              # port bit at the 10 ms frame
                              pinIdleValve={104, 114},
-                             pinIdleValve2={104, 114})
+                             pinIdleValve2={104, 114},
+                             # TGT_AUX_CAV0 / CAV1 of the C4 branch
+                             pinFan={104, 114},
+                             pinAcClutch={104, 114},
+                             pinGp1={104, 114},
+                             pinGp2={104, 114})
 
 
 # The ME7.5 DC (2026-10-31): built on the C4 branch, so the same POUT0 = 114

@@ -227,7 +227,7 @@ def main() -> int:
     # the boot rate instead, unlocked.
     T.pin(0); T.run_ms(25); T.pin(1); T.run_ms(25)
     T.run_ms(400)
-    locked = T.rig.mem.r8(HB.sym("hc_link_locked") & 0xFFFF)
+    locked = T.rig.mem.r8(HB.sym("hc_link_locked"))
     check("F5 a 25 ms low inside a pinned session: back at %d, LOCKED, after "
           "the unused window" % FAST, T.rate() == FAST and locked == 1,
           "rate %s, locked %s" % (T.rate(), locked))
@@ -236,11 +236,11 @@ def main() -> int:
     # ... until the tester has been silent 1.5 s (the KKL moved to the direct
     # cable): then evidence moves the rate again, as on a direct link
     T.run_ms(1700)
-    sw_a = T.rig.mem.r8(HB.sym("hc_link_switches") & 0xFFFF)
+    sw_a = T.rig.mem.r8(HB.sym("hc_link_switches"))
     for _ in range(4):
         T.send(BAD_FRAME, FAST)
         T.run_ms(40)
-    sw_b = T.rig.mem.r8(HB.sym("hc_link_switches") & 0xFFFF)
+    sw_b = T.rig.mem.r8(HB.sym("hc_link_switches"))
     # MOVED, judged by the switch count: on the C4 board's two-rate ring the
     # fourth burst, while hunting, steps the rate on again - back to FAST
     # (124800 -> 57600 -> 124800); the Porsche's three rates end elsewhere

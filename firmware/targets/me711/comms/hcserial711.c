@@ -500,7 +500,7 @@ static const unsigned long huge crc_tab2[256] = {
     0x70D024B9uL,0x69CB15F8uL,0x42E6463BuL,0x5BFD777AuL,
     0xDC656BB5uL,0xC57E5AF4uL,0xEE530937uL,0xF7483876uL,
     0xB809AEB1uL,0xA1129FF0uL,0x8A3FCC33uL,0x9324FD72uL};
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#if TGT_DC_LINE
 /* one word of a table entry at a byte offset (tx_gen, the 018DC) */
 #define CRC_W2(o) (*(const unsigned int huge *)((const unsigned char huge *)crc_tab2 + (o)))
 #define CRC_W1(o) (*(const unsigned int *)((const unsigned char *)crc_tab + (o)))
@@ -527,7 +527,7 @@ static unsigned char tx_gen(unsigned char h)
             if (r > TX_HALF - k) r = TX_HALF - k;
             r &= 0xFFFEu;
             if (r != 0u && !(a & 1u)) {
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#if TGT_DC_LINE
                 /* THE SAME SUM IN WORDS (2026-12-14, the 018DC, stability
                    issue 05): the CRC as two 16-bit halves and each table
                    entry as its two words (little-endian: low word first) -

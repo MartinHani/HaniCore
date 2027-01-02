@@ -113,7 +113,7 @@ class Rig:
         return self.mem.r8(self.addr(off))
 
     def u8(self, name):
-        return self.mem.r8(sym(name) & 0xFFFF)
+        return self.mem.r8(sym(name))
 
 
 def main() -> int:

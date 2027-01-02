@@ -83,7 +83,7 @@ def run_once(c, old, new, inject_at, honour_ilvl=True):
     c.c.csp, c.c.ip = a >> 16, a & 0xFFFF
     injected = False
     for k in range(20000):
-        if c.c.ip == 0xFFFE:
+        if c.c.ip == 0xFFFE and c.c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
             return c.m.r16(P.sym("trg_rpm") & 0xFFFF), injected, k
         if k == inject_at and not injected:
             if not honour_ilvl or (c.m.sfr.get(0xFF10, 0) >> 12) < 12:

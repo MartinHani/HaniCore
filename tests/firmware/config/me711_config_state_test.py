@@ -219,7 +219,7 @@ class Rig:
             self.c.sr(8 + i, v & 0xFFFF)
         self.c.csp, self.c.ip = a >> 16, a & 0xFFFF
         for _ in range(steps):
-            if self.c.ip == 0xFFFE:
+            if self.c.ip == 0xFFFE and self.c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
                 return self.c.gr(4) & 0xFFFF
             self.c.step()
         raise SystemExit(f"{fn} did not return within {steps} steps")
@@ -1080,7 +1080,7 @@ def _steps(rig, fn, *args):
     rig.c.csp, rig.c.ip = a >> 16, a & 0xFFFF
     n = 0
     while n < 2000000:
-        if rig.c.ip == 0xFFFE:
+        if rig.c.ip == 0xFFFE and rig.c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
             return n
         rig.c.step()
         n += 1

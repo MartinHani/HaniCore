@@ -159,7 +159,7 @@ def call(c, seg, off, farptr=None, maxs=200000):
         c.sr(9, farptr >> 14)
     c.csp, c.ip = seg, off
     for _ in range(maxs):
-        if c.ip == 0xFFFE:
+        if c.ip == 0xFFFE and c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
             return "ok"
         try:
             c.step()

@@ -90,7 +90,14 @@ def main():
     assert near_lam-near_valid==4, (hex(near_valid),hex(near_lam))
     dpp=next(k for k,v in D.SFR.items() if v=='DPP%d'%(near_valid>>14))
     page=r.m.sfr.get(dpp,3)
-    def phys(n): return ((page<<14)|(n&0x3FFF))&0xFFFF
+    # the DC line keeps wb[] in far RAM: the access is EXTP #page, #1 and then
+    # the MOVB, and the page is in the instruction, not in a DPP (2026-12-31;
+    # until then this fixture wrote to an unused near address on the 018DC)
+    far=re.search(r'EXTP/S #([0-9A-F]+)h, #1\s*\n[^\n]*MOVB\s+RL4, \[R\d+\+#0*%Xh\]'%near_valid,
+                  asm if isinstance(asm,str) else '\n'.join(map(str,asm)))
+    if far:
+        page=int(far.group(1),16)
+    def phys(n): return (page<<14)|(n&0x3FFF) if far else ((page<<14)|(n&0x3FFF))&0xFFFF
     def bank1(valid,lam):
         r.m.w8(phys(near_valid),valid); r.m.w16(phys(near_lam),lam)
     def s16(v): return v-65536 if v>=32768 else v

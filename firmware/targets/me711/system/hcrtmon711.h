@@ -93,7 +93,7 @@ void far hc_mt_after_f(unsigned int t1);
 #else
 void far hc_mt_after_f(void);  /* the trace off: t1 unused */
 #endif
-#if TGT_BOARD_VAG_ME71_C4
+#if TGT_BOARD_VAG_ME71_C4 || TGT_DC_LINE
 /* the coil pins (hc_rt_supervise, 2026-12-14): coils that charged >=
    HC_RT_COIL_LONG_MS, the longest charge since boot (ms) */
 extern unsigned char HC_C4FAR hc_coil_long_mask, HC_C4FAR hc_coil_pin_max;

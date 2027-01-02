@@ -135,8 +135,10 @@ def run(image: Path, sends, steps=6_000_000):
     t = PI.BOOT_STEPS
     for b in sends:
         rig.queue_rx(t, b)
-        t += 400 * 2500
-    rig.run(PI.BOOT_STEPS + steps)
+        # 2026-12-30: four times the gap - live data goes out on the 100 ms
+        # raster (TGT_LOOP_RASTER), so a read 80 ms after a command is stale
+        t += 4 * 400 * 2500
+    rig.run(PI.BOOT_STEPS + steps + (len(sends) - 1) * 3 * 400 * 2500)
     return replies(bytes(b for _t, b in rig.tx))
 
 

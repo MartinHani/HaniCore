@@ -105,6 +105,18 @@ def seg_range(name):
     raise SystemExit("%s is not in the map" % name)
 
 
+def func_range(name):
+    """[start, next public label) of one function, from the map; empty when
+    this image does not have it"""
+    labels = sorted({(int(m.group(1), 16), m.group(2)) for m in re.finditer(
+        r"^\s*([0-9A-F]{5,6})H\s+PUBLIC\s+LABEL\s+---\s+---\s+(\S+)",
+        PI.MAP.read_text(errors="replace"), re.M)})
+    for i, (a, n) in enumerate(labels):
+        if n == name:
+            return a, next(x for x, _n in labels[i + 1:] if x > a)
+    return 0, 0
+
+
 def refuse_bit(name):
     m = re.search(r"#define\s+HCB_R_%s\s+(0x[0-9A-Fa-f]+)u" % name,
                   (ROOT / "firmware/targets/me711/diagnostics/hcbench.h").read_text(errors="replace"))
@@ -223,8 +235,8 @@ def run_case(img_path, arm, valid_page, send, steps=4_200_000):
 
     first = rig.entries[0][1] if rig.entries else 0
     after = [h for h in hits if h[0] >= max(first, arm_step)]
-    st = rig.mem.r16(sym("hcb_state") & 0xFFFF)
-    rf = rig.mem.r16(sym("hcb_refuse") & 0xFFFF)
+    st = rig.mem.r16(sym("hcb_state"))
+    rf = rig.mem.r16(sym("hcb_refuse"))
     dp2 = rig.mem.r16(0xFFC2)
     dp7 = rig.mem.r16(0xFFD2)
     dp8 = rig.mem.r16(0xFFD6)
@@ -273,10 +285,10 @@ def case_main(spec):
     print("CASE-RESULT " + json.dumps({
         "writes": [[w[1], w[2]] for w in writes],
         "state": st, "refuse": rf, "dp": list(dps),
-        "port": rig.mem.r16(sym("hcb_port") & 0xFFFF),
-        "bit": rig.mem.r16(sym("hcb_bit") & 0xFFFF),
-        "pulses": rig.mem.r16(sym("hcb_pulses") & 0xFFFF),
-        "requests": rig.mem.r16(sym("hcb_requests") & 0xFFFF),
+        "port": rig.mem.r16(sym("hcb_port")),
+        "bit": rig.mem.r16(sym("hcb_bit")),
+        "pulses": rig.mem.r16(sym("hcb_pulses")),
+        "requests": rig.mem.r16(sym("hcb_requests")),
     }))
     return 0
 
@@ -337,6 +349,9 @@ def main() -> int:
         # hcdeadline711.c's port writer, at the compare. Those two sections
         # and no other code may move a bench pin.
         elo, ehi = seg_range("?PR?HCDEADLINE711")
+        # ... and the executor's own bench port writer, which moved to
+        # hcdeadline_plan711.c: that ONE function, not the module (2026-12-30)
+        blo, bhi = func_range("hc_deadline_bench_port_f")
         for command, ev, want_port, want_bit, allowed_ports in candidates:
           # 2026-09-28: 13 M, WAS 9 M. Ten 50/950-ms-class pulses finish near 9 M
           # on 2026-09-27; 2026-09-28's main loop does a little more per pass (the far ETB
@@ -367,7 +382,8 @@ def main() -> int:
                 "wrote %s" % ", ".join(ports))
             pcs = [w[0] for w in writes]
             check("%s: every write is inside hcbench or the executor" % ev,
-                all(lo <= pc <= hi or elo <= pc <= ehi for pc in pcs),
+                all(lo <= pc <= hi or elo <= pc <= ehi or blo <= pc < bhi
+                    for pc in pcs),
                 "PCs 0x%06X..0x%06X, ?PR?HCBENCH 0x%06X-0x%06X, "
                 "?PR?HCDEADLINE711 0x%06X-0x%06X"
                 % (min(pcs), max(pcs), lo, hi, elo, ehi))

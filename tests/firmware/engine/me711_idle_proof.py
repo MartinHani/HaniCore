@@ -44,15 +44,15 @@ def check(name, ok, detail=""):
 
 
 def ram16(r, name, v):
-    r.mem.w16(D.sym(name) & 0xFFFF, v & 0xFFFF)
+    r.mem.w16(D.sym(name), v & 0xFFFF)
 
 
 def ram8(r, name, v):
-    r.mem.w8(D.sym(name) & 0xFFFF, v & 0xFF)
+    r.mem.w8(D.sym(name), v & 0xFF)
 
 
 def rd16(r, name):
-    return r.mem.r16(D.sym(name) & 0xFFFF)
+    return r.mem.r16(D.sym(name))
 
 
 def s16(v):

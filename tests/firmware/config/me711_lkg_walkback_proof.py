@@ -189,7 +189,7 @@ class Boot:
         return bytes(self.get8(i) for i in range(n))
 
     def u8(self, name):
-        return self.mem.r8(sym(name) & 0xFFFF)
+        return self.mem.r8(sym(name))
 
 
 def place(img, cells):

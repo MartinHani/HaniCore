@@ -71,7 +71,7 @@ def run_isr(c, cc7, t0):
     c.m.sfr[PSW] = (12 << 12) | 0x0800            # inside a level-12 ISR
     c.c.csp, c.c.ip = a >> 16, a & 0xFFFF
     for _ in range(2000):
-        if c.c.ip == 0xFFFE:
+        if c.c.ip == 0xFFFE and c.c.m.sfr[0xFE12] >= 0xF6FE:  # code may sit at xx:FFFE
             return c.m.r16(CC7)
         c.c.step()
     raise SystemExit("hc_cc7_isr did not return")

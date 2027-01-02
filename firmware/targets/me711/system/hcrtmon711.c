@@ -267,7 +267,7 @@ static unsigned int sup_beat, sup_age, sup_ok;
    while OFF, or after a new actual injector OPEN following its own CLOSE. */
 static unsigned char sup_on_ms[16];
 static unsigned int sup_live;   /* outputs ON at the previous supervision */
-#if TGT_BOARD_VAG_ME71_C4
+#if TGT_BOARD_VAG_ME71_C4 || TGT_DC_LINE
 /* THE COIL PINS (2026-12-14, hardware-compare coils without a logic
    analyser): how long each coil REALLY charges, read at the pin with every
    output scan - whichever executor drives it (a compare toggles the latch
@@ -284,8 +284,12 @@ unsigned char HC_C4FAR hc_coil_long_mask, HC_C4FAR hc_coil_pin_max;
    set, so nothing reads them), and the output loop steps over four idle
    outputs at once (coils 0..3, injectors 8..11: lanes 4..7 are always idle).
    Same ages, same faults; ~40 instructions less a 2 ms scan. */
-#if TGT_BOARD_VAG_ME75_DC && !TGT_BOARD_VAG_ME75_BFB
+#if TGT_DC_LINE
+#if TGT_BOARD_VAG_ME75_DC
 #define RT_PIN_LANES   4u
+#else
+#define RT_PIN_LANES   8u     /* the ME7.1.1's eight coils */
+#endif
 #define RT_NIBBLE_SKIP 1
 typedef char rt_pin_lanes_ok[((TGT_IGN_P2_MASK >> RT_PIN_LANES) == 0u) ? 1 : -1];
 #else
@@ -357,7 +361,7 @@ void far hc_rt_supervise(void)
            its next entry, up to 12.8 ms - 2026-11-27 analyser) */
         HC_ATOMIC_ENTER(ps); hc_hal_ign_hw_service_f(); HC_ATOMIC_EXIT(ps);
 #endif
-#if TGT_BOARD_VAG_ME71_C4
+#if TGT_BOARD_VAG_ME71_C4 || TGT_DC_LINE
         {   /* the coil pins: charging = driven at the active level */
 #if TGT_IGN_ACTIVE_HIGH
             unsigned int pin = (unsigned int)(P2 & DP2) & TGT_IGN_P2_MASK;

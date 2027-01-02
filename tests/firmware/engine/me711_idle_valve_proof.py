@@ -104,10 +104,10 @@ def setup(r):
     r.set8("CFG_U_IDLE_VALVE_FREQ", 0)
     for a, v in ((PWMCON0, 0), (PWMCON1, 0), (DP7, 0), (P7, 0)):
         r.mem.w16(a, v)
-    r.mem.w16(D.sym("eng_clt_dc") & 0xFFFF, 1800)      # 80.0 C
-    r.mem.w16(D.sym("trg_rpm") & 0xFFFF, 0)
-    r.mem.w8(D.sym("eng_cranking") & 0xFFFF, 0)
-    r.mem.w16(D.sym("eng_tps_x10") & 0xFFFF, 0)
+    r.mem.w16(D.sym("eng_clt_dc"), 1800)      # 80.0 C
+    r.mem.w16(D.sym("trg_rpm"), 0)
+    r.mem.w8(D.sym("eng_cranking"), 0)
+    r.mem.w16(D.sym("eng_tps_x10"), 0)
     r.call("hc_idle_init")
     r.t = 0
     r.call("hc_idle_service", (0,))
@@ -117,7 +117,7 @@ def idle(r, n=1):
     for _ in range(n):
         r.t = (r.t + 20) & 0xFFFF
         r.call("hc_idle_service", (r.t,))
-    return r.mem.r16(D.sym("hc_idle_floor_x10") & 0xFFFF)
+    return r.mem.r16(D.sym("hc_idle_floor_x10"))
 
 
 def valve_checks():
@@ -125,7 +125,7 @@ def valve_checks():
     r = D.Rig()
     r.baseline()
     setup(r)
-    inh = r.mem.r16(D.sym("hc_safety_inhibits") & 0xFFFF)
+    inh = r.mem.r16(D.sym("hc_safety_inhibits"))
 
     idle(r, 3)
     check("A1 electronic throttle: neither unit touched",
@@ -148,18 +148,18 @@ def valve_checks():
           unit(r, 0)["pp"] == pp - 1 and unit(r, 0)["pw"] == 65 * pp // 1000,
           str(unit(r, 0)))
 
-    r.mem.w16(D.sym("trg_rpm") & 0xFFFF, 700)
+    r.mem.w16(D.sym("trg_rpm"), 700)
     idle(r, 52)                                    # past the 1000 ms hold
     closed = r.mem.r8((D.sym("hc_idl") & 0xFFFF) + 17)
-    r.mem.w16(D.sym("eng_tps_x10") & 0xFFFF, 500)
+    r.mem.w16(D.sym("eng_tps_x10"), 500)
     idle(r)
     pressed = r.mem.r8((D.sym("hc_idl") & 0xFFFF) + 17)
-    r.mem.w16(D.sym("eng_tps_x10") & 0xFFFF, 0)
+    r.mem.w16(D.sym("eng_tps_x10"), 0)
     check("A4 DBW off: closed loop at TPS 0, 'pedal pressed' at TPS 50 %",
           closed & 0x20 and pressed & 0x08 and not pressed & 0x20,
           "state 0x%02X -> 0x%02X" % (closed, pressed))
 
-    r.mem.w16(D.sym("trg_rpm") & 0xFFFF, 0)
+    r.mem.w16(D.sym("trg_rpm"), 0)
     r.set8("CFG_U_IDLE_ACTUATOR", 2)
     r.set8("CFG_U_IDLE_VALVE_FREQ", 0)
     idle(r, 2)
@@ -172,13 +172,13 @@ def valve_checks():
     check("A5 ... the closing coil's latch 1 (its pin is the complement)",
           a["latch"] == 0 and b["latch"] == 1, "latch %d / %d" % (a["latch"], b["latch"]))
 
-    r.mem.w16(D.sym("hc_safety_inhibits") & 0xFFFF, 0xFFFF)   # every inhibit
+    r.mem.w16(D.sym("hc_safety_inhibits"), 0xFFFF)   # every inhibit
     idle(r)
     check("A6 the ALWAYS permission falls -> both released, latches 0",
           released(r, 0) and released(r, 1)
           and unit(r, 0)["latch"] == unit(r, 1)["latch"] == 0,
           "%s %s" % (unit(r, 0), unit(r, 1)))
-    r.mem.w16(D.sym("hc_safety_inhibits") & 0xFFFF, inh)
+    r.mem.w16(D.sym("hc_safety_inhibits"), inh)
 
     r.set8("CFG_U_IDLE_ACTUATOR", 1)
     idle(r)
